@@ -94,7 +94,7 @@ def parque_informatico_material_criar_modal(request):
     form = MaterialInformaticoForm()
     html_form = render_to_string(
         "unidade/gestao_parque_informatico/modals/material_form.html",
-        {"form": form, "titulo": "Adicionar Material", "btn_texto": "Guardar"},
+        {"form": form, "titulo": "Adicionar Material", "btn_texto": "Gravar"},
         request=request
     )
     return JsonResponse({"html_form": html_form})
@@ -111,7 +111,7 @@ def parque_informatico_material_criar(request):
 
     html_form = render_to_string(
         "unidade/gestao_parque_informatico/modals/material_form.html",
-        {"form": form, "titulo": "Adicionar Material", "btn_texto": "Guardar"},
+        {"form": form, "titulo": "Adicionar Material", "btn_texto": "Gravar"},
         request=request
     )
     return JsonResponse({"ok": False, "html_form": html_form})
@@ -126,7 +126,7 @@ def parque_informatico_material_editar_modal(request, pk):
 
     html_form = render_to_string(
         "unidade/gestao_parque_informatico/modals/material_form.html",
-        {"form": form, "titulo": "Editar Material", "btn_texto": "Guardar Alterações", "pk": obj.pk},
+        {"form": form, "titulo": "Editar Material", "btn_texto": "Gravar alterações", "pk": obj.pk},
         request=request
     )
     return JsonResponse({"html_form": html_form})
@@ -145,7 +145,7 @@ def parque_informatico_material_editar(request, pk):
 
     html_form = render_to_string(
         "unidade/gestao_parque_informatico/modals/material_form.html",
-        {"form": form, "titulo": "Editar Material", "btn_texto": "Guardar Alterações", "pk": obj.pk},
+        {"form": form, "titulo": "Editar Material", "btn_texto": "Gravar alterações", "pk": obj.pk},
         request=request
     )
     return JsonResponse({"ok": False, "html_form": html_form})
@@ -371,7 +371,7 @@ def parque_informatico_distribuicao_editar_modal(request, dist_id):
             "form": form,
             "dist_id": dist_id,
             "titulo": "Editar Distribuição",
-            "btn_texto": "Guardar",
+            "btn_texto": "Gravar",
             "ident_itens": [str(dist.material)],  # ✅ identificação por baixo
         },
         request=request
@@ -396,7 +396,7 @@ def parque_informatico_distribuicao_editar(request, dist_id):
             "form": form,
             "dist_id": dist_id,
             "titulo": "Editar Distribuição",
-            "btn_texto": "Guardar",
+            "btn_texto": "Gravar",
             "ident_itens": [str(dist.material)],
         },
         request=request

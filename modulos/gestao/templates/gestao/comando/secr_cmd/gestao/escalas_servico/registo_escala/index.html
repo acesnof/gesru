@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'gestao/comando/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
@@ -108,39 +108,24 @@
         }
     </style>
 
-    <div id="wrapper">
+    <div class="wrapper comando-layout unidade-layout unidade-acoes-coerentes">
         {% include 'gestao/comando/secr_cmd/gestao/escalas_servico/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>SECRETARIA DE COMANDO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/dashboard/">Secretaria de Comando</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/">Gestão</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/escalas_servico/">Escalas de Serviço</a></li>
-                        <li class="breadcrumb-item active"><strong>Registo de Escala</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2"></div>
-            </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>REGISTO DE ESCALA
-                            <small class="m-l-sm">Gestão dos livros de escala de serviço da unidade</small>
-                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            {% include 'titulo_pagina.html' with titulo_pagina='Registo de Escala' %}
+            <div class="container-fluid">
+                <div class="ibox card">
+                    <div class="card-header">
+                        <h4 class="card-title">REGISTO DE ESCALA
+                            <small class="ms-2">Gestão dos livros de escala de serviço da unidade</small>
+                            <div class="messages float-end text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
                         </h4>
                     </div>
-                    <div class="ibox-content btn-outline">
-                        <div class="row" style="margin-bottom: 10px;">
-                            <div class="col-sm-12">
-                                <a title="Voltar" style="margin-left: 5px;" href="/gestao/comando/secr_cmd/gestao/escalas_servico/" class="btn btn-danger btn-outline float-right" type="button"><i class="fa-solid fa-left"></i></a>
-                                <a title="Controlo Efetivo Inopinado" style="margin-left: 5px;" href="{% url 'comando_secrcmd_gestao_escalas_servico_registo_escala_controlo_efetivo_inopinado' %}" class="btn btn-warning btn-outline float-right" type="button"><i class="fa-solid fa-triangle-exclamation"></i> Controlo Efetivo Inopinado</a>
-                                <a title="Livros de Escala" href="{% url 'comando_secrcmd_gestao_escalas_servico_livros_escala' %}" target="_blank" class="btn btn-success float-right" type="button"><i class="fa-solid fa-book"></i> Livros de Escala</a>
-                            </div>
+                    <div class="ibox-content card-body">
+                        <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 mb-3">
+                            <a href="/gestao/comando/secr_cmd/gestao/escalas_servico/" class="btn btn-light btn-sm"><i class="ti ti-arrow-left" aria-hidden="true"></i>Voltar</a>
+                            <a href="{% url 'comando_secrcmd_gestao_escalas_servico_registo_escala_controlo_efetivo_inopinado' %}" class="btn btn-soft-warning btn-sm"><i class="ti ti-alert-triangle" aria-hidden="true"></i>Controlo Efetivo Inopinado</a>
+                            <a href="{% url 'comando_secrcmd_gestao_escalas_servico_livros_escala' %}" target="_blank" rel="noopener" class="btn btn-soft-primary btn-sm"><i class="ti ti-book" aria-hidden="true"></i>Livros de Escala</a>
                         </div>
 
                         <div class="row">
@@ -245,33 +230,13 @@
 
                                     // ✅ Configura o mesmo datepicker que já usas para o resto da app
                                     $(document).ready(function () {
-                                        jQuery.datetimepicker.setLocale('pt');
-                                        jQuery('#id_dia_base').datetimepicker({
-                                            onGenerate: function (ct) {
-                                                jQuery(this).find('.xdsoft_date.xdsoft_weekend')
-                                                    .addClass('xdsoft_highlighted_fim_de_semana');
-                                            },
-                                            timepicker: false,
-                                            scrollMonth: false,
-                                            scrollInput: false,
-                                            lang: 'pt',
-                                            step: 30,
-                                            format: "d/m/Y",
-                                            formatDate: "d/m/Y",
-                                            dayOfWeekStart: 1,
-                                            highlightedDates: [
-                                                {% for feriado in feriados_anuais %}
-                                                    "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
-                                                {% endfor %}
-                                            ],
-                                            onSelectDate: function (ct) {
+                                        iniciarCalendarioComando(jQuery('#id_dia_base'), {formato: "d/m/Y", passo: 30, aoSelecionar: function (ct) {
                                                 const ano = ct.getFullYear();
                                                 const mes = String(ct.getMonth() + 1).padStart(2, '0');
                                                 const dia = String(ct.getDate()).padStart(2, '0');
                                                 const dataIso = `${ano}-${mes}-${dia}`;
                                                 mudarDiaBase(dataIso);
-                                            },
-                                        });
+                                            }});
                                     });
 
                                     function editarRegisto(dataISO, tipoEsperado) {
@@ -601,35 +566,14 @@
     <script>
         $(document).ready(function () {
             // 1️⃣ --- CONFIGURAÇÃO DO DATEPICKER ---
-            jQuery.datetimepicker.setLocale('pt');
-            jQuery('#id_data_livro_escala').datetimepicker({
-                onGenerate: function (ct) {
-                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
-                        .addClass('xdsoft_highlighted_fim_de_semana');
-                },
-                timepicker: false,
-                scrollMonth: false,
-                scrollInput: false,
-                lang: 'pt',
-                step: 30,
-                defaultSelect: false,
-                format: "d/m/Y",
-                formatDate: "d/m/Y",
-                dayOfWeekStart: 1,
-                highlightedDates: [
-                    {% for feriado in feriados_anuais %}
-                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
-                    {% endfor %}
-                ],
-                onSelectDate: function (ct) {
+            iniciarCalendarioComando(jQuery('#id_data_livro_escala'), {formato: "d/m/Y", passo: 30, aoSelecionar: function (ct) {
                     // Usa data local, não UTC
                     const ano = ct.getFullYear();
                     const mes = String(ct.getMonth() + 1).padStart(2, '0');
                     const dia = String(ct.getDate()).padStart(2, '0');
                     const dataIso = `${ano}-${mes}-${dia}`;
                     atualizarTipoEscala(dataIso);
-                }
-            });
+                }});
 
 
 // 2️⃣ --- FUNÇÃO AJAX PARA DEFINIR ESCALA A/B ---
@@ -801,28 +745,9 @@
 
     <script>
         $(document).ready(function () {
-            jQuery.datetimepicker.setLocale('pt');
 
             $('.datetimepicker-entrada').each(function () {
-                $(this).datetimepicker({
-                    onGenerate: function (ct) {
-                        jQuery(this).find('.xdsoft_date.xdsoft_weekend')
-                            .addClass('xdsoft_highlighted_fim_de_semana');
-                    },
-                    timepicker: true,
-                    lang: 'pt',
-                    step: 30,
-                    defaultSelect: false,
-                    format: "d/m/Y H:i",
-                    formatTime: "H:i",
-                    formatDate: "d/m/Y",
-                    dayOfWeekStart: 1,
-                    highlightedDates: [
-                        {% for feriado in feriados_anuais %}
-                            "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
-                        {% endfor %}
-                    ]
-                });
+                iniciarCalendarioComando($(this), {formato: "d/m/Y H:i", passo: 30});
             });
         });
     </script>

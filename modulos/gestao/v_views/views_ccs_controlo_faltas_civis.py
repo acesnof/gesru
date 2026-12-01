@@ -4,7 +4,7 @@ from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_ccs_adj_cmdt_faltas_civis
 from django.db.models import Q, Count, F, Max
 from datetime import timedelta
 from modulos.qop.models import QOPCargoPostoPessoal
@@ -15,6 +15,7 @@ from django.db.models.functions import TruncMonth, TruncDay
 import json
 from django.http import JsonResponse
 import calendar
+import datetime as _dt  # módulo datetime (o nome datetime vem como classe pelas importações com *)
 
 
 # Pessoas Vinculadas - Lista
@@ -26,7 +27,7 @@ def ccs_controlo_faltas_civis(request):
     data = request.GET.get('data')
 
     if data != '' and data is not None:
-        data_convertida = datetime.datetime.strptime(data, "%m/%Y")
+        data_convertida = _dt.datetime.strptime(data, "%m/%Y")
         data_ano = data_convertida.year
         data_mes = data_convertida.month
     else:
@@ -36,8 +37,8 @@ def ccs_controlo_faltas_civis(request):
 
     if data_convertida.month == 1 or data_convertida.month == 3 or data_convertida.month == 5 or data_convertida.month == 7 or data_convertida.month == 8 or data_convertida.month == 10 or data_convertida.month == 12:
 
-        inicio = datetime.date(data_ano, data_mes, 1)
-        fim = datetime.date(data_ano, data_mes, 31)
+        inicio = _dt.date(data_ano, data_mes, 1)
+        fim = _dt.date(data_ano, data_mes, 31)
 
         faltas = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
             Q(user__pessoa_vinculada__conta_administrativa=False) &
@@ -59,12 +60,12 @@ def ccs_controlo_faltas_civis(request):
             'data_convertida': data_convertida,
         }
 
-        return render(request, 'gestao/ccs/secretaria/situacoes_diarias/gestao/coletivo/controlo_faltas_civis/faltas_civis.html', context)
+        return render(request, 'gestao/comum/situacoes_diarias/gestao/coletivo/controlo_faltas_civis/faltas_civis_ccs.html', context)
 
     elif data_convertida.month == 4 or data_convertida.month == 6 or data_convertida.month == 9 or data_convertida.month == 11:
 
-        inicio = datetime.date(data_ano, data_mes, 1)
-        fim = datetime.date(data_ano, data_mes, 30)
+        inicio = _dt.date(data_ano, data_mes, 1)
+        fim = _dt.date(data_ano, data_mes, 30)
 
         faltas = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
             Q(user__pessoa_vinculada__conta_administrativa=False) &
@@ -86,17 +87,17 @@ def ccs_controlo_faltas_civis(request):
             'data_convertida': data_convertida,
         }
 
-        return render(request, 'gestao/ccs/secretaria/situacoes_diarias/gestao/coletivo/controlo_faltas_civis/faltas_civis.html', context)
+        return render(request, 'gestao/comum/situacoes_diarias/gestao/coletivo/controlo_faltas_civis/faltas_civis_ccs.html', context)
 
     elif data_convertida.month == 2:
         if calendar.isleap(data_convertida.year):
             bissexto = 1
-            inicio = datetime.date(data_ano, data_mes, 1)
-            fim = datetime.date(data_ano, data_mes, 29)
+            inicio = _dt.date(data_ano, data_mes, 1)
+            fim = _dt.date(data_ano, data_mes, 29)
         else:
             bissexto = 0
-            inicio = datetime.date(data_ano, data_mes, 1)
-            fim = datetime.date(data_ano, data_mes, 28)
+            inicio = _dt.date(data_ano, data_mes, 1)
+            fim = _dt.date(data_ano, data_mes, 28)
 
         faltas = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
             Q(user__pessoa_vinculada__conta_administrativa=False) &
@@ -119,4 +120,4 @@ def ccs_controlo_faltas_civis(request):
             'data_convertida': data_convertida,
         }
 
-        return render(request, 'gestao/ccs/secretaria/situacoes_diarias/gestao/coletivo/controlo_faltas_civis/faltas_civis.html', context)
+        return render(request, 'gestao/comum/situacoes_diarias/gestao/coletivo/controlo_faltas_civis/faltas_civis_ccs.html', context)

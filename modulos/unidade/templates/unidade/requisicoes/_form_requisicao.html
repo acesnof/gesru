@@ -1,0 +1,204 @@
+{% load crispy_forms_tags admin_tags widget_tweaks %}
+{% if adicionar_requisicao == 1 %}
+    {% if not em_modal %}<div class="card">{% endif %}
+        <div class="{% if em_modal %}modal-header{% else %}card-header{% endif %}">
+            <h2 class="{% if em_modal %}modal-title{% else %}card-title mb-0{% endif %}" {% if em_modal %}id="requisicoes-modal-titulo"{% endif %}>Nova requisição</h2>
+        </div>
+        <form method="post" action="{{ request.path }}" enctype="multipart/form-data" data-requisicoes-submissao>
+            {% csrf_token %}
+            <div class="{% if em_modal %}modal-body{% else %}card-body{% endif %}">
+                {{ form.non_field_errors }}
+                <div class="row g-2">
+                    <div class="col-sm-6 col-lg-2">{{ form.data|as_crispy_field }}</div>
+                    <div class="col-sm-6 col-lg-3">{{ form.numero_interno|as_crispy_field }}</div>
+                    <div class="col-lg-4">{{ form.entidade_requisitante|as_crispy_field }}</div>
+                    <div class="col-12">{{ form.observacoes|as_crispy_field }}</div>
+                </div>
+                <p class="form-text mb-0"><i class="ti ti-info-circle me-1 text-info" aria-hidden="true"></i> O N.º Interno da requisição é único e é atribuído automáticamente. O formato é: id da requisição/entidade requisitante/ano atual.</p>
+            </div>
+            <div class="{% if em_modal %}modal-footer{% else %}card-footer d-flex flex-wrap justify-content-end gap-2{% endif %}">
+                <button class="btn btn-sm btn-light" type="button" {% if em_modal %}data-bs-dismiss="modal"{% else %}onclick="location.href = '/unidade/requisicoes/';"{% endif %}><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+                <button class="btn btn-sm btn-primary" type="submit"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Gravar</button>
+            </div>
+        </form>
+    {% if not em_modal %}</div>{% endif %}
+{% elif editar_requisicao == 1 %}
+                        <style>
+                            .req-area { border: 1px solid var(--ins-border-color); border-top: 3px solid var(--req-cor); border-radius: .5rem; padding: 1rem; background: var(--ins-tertiary-bg, #f6f7fb); }
+                            .req-area-primary { --req-cor: var(--ins-primary); }
+                            .req-area-blue { --req-cor: var(--ins-blue, #3b7ddd); }
+                            .req-area-titulo { font-size: .9375rem; font-weight: 600; color: var(--req-cor); margin-bottom: .75rem; }
+                            .req-area .form-control, .req-area .form-select { background-color: #fff !important; }
+                            [data-bs-theme="dark"] .req-area .form-control, [data-bs-theme="dark"] .req-area .form-select { background-color: var(--ins-body-bg) !important; }
+                            .req-aviso { font-size: .75rem; color: var(--ins-secondary-color); }
+                            .req-pronta { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem 1rem; border-radius: 2rem; background: rgba(var(--ins-warning-rgb), .12); border: 1px solid rgba(var(--ins-warning-rgb), .35); }
+                            .req-pronta .form-check { margin: 0; }
+                            .req-niveis { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
+                            .req-nivel { flex: 0 1 15rem; border: 1px solid var(--ins-border-color); border-top: 3px solid var(--req-cor); border-radius: .5rem; background: var(--ins-body-bg, #fff); padding: .875rem 1rem; text-align: center; }
+                            .req-nivel-ok { --req-cor: var(--ins-success); }
+                            .req-nivel-pendente { --req-cor: var(--ins-danger); }
+                            .req-nivel-cabecalho { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-bottom: .75rem; }
+                            .req-nivel-numero { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(var(--ins-secondary-rgb), .12); font-weight: 700; font-size: .8125rem; }
+                            .req-nivel-ok .req-nivel-numero { background: rgba(var(--ins-success-rgb), .15); color: var(--ins-success); }
+                            .req-nivel-pendente .req-nivel-numero { background: rgba(var(--ins-danger-rgb), .12); color: var(--ins-danger); }
+                            .req-nivel-titulo { font-weight: 600; font-size: .875rem; }
+                            .req-nivel .form-check { display: inline-flex; align-items: center; gap: .5rem; margin: 0; padding-left: 0; }
+                            .req-nivel .form-check-input { float: none; margin: 0; }
+                            .req-nivel-estado { font-size: .8125rem; }
+                        </style>
+    {% if not em_modal %}<div class="card">{% endif %}
+        <div class="{% if em_modal %}modal-header{% else %}card-header{% endif %}">
+            <h2 class="{% if em_modal %}modal-title{% else %}card-title mb-0{% endif %}" {% if em_modal %}id="requisicoes-modal-titulo"{% endif %}>Editar ou aprovar</h2>
+        </div>
+        <form method="post" action="{{ request.path }}" enctype="multipart/form-data" data-requisicoes-submissao>
+            {% csrf_token %}
+            <div class="{% if em_modal %}modal-body{% else %}card-body{% endif %}">
+                {{ form.non_field_errors }}
+                <div class="d-none">
+                    {{ form.para_levantamento }}
+                    {{ form.data_para_levantamento }}
+                    {{ form.concluida }}
+                    {{ form.data_concluida }}
+                    {{ form.cancelada }}
+                    {{ form.data_cancelada }}
+                    {{ form.levantamento_observacoes }}
+                    {{ form.concluida_observacoes }}
+                    {{ form.cancelada_observacoes }}
+                </div>
+
+                <div class="row">
+                    {% if registro.para_levantamento == True %}
+                        <div class="col-lg-8">
+                            <section class="req-area req-area-primary h-100" aria-labelledby="req-dados-titulo">
+                                <h5 class="req-area-titulo" id="req-dados-titulo"><i class="ti ti-file-description me-1" aria-hidden="true"></i>Dados da Requisição</h5>
+                                <div id="form-container" data-aprovada="{{ registro.aprovada_1 }}">
+                                    <div class="row g-2">
+                                        <div class="col-sm-6">{{ form.data|as_crispy_field }}</div>
+                                        <div class="col-sm-6">{{ form.numero_interno|as_crispy_field }}</div>
+                                        <div class="col-sm-6">{{ form.entidade_requisitante|as_crispy_field }}</div>
+                                        <div class="col-sm-6">{{ form.nr_gesdoc|as_crispy_field }}</div>
+                                        <div class="col-12">{{ form.observacoes|as_crispy_field }}</div>
+                                        <div class="d-none">{{ form.pronta_para_aprovacao|as_crispy_field }}</div>
+                                    </div>
+                                </div>
+                                <div class="req-aviso mt-2">O campo «N.º GesDoc» é preenchido manualmente.<br>Deve criar a entrada em GesDoc e copiar o número da entrada para aqui (ex.: RTm-CCS-2024-I-005917).</div>
+                            </section>
+                        </div>
+                        <div class="col-lg-4">
+                            <section class="req-area req-area-blue h-100" aria-labelledby="req-recebida-titulo">
+                                <h5 class="req-area-titulo" id="req-recebida-titulo"><i class="ti ti-package-import me-1" aria-hidden="true"></i>Recebida</h5>
+                                <div class="form-check form-switch mb-3">
+                                    {{ form.recebida|add_class:"form-check-input"|attr:"role:switch" }}
+                                    <label class="form-check-label fw-semibold text-uppercase small" for="{{ form.recebida.id_for_label }}">Recebida</label>
+                                </div>
+                                {{ form.data_recebida|as_crispy_field }}
+                                {{ form.recebida_observacoes|as_crispy_field }}
+                                <div class="req-aviso mt-2"><i class="ti ti-info-circle me-1" aria-hidden="true"></i>Preencher quando receber o material.</div>
+                            </section>
+                        </div>
+                    {% else %}
+                        <div class="col-12">
+                            <section class="req-area req-area-primary mb-3" aria-labelledby="req-dados-titulo">
+                                <h5 class="req-area-titulo" id="req-dados-titulo"><i class="ti ti-file-description me-1" aria-hidden="true"></i>Dados da Requisição</h5>
+                                <div id="form-container" data-aprovada="{{ registro.aprovada_1 }}">
+                                    <div class="row g-2">
+                                        <div class="col-sm-6 col-lg-3">{{ form.data|as_crispy_field }}</div>
+                                        <div class="col-sm-6 col-lg-3">{{ form.numero_interno|as_crispy_field }}</div>
+                                        <div class="col-sm-6 col-lg-3">{{ form.entidade_requisitante|as_crispy_field }}</div>
+                                        <div class="col-sm-6 col-lg-3">{{ form.nr_gesdoc|as_crispy_field }}</div>
+                                        <div class="col-12">{{ form.observacoes|as_crispy_field }}</div>
+                                    </div>
+                                </div>
+                                <div class="text-center mt-2">
+                                    <div class="req-pronta">
+                                        <div class="form-check form-switch">
+                                            {{ form.pronta_para_aprovacao|add_class:"form-check-input"|attr:"role:switch" }}
+                                            <label class="form-check-label fw-semibold text-uppercase small" for="{{ form.pronta_para_aprovacao.id_for_label }}">Pronta para aprovação</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="req-aviso mt-3">O campo «N.º GesDoc» é preenchido manualmente.<br>Deve criar a entrada em GesDoc e copiar o número da entrada para aqui (ex.: RTm-CCS-2024-I-005917).</div>
+                            </section>
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if registro.para_levantamento == True %}
+
+                    <div class="d-none">
+                        {{ form.aprovada_1 }}
+                        {{ form.aprovada_2 }}
+                        {{ form.aprovada_3 }}
+                    </div>
+
+                {% else %}
+
+                    {% if aprova_1 or aprova_2 or aprova_3 %}
+                        {% if registro.pronta_para_aprovacao == True %}
+                            <section class="req-area req-area-primary mb-3" aria-labelledby="req-niveis-titulo">
+                                <h5 class="req-area-titulo" id="req-niveis-titulo"><i class="ti ti-stairs-up me-1" aria-hidden="true"></i>Níveis de Aprovação</h5>
+                                <div class="req-niveis">
+                                    {% if registro.entidade_requisitante.niveis_aprovacao >= 1 %}
+                                        <div class="req-nivel {% if registro.aprovada_1 %}req-nivel-ok{% else %}req-nivel-pendente{% endif %}">
+                                            <div class="req-nivel-cabecalho"><span class="req-nivel-numero">N1</span><span class="req-nivel-titulo">Nível 1</span><span class="badge bg-light text-body">{{ registro.entidade_requisitante.abreviatura }}</span></div>
+                                            {% if aprova_1 %}
+                                                {% if registro.recebida == True %}<span class="req-nivel-estado">Aprovada por <strong>{{ registro.pessoa_aprovada_1.pessoa_vinculada.posto_nome_apelido_em_uso }}</strong></span>{% else %}<div class="form-check form-switch">{{ form.aprovada_1|add_class:"form-check-input"|attr:"role:switch" }}<label class="form-check-label fw-semibold" for="{{ form.aprovada_1.id_for_label }}">Aprovada</label></div>{% endif %}
+                                            {% else %}
+                                                <div class="d-none">{{ form.aprovada_1 }}</div>
+                                                {% if registro.aprovada_1 == True %}<span class="req-nivel-estado">Aprovada por <strong>{{ registro.pessoa_aprovada_1.pessoa_vinculada.posto_nome_apelido_em_uso }}</strong></span>{% else %}<span class="req-nivel-estado text-danger fw-semibold">Por aprovar</span>{% endif %}
+                                            {% endif %}
+                                        </div>
+                                    {% endif %}
+                                    {% if registro.entidade_requisitante.niveis_aprovacao >= 2 %}
+                                        <div class="req-nivel {% if registro.aprovada_2 %}req-nivel-ok{% else %}req-nivel-pendente{% endif %}">
+                                            <div class="req-nivel-cabecalho"><span class="req-nivel-numero">N2</span><span class="req-nivel-titulo">Nível 2</span><span class="badge bg-light text-body">{{ registro.entidade_requisitante.dependencia.abreviatura }}</span></div>
+                                            {% if aprova_2 %}
+                                                {% if registro.recebida == True %}<span class="req-nivel-estado">Aprovada por <strong>{{ registro.pessoa_aprovada_2.pessoa_vinculada.posto_nome_apelido_em_uso }}</strong></span>{% elif registro.aprovada_1 == False %}<span class="req-nivel-estado text-danger fw-semibold">Nível 1 por aprovar</span>{% else %}<div class="form-check form-switch">{{ form.aprovada_2|add_class:"form-check-input"|attr:"role:switch" }}<label class="form-check-label fw-semibold" for="{{ form.aprovada_2.id_for_label }}">Aprovada</label></div>{% endif %}
+                                            {% else %}
+                                                <div class="d-none">{{ form.aprovada_2 }}</div>
+                                                {% if registro.aprovada_2 == True %}<span class="req-nivel-estado">Aprovada por <strong>{{ registro.pessoa_aprovada_2.pessoa_vinculada.posto_nome_apelido_em_uso }}</strong></span>{% else %}<span class="req-nivel-estado text-danger fw-semibold">Por aprovar</span>{% endif %}
+                                            {% endif %}
+                                        </div>
+                                    {% endif %}
+                                    {% if registro.entidade_requisitante.niveis_aprovacao >= 3 %}
+                                        <div class="req-nivel {% if registro.aprovada_3 %}req-nivel-ok{% else %}req-nivel-pendente{% endif %}">
+                                            <div class="req-nivel-cabecalho"><span class="req-nivel-numero">N3</span><span class="req-nivel-titulo">Nível 3</span><span class="badge bg-light text-body">{{ registro.entidade_requisitante.dependencia.abreviatura }}</span></div>
+                                            {% if aprova_3 %}
+                                                <div class="form-check form-switch">{{ form.aprovada_3|add_class:"form-check-input"|attr:"role:switch" }}<label class="form-check-label fw-semibold" for="{{ form.aprovada_3.id_for_label }}">Aprovada</label></div>
+                                            {% else %}
+                                                <div class="d-none">{{ form.aprovada_3 }}</div>
+                                                {% if registro.aprovada_3 == True %}<span class="req-nivel-estado">Aprovada por <strong>{{ registro.pessoa_aprovada_3.pessoa_vinculada.posto_nome_apelido_em_uso }}</strong></span>{% else %}<span class="req-nivel-estado text-danger fw-semibold">Por aprovar</span>{% endif %}
+                                            {% endif %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="req-aviso mt-3 text-center">Deve dar despacho no respetivo documento interno no GesDoc.</div>
+                            </section>
+                        {% else %}
+
+                            <div class="d-none">
+                                {{ form.aprovada_1 }}
+                                {{ form.aprovada_2 }}
+                                {{ form.aprovada_3 }}
+                            </div>
+
+                        {% endif %}
+                    {% else %}
+
+                        <div class="d-none">
+                            {{ form.aprovada_1 }}
+                            {{ form.aprovada_2 }}
+                            {{ form.aprovada_3 }}
+                        </div>
+
+                    {% endif %}
+
+                {% endif %}
+            </div>
+            <div class="{% if em_modal %}modal-footer{% else %}card-footer d-flex flex-wrap justify-content-end gap-2{% endif %}">
+                <button class="btn btn-sm btn-light" type="button" {% if em_modal %}data-bs-dismiss="modal"{% else %}onclick="location.href = '/unidade/requisicoes/';"{% endif %}><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+                <button class="btn btn-sm btn-primary" type="submit"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Gravar</button>
+            </div>
+        </form>
+    {% if not em_modal %}</div>{% endif %}
+{% endif %}

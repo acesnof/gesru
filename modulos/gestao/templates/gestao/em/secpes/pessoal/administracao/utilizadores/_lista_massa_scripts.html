@@ -1,231 +1,112 @@
-    <script>
-        
+<script>
+    (function () {
+        const modalEl = document.getElementById('modal-edicao-em-massa');
+        const conteudo = document.getElementById('modal-edicao-em-massa-conteudo');
+        const csrf = () => (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || '';
+        const modal = () => bootstrap.Modal.getOrCreateInstance(modalEl);
 
-        function getCookie(name) {
-            let cookieValue = null;
+        function mostrar(html, formulario) {
+            conteudo.innerHTML = html;
+            modalEl.toggleAttribute('data-modelo-modal-formulario', !!formulario);
+            modal().show();
+        }
 
-            if (document.cookie && document.cookie !== '') {
-                const cookies = document.cookie.split(';');
+        async function pedir(url, dados) {
+            const corpo = dados instanceof FormData ? dados : (() => {
+                const fd = new FormData();
+                Object.entries(dados).forEach(([chave, valor]) => [].concat(valor).forEach(v => fd.append(chave, v)));
+                return fd;
+            })();
+            const resposta = await fetch(url, {method: 'POST', body: corpo, headers: {'X-CSRFToken': csrf(), 'X-Requested-With': 'XMLHttpRequest'}});
+            return resposta.json();
+        }
 
-                for (let i = 0; i < cookies.length; i++) {
-                    const cookie = cookies[i].trim();
-
-                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                        break;
-                    }
-                }
+        async function abrirFormulario(url) {
+            if (!pessoasSelecionadas.length) return;
+            try {
+                const dados = await pedir(url, {ids: pessoasSelecionadas});
+                if (dados.success) mostrar(dados.html, true);
+                else alert(dados.erro || 'Não foi possível abrir o formulário.');
+            } catch (erro) {
+                alert('Não foi possível abrir o formulário.');
             }
-
-            return cookieValue;
         }
 
-        function abrirModalEditarSituacaoAtual() {
-            if (pessoasSelecionadas.length === 0) {
-                swal("Atenção", "Tem de selecionar pelo menos um utilizador.", "warning");
-                return;
+        async function guardar(formId, url) {
+            const form = document.getElementById(formId);
+            if (!form) return;
+            try {
+                const dados = await pedir(url, new FormData(form));
+                if (dados.success) {
+                    modal().hide();
+                    location.reload();
+                } else if (dados.html) {
+                    conteudo.innerHTML = dados.html;
+                } else {
+                    alert(dados.erro || 'Não foi possível guardar.');
+                }
+            } catch (erro) {
+                alert('Não foi possível guardar.');
             }
-
-            $.ajax({
-                url: "{% url 'em_secpes_pessoal_administracao_utilizadores_editar_situacao_atual_modal' %}",
-                type: "POST",
-                data: {
-                    ids: pessoasSelecionadas,
-                    csrfmiddlewaretoken: getCookie('csrftoken')
-                },
-                success: function (response) {
-                    if (response.success) {
-                        $("#modal-edicao-em-massa-conteudo").html(response.html);
-                        $("#modal-edicao-em-massa").modal("show");
-                    } else {
-                        swal("Erro", response.erro || "Não foi possível abrir o formulário.", "error");
-                    }
-                },
-                error: function () {
-                    swal("Erro", "Ocorreu um erro ao abrir o formulário.", "error");
-                }
-            });
         }
 
-        function abrirModalEditarColocacao() {
-            if (pessoasSelecionadas.length === 0) {
-                swal("Atenção", "Tem de selecionar pelo menos um utilizador.", "warning");
-                return;
-            }
+        window.guardarSituacaoAtualEmMassa = () => guardar('form-editar-situacao-atual', "{% url 'em_secpes_pessoal_administracao_utilizadores_editar_situacao_atual_guardar' %}");
+        window.guardarColocacao = () => guardar('form-editar-colocacao', "{% url 'em_secpes_pessoal_administracao_utilizadores_editar_colocacao_guardar' %}");
 
-            $.ajax({
-                url: "{% url 'em_secpes_pessoal_administracao_utilizadores_editar_colocacao_modal' %}",
-                type: "POST",
-                traditional: true,
-                data: {
-                    ids: pessoasSelecionadas,
-                    csrfmiddlewaretoken: getCookie('csrftoken')
-                },
-                success: function (response) {
-                    if (response.success) {
-                        $("#modal-edicao-em-massa-conteudo").html(response.html);
-                        $("#modal-edicao-em-massa").modal("show");
-                    } else {
-                        swal("Erro", response.erro || "Não foi possível abrir o formulário.", "error");
-                    }
-                }
-            });
-        }
-
-        function guardarSituacaoAtualEmMassa() {
-            const $form = $("#form-editar-situacao-atual");
-
-            $.ajax({
-                url: "{% url 'em_secpes_pessoal_administracao_utilizadores_editar_situacao_atual_guardar' %}",
-                type: "POST",
-                data: $form.serialize(),
-                success: function (response) {
-                    if (response.success) {
-                        $("#modal-edicao-em-massa").modal("hide");
-                        swal({
-                            title: "Sucesso",
-                            text: response.mensagem,
-                            type: "success"
-                        }, function () {
-                            location.reload();
-                        });
-                    } else if (response.html) {
-                        $("#modal-edicao-em-massa-conteudo").html(response.html);
-                    } else {
-                        swal("Erro", response.erro || "Não foi possível guardar.", "error");
-                    }
-                },
-                error: function () {
-                    swal("Erro", "Ocorreu um erro ao guardar.", "error");
-                }
-            });
-        }
-
-        function guardarColocacao() {
-            const $form = $("#form-editar-colocacao");
-
-            $.ajax({
-                url: "{% url 'em_secpes_pessoal_administracao_utilizadores_editar_colocacao_guardar' %}",
-                type: "POST",
-                data: $form.serialize(),
-                success: function (response) {
-                    if (response.success) {
-                        $("#modal-edicao-em-massa").modal("hide");
-                        swal({
-                            title: "Sucesso",
-                            text: response.mensagem,
-                            type: "success"
-                        }, function () {
-                            location.reload();
-                        });
-                    } else if (response.html) {
-                        $("#modal-edicao-em-massa-conteudo").html(response.html);
-                    } else {
-                        swal("Erro", response.erro || "Não foi possível guardar.", "error");
-                    }
-                },
-                error: function (xhr) {
-                    swal("Erro", "Ocorreu um erro ao guardar.", "error");
-                    console.log(xhr.responseText);
-                }
-            });
-        }
-
-        function apagarUtilizadoresSelecionados() {
-            if (pessoasSelecionadas.length === 0) {
-                swal("Atenção", "Tem de selecionar pelo menos um utilizador.", "warning");
-                return;
-            }
-
-            swal({
-                title: "Confirmação 1 de 3",
-                text: "Vai iniciar a eliminação de utilizadores selecionados. Pretende continuar?",
-                type: "warning",
-                showCancelButton: true,
-                confirmButtonText: "OK",
-                cancelButtonText: "Cancelar",
-                closeOnConfirm: false
-            }, function (confirmado1) {
-                if (!confirmado1) {
-                    return;
-                }
-
-                swal({
-                    title: "Confirmação 2 de 3",
-                    text: "Esta ação pode apagar definitivamente os utilizadores selecionados. Deseja continuar?",
-                    type: "warning",
-                    showCancelButton: true,
-                    confirmButtonText: "OK",
-                    cancelButtonText: "Cancelar",
-                    closeOnConfirm: false
-                }, function (confirmado2) {
-                    if (!confirmado2) {
+        // Apagar: um só modal (texto) com confirmação explícita obrigatória
+        function confirmarApagar() {
+            if (!pessoasSelecionadas.length) return;
+            const total = pessoasSelecionadas.length;
+            mostrar(`
+                <div class="modal-header">
+                    <h4 class="modal-title">Apagar utilizadores</h4>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">Vai apagar definitivamente <strong>${total}</strong> utilizador${total === 1 ? '' : 'es'} selecionado${total === 1 ? '' : 's'}. Esta operação não pode ser anulada.</p>
+                    <p class="mb-3">Só são apagados os utilizadores cuja situação atual não seja «Ativo»; os restantes ficam e são indicados.</p>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="apagarConfirmo">
+                        <label class="form-check-label" for="apagarConfirmo">Confirmo que quero apagar definitivamente</label>
+                    </div>
+                    <div class="text-danger small mt-3" id="apagarErro" hidden></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+                    <button type="button" class="btn btn-danger btn-sm" id="apagarExecutar" disabled><i class="ti ti-trash me-1" aria-hidden="true"></i>Apagar</button>
+                </div>`, false);
+            const confirmo = document.getElementById('apagarConfirmo');
+            const executar = document.getElementById('apagarExecutar');
+            confirmo.addEventListener('change', () => { executar.disabled = !confirmo.checked; });
+            executar.addEventListener('click', async () => {
+                executar.disabled = true;
+                try {
+                    const dados = await pedir("{% url 'em_secpes_pessoal_administracao_utilizadores_apagar_em_massa' %}", {ids: pessoasSelecionadas});
+                    if (dados.success) {
+                        modal().hide();
+                        location.reload();
                         return;
                     }
-
-                    swal({
-                        title: "Confirmação 3 de 3",
-                        text: "Última confirmação. Só serão apagados utilizadores cuja Situação Atual não seja 'Ativo'. Confirmar?",
-                        type: "error",
-                        showCancelButton: true,
-                        confirmButtonText: "OK",
-                        cancelButtonText: "Cancelar",
-                        closeOnConfirm: false
-                    }, function (confirmado3) {
-                        if (!confirmado3) {
-                            return;
-                        }
-
-                        $.ajax({
-                            url: "{% url 'em_secpes_pessoal_administracao_utilizadores_apagar_em_massa' %}",
-                            type: "POST",
-                            traditional: true,
-                            data: {
-                                ids: pessoasSelecionadas,
-                                csrfmiddlewaretoken: getCookie('csrftoken')
-                            },
-                            success: function (response) {
-                                if (response.success) {
-                                    swal({
-                                        title: "Sucesso",
-                                        text: response.mensagem,
-                                        type: "success"
-                                    }, function () {
-                                        location.reload();
-                                    });
-                                } else {
-                                    let texto = response.erro || "Não foi possível apagar os utilizadores.";
-
-                                    if (response.bloqueados && response.bloqueados.length > 0) {
-                                        texto += "\n\nBloqueados:\n- " + response.bloqueados.join("\n- ");
-                                    }
-
-                                    swal("Operação não permitida", texto, "error");
-                                }
-                            },
-                            error: function (xhr) {
-                                swal("Erro", "Ocorreu um erro ao apagar os utilizadores.", "error");
-                                console.log(xhr.responseText);
-                            }
-                        });
-                    });
-                });
+                    const erro = document.getElementById('apagarErro');
+                    const div = document.createElement('div');
+                    div.textContent = dados.erro || 'Não foi possível apagar os utilizadores.';
+                    erro.replaceChildren(div);
+                    if (dados.bloqueados && dados.bloqueados.length) {
+                        const lista = document.createElement('ul');
+                        lista.className = 'mb-0 mt-1';
+                        dados.bloqueados.forEach(nome => { const li = document.createElement('li'); li.textContent = nome; lista.appendChild(li); });
+                        erro.appendChild(lista);
+                    }
+                    erro.hidden = false;
+                } catch (falha) {
+                    alert('Ocorreu um erro ao apagar os utilizadores.');
+                    executar.disabled = !confirmo.checked;
+                }
             });
         }
 
-        $(document).ready(function () {
-            $("#btn-editar-situacao-atual").on("click", function () {
-                abrirModalEditarSituacaoAtual();
-            });
-
-            $("#btn-editar-colocacao").off("click").on("click", function () {
-                abrirModalEditarColocacao();
-            });
-
-            $("#btn-apagar-utilizadores").on("click", function () {
-                apagarUtilizadoresSelecionados();
-            });
-
-
-        });
-    </script>
+        document.getElementById('btn-editar-situacao-atual')?.addEventListener('click', () => abrirFormulario("{% url 'em_secpes_pessoal_administracao_utilizadores_editar_situacao_atual_modal' %}"));
+        document.getElementById('btn-editar-colocacao')?.addEventListener('click', () => abrirFormulario("{% url 'em_secpes_pessoal_administracao_utilizadores_editar_colocacao_modal' %}"));
+        document.getElementById('btn-apagar-utilizadores')?.addEventListener('click', confirmarApagar);
+    })();
+</script>

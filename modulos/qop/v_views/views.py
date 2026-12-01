@@ -386,6 +386,7 @@ def _qop_preparar_linha(funcao_organica):
         "mostrar_acumulacao": mostrar_acumulacao,
         "acumulacoes": acumulacoes_dados,
         "pessoa": dados_pessoa_principal,
+        "tem_pessoa_vinculada": funcao_organica.pessoa_vinculada_id is not None,
         "classe_data_inicio": classe_data_inicio,
         "desativado": funcao_organica.desativado,
     }
@@ -580,11 +581,17 @@ def ajax_qop_atribuicao_apagar(request, pk):
         pk=pk
     )
 
-    funcao_organica.delete()
+    funcao_organica.pessoa_vinculada = None
+    funcao_organica.data_inicio_funcoes = None
+    funcao_organica.os_data_inicio_funcoes = None
+    funcao_organica.tipo_funcao_organica = None
+    funcao_organica.save(update_fields=[
+        "pessoa_vinculada", "data_inicio_funcoes", "os_data_inicio_funcoes", "tipo_funcao_organica",
+    ])
 
     return JsonResponse({
         "success": True,
-        "message": "Posição apagada com sucesso!",
+        "message": "Atribuição removida.",
     })
 
 

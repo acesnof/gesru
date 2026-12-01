@@ -1,0 +1,347 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+
+{% block content %}
+    <style>
+        .mapa-barra :is(.form-control, .btn, .badge[role="status"]) { min-height: 32px; }
+        .mapa-barra .mapa-data { width: 9.5rem; }
+        .d-contents { display: contents; }
+        .d-contents[hidden] { display: none; }
+        .mapa-resumo { display: inline-flex; align-items: center; gap: .5rem; padding: .25rem .75rem; min-height: 32px;
+            border: 1px solid var(--ins-border-color); border-radius: var(--ins-border-radius, .375rem); background: var(--ins-secondary-bg); font-size: .75rem; }
+        .mapa-resumo strong { font-size: .95rem; color: var(--ins-primary); }
+
+        .mapa-palco { position: relative; display: grid; grid-template-columns: minmax(200px, 240px) 1fr minmax(200px, 240px); gap: 1rem; align-items: stretch; }
+        .mapa-centro { position: relative; min-width: 0; }
+        #mapaMundo { width: 100%; height: 560px; }
+        /* Zoom: botões encostados ao canto superior direito do mapa */
+        #mapaMundo .jvm-zoom-btn { left: auto; right: 0; width: 28px; height: 28px; padding: 0; display: grid; place-items: center;
+            border: 1px solid var(--ins-border-color); border-radius: var(--ins-border-radius, .375rem); background: var(--ins-secondary-bg);
+            color: var(--ins-body-color); font-size: 1rem; line-height: 1; box-shadow: 0 1px 4px rgb(0 0 0 / 8%); }
+        #mapaMundo .jvm-zoom-btn:hover { background: var(--ins-primary); border-color: var(--ins-primary); color: #fff; }
+        #mapaMundo .jvm-zoom-btn.jvm-zoomin { top: 0; }
+        #mapaMundo .jvm-zoom-btn.jvm-zoomout { top: 32px; }
+        .mapa-coluna { position: relative; z-index: 3; display: flex; flex-direction: column; justify-content: center; gap: .6rem; min-height: 560px; }
+        .mapa-linhas { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: visible; }
+        .mapa-linhas path { fill: none; stroke: var(--ins-primary); stroke-width: 1.5; stroke-dasharray: 6 3; animation: mapa-tracejado 1.2s linear infinite; opacity: .85; }
+        .mapa-linhas .mapa-ponto { fill: var(--ins-primary); }
+        .mapa-linhas .mapa-ponto-onda { fill: var(--ins-primary); opacity: .25; transform-box: fill-box; transform-origin: center; animation: mapa-onda 1.8s ease-out infinite; }
+        .mapa-linhas .mapa-ponta { fill: var(--ins-body-bg, #fff); stroke: var(--ins-primary); stroke-width: 1.5; }
+        .mapa-modo-aprontamento .mapa-linhas path { stroke: var(--ins-warning); }
+        .mapa-modo-aprontamento .mapa-linhas :is(.mapa-ponto, .mapa-ponto-onda) { fill: var(--ins-warning); }
+        .mapa-modo-aprontamento .mapa-linhas .mapa-ponta { stroke: var(--ins-warning); }
+        .mapa-modo-aprontamento .mapa-caixa { border-left-color: var(--ins-warning); }
+        .mapa-modo-aprontamento .mapa-caixa-qt strong { color: var(--ins-warning); }
+        .mapa-modo-aprontamento .mapa-caixa.aberta { box-shadow: inset 0 0 0 1px var(--ins-warning), 0 3px 12px rgb(0 0 0 / 12%); }
+        @keyframes mapa-tracejado { to { stroke-dashoffset: -18; } }
+        @keyframes mapa-onda { from { transform: scale(1); opacity: .35; } to { transform: scale(2.6); opacity: 0; } }
+
+        .mapa-caixa { position: relative; display: block; width: 100%; padding: .5rem .65rem; text-align: left; cursor: pointer;
+            border: 1px solid var(--ins-border-color); border-left: 3px solid var(--ins-primary); border-radius: var(--ins-border-radius, .375rem);
+            background: var(--ins-secondary-bg); box-shadow: 0 1px 4px rgb(0 0 0 / 6%); transition: box-shadow .15s; }
+        .mapa-caixa:hover, .mapa-caixa:focus-visible { box-shadow: 0 3px 12px rgb(0 0 0 / 12%); outline: none; }
+        .mapa-caixa.aberta { box-shadow: inset 0 0 0 1px var(--ins-primary), 0 3px 12px rgb(0 0 0 / 12%); }
+        .mapa-caixa img { width: 20px; height: 15px; object-fit: cover; border-radius: 2px; box-shadow: 0 0 0 1px rgb(0 0 0 / 12%); flex: 0 0 auto; }
+        .mapa-caixa-titulo { font-size: .8rem; font-weight: 600; line-height: 1.2; }
+        .mapa-caixa-pais { font-size: .6875rem; color: var(--ins-secondary-color); margin-top: .15rem; }
+        .mapa-caixa-dados { margin: .25rem 0 0; padding: 0; list-style: none; font-size: .6875rem; color: var(--ins-secondary-color); line-height: 1.35; }
+        .mapa-caixa-dados strong { color: var(--ins-body-color); font-weight: 600; }
+        .mapa-caixa-qt { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin-top: .25rem; }
+        .mapa-caixa-qt strong { font-size: 1.05rem; color: var(--ins-primary); letter-spacing: .02em; }
+        .mapa-caixa-qt small { font-size: .625rem; color: var(--ins-secondary-color); }
+        .mapa-caixa-pessoas { margin: .4rem 0 0; padding: .4rem 0 0; list-style: none; border-top: 1px dashed var(--ins-border-color); font-size: .6875rem; }
+        .mapa-caixa-pessoas li { white-space: nowrap; }
+        .mapa-caixa-pessoas li + li { margin-top: .2rem; }
+        /* Aberta, a caixa alarga para cada militar caber numa linha (para dentro do mapa) */
+        #mapaColunaEsquerda { align-items: flex-start; }
+        #mapaColunaDireita { align-items: flex-end; }
+        .mapa-caixa.aberta { width: max-content; min-width: 100%; max-width: 30rem; }
+
+        @media (max-width: 991.98px) {
+            .mapa-palco { grid-template-columns: 1fr; }
+            .mapa-centro { order: -1; }
+            #mapaMundo { height: 360px; }
+            .mapa-coluna { min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+            .mapa-caixa.aberta { width: 100%; max-width: none; }
+            .mapa-caixa-pessoas li { white-space: normal; }
+            .mapa-linhas { display: none; }
+        }
+    </style>
+
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE PESSOAL</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção de Pessoal</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'em_secpes_gestao_efetivos_nomeacao_pessoal' %}">Nomeação Pessoal</a></li>
+                    <li class="breadcrumb-item active"><strong>Localização</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title h5 mb-0">Distribuição dos militares da Unidade no mundo</h2>
+                        <small class="text-muted">FND/END/Cargos Internacionais</small>
+                        <div class="small text-muted mt-1"><i class="ti ti-hand-click me-1" aria-hidden="true"></i>Para ver os militares nominalmente, clique na caixa da força.</div>
+                    </div>
+
+                    <div class="card-body">
+                        <form method="get" class="mapa-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3" id="mapaFiltro">
+                            <label class="small text-muted mb-0" for="mapaData">Situação em</label>
+                            <input type="date" class="form-control form-control-sm mapa-data" id="mapaData" name="data" value="{{ dia|date:'Y-m-d' }}">
+                            {% for modo, r in resumos %}
+                                <span class="d-contents" data-resumo="{{ modo }}"{% if modo == 'aprontamento' %} hidden{% endif %}>
+                                    <span class="mapa-resumo" role="status"><strong>{{ r.designacoes }}</strong> força{{ r.designacoes|pluralize }}{% if modo == 'aprontamento' %} em aprontamento{% else %} destacada{{ r.designacoes|pluralize }}{% endif %}</span>
+                                    {% if modo == 'terreno' %}<span class="mapa-resumo"><strong>{{ r.paises }}</strong> país{{ r.paises|pluralize:"es" }}</span>{% endif %}
+                                    <span class="mapa-resumo" title="Oficiais / Sargentos / Praças"><strong>{{ r.oficiais }}/{{ r.sargentos }}/{{ r.pracas }}</strong> Of/Sarg/Pr</span>
+                                </span>
+                            {% endfor %}
+                            <button type="button" class="btn btn-soft-warning btn-sm d-inline-flex align-items-center gap-1" id="mapaAprontamento" aria-pressed="false">
+                                <i class="ti ti-plane-departure" aria-hidden="true"></i><span>Em Aprontamento</span>
+                            </button>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <div class="dropdown">
+                                    <button type="button" class="btn btn-soft-info btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="ti ti-printer me-1" aria-hidden="true"></i>Imprimir/Exportar
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><a class="dropdown-item" href="{% url 'em_secpes_gestao_efetivos_nomeacao_pessoal_mapa_imprimir' %}?data={{ dia|date:'Y-m-d' }}" target="_blank" rel="noopener"><i class="ti ti-printer me-2" aria-hidden="true"></i>Imprimir</a></li>
+                                        <li><a class="dropdown-item" href="{% url 'em_secpes_gestao_efetivos_nomeacao_pessoal_mapa_excel' %}?data={{ dia|date:'Y-m-d' }}"><i class="ti ti-file-spreadsheet me-2" aria-hidden="true"></i>Exportar Excel</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </form>
+
+                        <div class="mapa-palco" id="mapaPalco">
+                            <div class="mapa-coluna" id="mapaColunaEsquerda"></div>
+                            <div class="mapa-centro"><div id="mapaMundo"></div></div>
+                            <div class="mapa-coluna" id="mapaColunaDireita"></div>
+                            <svg class="mapa-linhas" id="mapaLinhas" aria-hidden="true"></svg>
+                        </div>
+
+                        <p class="text-center text-muted small mt-3 mb-0" id="mapaVazio" hidden></p>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    {{ mapa_dados|json_script:"mapaDados" }}
+    <script src="{% static 'templates/inspinia_410/assets/plugins/jsvectormap/jsvectormap.min.js' %}"></script>
+    <script src="{% static 'templates/inspinia_410/assets/plugins/jsvectormap/world.js' %}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const conjuntos = JSON.parse(document.getElementById('mapaDados').textContent);
+            const palco = document.getElementById('mapaPalco');
+            const mapaEl = document.getElementById('mapaMundo');
+            const svg = document.getElementById('mapaLinhas');
+            const colunas = {esq: document.getElementById('mapaColunaEsquerda'), dir: document.getElementById('mapaColunaDireita')};
+            const botaoAprontamento = document.getElementById('mapaAprontamento');
+            const vazio = document.getElementById('mapaVazio');
+            const dia = '{{ dia|date:"d/m/Y" }}';
+            const css = getComputedStyle(document.documentElement);
+            const cor = nome => css.getPropertyValue('--ins-' + nome).trim();
+            const NS = 'http://www.w3.org/2000/svg';
+            let modo = 'terreno';
+            let caixas = [];
+
+            // Data: atualiza a página ao escolher outro dia
+            document.getElementById('mapaData').addEventListener('change', () => document.getElementById('mapaFiltro').submit());
+
+            // Posição (lat, long) para países com territórios afastados ou pequenos demais para o mapa
+            const COORDENADAS = {
+                PT: [39.6, -8.0], ES: [40.2, -3.6], FR: [46.6, 2.4], US: [39.5, -98.4], NL: [52.2, 5.5], NO: [61.5, 9.0],
+                RU: [58.0, 60.0], CL: [-33.0, -71.0], EC: [-1.5, -78.4], DK: [56.0, 9.5], GB: [53.0, -1.5], NZ: [-41.0, 174.0],
+                FJ: [-17.8, 178.0], KI: [1.9, -157.4], CV: [16.0, -24.0], ST: [0.3, 6.6], MT: [35.9, 14.4], SG: [1.35, 103.8],
+                BH: [26.0, 50.55], XK: [42.6, 20.9], KM: [-11.8, 43.3], MU: [-20.3, 57.6], SC: [-4.7, 55.5], VA: [41.9, 12.45],
+                SM: [43.94, 12.45], MC: [43.74, 7.42], LI: [47.16, 9.55], AD: [42.5, 1.5], LU: [49.8, 6.1], CY: [35.0, 33.2],
+                EU: [50.85, 4.35], UN: [40.75, -73.97],
+            };
+
+            // No terreno: as linhas saem do país; em aprontamento: saem todas de Portugal
+            const origem = d => (modo === 'aprontamento' ? 'PT' : d.pais);
+            const lista = () => conjuntos[modo];
+
+            const mapa = new jsVectorMap({
+                selector: '#mapaMundo',
+                map: 'world',
+                zoomOnScroll: true,
+                zoomOnScrollSpeed: 2,
+                zoomButtons: true,
+                regionsSelectable: false,
+                regionStyle: {
+                    initial: {fill: cor('light') || '#e9ecef', stroke: cor('border-color') || '#a2abbd', strokeWidth: .5, fillOpacity: 1},
+                    hover: {fillOpacity: .8, cursor: 'default'},
+                },
+                series: {regions: [{attribute: 'fill', scale: {missao: cor('primary') || '#1ab394', aprontamento: cor('warning') || '#f7a54a'}, values: {}}]},
+                onRegionTooltipShow(evento, tooltip, codigo) {
+                    const missoes = lista().filter(d => origem(d) === codigo);
+                    if (!missoes.length) return;
+                    tooltip.text(`<strong>${tooltip.text()}</strong><br>${missoes.map(d => escapar(d.designacao)).join('<br>')}`, true);
+                },
+                onViewportChange: () => desenhar(),
+            });
+
+            function escapar(texto) {
+                const div = document.createElement('div');
+                div.textContent = texto;
+                return div.innerHTML;
+            }
+
+            // Ponto do país em pixels, relativo ao palco
+            function pontoPais(codigo) {
+                const palcoCaixa = palco.getBoundingClientRect();
+                const mapaCaixa = mapaEl.getBoundingClientRect();
+                if (COORDENADAS[codigo]) {
+                    const p = mapa.coordsToPoint(COORDENADAS[codigo][0], COORDENADAS[codigo][1]);
+                    if (p) return {x: p.x + mapaCaixa.left - palcoCaixa.left, y: p.y + mapaCaixa.top - palcoCaixa.top};
+                }
+                const regiao = mapaEl.querySelector(`[data-code="${codigo}"]`);
+                if (!regiao) return null;
+                const r = regiao.getBoundingClientRect();
+                return {x: r.left + r.width / 2 - palcoCaixa.left, y: r.top + r.height / 2 - palcoCaixa.top};
+            }
+
+            function criarCaixa(d) {
+                const caixa = document.createElement('div');
+                caixa.className = 'mapa-caixa';
+                caixa.tabIndex = 0;
+                caixa.setAttribute('role', 'button');
+                caixa.setAttribute('aria-expanded', 'false');
+                const dados = [
+                    ['Destino', escapar(d.pais_nome)],
+                    ['Chegada ao TO', d.chegada || 'por definir'],
+                ];
+                if (d.unidade) dados.push(['Un aprontadora', escapar(d.unidade)]);
+                const linha = dados.map(([rotulo, valor]) => `<li>${rotulo}: <strong>${valor}</strong></li>`).join('');
+                caixa.innerHTML = `
+                    <div class="d-flex align-items-center gap-2">
+                        <img src="${d.bandeira}" alt="">
+                        <span class="mapa-caixa-titulo">${escapar(d.designacao)}</span>
+                    </div>
+                    <ul class="mapa-caixa-dados">${linha}</ul>
+                    <div class="mapa-caixa-qt" title="Oficiais / Sargentos / Praças">
+                        <strong>${d.oficiais}/${d.sargentos}/${d.pracas}</strong><small>Of/Sarg/Pr</small>
+                    </div>
+                    <ul class="mapa-caixa-pessoas" hidden>${d.pessoas.map(p => `<li>${escapar(p)}</li>`).join('')}</ul>`;
+                const alternar = () => {
+                    const aberta = caixa.classList.toggle('aberta');
+                    caixa.setAttribute('aria-expanded', aberta ? 'true' : 'false');
+                    caixa.querySelector('.mapa-caixa-pessoas').hidden = !aberta;
+                    desenhar();
+                };
+                caixa.addEventListener('click', alternar);
+                caixa.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(); } });
+                return caixa;
+            }
+
+            // Constrói o modo atual: cor dos países, caixas repartidas pelos dois lados
+            function construir() {
+                const dados = lista();
+                const valores = {};
+                dados.forEach(d => { valores[origem(d)] = modo === 'aprontamento' ? 'aprontamento' : 'missao'; });
+                const serie = mapa.series.regions[0];
+                serie.clear();
+                serie.setValues(valores);
+
+                colunas.esq.replaceChildren();
+                colunas.dir.replaceChildren();
+                caixas = [];
+                const comPonto = dados.map((d, ordem) => ({d, ordem, ponto: pontoPais(origem(d))})).filter(item => item.ponto);
+                // No terreno, reparte pela posição do país; em aprontamento (todas em Portugal), alterna os lados
+                comPonto.sort((a, b) => (a.ponto.x - b.ponto.x) || (a.ordem - b.ordem));
+                const metade = Math.ceil(comPonto.length / 2);
+                [comPonto.slice(0, metade), comPonto.slice(metade)].forEach((lado, i) => {
+                    lado.sort((a, b) => (a.ponto.y - b.ponto.y) || (a.ordem - b.ordem));
+                    lado.forEach(item => {
+                        const caixa = criarCaixa(item.d);
+                        (i === 0 ? colunas.esq : colunas.dir).appendChild(caixa);
+                        caixas.push({caixa, d: item.d, lado: i === 0 ? 'esq' : 'dir'});
+                    });
+                });
+
+                vazio.hidden = dados.length > 0;
+                vazio.textContent = modo === 'aprontamento'
+                    ? `Nenhuma FND em aprontamento em ${dia}.`
+                    : `Nenhuma força no Teatro de Operações em ${dia}.`;
+                document.querySelectorAll('[data-resumo]').forEach(el => { el.hidden = el.dataset.resumo !== modo; });
+                const emAprontamento = modo === 'aprontamento';
+                botaoAprontamento.setAttribute('aria-pressed', emAprontamento ? 'true' : 'false');
+                // Cor da vista para onde o botão leva: aprontamento a amarelo, Teatro de Operações a verde
+                botaoAprontamento.classList.toggle('btn-soft-warning', !emAprontamento);
+                botaoAprontamento.classList.toggle('btn-soft-success', emAprontamento);
+                botaoAprontamento.querySelector('span').textContent = emAprontamento ? 'No Teatro de Operações' : 'Em Aprontamento';
+                botaoAprontamento.querySelector('i').className = emAprontamento ? 'ti ti-world-pin' : 'ti ti-plane-departure';
+                requestAnimationFrame(desenhar);
+            }
+
+            // Linhas da origem até à respetiva caixa
+            function desenhar() {
+                if (getComputedStyle(svg).display === 'none') return;
+                const palcoCaixa = palco.getBoundingClientRect();
+                svg.setAttribute('width', palcoCaixa.width);
+                svg.setAttribute('height', palcoCaixa.height);
+                svg.setAttribute('viewBox', `0 0 ${palcoCaixa.width} ${palcoCaixa.height}`);
+                svg.replaceChildren();
+                const pontos = new Map();
+                caixas.forEach(({caixa, d, lado}) => {
+                    const p = pontoPais(origem(d));
+                    if (!p) return;
+                    const r = caixa.getBoundingClientRect();
+                    const fim = {x: (lado === 'esq' ? r.right : r.left) - palcoCaixa.left, y: r.top + r.height / 2 - palcoCaixa.top};
+                    const meio = (p.x + fim.x) / 2;
+                    const linha = document.createElementNS(NS, 'path');
+                    linha.setAttribute('d', `M${p.x},${p.y} C${meio},${p.y} ${meio},${fim.y} ${fim.x},${fim.y}`);
+                    svg.appendChild(linha);
+                    const ponta = document.createElementNS(NS, 'circle');
+                    ponta.setAttribute('class', 'mapa-ponta');
+                    ponta.setAttribute('cx', fim.x); ponta.setAttribute('cy', fim.y); ponta.setAttribute('r', 3);
+                    svg.appendChild(ponta);
+                    pontos.set(origem(d), p);
+                });
+                pontos.forEach(p => {
+                    for (const [classe, raio] of [['mapa-ponto-onda', 5], ['mapa-ponto', 4]]) {
+                        const c = document.createElementNS(NS, 'circle');
+                        c.setAttribute('class', classe);
+                        c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); c.setAttribute('r', raio);
+                        svg.appendChild(c);
+                    }
+                });
+            }
+
+            botaoAprontamento.addEventListener('click', () => {
+                modo = modo === 'aprontamento' ? 'terreno' : 'aprontamento';
+                palco.classList.toggle('mapa-modo-aprontamento', modo === 'aprontamento');
+                construir();
+            });
+
+            construir();
+            let espera;
+            window.addEventListener('resize', () => {
+                clearTimeout(espera);
+                espera = setTimeout(() => { mapa.updateSize(); desenhar(); }, 150);
+            });
+            if (window.ResizeObserver) new ResizeObserver(() => desenhar()).observe(palco);
+
+            // Ao arrastar o mapa o jsVectorMap não avisa; acompanha a posição em cada frame
+            let vistaAnterior = '';
+            (function acompanhar() {
+                const vista = [mapa.scale, mapa.transX, mapa.transY].join('|');
+                if (vista !== vistaAnterior) {
+                    vistaAnterior = vista;
+                    desenhar();
+                }
+                requestAnimationFrame(acompanhar);
+            })();
+        });
+    </script>
+{% endblock content %}

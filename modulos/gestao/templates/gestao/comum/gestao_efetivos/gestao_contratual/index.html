@@ -1,261 +1,18 @@
+{% extends 'gestao/comum/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
 {% load custom_filters %}
-<!DOCTYPE html>
-<html lang="pt">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GesRU</title>
 
-    <link rel="shortcut icon" href="{% static 'img/icones/favicon.ico' %}">
-    <link rel="stylesheet" href="{% static 'templates/inspinia/css/bootstrap.min.css' %}">
-    <link rel="stylesheet" href="{% static 'assets/font-awesome-pro/css/all.css' %}">
-    <link rel="stylesheet" href="{% static 'templates/inspinia/css/animate.css' %}">
-    <link rel="stylesheet" href="{% static 'templates/inspinia/css/style.css' %}">
+{% load perfil_secretaria %}
 
-    <style>
-        .gc-card-topo {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin-bottom: 18px;
-        }
-
-        .gc-pesquisa {
-            max-width: 420px;
-            width: 100%;
-        }
-
-        .gc-tabela {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 11px;
-        }
-
-        .gc-tabela thead th {
-            background-color: #2eb395;
-            border: 1px solid #2eb395;
-            padding: 8px 10px;
-            text-transform: uppercase;
-            font-size: 11px;
-            color: white;
-            letter-spacing: .35px;
-            vertical-align: middle;
-        }
-
-        .gc-tabela tbody td {
-            border: 1px solid #2eb395;
-            padding: 8px 10px;
-            vertical-align: middle;
-            background: #fff;
-            font-size: 11px;
-        }
-
-        .gc-tabela tbody tr:hover td {
-            background: #f8f9fa;
-        }
-
-        .gc-tabela tbody tr.gc-linha-alerta-renovacao td {
-            background: rgba(245, 173, 97, 0.2) !important;
-        }
-
-        .gc-tabela tbody tr.gc-linha-alerta-renovacao:hover td {
-            background: rgba(245, 173, 97, 0.4) !important;
-        }
-
-        .gc-foto {
-            width: 40px;
-            height: 50px;
-            object-fit: cover;
-            background: #f3f3f4;
-        }
-
-        .gc-badge {
-            display: inline-block;
-            padding: 4px 8px;
-            border-radius: 3px;
-            font-size: 11px;
-            font-weight: 700;
-            border: 1px solid rgba(0, 0, 0, 0.1);
-        }
-
-        .gc-badge-rv {
-            background: rgba(0, 123, 255, .10);
-            color: #0d5cab;
-        }
-
-        .gc-badge-rc {
-            background: rgba(40, 167, 69, .10);
-            color: #2b7a3d;
-        }
-
-        .gc-badge-rce {
-            background: rgba(255, 193, 7, .18);
-            color: #8b6900;
-        }
-
-        .gc-estado {
-            font-size: 11px;
-            font-weight: 700;
-            padding: 4px 8px;
-            border-radius: 3px;
-            display: inline-block;
-        }
-
-        .gc-estado-sem {
-            background: rgba(237, 85, 101, .12);
-            color: #b72d41;
-        }
-
-        .gc-estado-com {
-            background: rgba(26, 179, 148, .12);
-            color: #16856d;
-        }
-
-        .gc-identificacao strong {
-            display: block;
-            font-size: 11px;
-        }
-
-        .gc-identificacao small {
-            color: #777;
-            font-size: 11px;
-        }
-
-        .gc-ibox-content {
-            padding-top: 18px;
-        }
-
-        .gc-contrato-box strong {
-            display: block;
-            font-size: 11px;
-            margin-bottom: 2px;
-        }
-
-        .gc-contrato-box small {
-            display: block;
-            color: #666;
-            line-height: 1.35;
-            font-size: 10px;
-        }
-
-        .gc-contrato-label {
-            display: inline-block;
-            padding: 2px 7px;
-            border-radius: 3px;
-            font-size: 10px;
-            font-weight: 700;
-            margin-bottom: 4px;
-        }
-
-        .gc-contrato-label-atual {
-            background: rgba(26, 179, 148, .12);
-            color: #16856d;
-        }
-
-        .gc-contrato-label-proximo {
-            background: rgba(0, 123, 255, .12);
-            color: #0d5cab;
-        }
-
-        .gc-contrato-label-sem {
-            background: rgba(237, 85, 101, .12);
-            color: #b72d41;
-        }
-
-        .gc-tempo-final {
-            font-size: 11px;
-            font-weight: 700;
-            color: #333;
-            line-height: 1.35;
-        }
-
-        .gc-sort-btn {
-            border: 0;
-            background: transparent;
-            padding: 0;
-            margin-left: 6px;
-            cursor: pointer;
-            color: #666;
-            font-size: 11px;
-            line-height: 1;
-            vertical-align: middle;
-        }
-
-        .gc-sort-btn:hover {
-            color: #1ab394;
-        }
-
-        .gc-sort-icons {
-            display: inline-flex;
-            flex-direction: column;
-            line-height: .8;
-            position: relative;
-            top: -1px;
-        }
-
-        .gc-sort-icons i {
-            font-size: 9px;
-            height: 8px;
-        }
-
-        .gc-renovacao-index {
-            margin-top: 8px;
-            padding: 8px 10px;
-            border: 1px solid rgba(0, 0, 0, 0.10);
-            background: rgba(255, 255, 255, 0.55);
-        }
-
-        .gc-renovacao-index-titulo {
-            display: block;
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: .35px;
-            font-weight: 700;
-            color: #555;
-            margin-bottom: 6px;
-        }
-
-        .gc-renovacao-index-subtitulo {
-            display: block;
-            font-size: 11px;
-            color: #666;
-            margin-bottom: 7px;
-            line-height: 1.35;
-        }
-
-        .gc-check-row-index {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 14px;
-            align-items: center;
-        }
-
-        .gc-check-item-index {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 11px;
-            font-weight: 600;
-            color: #444;
-            margin: 0;
-            cursor: default;
-        }
-
-        .gc-check-item-index input[type="checkbox"] {
-            margin: 0 !important;
-            width: 14px;
-            height: 14px;
-            pointer-events: none;
-        }
-
-        .gc-btn-filtro-ativo {
-            box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.15);
-        }
+{% block content %}
+<style>
+        .gc-barra :is(.form-control, .btn, .badge[role="status"]) { min-height: 32px; }
+        #tabelaGestaoContratual td { font-size: .75rem; }
+        #tabelaGestaoContratual th { white-space: nowrap; }
+        .gc-foto { width: 40px; height: 50px; object-fit: cover; border-radius: 4px; background: var(--ins-tertiary-bg); }
+        .gc-ordenar { --bs-btn-padding-y: 0; --bs-btn-padding-x: .25rem; color: inherit; }
     </style>
 
     <style>
@@ -327,157 +84,113 @@
             font-weight: 600;
         }
     </style>
+<div class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
 
-</head>
-
-<body class="md-skin fixed-nav fixed-nav-basic fixed-sidebar">
-<div id="wrapper">
-
-    {% if subun_ccs == 1 %}
-        {% include 'gestao/ccs/secretaria/gestao_efetivos/barra_lateral.html' %}
-    {% elif subun_compge == 1 %}
-        {% include 'gestao/compge/secretaria/gestao_efetivos/barra_lateral.html' %}
-    {% elif subun_btm == 1 %}
-        {% include 'gestao/btm/secretaria/gestao_efetivos/barra_lateral.html' %}
-    {% elif subun_btm_ccs == 1 %}
-        {% include 'gestao/btm/ccs/secretaria/gestao_efetivos/barra_lateral.html' %}
-    {% elif subun_btm_ctm == 1 %}
-        {% include 'gestao/btm/ctm/secretaria/gestao_efetivos/barra_lateral.html' %}
-    {% elif subun_btm_ctmap == 1 %}
-        {% include 'gestao/btm/ctmap/secretaria/gestao_efetivos/barra_lateral.html' %}
-    {% elif em_secpes_pessoal == 1 %}
-        {% include 'gestao/em/secpes/pessoal/gestao_efetivos/barra_lateral.html' %}
+    {% if subun_ccs == 1 or subun_compge == 1 or subun_btm == 1 or subun_btm_ccs == 1 or subun_btm_ctm == 1 or subun_btm_ctmap == 1 or em_secpes_pessoal == 1 %}
+        {% include 'gestao/comum/barra_lateral.html' %}
     {% endif %}
 
-    <div id="page-wrapper" class="gray-bg dashbard-1">
-        <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+    {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
 
-        <div class="row wrapper border-bottom white-bg page-heading">
-            <div class="col-lg-10">
-                <h2>{{ gestao_contratual_titulo_modulo|default:"SECÇÃO DE PESSOAL" }}</h2>
-
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item">
-                        <a href="/inicio/">Início</a>
-                    </li>
-
-                    <li class="breadcrumb-item">
-                        <a href="{{ gestao_contratual_breadcrumb_modulo_url|default:'/gestao/em/' }}">
-                            {{ gestao_contratual_breadcrumb_modulo|default:'Estado Maior' }}
-                        </a>
-                    </li>
-
-                    {% if gestao_contratual_breadcrumb_modulo_inferior %}
-                        <li class="breadcrumb-item">
-                            <a href="{{ gestao_contratual_breadcrumb_modulo_inferior_url }}">
-                                {{ gestao_contratual_breadcrumb_modulo_inferior }}
-                            </a>
-                        </li>
-                    {% endif %}
-
-                    <li class="breadcrumb-item">
-                        <a href="{{ gestao_contratual_breadcrumb_secretaria_url|default:'/gestao/em/secpes/pessoal/' }}">
-                            {{ gestao_contratual_breadcrumb_secretaria|default:'Secção de Pessoal' }}
-                        </a>
-                    </li>
-
-                    <li class="breadcrumb-item">
-                        <a href="{{ gestao_contratual_breadcrumb_gestao_efetivos_url|default:'/gestao/em/secpes/pessoal/gestao_efetivos/' }}">
-                            Gestão Efetivos
-                        </a>
-                    </li>
-
-                    <li class="breadcrumb-item active">
-                        Gestão Contratual
-                    </li>
-                </ol>
-            </div>
+        <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+            <h4 class="fs-sm fw-bold mb-0 me-auto">{{ gestao_contratual_titulo_modulo|default:"SECÇÃO DE PESSOAL" }}</h4>
+            <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                <li class="breadcrumb-item">
+                    {% if gestao_contratual_breadcrumb_modulo_url %}<a href="{{ gestao_contratual_breadcrumb_modulo_url }}">{{ gestao_contratual_breadcrumb_modulo|default:'Estado Maior' }}</a>{% else %}{{ gestao_contratual_breadcrumb_modulo|default:'Estado Maior' }}{% endif %}
+                </li>
+                {% if gestao_contratual_breadcrumb_modulo_inferior %}
+                    <li class="breadcrumb-item"><a href="{{ gestao_contratual_breadcrumb_modulo_inferior_url }}">{{ gestao_contratual_breadcrumb_modulo_inferior }}</a></li>
+                {% endif %}
+                <li class="breadcrumb-item"><a href="{{ gestao_contratual_breadcrumb_secretaria_url|default:'/gestao/em/secpes/pessoal/' }}">{{ gestao_contratual_breadcrumb_secretaria|default:'Secção de Pessoal' }}</a></li>
+                {% if gestao_contratual_breadcrumb_gestao_efetivos_url %}
+                    <li class="breadcrumb-item"><a href="{{ gestao_contratual_breadcrumb_gestao_efetivos_url }}">Gestão Efetivos</a></li>
+                {% endif %}
+                <li class="breadcrumb-item active"><strong>Gestão Contratual</strong></li>
+            </ol></nav>
         </div>
 
-        <div class="wrapper wrapper-content animated fadeInRight">
-            <div class="ibox">
-                <div class="ibox-title" style="border-bottom: 1px solid rgba(0,0,0,.2)">
-                    <h4>
-                        GESTÃO CONTRATUAL
-                        <small class="m-l-sm">Gestão dos contratos do pessoal militar em RV / RC / RCE.</small>
-
-                        <span class="float-right messages">
-                            {% if messages %}
-                                {% for message in messages %}
-                                    <button class="btn btn-primary btn-xs"><i class="fas fa-check"></i> {{ message }}</button>
-                                {% endfor %}
-                            {% endif %}
-                        </span>
-                    </h4>
+        <div class="container-fluid ">
+                {% card_perfil_secretaria user %}
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title h5 mb-0">Gestão Contratual</h2>
+                    <small class="text-muted">Gestão dos contratos do pessoal militar em RV / RC / RCE</small>
                 </div>
 
-                <div class="ibox-content gc-ibox-content">
-
-                    <div class="gc-card-topo">
-                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; width:100%;">
-                            <div class="gc-pesquisa">
-                                <input type="text" id="filtroRapidoGestaoContratual" class="form-control"
-                                       placeholder="Pesquisa rápida...">
-                            </div>
-
-                            <button type="button" id="btnFiltroRenovacao" class="btn btn-warning btn-sm">
-                                <i class="fas fa-exclamation-triangle"></i> Em Processo Renovação
-                            </button>
+                <div class="card-body">
+                    {% if messages %}
+                        <div class="alert alert-success alert-dismissible fade show py-2">
+                            {% for message in messages %}<div><i class="ti ti-check me-1" aria-hidden="true"></i>{{ message }}</div>{% endfor %}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
                         </div>
+                    {% endif %}
+
+                    <div class="gc-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                        {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='filtroRapidoGestaoContratual' pesquisa_placeholder='Pesquisar por NIM, posto, nome, subunidade...' %}
+
+                        <button type="button" id="btnFiltroRenovacao" class="btn btn-soft-warning btn-sm d-inline-flex align-items-center gap-2" aria-pressed="false"
+                                title="Mostrar só militares com processo de renovação a decorrer">
+                            <i class="ti ti-alert-triangle" aria-hidden="true"></i>Em processo de renovação<span class="badge bg-warning text-dark" id="gcContagemRenovacao">0</span>
+                        </button>
+
+                        <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" id="gcLimparFiltros">
+                            <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
+                        </button>
+
+                        <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" id="gcTotal" role="status"></span>
                     </div>
 
                     <div class="table-responsive">
-                        <table class="gc-tabela" id="tabelaGestaoContratual">
-                            <thead>
+                        <table class="table table-sm table-hover align-middle mb-0" id="tabelaGestaoContratual">
+                            <thead class="table-light">
                             <tr>
-                                <th></th>
+                                <th><span class="visually-hidden">Foto</span></th>
                                 <th>Identificação</th>
-                                <th style="width: 4%; text-align: center;">Subun</th>
-                                <th style="width: 4%; text-align: center;">FPS</th>
+                                <th class="text-center">SubUn</th>
+                                <th class="text-center">FPS</th>
                                 <th>Contratos</th>
-                                <th style="white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px; text-align: center;" id="thTempoTotalEmFalta">
+                                <th class="text-center">
                                     Tempo total em falta
-                                    <button type="button" id="btnOrdenarTempoTotal" class="gc-sort-btn" title="Ordenar">
-                                        <span style="color: white" class="gc-sort-icons">
-                                            <i class="fas fa-caret-up"></i>
-                                            <i class="fas fa-caret-down"></i>
-                                        </span>
+                                    <button type="button" id="btnOrdenarTempoTotal" class="btn btn-link btn-sm gc-ordenar" title="Ordenar por tempo em falta" aria-label="Ordenar por tempo em falta">
+                                        <i class="ti ti-arrows-sort" aria-hidden="true"></i>
                                     </button>
                                 </th>
-                                <th></th>
+                                <th class="text-end"><span class="visually-hidden">Ações</span></th>
                             </tr>
                             </thead>
                             <tbody>
                             {% for linha in linhas %}
-                                <tr class="{% if linha.gestao and linha.gestao.tem_alerta_renovacao_index %}gc-linha-alerta-renovacao{% endif %}">
-                                    <td style="white-space: nowrap; width: 1%; padding-left: 5px; padding-right: 5px; text-align: center;">
+                                <tr class="gc-linha{% if linha.gestao and linha.gestao.tem_alerta_renovacao_index %} gc-linha-alerta-renovacao table-warning{% endif %}">
+                                    <td class="text-center" style="width: 1%;">
                                         {% if linha.pessoa.user.pessoa_vinculada_foto.foto %}
                                             <img src="{{ linha.pessoa.user.pessoa_vinculada_foto.foto.url }}" class="gc-foto" alt="">
                                         {% else %}
                                             <div class="gc-foto d-flex align-items-center justify-content-center">
-                                                <i class="fas fa-user" style="font-size:16px; color:#999;"></i>
+                                                <i class="ti ti-user text-muted" aria-hidden="true"></i>
                                             </div>
                                         {% endif %}
                                     </td>
 
-                                    <td class="gc-identificacao">
-                                        <strong>{{ linha.pessoa.nim_posto_forma_arma_nome_completo }}</strong>
+                                    <td class="fw-semibold">
+                                        {{ linha.pessoa.nim_posto_forma_arma_nome_completo }}
                                     </td>
 
-                                    <td style="text-align: center;">
+                                    <td class="text-center text-nowrap">
                                         {{ linha.pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna|default:"-" }}
                                     </td>
 
-                                    <td style="text-align: center;">
+                                    <td class="text-center">
                                         {% with fps=linha.pessoa.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura %}
                                             {% if fps == "RV" %}
-                                                <span class="gc-badge gc-badge-rv">RV</span>
+                                                <span class="badge badge-soft-info">RV</span>
                                             {% elif fps == "RC" %}
-                                                <span class="gc-badge gc-badge-rc">RC</span>
+                                                <span class="badge badge-soft-success">RC</span>
                                             {% elif fps == "RCE" %}
-                                                <span class="gc-badge gc-badge-rce">RCE</span>
+                                                <span class="badge badge-soft-warning">RCE</span>
                                             {% else %}
-                                                <span class="gc-badge">{{ fps|default:"-" }}</span>
+                                                <span class="badge bg-light text-body">{{ fps|default:"-" }}</span>
                                             {% endif %}
                                         {% endwith %}
                                     </td>
@@ -515,47 +228,50 @@
                                                         </div>
                                                     </div>
                                                 {% else %}
-                                                    <span class="gc-sem-contratos">Sem contratos</span>
+                                                    <span class="text-muted">Sem contratos</span>
                                                 {% endif %}
                                             {% endwith %}
                                         {% else %}
-                                            <span class="gc-sem-contratos">Sem situação contratual</span>
+                                            <span class="text-muted">Sem situação contratual</span>
                                         {% endif %}
                                     </td>
 
                                     <td class="gc-col-tempo-total"
                                         data-sort-value="{% if linha.gestao and linha.gestao.fim_ultimo_contrato %}{{ linha.gestao.fim_ultimo_contrato|date:'Ymd' }}{% else %}99999999{% endif %}"
-                                        style="white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px; text-align: center;">
+                                        class="text-center text-nowrap fw-semibold">
                                         {% if linha.gestao and linha.gestao.data_incorporacao %}
-                                            <div class="gc-tempo-final">
+                                            <div>
                                                 {{ linha.gestao.tempo_restante_global_extenso }}
                                             </div>
                                         {% else %}
-                                            <span style="color:#999;">-</span>
+                                            <span class="text-muted">—</span>
                                         {% endif %}
                                     </td>
 
-                                    <td style="white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px; text-align: center;">
+                                    <td class="text-end text-nowrap">
                                         {% if linha.gestao and linha.gestao.data_incorporacao %}
                                             <a href="{{ gestao_contratual_base_url|default:"/gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/" }}individual/?pk={{ linha.pessoa.pk }}"
-                                               class="btn btn-primary btn-xs">
-                                                <i class="fas fa-folder-open"></i> Gerir
+                                               class="btn btn-soft-primary btn-sm">
+                                                <i class="ti ti-folder-open me-1" aria-hidden="true"></i>Gerir
                                             </a>
                                         {% else %}
                                             <a href="{{ gestao_contratual_base_url|default:"/gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/" }}individual/?pk={{ linha.pessoa.pk }}"
-                                               class="btn btn-success btn-xs">
-                                                <i class="fas fa-plus"></i> Adicionar
+                                               class="btn btn-soft-success btn-sm">
+                                                <i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar
                                             </a>
                                         {% endif %}
                                     </td>
                                 </tr>
                                 {% empty %}
                                 <tr>
-                                    <td colspan="7" class="text-center" style="padding:20px;">
+                                    <td colspan="7" class="text-center text-muted py-3">
                                         Não foram encontrados militares elegíveis para gestão contratual.
                                     </td>
                                 </tr>
                             {% endfor %}
+                                <tr id="gcSemResultados" hidden>
+                                    <td colspan="7" class="text-center text-muted py-3">Nenhum militar corresponde aos filtros.</td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
@@ -568,74 +284,68 @@
     </div>
 </div>
 
-<script src="{% static 'templates/inspinia/js/jquery-3.1.1.min.js' %}"></script>
-<script src="{% static 'templates/inspinia/js/popper.min.js' %}"></script>
-<script src="{% static 'templates/inspinia/js/bootstrap.js' %}"></script>
-<script src="{% static 'templates/inspinia/js/plugins/metisMenu/jquery.metisMenu.js' %}"></script>
-<script src="{% static 'templates/inspinia/js/plugins/slimscroll/jquery.slimscroll.min.js' %}"></script>
-<script src="{% static 'templates/inspinia/js/inspinia.js' %}"></script>
-<script src="{% static 'templates/inspinia/js/plugins/pace/pace.min.js' %}"></script>
+
+
+
+
+
+
 
 <script>
     $(document).ready(function () {
         let ordemTempoAsc = true;
         let filtroRenovacaoAtivo = false;
+        const normalizar = texto => (texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+        $('#gcContagemRenovacao').text($('#tabelaGestaoContratual tbody tr.gc-linha-alerta-renovacao').length);
 
         function aplicarFiltrosTabelaGestaoContratual() {
-            const valorPesquisa = $('#filtroRapidoGestaoContratual').val().toLowerCase();
-
-            $('#tabelaGestaoContratual tbody tr').each(function () {
+            const termo = normalizar($('#filtroRapidoGestaoContratual').val());
+            const linhas = $('#tabelaGestaoContratual tbody tr.gc-linha');
+            let visiveis = 0;
+            linhas.each(function () {
                 const linha = $(this);
-                const textoLinha = linha.text().toLowerCase();
-
-                const passaPesquisa = textoLinha.indexOf(valorPesquisa) > -1;
-                const passaRenovacao = !filtroRenovacaoAtivo || linha.hasClass('gc-linha-alerta-renovacao');
-
-                linha.toggle(passaPesquisa && passaRenovacao);
+                const mostrar = (!termo || normalizar(linha.text()).includes(termo))
+                    && (!filtroRenovacaoAtivo || linha.hasClass('gc-linha-alerta-renovacao'));
+                this.hidden = !mostrar;
+                if (mostrar) visiveis++;
             });
+            $('#gcSemResultados').prop('hidden', linhas.length === 0 || visiveis > 0);
+            $('#gcTotal').text(visiveis + (visiveis === 1 ? ' registo' : ' registos'));
+            $('#btnFiltroRenovacao').toggleClass('btn-warning', filtroRenovacaoAtivo).toggleClass('btn-soft-warning', !filtroRenovacaoAtivo)
+                .attr('aria-pressed', filtroRenovacaoAtivo ? 'true' : 'false');
+            $('#gcContagemRenovacao').toggleClass('bg-warning text-dark', !filtroRenovacaoAtivo).toggleClass('bg-light text-dark', filtroRenovacaoAtivo);
         }
 
-        $('#filtroRapidoGestaoContratual').on('keyup', function () {
-            aplicarFiltrosTabelaGestaoContratual();
-        });
+        $('#filtroRapidoGestaoContratual').on('input', aplicarFiltrosTabelaGestaoContratual);
 
         $('#btnFiltroRenovacao').on('click', function () {
             filtroRenovacaoAtivo = !filtroRenovacaoAtivo;
+            aplicarFiltrosTabelaGestaoContratual();
+        });
 
-            $(this).toggleClass('gc-btn-filtro-ativo', filtroRenovacaoAtivo);
-
-            if (filtroRenovacaoAtivo) {
-                $(this).html('<i class="fas fa-times"></i> Mostrar Todos');
-            } else {
-                $(this).html('<i class="fas fa-exclamation-triangle"></i> Em Processo Renovação');
-            }
-
+        $('#gcLimparFiltros').on('click', function () {
+            $('#filtroRapidoGestaoContratual').val('');
+            filtroRenovacaoAtivo = false;
             aplicarFiltrosTabelaGestaoContratual();
         });
 
         $('#btnOrdenarTempoTotal').on('click', function () {
             const tbody = $('#tabelaGestaoContratual tbody');
-            const linhas = tbody.find('tr').get();
-
+            const linhas = tbody.find('tr.gc-linha').get();
             linhas.sort(function (a, b) {
                 const valorA = parseInt($(a).find('.gc-col-tempo-total').attr('data-sort-value') || '99999999', 10);
                 const valorB = parseInt($(b).find('.gc-col-tempo-total').attr('data-sort-value') || '99999999', 10);
-
-                if (ordemTempoAsc) {
-                    return valorA - valorB;
-                } else {
-                    return valorB - valorA;
-                }
+                return ordemTempoAsc ? valorA - valorB : valorB - valorA;
             });
-
-            $.each(linhas, function (_, linha) {
-                tbody.append(linha);
-            });
-
+            $.each(linhas, function (_, linha) { tbody.append(linha); });
+            tbody.append($('#gcSemResultados'));
+            $(this).find('i').attr('class', ordemTempoAsc ? 'ti ti-sort-ascending' : 'ti ti-sort-descending');
             ordemTempoAsc = !ordemTempoAsc;
-
             aplicarFiltrosTabelaGestaoContratual();
         });
+
+        aplicarFiltrosTabelaGestaoContratual();
     });
 </script>
 
@@ -700,5 +410,5 @@
     });
 </script>
 
-</body>
-</html>
+
+{% endblock content %}

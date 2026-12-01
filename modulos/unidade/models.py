@@ -2546,6 +2546,14 @@ class AppCleaning(models.Model):
         return round(effective_seconds / 60, 1)
 
 
+class ListaTelefonicaEditavel(models.Model):
+    """Guarda uma revis?o do documento e a sua disposi??o de impress?o."""
+
+    chave = models.CharField(max_length=24, primary_key=True)
+    conteudo = models.JSONField(default=dict)
+    revisao = models.PositiveIntegerField(default=0)
+
+
 class ListaTelefonica(models.Model):
     class Meta:
         ordering = ['-data']

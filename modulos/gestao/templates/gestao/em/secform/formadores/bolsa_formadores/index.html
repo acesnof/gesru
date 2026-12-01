@@ -1,225 +1,156 @@
-{% extends 'base.html' %}
+{% extends 'gestao/comum/layout.html' %}
 {% load static %}
-{% load admin_tags %}
-{% load crispy_forms_tags %}
 
 {% block content %}
-    <div id="wrapper">
+    <style>
+        .bolsa-foto { width: 36px; height: 36px; border-radius: .375rem; object-fit: cover; }
+        .bolsa-tabela tr.bolsa-inativo td { color: var(--ins-secondary-color); }
+        .bolsa-tabela tr.bolsa-inativo .bolsa-foto { filter: grayscale(1); opacity: .6; }
+        .bolsa-tabela .bolsa-gabinetes { display: flex; flex-wrap: wrap; gap: .25rem; }
+    </style>
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
         {% include 'gestao/em/secform/formadores/bolsa_formadores/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE FORMAÇÃO</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secform/formadores/">Formadores</a></li>
+                    <li class="breadcrumb-item active"><strong>Bolsa de Formadores</strong></li>
+                </ol></nav>
             </div>
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>SECÇÃO DE FORMAÇÃO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/secform/formadores/">Formadores</a></li>
-                        <li class="breadcrumb-item active"><strong>Bolsa de Formadores</strong></li>
-                    </ol>
-                </div>
-            </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>FORMADORES
-                            <small class="m-l-sm">Bolsa de Formadores</small>
-                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
-                        </h4>
+
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Bolsa de Formadores</h2>
+                            <small class="text-muted">Formadores internos e externos disponíveis para as formações</small>
+                        </div>
+                        <span class="badge badge-soft-success fs-xs">{{ formadores_internos|length }} internos</span>
+                        <span class="badge badge-soft-info fs-xs">{{ formadores_externos|length }} externos</span>
                     </div>
-                    <div class="ibox-content" style="">
-                        <div class="row">
-                            <div class="col-lg-12">
-                                <div class="tabs-container">
-                                    <ul class="nav nav-tabs" role="tablist">
-                                        <li><a class="nav-link active show" data-toggle="tab" href="#tab-1"> Internos</a></li>
-                                        <li><a class="nav-link" data-toggle="tab" href="#tab-2">Externos</a>
-                                        </li>
-                                    </ul>
-                                    <div class="tab-content">
+                    <div class="card-body">
+                        <ul class="nav nav-tabs nav-bordered mb-3" role="tablist">
+                            <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#bolsa-internos" role="tab"><i class="ti ti-user-shield me-1" aria-hidden="true"></i>Internos</a></li>
+                            <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#bolsa-externos" role="tab"><i class="ti ti-user me-1" aria-hidden="true"></i>Externos</a></li>
+                        </ul>
+                        <div class="tab-content">
 
-                                        <div role="tabpanel" id="tab-1" class="tab-pane active show">
-                                            <div class="panel-body">
-                                                <div class="row">
-                                                    <div class="col-sm-12">
-                                                        <button class="btn btn-danger btn-circle btn-lg float-right" type="button"
-                                                                title="Adicionar"
-                                                                onclick="location.href = '/gestao/em/secform/formadores/bolsa_formadores/internos/adicionar/';">
-                                                            <i class="fas fa-plus"></i>
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                                <hr>
-                                                <div class="table-responsive">
-                                                    <table id="lista_formadores_internos" class="ui celled table"
-                                                           style="width:100%">
-                                                        <thead style="background-color: rgba(95,184,154,0.3)">
-                                                        <tr>
-                                                            <th></th>
-                                                            <th style="width: 2%"></th>
-                                                            <th>NIM</th>
-                                                            <th>Identificação</th>
-                                                            <th>Impedimento/Função/Cargo</th>
-                                                            <th>Gabinete(s)</th>
-                                                            <th></th>
-                                                        </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                        {% for formador_interno in formadores_internos %}
-
-                                                            <tr>
-                                                                <td></td>
-
-                                                                <td style="vertical-align: middle; width: 2%;">
-                                                                    {% if formador_interno.formador.user.pessoa_vinculada_foto.foto %}
-                                                                        <img style="border-radius: 5px"
-                                                                             src="/mediafiles/{{ formador_interno.formador.user.pessoa_vinculada_foto.foto }}"
-                                                                             class="" width="40px" height="40px"
-                                                                             alt="Utilizador">
-                                                                    {% else %}
-                                                                        <img style="border-radius: 5px"
-                                                                             src="{% static "img/fotos/user.png" %}"
-                                                                             class="" width="40px" height="40px"
-                                                                             alt="Utilizador">
-                                                                    {% endif %}
-                                                                </td>
-
-                                                                <td style="vertical-align: middle; ">
-                                                                    <b>{{ formador_interno.formador.user.username }}</b>
-                                                                </td>
-
-                                                                <td style="vertical-align: middle; ">
-                                                                    {% if formador_interno.formador.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
-                                                                        <b>{{ formador_interno.formador.user.pessoa_vinculada_identificacao.posto_abreviatura }}</b>{% endif %}
-                                                                    {% if formador_interno.formador.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}
-                                                                        RV {% elif formador_interno.formador.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
-                                                                        RC {% elif formador_interno.formador.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
-                                                                        {% if formador_interno.formador.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
-                                                                            {{ formador_interno.formador.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
-                                                                        {% endif %}{% endif %}
-                                                                    {% if formador_interno.formador.nome %}
-                                                                        {{ formador_interno.formador.nome_apelido_em_uso }}
-                                                                    {% endif %}
-                                                                </td>
-
-                                                                <td style="vertical-align: middle; ">
-                                                                    {% for funcao in formador_interno.formador.user.pessoa_vinculada_impedimento_funcao_cargo.all %}
-                                                                        <b>{{ funcao.funcao.nome }}</b> -
-                                                                        {{ funcao.funcao.dependencia.nome }}<br>
-                                                                    {% endfor %}
-                                                                </td>
-
-                                                                <td style="vertical-align: middle; ">
-                                                                    {% for gabinete in formador_interno.gabinete.all %}
-                                                                        <li>{{ gabinete }}</li>
-                                                                    {% endfor %}
-                                                                </td>
-
-
-                                                                <td style="vertical-align: middle; width: 7%;" align="center">
-                                                                    <a title="Editar"
-                                                                       class="btn btn-primary btn-circle btn-outline"
-                                                                       href="/gestao/em/secform/formadores/bolsa_formadores/internos/{{ formador_interno.id }}/editar/"><i class="fa fa-edit"></i>
-                                                                    </a>
-                                                                    <a title="Apagar" onclick="return confirm('Tem a certeza que deseja apagar este formador?');"
-                                                                       class="btn btn-danger btn-circle btn-outline"
-                                                                       href="/gestao/em/secform/formadores/bolsa_formadores/internos/{{ formador_interno.id }}/apagar/"><i class="fa fa-times"></i>
-                                                                    </a>
-                                                                </td>
-                                                            </tr>
-                                                        {% endfor %}
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div role="tabpanel" id="tab-2" class="tab-pane">
-                                            <div class="panel-body">
-                                                <div class="row">
-                                                    <div class="col-sm-12">
-                                                        <button class="btn btn-danger btn-circle btn-lg float-right" type="button"
-                                                                title="Adicionar"
-                                                                onclick="location.href = '/gestao/em/secform/formadores/bolsa_formadores/externos/adicionar/';">
-                                                            <i class="fas fa-plus"></i>
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                                <hr>
-                                                <div class="table-responsive">
-                                                    <table id="lista_formadores_externos" class="ui celled table"
-                                                           style="width:100%">
-                                                        <thead style="background-color: rgba(95,184,154,0.3)">
-                                                        <tr>
-                                                            <th></th>
-                                                            <th style="width: 2%"></th>
-                                                            <th>Grau</th>
-                                                            <th>Nome</th>
-                                                            <th>Área</th>
-                                                            <th>Contactos</th>
-                                                            <th></th>
-                                                        </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                        {% for formador_externo in formadores_externos %}
-
-                                                            <tr>
-                                                                <td></td>
-
-                                                                <td style="vertical-align: middle; width: 2%">
-                                                                    {% if formador_externo.foto %}
-                                                                        <img style="border-radius: 5px"
-                                                                             src="/mediafiles/{{ formador_externo.foto }}"
-                                                                             class="" width="40px" height="40px"
-                                                                             alt="Foto">
-                                                                    {% else %}
-                                                                        <img style="border-radius: 5px"
-                                                                             src="{% static "img/fotos/user.png" %}"
-                                                                             class="" width="40px" height="40px"
-                                                                             alt="Foto">
-                                                                    {% endif %}
-                                                                </td>
-
-                                                                <td style="vertical-align: middle; ">
-                                                                    <b>{% if formador_externo.grau %}{{ formador_externo.grau }}{% endif %}</b>
-                                                                </td>
-
-                                                                <td style="vertical-align: middle; ">
-                                                                    {% if formador_externo.nome %}{{ formador_externo.nome }}{% endif %}
-                                                                </td>
-
-                                                                <td style="vertical-align: middle; ">
-                                                                    {% if formador_externo.area %}{{ formador_externo.area }}{% endif %}
-                                                                </td>
-
-                                                                <td style="vertical-align: middle; ">
-                                                                    {% if formador_externo.telefone %}<i class="fas fa-phone-square"></i> {{ formador_externo.telefone }}{% endif %}<br>
-                                                                    {% if formador_externo.email %}<i class="fas fa-envelope-square"></i> {{ formador_externo.email }}{% endif %}
-                                                                </td>
-
-                                                                <td style="vertical-align: middle; width: 7%;" align="center">
-                                                                    <a title="Editar"
-                                                                       class="btn btn-primary btn-circle btn-outline"
-                                                                       href="/gestao/em/secform/formadores/bolsa_formadores/externos/{{ formador_externo.id }}/editar/"><i class="fa fa-edit"></i>
-                                                                    </a>
-                                                                    <a title="Apagar"
-                                                                       class="btn btn-danger btn-circle btn-outline"
-                                                                       href="/gestao/em/secform/formadores/bolsa_formadores/externos/{{ formador_externo.id }}/apagar/"><i class="fa fa-times"></i>
-                                                                    </a>
-                                                                </td>
-                                                            </tr>
-                                                        {% endfor %}
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                            </div>
-                                        </div>
+                            {# ---------- Internos ---------- #}
+                            <div role="tabpanel" id="bolsa-internos" class="tab-pane active show">
+                                <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3" data-sf-pesquisa="#lista_formadores_internos">
+                                    <form method="get" class="m-0">
+                                        <select name="estado" class="form-select form-select-sm" style="width: auto; min-height: 32px;" aria-label="Formadores a mostrar" onchange="this.form.submit();">
+                                            <option value="ativos"{% if estado == 'ativos' %} selected{% endif %}>Formadores ativos</option>
+                                            <option value="inativos"{% if estado == 'inativos' %} selected{% endif %}>Formadores inativos</option>
+                                            <option value="todos"{% if estado == 'todos' %} selected{% endif %}>Todos os formadores</option>
+                                        </select>
+                                    </form>
+                                    <div style="flex: 1 1 18rem; max-width: 30rem;">{% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_placeholder='Pesquisar por NIM, nome, função ou gabinete...' %}</div>
+                                    <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" data-sf-limpar><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                                    <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" style="min-height: 32px;" role="status" data-sf-contador></span>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                        <button class="btn btn-soft-primary btn-sm" type="button" data-sf-modal="{% url 'em_secform_formadores_bolsa_formadores_internos_adicionar' %}" data-sf-modal-tamanho="lg"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar formador interno</button>
                                     </div>
                                 </div>
+                                <div class="table-responsive">
+                                    <table id="lista_formadores_internos" class="table table-sm table-hover align-middle mb-0 bolsa-tabela">
+                                        <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 1%;"><span class="visually-hidden">Foto</span></th>
+                                            <th>Identificação</th>
+                                            <th>Designação</th>
+                                            <th>Impedimento/Função/Cargo</th>
+                                            <th>Gabinete(s)</th>
+                                            <th>Estado</th>
+                                            <th style="width: 1%;"><span class="visually-hidden">Ações</span></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for formador_interno in formadores_internos %}
+                                            {% with u=formador_interno.formador.user %}
+                                            <tr{% if not formador_interno.ativo %} class="bolsa-inativo"{% endif %}>
+                                                <td><img class="bolsa-foto" src="{% if u.pessoa_vinculada_foto.foto %}/mediafiles/{{ u.pessoa_vinculada_foto.foto }}{% else %}{% static 'img/fotos/user.png' %}{% endif %}" alt=""></td>
+                                                <td>
+                                                    <div class="fw-semibold">{{ formador_interno.formador.nim_posto_forma_arma_nome_completo|default:formador_interno.formador }}</div>
+                                                </td>
+                                                <td>{{ formador_interno.tipo|default:"" }}</td>
+                                                <td class="small">{% for funcao in u.pessoa_vinculada_impedimento_funcao_cargo.all %}<div><b>{{ funcao.funcao.nome }}</b>{% if funcao.funcao.dependencia %} · {{ funcao.funcao.dependencia.nome }}{% endif %}</div>{% endfor %}</td>
+                                                <td><div class="bolsa-gabinetes">{% for gabinete in formador_interno.gabinete.all %}<span class="badge badge-soft-secondary">{{ gabinete }}</span>{% endfor %}</div></td>
+                                                <td class="text-nowrap">{% if formador_interno.ativo %}<span class="badge badge-soft-success">Ativo</span>{% else %}<span class="badge badge-soft-danger">Inativo</span>{% with sit=formador_interno.formador.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual %}{% if sit and sit != 'Ativo' and sit != 'Adido' %}<div class="small text-muted">{{ sit }}</div>{% endif %}{% endwith %}{% if formador_interno.data_inativacao %}<div class="small text-muted">desde {{ formador_interno.data_inativacao|date:'d/m/Y' }}</div>{% endif %}{% endif %}</td>
+                                                <td class="text-end text-nowrap">
+                                                    <button type="button" title="Editar" aria-label="Editar formador" class="btn btn-soft-primary btn-icon btn-sm" data-sf-modal="{% url 'em_secform_formadores_bolsa_formadores_internos_editar' formador_interno.id %}" data-sf-modal-tamanho="lg"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                                    <button type="button" title="Apagar" aria-label="Apagar formador" class="btn btn-soft-danger btn-icon btn-sm" data-sf-modal="{% url 'em_secform_formadores_bolsa_formadores_internos_apagar' formador_interno.id %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                                </td>
+                                            </tr>
+                                            {% endwith %}
+                                        {% empty %}
+                                            <tr><td colspan="7" class="text-center text-muted py-4 small">Sem formadores internos {% if estado == 'ativos' %}ativos{% elif estado == 'inativos' %}inativos{% endif %}.</td></tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
+
+                            {# ---------- Externos ---------- #}
+                            <div role="tabpanel" id="bolsa-externos" class="tab-pane">
+                                <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3" data-sf-pesquisa="#lista_formadores_externos">
+                                    <form method="get" class="m-0">
+                                        <select name="estado" class="form-select form-select-sm" style="width: auto; min-height: 32px;" aria-label="Formadores a mostrar" onchange="this.form.submit();">
+                                            <option value="ativos"{% if estado == 'ativos' %} selected{% endif %}>Formadores ativos</option>
+                                            <option value="inativos"{% if estado == 'inativos' %} selected{% endif %}>Formadores inativos</option>
+                                            <option value="todos"{% if estado == 'todos' %} selected{% endif %}>Todos os formadores</option>
+                                        </select>
+                                    </form>
+                                    <div style="flex: 1 1 18rem; max-width: 30rem;">{% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_placeholder='Pesquisar por nome, área ou contacto...' %}</div>
+                                    <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" data-sf-limpar><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                                    <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" style="min-height: 32px;" role="status" data-sf-contador></span>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                        <button class="btn btn-soft-primary btn-sm" type="button" data-sf-modal="{% url 'em_secform_formadores_bolsa_formadores_externos_adicionar' %}" data-sf-modal-tamanho="lg"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar formador externo</button>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table id="lista_formadores_externos" class="table table-sm table-hover align-middle mb-0 bolsa-tabela">
+                                        <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 1%;"><span class="visually-hidden">Foto</span></th>
+                                            <th>Nome</th>
+                                            <th>Área</th>
+                                            <th>Formação</th>
+                                            <th>Contactos</th>
+                                            <th>Estado</th>
+                                            <th style="width: 1%;"><span class="visually-hidden">Ações</span></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for formador_externo in formadores_externos %}
+                                            <tr{% if not formador_externo.ativo %} class="bolsa-inativo"{% endif %}>
+                                                <td><img class="bolsa-foto" src="{% if formador_externo.foto %}/mediafiles/{{ formador_externo.foto }}{% else %}{% static 'img/fotos/user.png' %}{% endif %}" alt=""></td>
+                                                <td><span class="fw-semibold">{% if formador_externo.grau %}{{ formador_externo.grau }} {% endif %}{{ formador_externo.nome|default:"" }}</span>{% if formador_externo.cc %}<div class="small text-muted">CC {{ formador_externo.cc }}</div>{% endif %}</td>
+                                                <td>{{ formador_externo.area|default:"" }}</td>
+                                                <td>{{ formador_externo.formacao|default:"" }}</td>
+                                                <td class="small">
+                                                    {% if formador_externo.telefone %}<div><i class="ti ti-phone me-1" aria-hidden="true"></i>{{ formador_externo.telefone }}</div>{% endif %}
+                                                    {% if formador_externo.email %}<div><i class="ti ti-mail me-1" aria-hidden="true"></i>{{ formador_externo.email }}</div>{% endif %}
+                                                </td>
+                                                <td class="text-nowrap">{% if formador_externo.ativo %}<span class="badge badge-soft-success">Ativo</span>{% else %}<span class="badge badge-soft-danger">Inativo</span>{% if formador_externo.data_inativacao %}<div class="small text-muted">desde {{ formador_externo.data_inativacao|date:'d/m/Y' }}</div>{% endif %}{% endif %}</td>
+                                                <td class="text-end text-nowrap">
+                                                    <button type="button" title="Editar" aria-label="Editar formador" class="btn btn-soft-primary btn-icon btn-sm" data-sf-modal="{% url 'em_secform_formadores_bolsa_formadores_externos_editar' formador_externo.id %}" data-sf-modal-tamanho="lg"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                                    <button type="button" title="Apagar" aria-label="Apagar formador" class="btn btn-soft-danger btn-icon btn-sm" data-sf-modal="{% url 'em_secform_formadores_bolsa_formadores_externos_apagar' formador_externo.id %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                                </td>
+                                            </tr>
+                                        {% empty %}
+                                            <tr><td colspan="7" class="text-center text-muted py-4 small">Sem formadores externos {% if estado == 'ativos' %}ativos{% elif estado == 'inativos' %}inativos{% endif %}.</td></tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
                         </div>
                     </div>
                 </div>
@@ -227,9 +158,5 @@
             {% include "footer.html" %}
         </div>
     </div>
+    <script src="{% static 'gestao/js/secform.js' %}?v=4" defer></script>
 {% endblock content %}
-
-
-
-
-

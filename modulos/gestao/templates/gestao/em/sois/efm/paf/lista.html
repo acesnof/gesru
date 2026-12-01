@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'gestao/comum/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
@@ -11,31 +11,9 @@
             padding: 6px 12px !important;
         }
 
-        table.tabela_pafs {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 11px;
-        }
 
-        table.tabela_pafs th,
-        table.tabela_pafs td {
-            border: 1px solid rgba(0, 0, 0, 0.12);
-            padding: 6px 6px;
-            vertical-align: middle;
-        }
 
-        table.tabela_pafs thead th {
-            background: #1ab394;
-            color: #fff;
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: .3px;
-            border-color: rgba(0, 0, 0, 0.18);
-        }
 
-        table.tabela_pafs tbody tr:hover {
-            background: rgba(200, 200, 200, 0.5);
-        }
 
         .select2-container .select2-selection--multiple,
         .select2-container .select2-selection--single,
@@ -47,6 +25,7 @@
         .filtro-select2 {
             font-size: 10px;
         }
+        .sois-barra :is(.form-select, .btn, .badge[role="status"]) { min-height: 32px; }
     </style>
 
     <style>
@@ -103,104 +82,60 @@
         }
     </style>
 
-    <div id="wrapper">
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
         {% include 'gestao/em/sois/efm/paf/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE OPERAÇÕES, INFORMAÇÕES E SEGURANÇA</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/sois/">SOIS</a></li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/sois/efm/">Educação Física Militar</a></li>
+                    <li class="breadcrumb-item active"><strong>Provas de Aptidão Física</strong></li>
+                </ol></nav>
             </div>
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>SECÇÃO DE OPERAÇÕES, INFORMAÇÕES E SEGURANÇA</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/sois/">SOIS</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/sois/">Educação Física Militar</a></li>
-                        <li class="breadcrumb-item active">Provas de Aptidão Física</li>
-                        <li class="breadcrumb-item active"><strong>Lista</strong></li>
-                    </ol>
-                </div>
-            </div>
-
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>PROVAS DE APTIDÃO FÍSICA
-                            <small class="m-l-sm">Controlo das provas de aptidão física</small>
-                        </h4>
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title h5 mb-0">Provas de aptidão física</h2>
+                        <small class="text-muted">Controlo das provas de aptidão física</small>
                     </div>
-
-                    <div class="ibox-content">
-
+                    <div class="card-body">
                         <div class="d-none" id="pafAlertArea">
-                            {% if messages %}
-                                <div class="alert alert-success alert-dismissable">
-                                    <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>
-                                    {% for message in messages %}
-                                        <i class="fas fa-check"></i> {{ message }}
-                                    {% endfor %}
-                                </div>
-                            {% endif %}
+                            {% if messages %}<div class="alert alert-success py-2">{% for message in messages %}<div>{{ message }}</div>{% endfor %}</div>{% endif %}
                         </div>
-                        <form method="get" class="paf-toolbar">
-                            <div class="row align-items-end">
-                                <div class="col-sm-2 col-md-2">
-                                    <span class="paf-label">Ano</span>
-                                    <select class="form-control input-xs" name="ano">
-                                        {% for y in anos %}
-                                            <option value="{{ y }}" {% if ano|add:"0" == y|add:"0" %}selected{% endif %}>{{ y }}</option>
-                                        {% endfor %}
-                                    </select>
-                                </div>
-
-                                <div class="col-sm-2 col-md-2">
-                                    <span class="paf-label">Semestre</span>
-                                    <select class="form-control input-xs" name="semestre">
-                                        <option value="1" {% if semestre == "1" %}selected{% endif %}>1º</option>
-                                        <option value="2" {% if semestre == "2" %}selected{% endif %}>2º</option>
-                                    </select>
-                                </div>
-
-                                <div class="col-sm-8 col-md-6">
-                                    <span class="paf-label">Ações</span>
-                                    <div class="d-flex flex-wrap">
-                                        <button class="btn btn-primary" type="submit">
-                                            <i class="fa fa-search"></i> Filtrar
-                                        </button>
-
-                                        <button class="btn btn-success" type="button" id="btnModalCriar"
-                                                data-url="{% url 'em_sois_efm_paf_modal_criar' %}?ano={{ ano }}&semestre={{ semestre }}">
-                                            <i class="fa fa-plus"></i> Adicionar PAF
-                                        </button>
-
-                                        <button class="btn btn-success btn-outline" type="button" id="btnModalVerificacao"
-                                                data-url="{% url 'em_sois_efm_paf_modal_verificacao' %}?ano={{ ano }}&semestre={{ semestre }}">
-                                            <i class="fa-solid fa-check"></i> Verificação
-                                        </button>
-
-                                        <button class="btn btn-success btn-outline" type="button"
-                                                onclick="window.open('/gestao/em/sois/efm/paf/imprimir/?ano={{ ano }}&semestre={{ semestre }}','_blank');">
-                                            <i class="fa fa-print"></i> Comunicação de Serviço
-                                        </button>
-
-                                        <button class="btn btn-success btn-outline" type="button" id="btnExportExcelPaf">
-                                            <i class="fa-solid fa-list"></i> Exportar Excel
-                                        </button>
-
-                                    </div>
-                                </div>
-
-                                <div class="col-sm-12 col-md-2">
-                                    <div class="paf-periodo">
-                                        {{ ano }}/{{ semestre }}º Semestre
-                                    </div>
-                                </div>
+                        <form method="get" class="sois-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                            <select class="form-select form-select-sm" name="ano" aria-label="Ano" style="width: auto;">
+                                {% for y in anos %}
+                                    <option value="{{ y }}" {% if ano|add:"0" == y|add:"0" %}selected{% endif %}>{{ y }}</option>
+                                {% endfor %}
+                            </select>
+                            <select class="form-select form-select-sm" name="semestre" aria-label="Semestre" style="width: auto;">
+                                <option value="1" {% if semestre == "1" %}selected{% endif %}>1.º semestre</option>
+                                <option value="2" {% if semestre == "2" %}selected{% endif %}>2.º semestre</option>
+                            </select>
+                            <button class="btn btn-soft-primary btn-sm" type="submit"><i class="ti ti-filter me-1" aria-hidden="true"></i>Filtrar</button>
+                            <div class="input-group input-group-sm unidade-campo-pesquisa" style="flex: 1 1 16rem; max-width: 26rem;">
+                                <span class="input-group-text"><i class="ti ti-search" aria-hidden="true"></i></span>
+                                <input type="text" id="pafPesquisa" class="form-control form-control-sm" placeholder="Pesquisa rápida..." aria-label="Pesquisa rápida" autocomplete="off">
+                            </div>
+                            <select class="form-select form-select-sm" id="pafPerfil" aria-label="Perfil PAF" style="width: auto;">
+                                <option value="">Com e sem perfil</option>
+                                <option value="sim">Com perfil ({{ total_com_perfil }})</option>
+                                <option value="nao">Sem perfil ({{ total_sem_perfil }})</option>
+                            </select>
+                            <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" id="pafLimpar"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                            <span id="pafContador" class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status"></span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <button class="btn btn-soft-success btn-sm" type="button" id="btnExportExcelPaf"><i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i>Exportar Excel</button>
+                                <button class="btn btn-soft-secondary btn-sm" type="button"
+                                        onclick="window.open('/gestao/em/sois/efm/paf/imprimir/?ano={{ ano }}&semestre={{ semestre }}','_blank');"><i class="ti ti-printer me-1" aria-hidden="true"></i>Comunicação de Serviço</button>
+                                <button class="btn btn-soft-danger btn-sm" type="button" id="btnAtribuirMassaPaf" disabled><i class="ti ti-users-plus me-1" aria-hidden="true"></i>Atribuir perfil (<span id="pafSelecionados">0</span>)</button>
                             </div>
                         </form>
-                        <br>
-
                         <div class="table-responsive">
                             <style>
                                 .paf-filtro-select2 {
@@ -220,42 +155,44 @@
                                 }
                             </style>
 
-                            <table id="tabela_pafs" class="tabela_pafs">
+                            <table id="tabela_pafs" class="table table-sm table-hover align-middle mb-0">
 
-                                <thead style="background-color: rgba(95,184,154,0.3)">
+                                <thead class="table-light">
                                 <tr>
+                                    <th style="width: 1%;"><input class="form-check-input" type="checkbox" id="pafSelecionarTodas" aria-label="Selecionar todos os visíveis sem perfil"></th>
                                     <th></th>
                                     <th>Identificação</th>
                                     <th>Subunidade</th>
                                     <th>Situação Diária</th>
-                                    <th style="text-align:center;">OBS SU.</th>
-                                    <th style="text-align:center; background-color: #1c84c6;">Estado</th>
-                                    <th style="text-align:center; background-color: #1c84c6;">Data</th>
-                                    <th style="text-align:center; background-color: #1c84c6;">Classificação</th>
-                                    <th style="text-align:center; background-color: #1c84c6;">Obs. EFM</th>
-                                    <th style="width: 1%; background-color: #1c84c6;"></th>
+                                    <th class="text-center">Obs. SU</th>
+                                    <th class="text-center">Estado</th>
+                                    <th class="text-center">Data</th>
+                                    <th class="text-center">Classificação</th>
+                                    <th class="text-center">Obs. EFM</th>
+                                    <th style="width: 1%;"><span class="visually-hidden">Ações</span></th>
                                 </tr>
 
                                 <tr>
                                     <th></th>
-                                    <th><select class="form-control paf-filtro-select2" data-col="identificacao" multiple></select></th>
-                                    <th><select class="form-control paf-filtro-select2" data-col="subunidade" multiple></select></th>
-                                    <th><select class="form-control paf-filtro-select2" data-col="situacao" multiple></select></th>
                                     <th></th>
-                                    <th style="background-color: #1c84c6;"><select class="form-control paf-filtro-select2" data-col="estado" multiple></select></th>
-                                    <th style="background-color: #1c84c6;"><select class="form-control paf-filtro-select2" data-col="data" multiple></select></th>
-                                    <th style="background-color: #1c84c6;"><select class="form-control paf-filtro-select2" data-col="classificacao" multiple></select></th>
-                                    <th style="background-color: #1c84c6;"></th>
-                                    <th style="background-color: #1c84c6;"></th>
+                                    <th></th>
+                                    <th><select class="form-select form-select-sm paf-filtro-select2" data-col="subunidade" multiple></select></th>
+                                    <th><select class="form-select form-select-sm paf-filtro-select2" data-col="situacao" multiple></select></th>
+                                    <th></th>
+                                    <th><select class="form-select form-select-sm paf-filtro-select2" data-col="estado" data-unico="1" multiple></select></th>
+                                    <th><select class="form-select form-select-sm paf-filtro-select2" data-col="data" multiple></select></th>
+                                    <th><select class="form-select form-select-sm paf-filtro-select2" data-col="classificacao" multiple></select></th>
+                                    <th></th>
+                                    <th></th>
                                 </tr>
                                 </thead>
 
                                 <tbody id="tbodyPafs">
-                                {% for paf in pafs %}
-                                    {% include "gestao/em/sois/efm/paf/partials/_row.html" with paf=paf %}
+                                {% for linha in linhas %}
+                                    {% if linha.paf %}{% include "gestao/em/sois/efm/paf/partials/_row.html" with paf=linha.paf %}{% else %}{% include "gestao/em/sois/efm/paf/partials/_row_sem_perfil.html" with u=linha.user %}{% endif %}
                                     {% empty %}
                                     <tr>
-                                        <td colspan="10" class="text-center text-muted" style="padding: 20px;">
+                                        <td colspan="11" class="text-center text-muted" style="padding: 20px;">
                                             Sem registos para {{ ano }}/{{ semestre }}º Semestre.
                                         </td>
                                     </tr>
@@ -271,88 +208,14 @@
         </div>
     </div>
 
-    <div class="modal fade" id="modalPafVerificacao" tabindex="-1" role="dialog" aria-hidden="true">
-        <div class="modal-dialog modal-xl">
-            <div class="modal-content" id="modalPafVerificacaoContent"></div>
-        </div>
-    </div>
 
     <!-- Modal container -->
-    <div class="modal fade" id="modalPaf" tabindex="-1" role="dialog" aria-hidden="true">
-        <div class="modal-dialog modal-lg">
+    <div class="modal fade" id="modalPaf" tabindex="-1" aria-hidden="true" data-modelo-modal-formulario>
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content" id="modalPafContent"></div>
         </div>
     </div>
 
-    <script>
-        (function () {
-            function showAlertSuccess(msg) {
-                $("#pafAlertArea").html(
-                    '<div class="alert alert-success alert-dismissable">' +
-                    '<button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>' +
-                    '<i class="fas fa-check"></i> ' + msg +
-                    '</div>'
-                );
-            }
-
-            function openModal(url) {
-                $.get(url).done(function (resp) {
-                    if (!resp.ok) return;
-                    $("#modalPafContent").html(resp.html);
-                    $("#modalPaf").modal("show");
-
-                    // ✅ garante init mesmo que o evento shown falhe
-                    if (window._initDatepickerDentroModalPAF) {
-                        window._initDatepickerDentroModalPAF();
-                    }
-                });
-            }
-
-
-            // Abrir modal criar
-            $("#btnModalCriar").on("click", function () {
-                openModal($(this).data("url"));
-            });
-
-            // Abrir modal editar (delegado)
-            $("#tbodyPafs").on("click", ".jsPafEditar", function (e) {
-                e.preventDefault();
-                openModal($(this).data("url"));
-            });
-
-            // Submit do form dentro do modal (delegado)
-            $("body").on("submit", "#formPafModal", function (e) {
-                e.preventDefault();
-                var $form = $(this);
-                var url = $form.attr("action");
-
-                $.post(url, $form.serialize())
-                    .done(function (resp) {
-                        if (!resp.ok) return;
-
-                        // Se veio id => atualizar linha; senão inserir no topo
-                        if (resp.id) {
-                            $("#rowPaf_" + resp.id).replaceWith(resp.row_html);
-                        } else {
-                            $("#tbodyPafs").prepend(resp.row_html);
-                        }
-
-                        if (window.inicializarFiltrosTabelaPaf) {
-                            window.inicializarFiltrosTabelaPaf();
-                        }
-
-                        $("#modalPaf").modal("hide");
-                        showAlertSuccess(resp.message || "Operação concluída!");
-                    })
-                    .fail(function (xhr) {
-                        // Quando inválido devolvemos o html do modal com erros
-                        if (xhr.responseJSON && xhr.responseJSON.html) {
-                            $("#modalPafContent").html(xhr.responseJSON.html);
-                        }
-                    });
-            });
-        })();
-    </script>
 
     <script>
         (function () {
@@ -371,7 +234,7 @@
             // =========================
             function ordenarTbodyPorAntiguidade() {
                 const $tbody = $("#tbodyPafs");
-                const $rows = $tbody.find("tr[id^='rowPaf_']").get();
+                const $rows = $tbody.find("tr[data-ord]").get();
 
                 $rows.sort(function (a, b) {
                     const aVal = parseInt($(a).data("ord"), 10);
@@ -393,26 +256,26 @@
             // =========================
             function getRowValues($tr) {
                 const $tds = $tr.find("td");
-                if ($tds.length < 10) return null;
+                if ($tds.length < 11) return null;
 
-                const identificacao = limparTexto($tds.eq(1).text());
-                const subunidade = limparTexto($tds.eq(2).text());
-                const situacao = limparTexto($tds.eq(3).text());
+                const identificacao = limparTexto($tds.eq(2).text());
+                const subunidade = limparTexto($tds.eq(3).text());
+                const situacao = limparTexto($tds.eq(4).text());
 
                 // OBS SU: tal como a Obs, tens icon com title
                 let obs_su = "";
-                const $obsSuIcon = $tds.eq(4).find("[title]");
+                const $obsSuIcon = $tds.eq(5).find("[title]");
                 if ($obsSuIcon.length) obs_su = limparTexto($obsSuIcon.attr("title"));
-                if (!obs_su) obs_su = limparTexto($tds.eq(4).text());
+                if (!obs_su) obs_su = limparTexto($tds.eq(5).text());
 
                 const estado = limparTexto(
-                    $tds.eq(5).find(".label").length ? $tds.eq(5).find(".label").text() : $tds.eq(5).text()
+                    $tds.eq(6).find(".badge").length ? $tds.eq(6).find(".badge").text() : $tds.eq(6).text()
                 );
 
-                const data = limparTexto($tds.eq(6).text());
+                const data = limparTexto($tds.eq(7).text());
 
                 const classificacao = limparTexto(
-                    $tds.eq(7).find(".label").length ? $tds.eq(7).find(".label").text() : $tds.eq(7).text()
+                    $tds.eq(8).find(".badge").length ? $tds.eq(8).find(".badge").text() : $tds.eq(8).text()
                 );
 
                 return {identificacao, subunidade, situacao, obs_su, estado, data, classificacao};
@@ -427,8 +290,12 @@
 
                 $selects.each(function () {
                     const key = $(this).data("col");
-                    filtros[key] = ($(this).val() || []).map(limparTexto);
+                    const valor = $(this).val();
+                    filtros[key] = (Array.isArray(valor) ? valor : (valor ? [valor] : [])).map(limparTexto);
                 });
+                const termo = limparTexto($("#pafPesquisa").val() || "").toLowerCase();
+                const perfilSel = $("#pafPerfil").val() || "";
+                let total = 0, visiveis = 0;
 
                 $("#tbodyPafs tr").each(function () {
                     const $tr = $(this);
@@ -444,10 +311,15 @@
                         (!filtros.obs_su?.length || filtros.obs_su.includes(d.obs_su)) &&
                         (!filtros.estado?.length || filtros.estado.includes(d.estado)) &&
                         (!filtros.data?.length || filtros.data.includes(d.data)) &&
-                        (!filtros.classificacao?.length || filtros.classificacao.includes(d.classificacao));
+                        (!filtros.classificacao?.length || filtros.classificacao.includes(d.classificacao)) &&
+                        (!termo || limparTexto($tr.text()).toLowerCase().includes(termo)) &&
+                        (!perfilSel || $tr.attr("data-perfil") === perfilSel);
 
                     $tr.toggle(passa);
+                    total++;
+                    if (passa) visiveis++;
                 });
+                $("#pafContador").text((visiveis === total ? total : visiveis + " de " + total) + (total === 1 ? " registo" : " registos"));
             }
 
             function rebuildFilterOptions() {
@@ -457,7 +329,8 @@
                 // guardar seleções
                 const selectedBefore = {};
                 $selects.each(function () {
-                    selectedBefore[$(this).data("col")] = $(this).val() || [];
+                    const valor = $(this).val();
+                    selectedBefore[$(this).data("col")] = Array.isArray(valor) ? valor : (valor ? [valor] : []);
                 });
 
                 // destruir select2
@@ -508,20 +381,40 @@
                     });
 
                     const allowed = new Set(Array.from(this.options).map(o => o.value));
-                    $sel.val(old.filter(v => allowed.has(v)));
+                    const validos = old.filter(v => allowed.has(v));
+                    $sel.val(this.multiple ? validos : (validos[0] || ""));
                 });
 
-                // init select2
-                $selects.select2({
-                    placeholder: "Filtro...",
-                    width: "100%",
-                    allowClear: true
+                // init select2 (o Estado tem o mesmo aspeto, mas só aceita uma opção)
+                $selects.each(function () {
+                    $(this).select2({
+                        placeholder: "Filtro...",
+                        width: "100%",
+                        allowClear: true,
+                        maximumSelectionLength: this.dataset.unico ? 1 : 0,
+                        language: {maximumSelected: () => "Só pode escolher uma opção"}
+                    });
                 });
 
                 $selects.off("change.paf").on("change.paf", applyFilters);
 
                 applyFilters();
             }
+
+            // Pesquisa rápida e limpar filtros
+            let temporizadorPesquisa;
+            $(document).off("input.pafPesquisa").on("input.pafPesquisa", "#pafPesquisa", function () {
+                clearTimeout(temporizadorPesquisa);
+                temporizadorPesquisa = setTimeout(applyFilters, 200);
+            });
+            $(document).off("change.pafPerfil").on("change.pafPerfil", "#pafPerfil", applyFilters);
+            $(document).off("click.pafLimpar").on("click.pafLimpar", "#pafLimpar", function () {
+                $("#pafPesquisa").val("");
+                $("#pafPerfil").val("");
+                $("#tabela_pafs thead .paf-filtro-select2").val(null).trigger("change.select2");
+                applyFilters();
+                $("#pafPesquisa").trigger("focus");
+            });
 
             // expor para reaplicar após AJAX
             window.inicializarFiltrosTabelaPaf = function () {
@@ -532,32 +425,7 @@
             // DATEPICKER NO MODAL
             // =========================
             function initDatepickerDentroModal() {
-                const $modal = $("#modalPaf");
-                const $input = $modal.find("#id_data");
-
-                if (!$input.length) return;
-
-                $input.attr("type", "text");
-
-                if (!$.fn.datetimepicker) {
-                    console.error("jquery.datetimepicker NÃO está carregado. Falta incluir o JS do plugin no base.");
-                    return;
-                }
-
-                try {
-                    $input.datetimepicker("destroy");
-                } catch (e) {
-                }
-
-                $input.datetimepicker({
-                    timepicker: false,
-                    scrollMonth: false,
-                    scrollInput: false,
-                    format: "d/m/Y",
-                    formatDate: "d/m/Y",
-                    dayOfWeekStart: 1,
-                    closeOnDateSelect: true
-                });
+                GesruCalendario.inicializar("#modalPaf #id_data, #modalPaf .jsPafData", {dateFormat: "d/m/Y"});
             }
 
             $(document).off("shown.bs.modal.pafDate").on("shown.bs.modal.pafDate", "#modalPaf", function () {
@@ -572,17 +440,23 @@
                     if (!resp || !resp.ok) return;
 
                     $("#modalPafContent").html(resp.html);
-                    $("#modalPaf").modal("show");
+                    bootstrap.Modal.getOrCreateInstance($("#modalPaf")[0]).show();
 
                     setTimeout(initDatepickerDentroModal, 0);
                 });
             }
 
+            window.pafAbrirModal = openModalAjax;
+            $("#tbodyPafs").off("click.pafApagar").on("click.pafApagar", ".jsPafApagar", function (e) {
+                e.preventDefault();
+                openModalAjax($(this).data("url"));
+            });
+
             function showAlertSuccess(msg) {
                 $("#pafAlertArea").removeClass("d-none").html(
-                    '<div class="alert alert-success alert-dismissable">' +
-                    '<button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>' +
-                    '<i class="fas fa-check"></i> ' + (msg || "Operação concluída!") +
+                    '<div class="alert alert-success alert-dismissible py-2">' +
+                    '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>' +
+                    '<i class="ti ti-check" aria-hidden="true"></i> ' + (msg || "Operação concluída!") +
                     '</div>'
                 );
             }
@@ -590,24 +464,11 @@
             // =========================
             // BINDINGS
             // =========================
-            $("#btnModalCriar").off("click.paf").on("click.paf", function () {
-                openModalAjax($(this).data("url"));
-            });
-
-            $("#btnModalVerificacao").off("click.paf").on("click.paf", function () {
-                $.get($(this).data("url")).done(function (resp) {
-                    if (!resp || !resp.ok) return;
-                    $("#modalPafVerificacaoContent").html(resp.html);
-                    $("#modalPafVerificacao").modal("show");
-                });
-            });
-
+            // «+» vermelho da linha sem perfil: abre o modal já com o militar escolhido
             $("body").off("click.pafAddFromVerif").on("click.pafAddFromVerif", ".jsAbrirAdicionarComMilitar", function () {
                 const userId = $(this).data("user-id");
                 const ano = $(this).data("ano");
                 const semestre = $(this).data("semestre");
-
-                $("#modalPafVerificacao").modal("hide");
 
                 const urlCriar = "{% url 'em_sois_efm_paf_modal_criar' %}" + "?ano=" + ano + "&semestre=" + semestre + "&user_id=" + userId;
                 openModalAjax(urlCriar);
@@ -637,14 +498,15 @@
                         if (resp.id) {
                             $("#rowPaf_" + resp.id).replaceWith(resp.row_html);
                         } else {
-                            $("#tbodyPafs").prepend(resp.row_html);
+                            location.reload();
+                            return;
                         }
 
                         // ordenar e refazer filtros
                         ordenarTbodyPorAntiguidade();
                         rebuildFilterOptions();
 
-                        $("#modalPaf").modal("hide");
+                        bootstrap.Modal.getOrCreateInstance($("#modalPaf")[0]).hide();
                         showAlertSuccess(resp.message || "Operação concluída!");
                     })
                     .fail(function (xhr) {
@@ -668,39 +530,7 @@
         (function () {
 
             function initDatepickerDentroModal() {
-                // apanha o campo dentro do modal (por id OU por classe)
-                const $input = $("#modalPaf").find("#id_data, .jsPafData");
-
-                if (!$input.length) return;
-
-                // se o plugin não existe, é porque o JS não está incluído
-                if (!$.fn.datetimepicker) {
-                    console.error("ERRO: jquery.datetimepicker NÃO está carregado nesta página. $.fn.datetimepicker == undefined");
-                    return;
-                }
-
-                $input.each(function () {
-                    const $el = $(this);
-
-                    // 🔥 garante type=text (crispy às vezes mexe)
-                    $el.attr("type", "text");
-
-                    // evita múltiplas instâncias (bug clássico)
-                    try {
-                        $el.datetimepicker("destroy");
-                    } catch (e) {
-                    }
-
-                    $el.datetimepicker({
-                        timepicker: false,
-                        scrollMonth: false,
-                        scrollInput: false,
-                        format: "d/m/Y",
-                        formatDate: "d/m/Y",
-                        dayOfWeekStart: 1,
-                        closeOnDateSelect: true,
-                    });
-                });
+                GesruCalendario.inicializar("#modalPaf #id_data, #modalPaf .jsPafData", {dateFormat: "d/m/Y"});
             }
 
             // ✅ 1) quando o modal fica visível (melhor momento)
@@ -808,4 +638,36 @@
         })();
     </script>
 
+    <script>
+        // Seleção (só quem ainda não tem perfil) e atribuição de perfil em massa
+        (function () {
+            function caixas() { return $("#tbodyPafs .paf-selecionar"); }
+            function atualizar() {
+                const $visiveis = caixas().filter(function () { return $(this).closest("tr").is(":visible"); });
+                const marcadas = caixas().filter(":checked").length;
+                $("#pafSelecionados").text(marcadas);
+                $("#btnAtribuirMassaPaf").prop("disabled", !marcadas);
+                const todas = $visiveis.length > 0 && $visiveis.filter(":checked").length === $visiveis.length;
+                $("#pafSelecionarTodas")
+                    .prop("disabled", $visiveis.length === 0)
+                    .attr("title", $visiveis.length ? "Selecionar/desselecionar todos os visíveis sem perfil" : "Todos os visíveis já têm perfil")
+                    .prop("checked", todas).prop("indeterminate", !todas && $visiveis.filter(":checked").length > 0);
+            }
+            $(document).on("change", "#pafSelecionarTodas", function () {
+                const marcar = this.checked;
+                caixas().each(function () { if ($(this).closest("tr").is(":visible")) this.checked = marcar; });
+                atualizar();
+            });
+            $(document).on("change", "#tbodyPafs .paf-selecionar", atualizar);
+            $(document).on("input change", "#pafPesquisa, #pafPerfil, #tabela_pafs thead .paf-filtro-select2", function () { setTimeout(atualizar, 250); });
+            $(document).on("click", "#pafLimpar", function () { setTimeout(atualizar, 0); });
+            $(document).on("click", "#btnAtribuirMassaPaf", function () {
+                const ids = caixas().filter(":checked").map(function () { return this.value; }).get();
+                if (!ids.length) return;
+                const url = "{% url 'em_sois_efm_paf_modal_criar' %}?ano={{ ano }}&semestre={{ semestre }}&users=" + ids.join(",");
+                window.pafAbrirModal(url);
+            });
+            document.addEventListener("DOMContentLoaded", () => setTimeout(atualizar, 300));
+        })();
+    </script>
 {% endblock %}

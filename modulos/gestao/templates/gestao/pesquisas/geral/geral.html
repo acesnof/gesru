@@ -8,11 +8,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Pesquisas Gerais</title>
+    <link rel="icon" href="{% static 'img/icones/favicon.ico' %}">
 
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/bootstrap.min.css" %}">
     <link rel="stylesheet" href="{% static "assets/font-awesome-pro/css/all.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/animate.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/style.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia_410/assets/plugins/animate/animate.min.css" %}">
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/vendors.min.css' %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia_410/assets/css/app.min.css" %}">
+    <link rel="stylesheet" href="{% static 'css/impressao-acoes.css' %}?v=4">
+<link rel="stylesheet" href="{% static 'css/componentes-paginas.css' %}">
 
     <style>
         @page {
@@ -77,50 +80,6 @@
             gap: 6px;
             flex-wrap: wrap;
             justify-content: flex-end;
-        }
-
-        .btn-premium {
-            border: none;
-            border-radius: 5px;
-            padding: 6px 10px;
-            color: #fff;
-            font-size: 12px;
-            line-height: 1;
-            cursor: pointer;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, .18);
-            transition: .18s;
-        }
-
-        .btn-blue {
-            background: #1c84c6;
-        }
-
-        .btn-blue:hover {
-            background: #17699c;
-        }
-
-        .btn-green {
-            background: #1ab394;
-        }
-
-        .btn-green:hover {
-            background: #148f76;
-        }
-
-        .btn-red {
-            background: #ed5565;
-        }
-
-        .btn-red:hover {
-            background: #c83f4e;
-        }
-
-        .btn-dark {
-            background: #2f4050;
-        }
-
-        .btn-dark:hover {
-            background: #1d2933;
         }
 
         .filters-row {
@@ -582,6 +541,21 @@
             background: #fff;
         }
 
+        #tab-exclusoes .filter-field-row {
+            grid-template-columns: max-content auto;
+            justify-content: start;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        #tab-exclusoes .filter-field-label {
+            padding-top: 0;
+        }
+
+        #diasExclusao {
+            width: calc(5ch + 32px);
+        }
+
         .filter-warning {
             background: #fff8e5;
             border: 1px solid #f3d58a;
@@ -642,29 +616,27 @@
             </div>
 
             <div class="toolbar-actions">
-                <button type="submit" class="btn-premium btn-green">
+                <button type="submit" class="btn btn-soft-success btn-sm impressao-acao">
                     <i class="fa fa-search"></i> Gerar
                 </button>
 
-                <button type="button" class="btn-premium btn-dark" onclick="toggleAdvancedFilters();">
+                <button type="button" class="btn btn-soft-success btn-sm impressao-acao" onclick="toggleAdvancedFilters();">
                     <i class="fa fa-sliders-h"></i> Filtros
                 </button>
 
-                <button type="button" class="btn-premium btn-blue" onclick="imprimirPesquisaGeral();">
-                    <i class="fa fa-print"></i> Imprimir/PDF
+                <button type="button" class="btn btn-soft-success btn-sm impressao-acao" onclick="limparPesquisa();">
+                    <i class="fa fa-eraser"></i> Limpar
                 </button>
 
-                <button type="button" class="btn-premium btn-blue" onclick="exportToWord('documentoPesquisaGeral', 'Pesquisa_Geral');">
+                <button type="button" class="btn btn-soft-success btn-sm impressao-acao" onclick="exportToWord('documentoPesquisaGeral', 'Pesquisa_Geral');">
                     <i class="fa fa-file-word"></i> Word
                 </button>
 
-                <button type="button" class="btn-premium btn-green" onclick="exportTableToExcel('tabelaPesquisaGeral', 'Pesquisa_Geral');">
+                <button type="button" class="btn btn-soft-success btn-sm impressao-acao" onclick="exportTableToExcel('tabelaPesquisaGeral', 'Pesquisa_Geral');">
                     <i class="fa fa-file-excel"></i> Excel
                 </button>
 
-                <button type="button" class="btn-premium btn-red" onclick="limparPesquisa();">
-                    <i class="fa fa-times"></i> Limpar
-                </button>
+                {% include 'impressao/_acoes.html' with imprimir_onclick='imprimirPesquisaGeral()' imprimir_rotulo='Imprimir/PDF' only %}
             </div>
         </div>
 
@@ -718,6 +690,10 @@
 
                     <button type="button" class="filter-tab-btn" data-tab="tab-aniversarios">
                         <i class="fa fa-birthday-cake"></i> Aniversários
+                    </button>
+
+                    <button type="button" class="filter-tab-btn" data-tab="tab-exclusoes">
+                        <i class="fa fa-user-minus"></i> Exclusões
                     </button>
                 </div>
 
@@ -947,6 +923,21 @@
                         </div>
                     </div>
 
+                    <div class="filter-tab" id="tab-exclusoes">
+                        <div class="filter-card-title">Exclusões</div>
+                        <label class="filter-option">
+                            <input type="checkbox" name="excluir_situacoes_diarias" value="1"
+                                   {% if excluir_situacoes_diarias %}checked{% endif %}>
+                            Excluir pessoas em situação diária em curso
+                        </label>
+                        <div class="filter-field-row">
+                            <label class="filter-field-label" for="diasExclusao">Duração total superior a (dias)</label>
+                            <input type="number" id="diasExclusao" name="dias_exclusao"
+                                   min="0" max="{{ dias_exclusao_max|stringformat:'d' }}" step="1"
+                                   value="{{ dias_exclusao|stringformat:'d' }}">
+                        </div>
+                    </div>
+
                 </div>
             </div>
         </div>
@@ -1017,8 +1008,8 @@
     {% endif %}
 </div>
 
-<script src="{% static "templates/inspinia/js/jquery-3.1.1.min.js" %}"></script>
-<script src="{% static "templates/inspinia/js/bootstrap.min.js" %}"></script>
+<script src="{% static "templates/inspinia_410/assets/plugins/jquery/jquery.min.js" %}"></script>
+<script src="{% static "templates/inspinia_410/assets/plugins/bootstrap/bootstrap.bundle.min.js" %}"></script>
 
 <script>
     function toggleAdvancedFilters() {

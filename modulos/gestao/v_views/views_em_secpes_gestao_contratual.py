@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.http import HttpResponseRedirect
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_em_secpes_pessoal
 from django.db.models import Q
 from modulos.qop.models import QOPCargoPostoPessoal
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -77,7 +77,7 @@ def em_secpes_gestao_contratual_lista(request):
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/lista.html', context)
+    return render(request, 'gestao/comum/gestao_efetivos/gestao_contratual/lista_em_secpes.html', context)
 
 
 @login_required(login_url="/login/")
@@ -85,7 +85,7 @@ def em_secpes_gestao_contratual_lista(request):
 def em_secpes_gestao_contratual_ultimo_contrato(request):
     return render(
         request,
-        'gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/ultimo_contrato.html',
+        'gestao/comum/gestao_efetivos/gestao_contratual/ultimo_contrato.html',
         _get_ultimo_contrato_context(),
     )
 
@@ -228,7 +228,7 @@ def em_secpes_gestao_contratual_imprimir(request):
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/imprimir.html', context)
+    return render(request, 'gestao/comum/gestao_efetivos/gestao_contratual/imprimir.html', context)
 
 
 @login_required(login_url="/login/")
@@ -253,7 +253,7 @@ def em_secpes_gestao_contratual_individual_editar(request, pk=None):
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/editar.html',
+                  'gestao/comum/gestao_efetivos/gestao_contratual/editar_em_secpes.html',
                   context)
 
 
@@ -272,7 +272,7 @@ def em_secpes_gestao_contratual_individual_modelo_16(request, pk=None):
         "check_funcao": check_funcao,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/modelo_16.html', context)
+    return render(request, 'gestao/comum/gestao_efetivos/gestao_contratual/modelo_16_em_secpes.html', context)
 
 
 @login_required(login_url="/login/")
@@ -286,7 +286,7 @@ def em_secpes_gestao_contratual_individual_requerimento(request, pk=None):
         "pessoa_vinculada": pessoa_vinculada,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/requerimento.html', context)
+    return render(request, 'gestao/comum/gestao_efetivos/gestao_contratual/requerimento.html', context)
 
 
 ### GESTÃO CONTRATUAL (NOVO) ###

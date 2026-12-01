@@ -6,12 +6,15 @@
 <html lang="pt">
 
 <head>
+    {% include "favicon.html" %}
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Cartões de Arma - {{ titulo_topo }}</title>
 
-    {% include 'css.html' %}
+    <link rel="stylesheet" media="screen" href="{% static 'templates/inspinia_410/assets/css/vendors.min.css' %}">
+    {% include 'componentes/recursos_paginas.html' %}
+    <link rel="stylesheet" href="{% static 'css/impressao-acoes.css' %}?v=4">
 
     <style>
         @page {
@@ -34,115 +37,11 @@
             color: #111827;
             font-family: Arial, Helvetica, sans-serif;
             font-size: 11px;
-            padding-top: 58px;
         }
 
-        .landscape_tit {
-            width: 100%;
-            margin: 0;
-            padding: 7px 18px 8px 18px;
-            border: none;
-            border-top: 3px solid #1ab394;
-            background: #f8f8f8;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-            overflow: visible;
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 9999;
-        }
-
-        .barra-topo {
-            display: grid;
-            grid-template-columns: 300px 1fr 300px;
-            gap: 12px;
-            align-items: center;
-            width: 100%;
-        }
-
-        .barra-titulo-principal {
-            display: block;
-            font-size: 13px;
-            font-weight: 900;
-            color: #111827;
-            line-height: 1.15;
-            text-transform: uppercase;
-        }
-
-        .barra-titulo-secundario {
-            display: block;
-            margin-top: 2px;
-            font-size: 10px;
-            font-weight: 700;
-            color: #4b5563;
-            line-height: 1.15;
-        }
-
-        .barra-pesquisa {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
-            min-width: 0;
-        }
-
-        .label-filtro-cartoes {
-            margin: 0;
-            font-size: 10px;
-            font-weight: 900;
-            color: #111827;
-            text-transform: uppercase;
-            white-space: nowrap;
-        }
-
-        .select-cartoes {
-            width: 420px;
-            max-width: 100%;
-        }
-
-        .barra-acoes {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 5px;
-        }
-
-        .info-total {
-            font-size: 11px;
-            color: #4b5563;
-            white-space: nowrap;
-            margin-right: 6px;
-            font-weight: 700;
-        }
-
-        .btn-cartoes-barra {
-            height: 28px !important;
-            min-height: 28px !important;
-            font-size: 11px !important;
-            font-weight: 900 !important;
-            padding: 4px 9px !important;
-            border-radius: 3px !important;
-        }
-
-        .select2-container--default .select2-selection--single {
-            height: 28px !important;
-            border: 1px solid #cbd5e1 !important;
-            border-radius: 4px !important;
-            background: #ffffff !important;
-        }
-
-        .select2-container--default .select2-selection--single .select2-selection__rendered {
-            line-height: 27px !important;
-            font-size: 12px !important;
-            font-weight: 700 !important;
-            color: #111827 !important;
-            padding-left: 9px !important;
-        }
-
-        .select2-container--default .select2-selection--single .select2-selection__arrow {
-            height: 27px !important;
-        }
+        .cartoes-filtro-militar { width: min(32rem, 60vw); }
+        .impressao-filtros .select2-container { width: min(32rem, 60vw) !important; font-size: 12px; }
+        .impressao-filtros .select2-selection--single { height: 32px; display: flex; align-items: center; }
 
         .landscape {
             width: 210mm;
@@ -559,67 +458,7 @@
 
 <body>
 
-<div class="landscape_tit" id="nao_imprimir">
-    <form method="GET" id="form-filtro-cartao">
-        <div class="barra-topo">
-
-            <div>
-                <span class="barra-titulo-principal">
-                    <i class="fa-solid fa-id-card"></i> Cartões de Arma
-                </span>
-                <span class="barra-titulo-secundario">
-                    {{ titulo_topo }} · Material atribuído
-                </span>
-            </div>
-
-            <div class="barra-pesquisa">
-                <label for="id_pessoa_id" class="label-filtro-cartoes">Militar:</label>
-
-                <select name="pessoa_id"
-                        id="id_pessoa_id"
-                        class="form-control input-sm select-cartoes">
-                    <option value="">Todos os militares da {{ titulo_topo }}</option>
-
-                    {% for pessoa in pessoas_dropdown %}
-                        <option value="{{ pessoa.user.id }}"
-                                {% if pessoa_selecionada_id == pessoa.user.id|stringformat:"s" %}selected{% endif %}>
-                            {{ pessoa.nim_posto_forma_arma_primeiro_e_ultimo_nome }}
-                        </option>
-                    {% endfor %}
-                </select>
-
-                <button type="submit" class="btn btn-primary btn-xs btn-cartoes-barra">
-                    <i class="fas fa-search"></i> Filtrar
-                </button>
-
-                <a title="Limpar"
-                   href="{{ url_limpar }}"
-                   class="btn btn-primary btn-outline btn-xs btn-cartoes-barra">
-                    <i class="fas fa-times"></i>
-                </a>
-            </div>
-
-            <div class="barra-acoes">
-                <span class="info-total">
-                    {{ total_cartoes }} cartão{% if total_cartoes != 1 %}ões{% endif %}
-                </span>
-
-                <button class="btn btn-success btn-xs btn-cartoes-barra"
-                        type="button"
-                        onclick="window.print();">
-                    <i class="fa fa-print"></i> Imprimir
-                </button>
-
-                <button class="btn btn-danger btn-xs btn-cartoes-barra"
-                        type="button"
-                        onclick="window.close();">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-
-        </div>
-    </form>
-</div>
+{% with n=total_cartoes|stringformat:'s' %}{% if total_cartoes == 1 %}{% with subtitulo_cartoes=titulo_topo|add:' · Material atribuído · '|add:n|add:' cartão' %}{% include 'impressao/_barra.html' with titulo='Cartões de Arma' subtitulo=subtitulo_cartoes filtros_template='gestao/comum/gestao_efetivos/material/_filtros_cartoes.html' %}{% endwith %}{% else %}{% with subtitulo_cartoes=titulo_topo|add:' · Material atribuído · '|add:n|add:' cartões' %}{% include 'impressao/_barra.html' with titulo='Cartões de Arma' subtitulo=subtitulo_cartoes filtros_template='gestao/comum/gestao_efetivos/material/_filtros_cartoes.html' %}{% endwith %}{% endif %}{% endwith %}
 
 <div class="landscape">
 
@@ -643,7 +482,7 @@
 
                                 <div class="cartao-topo">
                                     <div class="cartao-logo">
-                                        <img src="{% static logo_subunidade %}" alt="{{ titulo_topo }}">
+                                        <img src="{% static pessoa_vinculada.logo_cartao|default:logo_subunidade %}" alt="{{ titulo_topo }}">
                                     </div>
 
                                     <div class="cartao-identidade">
@@ -728,12 +567,12 @@
 
 </div>
 
-{% include 'js.html' %}
+{% include 'componentes/comportamentos_aplicacao.html' %}
 
 <script>
     $(document).ready(function () {
         $("#id_pessoa_id").select2({
-            width: "resolve",
+            width: "style",
             allowClear: false,
             placeholder: "Pesquisar militar pelo NIM, posto ou nome",
             language: {

@@ -1,10 +1,15 @@
-{% extends 'base.html' %}
+{% extends 'unidade/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 
 {% block content %}
+    {% include 'unidade/gestao_alojamento/_confirmar_apagar.html' %}
 
     <style>
+        #modalAlojamento .flatpickr-wrapper { display: block; }
+
+        .tree-actions .btn-icon, #tabela-ot .aloj-ot-editar { width: 26px; height: 26px; padding: 0; }
+        #tabela-ot .unidade-col-acoes { padding-inline: 10px; }
         table#tabela-ot {
             width: 100%;
             border-collapse: collapse;
@@ -32,52 +37,8 @@
     </style>
 
     <style>
-        .aloj-tree {
-            list-style: none;
-            padding-left: 0;
-        }
-
-        .aloj-tree ul {
-            list-style: none;
-            padding-left: 25px;
-            margin-bottom: 0;
-        }
-
-        .tree-node {
-            padding: 4px 0;
-            display: flex;
-            align-items: center;
-        }
-
-        .tree-toggle {
-            width: 18px;
-            text-align: center;
-            cursor: pointer;
-            margin-right: 5px;
-        }
-
-        .tree-icon {
-            margin-right: 6px;
-        }
-
-        .tree-label {
-            flex: 1;
-        }
-
         .tree-actions button {
             margin-left: 4px;
-        }
-
-        .tree-children {
-            display: none;
-        }
-
-        .icon-rotate {
-            transition: transform .2s ease-in-out;
-        }
-
-        .icon-rotate.rotated {
-            transform: rotate(90deg);
         }
 
         .tree-node:hover {
@@ -85,80 +46,51 @@
         }
     </style>
 
-    <div id="wrapper">
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes">
         {% include 'unidade/gestao_alojamento/barra_lateral.html' %}
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
+        {% include 'cabecalho_principal.html' %}
 
-            {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>UNIDADE</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
-                        <li class="breadcrumb-item"><a href="/unidade/gestao_alojamento/">Gestão Alojamento</a></li>
-                        <li class="breadcrumb-item active"><strong>Informações / Ordens de Trabalho</strong></li>
-                    </ol>
-                </div>
-            </div>
+            <div class="unidade-conteudo wrapper-content container-fluid">
+                {% include 'titulo_pagina.html' with titulo_pagina='Informações / Ordens de Trabalho' %}
 
-            <div class="wrapper wrapper-content animated fadeInRight">
-
-                <div class="ibox collapsed">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
-                        <a class="collapse-link">
-                            <h4>
-                                LISTA DE INFORMAÇÕES / ORDENS DE TRABALHO
-                                <small class="m-l-sm">Lista das ocorrências por dependência</small>
-                            </h4>
-                        </a>
-                        <div class="ibox-tools">
-                            <a class="collapse-link">
-                                <i class="fa fa-chevron-up"></i>
-                            </a>
+                <div class="card mb-3">
+                    <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                        <h5 class="card-title mb-0" id="aloj-ot-titulo">Ocorrências por dependência</h5>
+                        <button type="button" class="btn btn-light btn-sm btn-icon" data-bs-toggle="collapse" data-bs-target="#aloj-ot-lista"
+                                aria-controls="aloj-ot-lista" aria-expanded="{% if request.GET.mostrar %}true{% else %}false{% endif %}" aria-label="Mostrar ou ocultar lista de ocorrências">
+                            <i class="ti ti-chevron-down" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="collapse{% if request.GET.mostrar %} show{% endif %}" id="aloj-ot-lista" aria-labelledby="aloj-ot-titulo">
+                    <div class="card-body py-3">
+                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                            <div class="unidade-controlos-pesquisa d-flex flex-wrap align-items-center gap-2">
+                                {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id="filtroTabela" only %}
+                                <button type="button" class="btn btn-light btn-sm" id="aloj-ot-limpar">
+                                    <i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar filtros
+                                </button>
+                                <span class="badge bg-light text-body fs-sm fw-normal gap-1" role="status">
+                                    <strong id="total-linhas">{% if mostrar_todas %}{{ ot_todas|length }}{% else %}{{ ot_abertas|length }}{% endif %}</strong><span>ocorrências</span>
+                                </span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                                <a href="?mostrar={% if mostrar_todas %}abertas{% else %}todas{% endif %}#aloj-ot-lista" class="btn btn-light btn-sm">
+                                    <i class="ti ti-filter me-1" aria-hidden="true"></i>{% if mostrar_todas %}Mostrar só abertas{% else %}Mostrar todas{% endif %}
+                                </a>
+                                <button type="button" onclick="exportTabelaWord()" class="btn btn-soft-primary btn-sm">
+                                    <i class="ti ti-file-word me-1" aria-hidden="true"></i>Exportar Word
+                                </button>
+                                <button type="button" onclick="exportTabelaExcel()" class="btn btn-primary btn-sm">
+                                    <i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i>Exportar Excel
+                                </button>
+                            </div>
                         </div>
                     </div>
-                    <div class="ibox-content" style="display: none;">
-
-                        <div class="row">
-                            <div class="col-sm-6">
-                                <h4 style="font-weight:bold;">
-                                    TOTAL: <span id="total-linhas">
-                                                {% if mostrar_todas %}
-                                                    {{ ot_todas|length }}
-                                                {% else %}
-                                                    {{ ot_abertas|length }}
-                                                {% endif %}
-                                            </span>
-                                </h4>
-                            </div>
-
-                            <div class="col-sm-6 text-right">
-                                {% if mostrar_todas %}
-                                    <a href="?mostrar=abertas" class="btn btn-warning btn-outline btn-sm" style="margin-bottom:10px;">
-                                        <i class="fa fa-filter"></i> Mostrar Só Abertas
-                                    </a>
-                                {% else %}
-                                    <a href="?mostrar=todas" class="btn btn-warning btn-outline btn-sm" style="margin-bottom:10px;">
-                                        <i class="fa fa-list"></i> Mostrar Todas
-                                    </a>
-                                {% endif %}
-
-                                <button onclick="exportTabelaWord()" class="btn btn-success btn-sm" style="margin-bottom:10px;">
-                                    <i class="fa fa-file-word"></i> Exportar Word
-                                </button>
-                                <button onclick="exportTabelaExcel()" class="btn btn-primary btn-sm" style="margin-bottom:10px;">
-                                    <i class="fa fa-file-excel"></i> Exportar Excel
-                                </button>
-                            </div>
-                        </div>
-
-                        <input type="text" id="filtroTabela" class="form-control" placeholder="Pesquisar..." onkeyup="filtrarTabela()" style="width:300px; margin-bottom:12px;">
-
-
-                        <table id="tabela-ot">
+                    <div class="table-responsive">
+                        <table id="tabela-ot" class="table table-sm table-hover align-middle mb-0">
                             <thead>
                             <tr>
                                 <th>Dependência</th>
@@ -170,6 +102,7 @@
                                 <th class="ot_bg">Data</th>
                                 <th>Data Fecho</th>
                                 <th>Observações</th>
+                                <th class="unidade-col-acoes text-center">Ações</th>
                             </tr>
                             </thead>
 
@@ -191,10 +124,21 @@
                                         <td>{{ ot.data_gesdoc|date:"d/m/Y" }}</td>
                                         <td>{% if ot.data_fecho %}{{ ot.data_fecho|date:"d/m/Y" }}{% endif %}</td>
                                         <td>{{ ot.observacoes }}</td>
+                                        <td class="unidade-col-acoes text-center">
+                                            {% if ot.dependencia_id %}
+                                                <button type="button" class="btn btn-soft-primary btn-sm btn-icon aloj-ot-editar"
+                                                        onclick="openOrdemTrabalhoForm({{ ot.dependencia_id }}, {{ ot.pk }}, true)"
+                                                        title="Editar ocorrência" aria-label="Editar ocorrência">
+                                                    <i class="ti ti-edit" aria-hidden="true"></i>
+                                                </button>
+                                            {% else %}
+                                                <span class="text-body-secondary" title="Ocorrência sem dependência associada">&mdash;</span>
+                                            {% endif %}
+                                        </td>
                                     </tr>
                                 {% empty %}
                                     <tr>
-                                        <td colspan="9" class="text-center text-danger">Nenhuma OT encontrada.</td>
+                                        <td colspan="10" class="text-center text-danger">Nenhuma OT encontrada.</td>
                                     </tr>
                                 {% endfor %}
 
@@ -214,10 +158,21 @@
                                         <td>{{ ot.data_gesdoc|date:"d/m/Y" }}</td>
                                         <td>{% if ot.data_fecho %}{{ ot.data_fecho|date:"d/m/Y" }}{% endif %}</td>
                                         <td>{{ ot.observacoes }}</td>
+                                        <td class="unidade-col-acoes text-center">
+                                            {% if ot.dependencia_id %}
+                                                <button type="button" class="btn btn-soft-primary btn-sm btn-icon aloj-ot-editar"
+                                                        onclick="openOrdemTrabalhoForm({{ ot.dependencia_id }}, {{ ot.pk }}, true)"
+                                                        title="Editar ocorrência" aria-label="Editar ocorrência">
+                                                    <i class="ti ti-edit" aria-hidden="true"></i>
+                                                </button>
+                                            {% else %}
+                                                <span class="text-body-secondary" title="Ocorrência sem dependência associada">&mdash;</span>
+                                            {% endif %}
+                                        </td>
                                     </tr>
                                 {% empty %}
                                     <tr>
-                                        <td colspan="9" class="text-center text-danger">Nenhuma OT encontrada.</td>
+                                        <td colspan="10" class="text-center text-danger">Nenhuma OT encontrada.</td>
                                     </tr>
                                 {% endfor %}
                             {% endif %}
@@ -225,29 +180,35 @@
                             </tbody>
 
                         </table>
+                    </div>
 
                         <script>
+                            const pesquisaOT = document.getElementById("filtroTabela");
                             function filtrarTabela() {
-                                const input = document.getElementById("filtroTabela");
-                                const filtro = input.value.toLowerCase();
-
-                                const tabela = document.getElementById("tabela-ot");
-                                const linhas = tabela.getElementsByTagName("tr");
-
-                                for (let i = 1; i < linhas.length; i++) {
-                                    const tds = linhas[i].getElementsByTagName("td");
-                                    let mostra = false;
-
-                                    for (let j = 0; j < tds.length; j++) {
-                                        if (tds[j].innerText.toLowerCase().includes(filtro)) {
-                                            mostra = true;
-                                            break;
-                                        }
-                                    }
-
-                                    linhas[i].style.display = mostra ? "" : "none";
+                                const filtro = pesquisaOT.value.trim().toLocaleLowerCase("pt");
+                                let total = 0;
+                                for (const linha of document.querySelectorAll("#tabela-ot tbody tr")) {
+                                    linha.style.display = linha.textContent.toLocaleLowerCase("pt").includes(filtro) ? "" : "none";
+                                    if (!linha.style.display && linha.cells.length > 1) total++;
                                 }
+                                document.getElementById("total-linhas").textContent = total;
                             }
+
+                            const pesquisaGuardada = sessionStorage.getItem("aloj-ot-pesquisa");
+                            if (pesquisaGuardada !== null) {
+                                sessionStorage.removeItem("aloj-ot-pesquisa");
+                                const lista = document.getElementById("aloj-ot-lista");
+                                lista.classList.add("show");
+                                document.querySelector('[aria-controls="aloj-ot-lista"]').setAttribute("aria-expanded", "true");
+                                pesquisaOT.value = pesquisaGuardada;
+                                filtrarTabela();
+                            }
+
+                            pesquisaOT.addEventListener("input", filtrarTabela);
+                            document.getElementById("aloj-ot-limpar").addEventListener("click", () => {
+                                pesquisaOT.value = "";
+                                filtrarTabela();
+                            });
                         </script>
 
                         <script>
@@ -264,6 +225,8 @@
                                 });
 
                                 clone.querySelector("tbody").replaceWith(novoTbody);
+                                clone.querySelectorAll(".unidade-col-acoes").forEach(celula => celula.remove());
+                                clone.querySelector("td[colspan]")?.setAttribute("colspan", "9");
 
                                 let total = document.getElementById("total-linhas").innerText;
 
@@ -308,6 +271,7 @@
                                     if (tr.style.display === "none") return;
 
                                     const tds = tr.querySelectorAll("td");
+                                    if (tds.length < headers.length) return;
                                     dados.push([
                                         tds[0].innerText.trim(),
                                         tds[1].innerText.trim(),
@@ -333,19 +297,13 @@
                     </div>
                 </div>
 
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
-                        <h4>
-                            INFORMAÇÕES / ORDENS DE TRABALHO
-                            <small class="m-l-sm">Gestão de ocorrências por dependência</small>
-                        </h4>
-                    </div>
-                    <div class="ibox-content">
+                <div class="card">
+                    <div class="card-body">
 
                         <div class="row m-b-sm">
                             <div class="col-sm-12">
-                                <a href="/unidade/gestao_alojamento/administracao/" class="btn btn-danger btn btn-outline btn-sm float-right">
-                                    <i class="fas fa-home"></i> Administração
+                                <a href="/unidade/gestao_alojamento/administracao/" class="btn btn-light btn-sm float-end">
+                                    <i class="ti ti-arrow-left me-1" aria-hidden="true"></i>Administração
                                 </a>
                             </div>
                         </div>
@@ -383,72 +341,64 @@
                             {% endfor %}
                         {% endfor %}
 
-                        <ul class="aloj-tree">
+                        {% include 'unidade/gestao_alojamento/_arvore_controlos.html' %}
+                        <ul id="aloj-arvore" data-chave-ramos="aloj_expand_" aria-label="Ocorrências por dependência">
 
                             {% for edif in edificios %}
                                 <li>
                                     <div class="tree-node">
                                         {% with pisos=edif.gestaoalojamentopiso_set.all %}
                                             {% if pisos %}
-                                                <span class="tree-toggle" onclick="toggleNode('edif-{{ edif.id }}')">
-                                        <i id="arrow-edif-{{ edif.id }}"
-                                           class="fa fa-chevron-right icon-rotate"></i>
-                                    </span>
+                                                <button type="button" class="btn btn-light btn-sm btn-icon tree-toggle" aria-expanded="false" aria-controls="children-edif-{{ edif.id }}" aria-label="Expandir ou recolher ramo"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
                                             {% else %}
-                                                <span class="tree-toggle"></span>
+                                                <span class="tree-toggle" aria-hidden="true"></span>
                                             {% endif %}
                                         {% endwith %}
 
-                                        <i style="font-size: 15px;" class="fa fa-building text-danger tree-icon"></i>
+                                        <i style="font-size: 15px;" class="ti ti-building text-danger tree-icon"></i>
                                         <span class="tree-label"><strong>{{ edif.nome }}</strong></span>
                                     </div>
 
                                     {% with pisos=edif.gestaoalojamentopiso_set.all %}
                                         {% if pisos %}
-                                            <ul class="tree-children" id="children-edif-{{ edif.id }}">
+                                            <ul class="tree-children" hidden id="children-edif-{{ edif.id }}">
                                                 {% for piso in pisos %}
                                                     <li>
                                                         <div class="tree-node">
 
                                                             {% with deps=piso.gestaoalojamentodependencia_set.all %}
                                                                 {% if deps %}
-                                                                    <span class="tree-toggle" onclick="toggleNode('piso-{{ piso.id }}')">
-                                                    <i id="arrow-piso-{{ piso.id }}"
-                                                       class="fa fa-chevron-right icon-rotate"></i>
-                                                </span>
+                                                                    <button type="button" class="btn btn-light btn-sm btn-icon tree-toggle" aria-expanded="false" aria-controls="children-piso-{{ piso.id }}" aria-label="Expandir ou recolher ramo"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
                                                                 {% else %}
-                                                                    <span class="tree-toggle"></span>
+                                                                    <span class="tree-toggle" aria-hidden="true"></span>
                                                                 {% endif %}
                                                             {% endwith %}
 
-                                                            <i style="font-size: 15px;" class="fa fa-layer-group text-success tree-icon"></i>
+                                                            <i style="font-size: 15px;" class="ti ti-stack-2 text-success tree-icon"></i>
                                                             <span class="tree-label"><strong>{{ piso.nome }}</strong></span>
                                                         </div>
 
                                                         {% with deps=piso.gestaoalojamentodependencia_set.all %}
                                                             {% if deps %}
-                                                                <ul class="tree-children" id="children-piso-{{ piso.id }}">
+                                                                <ul class="tree-children" hidden id="children-piso-{{ piso.id }}">
                                                                     {% for dep in deps %}
                                                                         <li>
                                                                             <div class="tree-node">
 
                                                                                 {% with ots=dep.gestaoalojamentodependenciaordemtrabalho_set.all %}
                                                                                     {% if ots %}
-                                                                                        <span class="tree-toggle" onclick="toggleNode('dep-{{ dep.id }}')">
-                                                                <i id="arrow-dep-{{ dep.id }}"
-                                                                   class="fa fa-chevron-right icon-rotate"></i>
-                                                            </span>
+                                                                                        <button type="button" class="btn btn-light btn-sm btn-icon tree-toggle" aria-expanded="false" aria-controls="children-dep-{{ dep.id }}" aria-label="Expandir ou recolher ramo"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
                                                                                     {% else %}
-                                                                                        <span class="tree-toggle"></span>
+                                                                                        <span class="tree-toggle" aria-hidden="true"></span>
                                                                                     {% endif %}
                                                                                 {% endwith %}
 
-                                                                                <i style="font-size: 15px;" class="fa fa-door-open text-warning tree-icon"></i>
+                                                                                <i style="font-size: 15px;" class="ti ti-door text-warning tree-icon"></i>
 
                                                                                 <span class="tree-label"><strong>{{ dep.nome }}</strong></span>
 
                                                                                 <span class="tree-actions">
-                                                        <button class="btn btn-xs btn-primary"
+                                                        <button class="btn btn-sm btn-primary"
                                                                 onclick="openOrdemTrabalhoForm({{ dep.id }}); event.stopPropagation();">
                                                             + Informação / OT
                                                         </button>
@@ -458,11 +408,11 @@
 
                                                                             {% with ots=dep.gestaoalojamentodependenciaordemtrabalho_set.all %}
                                                                                 {% if ots %}
-                                                                                    <ul class="tree-children" id="children-dep-{{ dep.id }}">
+                                                                                    <ul class="tree-children" hidden id="children-dep-{{ dep.id }}">
                                                                                         {% for ot in ots %}
                                                                                             <li>
                                                                                                 <div class="tree-node">
-                                                                                                    <span class="tree-toggle"></span>
+                                                                                                    <span class="tree-toggle" aria-hidden="true"></span>
 
                                                                                                     {% if ot.fechado %}
                                                                                                         <i style="font-size: 15px;" class="fas fa-check-circle text-navy"></i>
@@ -504,15 +454,11 @@
                                                                 </span>
 
                                                                                                     <span class="tree-actions">
-                                                                    <button class="btn btn-xs btn-warning"
-                                                                            onclick="openOrdemTrabalhoForm({{ dep.id }}, {{ ot.id }}); event.stopPropagation();">
-                                                                        Editar
-                                                                    </button>
+                                                                    <button type="button" class="btn btn-soft-primary btn-sm btn-icon" title="Editar" aria-label="Editar"
+                                                                            onclick="openOrdemTrabalhoForm({{ dep.id }}, {{ ot.id }}); event.stopPropagation();"><i class="ti ti-edit" aria-hidden="true"></i></button>
 
-                                                                    <button class="btn btn-xs btn-danger"
-                                                                            onclick="deleteOrdemTrabalho({{ ot.id }}); event.stopPropagation();">
-                                                                        Apagar
-                                                                    </button>
+                                                                    <button type="button" class="btn btn-soft-danger btn-sm btn-icon" title="Apagar" aria-label="Apagar"
+                                                                            onclick="deleteOrdemTrabalho({{ ot.id }}); event.stopPropagation();"><i class="ti ti-trash" aria-hidden="true"></i></button>
                                                                 </span>
                                                                                                 </div>
                                                                                             </li>
@@ -545,14 +491,14 @@
     </div>
 
     {# MODAL #}
-    <div class="modal inmodal" id="modalAlojamento" tabindex="-1" role="dialog">
+    <div class="modal fade" id="modalAlojamento" tabindex="-1" role="dialog">
         <div class="modal-dialog modal-lg">
-            <div class="modal-content animated fadeInDown">
+            <div class="modal-content">
                 <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal">×</button>
                     <h4 class="modal-title"><i class="fa fa-hammer"></i> Informação / Ordem de Trabalho</h4>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
-                <div class="modal-body" id="modalAlojamentoBody"></div>
+                <div id="modalAlojamentoBody"></div>
             </div>
         </div>
     </div>
@@ -585,44 +531,9 @@
 
 
         /* ------------------------------------------------------ */
-        /* LIMPAR EXPANSÕES AUTOMÁTICAS ANTIGAS                   */
-        /* ------------------------------------------------------ */
-        Object.keys(localStorage).forEach(function (key) {
-            if (
-                key.startsWith("aloj_expand_dep-auto-") ||
-                key.startsWith("aloj_expand_piso-auto-") ||
-                key.startsWith("aloj_expand_edif-auto-")
-            ) {
-                localStorage.removeItem(key);
-            }
-        });
-
-
-        /* ------------------------------------------------------ */
-        /* TOGGLE MANUAL                                          */
-        /* ------------------------------------------------------ */
-        function toggleNode(idBase) {
-            const list = $("#children-" + idBase);
-            const arrow = $("#arrow-" + idBase);
-
-            if (!list.length) return;
-
-            if (list.is(":visible")) {
-                list.slideUp(150);
-                arrow.removeClass("rotated");
-                localStorage.removeItem("aloj_expand_" + idBase);
-            } else {
-                list.slideDown(150);
-                arrow.addClass("rotated");
-                localStorage.setItem("aloj_expand_" + idBase, "1");
-            }
-        }
-
-
-        /* ------------------------------------------------------ */
         /* ABRIR FORM (ADICIONAR / EDITAR OT)                     */
         /* ------------------------------------------------------ */
-        function openOrdemTrabalhoForm(depId, otId = null) {
+        function openOrdemTrabalhoForm(depId, otId = null, editarNaLista = false) {
 
             let url;
 
@@ -647,7 +558,10 @@
                         e.preventDefault();
 
                         $.post(url, $(this).serialize(), function (resp2) {
-                            if (resp2.success) location.reload();
+                            if (resp2.success) {
+                                if (editarNaLista) sessionStorage.setItem("aloj-ot-pesquisa", pesquisaOT.value);
+                                location.reload();
+                            }
                             else alert("Erro ao guardar.");
                         });
                     });
@@ -659,8 +573,8 @@
         /* ------------------------------------------------------ */
         /* DELETE                                                 */
         /* ------------------------------------------------------ */
-        function deleteOrdemTrabalho(id) {
-            if (!confirm("Tem a certeza que pretende apagar esta Informação/OT?")) return;
+        async function deleteOrdemTrabalho(id) {
+            if (!(await confirmarApagarAlojamento("Apagar ocorrência", "Confirma que pretende apagar esta informação ou ordem de trabalho?"))) return;
 
             let url = "{% url 'ajax_ordem_trabalho_delete' 0 %}".replace("0", id);
 
@@ -671,67 +585,8 @@
         }
 
 
-        /* ------------------------------------------------------ */
-        /* EXPANSÃO AUTOMÁTICA DEPOIS DE GUARDAR / EDITAR         */
-        /* ------------------------------------------------------ */
-        const depReload = localStorage.getItem("aloj_expand_dep");
-
-        if (depReload) {
-            const list = $("#children-dep-" + depReload);
-            const arrow = $("#arrow-dep-" + depReload);
-
-            if (list.length) {
-                list.show();
-                arrow.addClass("rotated");
-            }
-            localStorage.removeItem("aloj_expand_dep");
-        }
-
-
-        /* ------------------------------------------------------ */
-        /* EXPANDIR DEPENDÊNCIAS COM OT ABERTA (fechado=False)    */
-        /* window.depsParaExpandir vem do template Django         */
-        /* ------------------------------------------------------ */
-        $(document).ready(function () {
-
-            if (window.depsParaExpandir && window.depsParaExpandir.length > 0) {
-
-                window.depsParaExpandir.forEach(function (idBase) {
-
-                    const list = $("#children-" + idBase);
-                    const arrow = $("#arrow-" + idBase);
-
-                    if (list.length && !list.is(":visible")) {
-
-                        list.show();
-                        arrow.addClass("rotated");
-
-                        // MARCAR como expansão automática
-                        // (para não interferir com expansões manuais do utilizador)
-                        if (idBase.startsWith("dep-"))
-                            localStorage.setItem("aloj_expand_dep-auto-" + idBase, "1");
-                        else if (idBase.startsWith("piso-"))
-                            localStorage.setItem("aloj_expand_piso-auto-" + idBase, "1");
-                        else if (idBase.startsWith("edif-"))
-                            localStorage.setItem("aloj_expand_edif-auto-" + idBase, "1");
-                    }
-                });
-            }
-
-            /* -------------------------------------------------- */
-            /* RESTAURAR EXPANSÕES MANUAIS DO UTILIZADOR          */
-            /* -------------------------------------------------- */
-            $("[id^='children-']").each(function () {
-                const idBase = this.id.replace("children-", "");
-
-                if (localStorage.getItem("aloj_expand_" + idBase)) {
-                    $(this).show();
-                    $("#arrow-" + idBase).addClass("rotated");
-                }
-            });
-
-        });
-
     </script>
 
+{% include 'unidade/gestao_alojamento/_arvore_estilos.html' %}
+<script src="{% static 'unidade/js/arvore_alojamento.js' %}"></script>
 {% endblock %}

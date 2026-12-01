@@ -9,7 +9,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Livro de Escalas - {{ escala_selecionada.nome }} ({{ data_inicio_filtro }} a {{ data_fim_filtro }})</title>
-    {% include 'css.html' %}
+    <link rel="shortcut icon" href="{% static 'img/icones/favicon.ico' %}">
+    {% include 'componentes/recursos_paginas.html' %}
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/app.min.css' %}" media="screen">
+<link rel="stylesheet" href="{% static 'css/componentes-paginas.css' %}">
 
     <style>
         html, body {
@@ -18,7 +21,7 @@
             background-color: #d8d8d8;
             font-family: "Arial", sans-serif;
             color: #000;
-            height: 100%;
+            min-height: 100vh;
         }
 
         /* === Barra de topo FIXA === */
@@ -65,33 +68,6 @@
         .buttons {
             display: flex;
             gap: 6px;
-        }
-
-        .btn-print, .btn-close {
-            font-size: 12px;
-            border: none;
-            padding: 5px 10px;
-            border-radius: 5px;
-            color: #fff;
-            cursor: pointer;
-            transition: 0.2s;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-        }
-
-        .btn-print {
-            background-color: #1c84c6;
-        }
-
-        .btn-print:hover {
-            background-color: #17699c;
-        }
-
-        .btn-close {
-            background-color: #ed5565;
-        }
-
-        .btn-close:hover {
-            background-color: #c63e4e;
         }
 
         /* === Corpo principal === */
@@ -149,7 +125,7 @@
             border-spacing: 0;
         }
 
-        th, td {
+        .tb_livro_escala th, .tb_livro_escala td {
             border: 1px solid #000;
             padding: 6px 10px;
             vertical-align: middle;
@@ -317,6 +293,7 @@
         }
     </style>
 
+    {% include 'componentes/calendario_autonomo.html' %}
 </head>
 
 <body>
@@ -339,13 +316,13 @@
             <label for="id_data_fim_filtro">Até:</label>
             <input type="text" id="id_data_fim_filtro" name="data_fim_filtro"
                    value="{{ data_fim_filtro }}" style="width: 100px;">
-            <button type="submit" class="btn btn-primary btn-xs"><i class="fas fa-search"></i> Filtrar</button>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search me-1"></i> Filtrar</button>
         </form>
     </div>
 
     <div class="buttons">
-        <button class="btn-close" type="button" onclick="window.close();"><i class="fas fa-times"></i> Fechar</button>
-        <button class="btn-print" onclick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+        <button class="btn btn-danger btn-sm text-nowrap" type="button" onclick="window.close();"><i class="fas fa-times me-1"></i> Fechar</button>
+        <button class="btn btn-info btn-sm text-nowrap" type="button" onclick="window.print();"><i class="fa fa-print me-1"></i> Imprimir</button>
     </div>
 </div>
 
@@ -468,31 +445,12 @@
         </div>
     </div>
 </div>
-{% include 'js.html' %}
-{% include 'js_datetimepickers.html' %}
+{% include 'componentes/comportamentos_aplicacao.html' %}
+{% include 'componentes/campos_data_hora.html' %}
 
 <script>
-    $(document).ready(function () {
-        jQuery.datetimepicker.setLocale('pt');
-        jQuery('#id_data_inicio_filtro, #id_data_fim_filtro').datetimepicker({
-            onGenerate: function (ct) {
-                jQuery(this).find('.xdsoft_date.xdsoft_weekend')
-                    .addClass('xdsoft_highlighted_fim_de_semana');
-            },
-            timepicker: false,
-            scrollMonth: false,
-            scrollInput: false,
-            lang: 'pt',
-            step: 30,
-            format: "d/m/Y",
-            formatDate: "d/m/Y",
-            dayOfWeekStart: 1,
-            highlightedDates: [
-                {% for feriado in feriados_anuais %}
-                    "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
-                {% endfor %}
-            ]
-        });
+    document.addEventListener('DOMContentLoaded', function () {
+        GesruCalendario.inicializar('#id_data_inicio_filtro, #id_data_fim_filtro', {dateFormat: 'd/m/Y'});
     });
 </script>
 

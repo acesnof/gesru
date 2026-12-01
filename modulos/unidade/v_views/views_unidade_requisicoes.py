@@ -1,7 +1,8 @@
 from django.contrib import messages
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, HttpResponseForbidden, JsonResponse
+from django.views.decorators.vary import vary_on_headers
 from modulos.gestao.forms import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_requisicoes
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from modulos.gestao.models import *
 from modulos.gestao.models import EntidadeRequisitante
@@ -16,6 +17,18 @@ from django.urls import reverse
 # Administração
 
 from django.contrib.auth.models import Group
+
+
+def _requisicao_modal(request):
+    return request.headers.get('X-Requisicoes-Modal') == '1'
+
+
+def _render_requisicao_modal(request, template, context):
+    return render(
+        request, f'unidade/requisicoes/{template}.html',
+        {**context, 'em_modal': True},
+        status=422 if request.method == 'POST' else 200,
+    )
 
 
 @login_required(login_url="/login/")
@@ -98,6 +111,7 @@ def unidade_requisicoes(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes, login_url='/acesso_negado/')
+@vary_on_headers('X-Requisicoes-Modal')
 def unidade_requisicoes_adicionar(request):
     feriados_anuais = FeriadosGlobal.objects.all()
     adicionar_requisicao = 1
@@ -114,6 +128,8 @@ def unidade_requisicoes_adicionar(request):
                 registro.atualizado_em = timezone.now()
             registro.save()
             messages.success(request, 'Requisição adicionada com sucesso!')
+            if _requisicao_modal(request):
+                return JsonResponse({'sucesso': True})
             return HttpResponseRedirect(reverse("unidade_requisicoes"))
     else:
         form = RequisicoesForm(user=request.user)  # Passa o usuário para o formulário
@@ -124,6 +140,13 @@ def unidade_requisicoes_adicionar(request):
 
     # Verificar se o utilizador tem pelo menos uma entidade_requisitante atribuída
     tem_acesso_entidade = AcessosRequisitante.objects.filter(pessoa=pessoa_vinculada).exists()
+
+    if _requisicao_modal(request):
+        if not tem_acesso_entidade:
+            return HttpResponseForbidden()
+        return _render_requisicao_modal(request, '_form_requisicao', {
+            'form': form, 'adicionar_requisicao': adicionar_requisicao,
+        })
 
     # Obter as entidades que essa pessoa tem acesso
     entidades_acessiveis = AcessosRequisitante.objects.filter(pessoa=pessoa_vinculada).values_list('entidade_requisitante', flat=True)
@@ -187,8 +210,23 @@ def unidade_requisicoes_adicionar(request):
     return render(request, 'unidade/requisicoes/index.html', context)
 
 
+
+def _entidade_so_leitura(form):
+    """Ao editar, a entidade requisitante não muda (o N.º Interno depende dela).
+    Depois de aprovada (assinada) em qualquer nível, os dados da requisição também ficam bloqueados.
+    Campos bloqueados no servidor (disabled): o valor gravado prevalece sobre o que vier no POST."""
+    campo = form.fields['entidade_requisitante']
+    campo.disabled = True
+    campo.queryset = EntidadeRequisitante.objects.all()
+    registo = form.instance
+    if registo.aprovada_1 or registo.aprovada_2 or registo.aprovada_3:
+        for nome in ('data', 'numero_interno', 'nr_gesdoc', 'observacoes'):
+            if nome in form.fields:
+                form.fields[nome].disabled = True
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes, login_url='/acesso_negado/')
+@vary_on_headers('X-Requisicoes-Modal')
 def unidade_requisicoes_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     editar_requisicao = 1
@@ -200,6 +238,7 @@ def unidade_requisicoes_editar(request, pk=None):
 
     if request.method == 'POST':
         form = RequisicoesForm(request.POST, instance=registro, user=request.user)
+        _entidade_so_leitura(form)
         if form.is_valid():
             registro = form.save(commit=False)
 
@@ -258,9 +297,12 @@ def unidade_requisicoes_editar(request, pk=None):
 
             registro.save()
             messages.success(request, 'Requisição editada com sucesso!')
+            if _requisicao_modal(request):
+                return JsonResponse({'sucesso': True})
             return HttpResponseRedirect(reverse("unidade_requisicoes"))
     else:
         form = RequisicoesForm(instance=registro, user=request.user)
+        _entidade_so_leitura(form)
 
     # O restante da lógica continua igual, inclusive a parte de permissões e contexto
     pessoa_vinculada = PessoaVinculada.objects.get(user=request.user)
@@ -280,6 +322,14 @@ def unidade_requisicoes_editar(request, pk=None):
                 aprova_1 = acesso.aprova_1
                 aprova_2 = acesso.aprova_2
                 aprova_3 = acesso.aprova_3
+
+    if _requisicao_modal(request):
+        if not tem_acesso_entidade:
+            return HttpResponseForbidden()
+        return _render_requisicao_modal(request, '_form_requisicao', {
+            'form': form, 'editar_requisicao': editar_requisicao, 'registro': registro,
+            'aprova_1': aprova_1, 'aprova_2': aprova_2, 'aprova_3': aprova_3,
+        })
 
     entidades_acessiveis = acessos_requisitante.values_list('entidade_requisitante', flat=True)
     ano_atual = timezone.now().year
@@ -364,6 +414,7 @@ def unidade_requisicoes_imprimir(request, pk=None):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes, login_url='/acesso_negado/')
+@vary_on_headers('X-Requisicoes-Modal')
 def unidade_requisicoes_elementos_adicionar(request, pk=None):
     adicionar_elementos = 1
 
@@ -377,7 +428,10 @@ def unidade_requisicoes_elementos_adicionar(request, pk=None):
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Elementos adicionados com sucesso!')
-        return HttpResponseRedirect(reverse("unidade_requisicoes_elementos_adicionar", kwargs={'pk': pk}))
+        url = reverse("unidade_requisicoes_elementos_adicionar", kwargs={'pk': pk})
+        if _requisicao_modal(request):
+            return JsonResponse({'sucesso': True, 'url': url})
+        return HttpResponseRedirect(url)
 
     context = {
         'requisicao': requisicao,
@@ -386,11 +440,14 @@ def unidade_requisicoes_elementos_adicionar(request, pk=None):
         'adicionar_elementos': adicionar_elementos,
     }
 
+    if _requisicao_modal(request):
+        return _render_requisicao_modal(request, '_form_elementos', context)
     return render(request, 'unidade/requisicoes/elementos.html', context)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes, login_url='/acesso_negado/')
+@vary_on_headers('X-Requisicoes-Modal')
 def unidade_requisicoes_elementos_editar(request, pk=None, pkk=None):
     editar_elementos = 1
 
@@ -406,7 +463,10 @@ def unidade_requisicoes_elementos_editar(request, pk=None, pkk=None):
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Elementos adicionados com sucesso!')
-        return HttpResponseRedirect(reverse("unidade_requisicoes_elementos_adicionar", kwargs={'pk': pk}))
+        url = reverse("unidade_requisicoes_elementos_adicionar", kwargs={'pk': pk})
+        if _requisicao_modal(request):
+            return JsonResponse({'sucesso': True, 'url': url})
+        return HttpResponseRedirect(url)
 
     context = {
         'requisicao': requisicao,
@@ -416,6 +476,8 @@ def unidade_requisicoes_elementos_editar(request, pk=None, pkk=None):
         'editar_elementos': editar_elementos,
     }
 
+    if _requisicao_modal(request):
+        return _render_requisicao_modal(request, '_form_elementos', context)
     return render(request, 'unidade/requisicoes/elementos.html', context)
 
 

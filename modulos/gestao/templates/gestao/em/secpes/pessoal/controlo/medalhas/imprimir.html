@@ -4,14 +4,17 @@
 <html lang="pt">
 
 <head>
+    {% include "favicon.html" %}
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ subtitulo }} - {% now 'd/m/Y' %}</title>
 
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/bootstrap.min.css" %}">
     <link rel="stylesheet" href="{% static "assets/font-awesome-pro/css/all.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/animate.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/style.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia_410/assets/plugins/animate/animate.min.css" %}">
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/vendors.min.css' %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia_410/assets/css/app.min.css" %}">
+    <link rel="stylesheet" href="{% static 'css/impressao-acoes.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/componentes-paginas.css' %}">
 
     <style>
         @page {
@@ -30,123 +33,37 @@
         }
 
         body {
-            padding-top: 112px;
             padding-bottom: 30px;
         }
 
-        .top-bar {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            background: linear-gradient(180deg, #ffffff 0%, #f1f3f5 100%);
-            border-bottom: 1px solid #b8b8b8;
-            padding: 10px 18px;
-            z-index: 999;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, .22);
+        /* Barra superior: mesmo modelo de impressao/_barra.html (Mapa Diário) */
+        .impressao-barra-alinhada > form {
+            display: contents;
         }
 
-        .toolbar-grid {
-            display: grid;
-            grid-template-columns: 1fr auto;
-            gap: 12px;
-            align-items: center;
+        .impressao-barra-acoes .btn.impressao-acao {
+            white-space: nowrap;
         }
 
-        .toolbar-title {
-            font-size: 14px;
-            font-weight: 900;
-            color: #111;
-            line-height: 1.25;
-            text-transform: uppercase;
-        }
-
-        .toolbar-subtitle {
-            font-size: 11px;
-            font-weight: 700;
-            color: #555;
-            margin-top: 2px;
-        }
-
-        .toolbar-actions {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-            justify-content: flex-end;
-        }
-
-        .btn-premium {
-            border: none;
-            border-radius: 5px;
-            padding: 7px 11px;
-            color: #fff;
-            font-size: 12px;
-            line-height: 1;
-            cursor: pointer;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, .18);
-            transition: .18s;
-            font-weight: 800;
-        }
-
-        .btn-blue {
-            background: #1c84c6;
-        }
-
-        .btn-blue:hover {
-            background: #17699c;
-        }
-
-        .btn-green {
-            background: #1ab394;
-        }
-
-        .btn-green:hover {
-            background: #148f76;
-        }
-
-        .btn-red {
-            background: #ed5565;
-        }
-
-        .btn-red:hover {
-            background: #c83f4e;
-        }
-
-        .btn-dark {
-            background: #2f4050;
-        }
-
-        .btn-dark:hover {
-            background: #1d2933;
-        }
-
-        .filters-row {
-            margin-top: 8px;
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .toolbar-small {
-            font-size: 11px;
-            color: #666;
-            font-weight: 800;
+        .impressao-filtros .filtros-rotulo {
+            color: #172a35;
         }
 
         .filter-pill {
-            background: #fff;
-            border: 1px solid #d8d8d8;
-            border-radius: 999px;
-            padding: 4px 10px;
-            font-size: 11px;
+            box-sizing: border-box;
             display: inline-flex;
             align-items: center;
-            gap: 5px;
-            cursor: pointer;
+            gap: 6px;
+            height: 32px;
             margin: 0;
+            padding: 5px 10px;
+            background: #fff;
+            border: 1px solid #e0e4e9;
+            border-radius: 4px;
+            color: #172a35;
+            font: 400 12px/20px Arial, sans-serif;
+            cursor: pointer;
             user-select: none;
-            font-weight: 700;
         }
 
         .filter-pill input {
@@ -155,11 +72,11 @@
 
         .filter-pill:hover {
             border-color: #1c84c6;
-            box-shadow: 0 1px 4px rgba(28, 132, 198, .2);
         }
 
         .advanced-panel {
-            margin-top: 10px;
+            flex: 1 0 100%;
+            margin-top: 2px;
             background: #f8fafc;
             border: 1px solid #cfd8df;
             border-radius: 10px;
@@ -533,7 +450,7 @@
                 padding: 0;
             }
 
-            .top-bar,
+            .impressao-barra-alinhada,
             #nao_imprimir {
                 display: none !important;
             }
@@ -586,60 +503,59 @@
 
 <body>
 
-<div class="top-bar" id="nao_imprimir">
+<header class="impressao-barra-alinhada" id="nao_imprimir">
     <form method="get" id="formPesquisaMedalhas">
 
-        <div class="toolbar-grid">
-            <div>
-                <div class="toolbar-title">
-                    {{ titulo_unidade }} · {{ subtitulo }}
-                </div>
-                <div class="toolbar-subtitle">
-                    Pré-visualização dinâmica · Pesquisa de medalhas e condecorações
-                </div>
-            </div>
+        <div class="impressao-barra-informacao">
+            <h1 class="impressao-identificacao">
+                {{ titulo_unidade }} · {{ subtitulo }}
+                <span>Pré-visualização dinâmica · Pesquisa de medalhas e condecorações</span>
+            </h1>
 
-            <div class="toolbar-actions">
-                <button type="submit" class="btn-premium btn-green">
-                    <i class="fa fa-search"></i> Gerar
-                </button>
+            <div class="impressao-filtros">
+                <span class="filtros-rotulo">Colunas:</span>
 
-                <button type="button" class="btn-premium btn-dark" onclick="toggleAdvancedFilters();">
-                    <i class="fa fa-sliders-h"></i> Filtros
-                </button>
-
-                <button type="button" class="btn-premium btn-blue" onclick="imprimirPesquisaMedalhas();">
-                    <i class="fa fa-print"></i> Imprimir/PDF
-                </button>
-
-                <button type="button" class="btn-premium btn-blue" onclick="exportToWord('documentoPesquisaMedalhas', 'Registo_Medalhas_Condecoracoes');">
-                    <i class="fa fa-file-word"></i> Word
-                </button>
-
-                <button type="button" class="btn-premium btn-green" onclick="exportTableToExcel('tabelaPesquisaMedalhas', 'Registo_Medalhas_Condecoracoes');">
-                    <i class="fa fa-file-excel"></i> Excel
-                </button>
-
-                <button type="button" class="btn-premium btn-red" onclick="limparPesquisa();">
-                    <i class="fa fa-times"></i> Limpar
-                </button>
+                {% for coluna in colunas_disponiveis %}
+                    <label class="filter-pill">
+                        <input type="checkbox"
+                               class="form-check-input"
+                               name="{{ coluna.param }}"
+                               value="1"
+                               {% if coluna.ativa %}checked{% endif %}>
+                        {{ coluna.label }}
+                    </label>
+                {% endfor %}
             </div>
         </div>
 
-        <div class="filters-row">
-            <span class="toolbar-small">
-                <i class="fa fa-columns"></i> Colunas:
-            </span>
+        <div class="impressao-barra-acoes">
+            <button type="submit" class="btn btn-soft-success btn-sm impressao-acao">
+                <i class="ti ti-search" aria-hidden="true"></i>Gerar
+            </button>
 
-            {% for coluna in colunas_disponiveis %}
-                <label class="filter-pill">
-                    <input type="checkbox"
-                           name="{{ coluna.param }}"
-                           value="1"
-                           {% if coluna.ativa %}checked{% endif %}>
-                    {{ coluna.label }}
-                </label>
-            {% endfor %}
+            <button type="button" class="btn btn-soft-secondary btn-sm impressao-acao" onclick="toggleAdvancedFilters();">
+                <i class="ti ti-adjustments-horizontal" aria-hidden="true"></i>Filtros
+            </button>
+
+            <button type="button" class="btn btn-soft-success btn-sm impressao-acao" onclick="exportToWord('documentoPesquisaMedalhas', 'Registo_Medalhas_Condecoracoes');">
+                <i class="ti ti-file-word" aria-hidden="true"></i>Word
+            </button>
+
+            <button type="button" class="btn btn-soft-success btn-sm impressao-acao" onclick="exportTableToExcel('tabelaPesquisaMedalhas', 'Registo_Medalhas_Condecoracoes');">
+                <i class="ti ti-file-spreadsheet" aria-hidden="true"></i>Excel
+            </button>
+
+            <button type="button" class="btn btn-soft-warning btn-sm impressao-acao" onclick="limparPesquisa();">
+                <i class="ti ti-eraser" aria-hidden="true"></i>Limpar
+            </button>
+
+            <button type="button" class="btn btn-soft-info btn-sm impressao-acao" onclick="imprimirPesquisaMedalhas();">
+                <i class="ti ti-printer" aria-hidden="true"></i>Imprimir/PDF
+            </button>
+
+            <button type="button" class="btn btn-soft-danger btn-sm impressao-acao" onclick="window.close()">
+                <i class="ti ti-x" aria-hidden="true"></i>Fechar
+            </button>
         </div>
 
         <div class="advanced-panel" id="advancedPanel">
@@ -908,7 +824,7 @@
         </div>
 
     </form>
-</div>
+</header>
 
 <div class="page" id="documentoPesquisaMedalhas">
 
@@ -1030,8 +946,8 @@
 
 </div>
 
-<script src="{% static "templates/inspinia/js/jquery-3.1.1.min.js" %}"></script>
-<script src="{% static "templates/inspinia/js/bootstrap.min.js" %}"></script>
+<script src="{% static "templates/inspinia_410/assets/plugins/jquery/jquery.min.js" %}"></script>
+<script src="{% static "templates/inspinia_410/assets/plugins/bootstrap/bootstrap.bundle.min.js" %}"></script>
 
 <script>
     function toggleAdvancedFilters() {

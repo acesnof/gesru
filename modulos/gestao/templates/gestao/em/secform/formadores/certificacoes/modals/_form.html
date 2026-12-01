@@ -1,0 +1,37 @@
+{% load static widget_tweaks %}{# Certificação de um formador em modal (adicionar/editar) #}
+<form method="post" action="{{ action_url }}" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <div class="modal-header">
+        <h4 class="modal-title">{{ titulo }}</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body">
+        {# identificação do militar #}
+        <div class="d-flex align-items-center gap-3 p-3 mb-3 rounded bg-light-subtle border">
+            <img src="{% if user_formador.pessoa_vinculada_foto.foto %}/mediafiles/{{ user_formador.pessoa_vinculada_foto.foto }}{% else %}{% static 'img/fotos/user.png' %}{% endif %}" alt="" width="48" height="56" class="rounded object-fit-cover flex-shrink-0">
+            <div class="min-w-0">
+                <div class="fw-semibold">{{ pessoa.nim_posto_forma_arma_nome_completo|default:user_formador.username }}</div>
+                {% if user_formador.pessoa_vinculada_identificacao.posto_extenso %}<div class="small text-muted">{{ user_formador.pessoa_vinculada_identificacao.posto_extenso }}</div>{% endif %}
+            </div>
+        </div>
+
+        {% if form.non_field_errors %}<div class="alert alert-danger py-2">{% for e in form.non_field_errors %}<div><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>{{ e }}</div>{% endfor %}</div>{% endif %}
+        <div class="d-none">{{ form.user }}</div>
+        <div class="row g-3">
+            {% include 'gestao/em/sois/_campo.html' with campo=form.certificacao tipo='select' classe='col-12 js-pesquisa' %}
+            {% include 'gestao/em/sois/_campo.html' with campo=form.data classe='col-md-6 js-data' %}
+            {% include 'gestao/em/sois/_campo.html' with campo=form.validade classe='col-md-6 js-data' %}
+            <div class="col-12">
+                <label class="form-label" for="{{ form.certificado.id_for_label }}">Certificado</label>
+                <input type="file" name="certificado" id="{{ form.certificado.id_for_label }}" class="form-control" accept=".pdf,image/*">
+                {% if form.instance.certificado %}<div class="form-text"><a href="/mediafiles/{{ form.instance.certificado }}" target="_blank" rel="noopener"><i class="ti ti-file-type-pdf me-1" aria-hidden="true"></i>Certificado atual</a> · escolha um ficheiro apenas para o substituir.</div>{% endif %}
+                {% for e in form.certificado.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+            {% include 'gestao/em/sois/_campo.html' with campo=form.observacoes classe='col-12' %}
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
+    </div>
+</form>

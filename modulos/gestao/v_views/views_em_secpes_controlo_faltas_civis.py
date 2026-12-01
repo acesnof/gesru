@@ -4,7 +4,7 @@ from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_em_secpes_pessoal_sarg_pessoal
 from django.db.models import Q, Count, F, Max
 from datetime import timedelta
 from modulos.qop.models import QOPCargoPostoPessoal
@@ -56,5 +56,5 @@ def em_secpes_controlo_faltas_civis(request):
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/controlo_faltas_civis/faltas_civis.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/controlo_faltas_civis/faltas_civis.html',
                   context)

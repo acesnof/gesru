@@ -1,0 +1,53 @@
+{% load widget_tweaks %}{# Validação da requisição (modal largo): Levantamento, Conclusão e Cancelamento lado a lado #}
+<form method="post" action="{{ action_url }}" novalidate data-validacao data-recebida="{% if requisicao.recebida %}1{% else %}0{% endif %}">
+    {% csrf_token %}
+    <div class="modal-header">
+        <div>
+            <h4 class="modal-title">Validação da requisição</h4>
+            <small class="text-muted">Levantamento, conclusão ou cancelamento</small>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body">
+        {% include 'gestao/em/seclog/reabastecimento/requisicoes/modals/_fornecimento_cabecalho.html' %}
+        {% if form.non_field_errors %}<div class="text-danger small mb-2">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+        <div class="row g-3">
+            {% for area in areas %}
+                <div class="col-lg-4">
+                    <section class="val-area val-area-{{ area.cor }} h-100" aria-labelledby="val-titulo-{{ forloop.counter }}">
+                        <h5 class="val-area-titulo" id="val-titulo-{{ forloop.counter }}"><i class="ti {{ area.icone }} me-1" aria-hidden="true"></i>{{ area.titulo }}</h5>
+                        <div class="form-check form-switch mb-3">
+                            {{ area.check|add_class:"form-check-input"|attr:"role:switch" }}
+                            <label class="form-check-label fw-semibold" for="{{ area.check.id_for_label }}">{{ area.check.label }}</label>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="{{ area.data.id_for_label }}">{{ area.data.label }}</label>
+                            {{ area.data|add_class:"form-control js-data" }}
+                            {% for e in area.data.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                        </div>
+                        <div>
+                            <label class="form-label" for="{{ area.obs.id_for_label }}">{{ area.obs.label }}</label>
+                            {{ area.obs|add_class:"form-control" }}
+                        </div>
+                        {% if area.aviso %}<div class="val-aviso mt-3"><i class="ti ti-info-circle me-1" aria-hidden="true"></i>{{ area.aviso }}</div>{% endif %}
+                    </section>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
+    </div>
+</form>
+<style>
+    .val-area { border: 1px solid var(--ins-border-color); border-top: 3px solid var(--val-cor); border-radius: .5rem; padding: 1rem; background: var(--ins-tertiary-bg, #f6f7fb); }
+    .val-area-blue { --val-cor: var(--ins-blue, #3b7ddd); }
+    .val-area-primary { --val-cor: var(--ins-primary); }
+    .val-area-danger { --val-cor: var(--ins-danger); }
+    .val-area-titulo { font-size: .9375rem; font-weight: 600; color: var(--val-cor); margin-bottom: .75rem; }
+    .val-area .form-control { background-color: #fff !important; border-color: var(--ins-border-color); }
+    [data-bs-theme="dark"] .val-area .form-control { background-color: var(--ins-body-bg) !important; }
+    .val-area :disabled { opacity: .55; }
+    .val-aviso { font-size: .8125rem; color: var(--ins-secondary-color); }
+</style>

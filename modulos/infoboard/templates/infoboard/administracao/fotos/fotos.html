@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'infoboard/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
@@ -46,58 +46,33 @@
         }
     </style>
 
-    <div id="wrapper">
+    <div class="wrapper infoboard-layout unidade-layout unidade-acoes-coerentes">
         {% include 'infoboard/administracao/fotos/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            {% include 'titulo_pagina.html' with titulo_pagina='Fotos' %}
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>INÍCIO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/infoboard/">Infoboard</a></li>
-                        <li class="breadcrumb-item"><a href="/infoboard/administracao/">Administração</a></li>
-                        <li class="breadcrumb-item active"><strong>Fotos</strong></li>
-                    </ol>
-                </div>
-            </div>
-
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0,0,0,.2)">
-                        <h4>
-                            FOTOS
-                            <small class="m-l-sm">Lista das fotos a serem apresentadas no InfoBoard</small>
-                            {% if messages %}
-                                {% for message in messages %}
-                                    <span class="text-navy float-right"><i
-                                            class="fas fa-check"></i> {{ message }}</span>
-                                {% endfor %}
-                            {% endif %}
-                        </h4>
-                    </div>
-
-                    <div class="ibox-content">
-                        <div class="row">
-                            <div class="col-sm-9">
-                                <button class="btn btn-danger" id="btnAddFoto" type="button">
-                                    <i class="fas fa-plus"></i> Adicionar Foto
-                                </button>
-                            </div>
-                            <div class="col-sm-3">
-                                <div id="widgetEstadoFotos">
-                                    {% include "infoboard/administracao/fotos/partials/_widget_estado.html" with em_visualizacao=em_visualizacao %}
-                                </div>
-                                <button class="btn btn-block btn-outline btn-default btn-xs float-right" id="btnControloVisualizacao">
-                                    <i class="fa fa-tv"></i> Controlo de Visualização
-                                </button>
-                            </div>
+            <div class="container-fluid">
+                <div id="infoboard-aviso" class="alert alert-success d-none" role="status" aria-live="polite"></div>
+                {% for message in messages %}
+                    <div class="alert alert-info py-2" role="status">{{ message }}</div>
+                {% endfor %}
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div id="widgetEstadoFotos" role="status">
+                            {% include "infoboard/administracao/fotos/partials/_widget_estado.html" %}
                         </div>
-                        <hr>
-                        <h5 class="text-navy"><strong>Fotos a serem exibidas no slideshow do InfoBoard:</strong></h5>
-
+                        <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <button class="btn btn-light btn-sm" id="btnControloVisualizacao" type="button">
+                                    <i class="ti ti-device-tv me-1" aria-hidden="true"></i>Controlo de visualização
+                                </button>
+                                <button class="btn btn-primary btn-sm" id="btnAddFoto" type="button">
+                                    <i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar foto
+                                </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
                         <div id="fotoGrid" class="foto-grid">
                             {% for foto in fotos %}
                                 {% include "infoboard/administracao/fotos/partials/_card.html" with foto=foto %}
@@ -113,7 +88,7 @@
     </div>
 
     <!-- Modal -->
-    <div class="modal fade" id="modalFoto" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal fade unidade-modelo-modal qop-modal" id="modalFoto" tabindex="-1" role="dialog" aria-labelledby="infoboard-modal-titulo" aria-hidden="true">
         <div class="modal-dialog modal-md" role="document">
             <div class="modal-content" id="modalFotoContent"></div>
         </div>
@@ -139,14 +114,13 @@
             const csrftoken = getCookie('csrftoken');
 
             function showFlash(msg) {
-                const box = $('#jsFlashMsgFotos');
-                $('#jsFlashMsgFotosText').text(msg);
-                box.stop(true, true).fadeIn(150).delay(2500).fadeOut(250);
+                $('#infoboard-aviso').text(msg).removeClass('d-none');
+                document.getElementById('infoboard-aviso').scrollIntoView({block: 'nearest'});
             }
 
             function openModal(html) {
                 $('#modalFotoContent').html(html);
-                $('#modalFoto').modal('show');
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('modalFoto')).show();
             }
 
             function loadAddModal() {
@@ -202,7 +176,7 @@
                     headers: {"X-CSRFToken": csrftoken},
                     success: function (resp) {
                         $('#fotoGrid').prepend(resp.card_html);
-                        $('#modalFoto').modal('hide');
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalFoto')).hide();
                         showFlash(resp.message);
                     },
                     error: function (xhr) {
@@ -227,7 +201,7 @@
                     headers: {"X-CSRFToken": csrftoken},
                     success: function (resp) {
                         $('#fotoCard_' + resp.id).remove();
-                        $('#modalFoto').modal('hide');
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalFoto')).hide();
                         showFlash(resp.message);
                     },
                     error: function () {
@@ -259,13 +233,12 @@
 
             function openModal(html) {
                 $('#modalFotoContent').html(html);
-                $('#modalFoto').modal('show');
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('modalFoto')).show();
             }
 
             function showFlash(msg) {
-                const box = $('#jsFlashMsgFotos');
-                $('#jsFlashMsgFotosText').text(msg);
-                box.stop(true, true).fadeIn(150).delay(2500).fadeOut(250);
+                $('#infoboard-aviso').text(msg).removeClass('d-none');
+                document.getElementById('infoboard-aviso').scrollIntoView({block: 'nearest'});
             }
 
             // ✅ Abrir controlo visualização
@@ -297,7 +270,7 @@
                     success: function (resp) {
                         // Atualiza widget sem refresh
                         $('#widgetEstadoFotos').html(resp.widget_html);
-                        $('#modalFoto').modal('hide');
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalFoto')).hide();
                         showFlash(resp.message);
                     },
                     error: function (xhr) {

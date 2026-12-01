@@ -1,0 +1,374 @@
+{% extends 'gestao/comando/layout.html' %}
+{% load static %}
+
+{% block content %}
+    <style>
+        /* =========================
+           ÁREA SUPERIOR
+           ========================= */
+
+
+
+
+        /* =========================
+           CONTENTORES
+           ========================= */
+
+        .container-tabela-scroll {
+            overflow-x: auto;
+            position: relative;
+        }
+
+        /* =========================
+           FOTOS TABELA
+           ========================= */
+        .foto-thumb-wrapper {
+            display: inline-block;
+        }
+
+        .foto-thumb-tabela {
+            width: 40px;
+            height: 40px;
+            object-fit: cover;
+            border: 1px solid rgba(0, 0, 0, 0.15);
+            border-radius: 4px;
+            background: #fff;
+            cursor: pointer;
+        }
+
+        /* popup antigo desligado */
+        .foto-popup-hover {
+            display: none !important;
+        }
+
+        /* =========================
+           PREVIEW GLOBAL FLUTUANTE
+           ========================= */
+        #previewFotoGlobal {
+            display: none;
+            position: fixed;
+            z-index: 999999;
+            background: #fff;
+            padding: 6px;
+            border: 1px solid rgba(0, 0, 0, 0.20);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+            border-radius: 4px;
+            pointer-events: none;
+        }
+
+        #previewFotoGlobal img {
+            width: 150px;
+            height: auto;
+            display: block;
+        }
+
+        /* =========================
+           BOTÕES E COLUNAS
+           ========================= */
+
+
+
+
+
+
+        /* =========================
+           MODAL
+           ========================= */
+        .modal-fotos-preview {
+            width: 250px;
+            max-width: 100%;
+            height: auto;
+            border: 1px solid rgba(0, 0, 0, 0.15);
+            background: #fff;
+            padding: 4px;
+        }
+
+        .bloco-preview-foto {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .bloco-preview-foto h5 {
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .subtexto-sem-foto {
+            margin-top: 8px;
+            color: #888;
+            font-size: 11px;
+        }
+
+        #tabelaPessoasFotos td { font-size: .75rem; }
+        #tabelaPessoasFotos :is(th, td).col-foto, #tabelaPessoasFotos :is(th, td).col-foto-lateral { width: 1%; text-align: center; white-space: nowrap; }
+        .mm-barra :is(.form-control, .btn, .badge[role="status"]) { min-height: 32px; }
+    </style>
+
+    <div class="wrapper comando-layout unidade-layout unidade-acoes-coerentes">
+        {% include 'gestao/comando/gabinete_apoio_comandante/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">GABINETE DE APOIO AO COMANDANTE</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Comando</li>
+                    <li class="breadcrumb-item"><a href="{% url 'comando_gac_dashboard' %}">Gabinete de Apoio ao Comandante</a></li>
+                    <li class="breadcrumb-item">Multimédia</li>
+                    <li class="breadcrumb-item active"><strong>Fotos do pessoal</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title h5 mb-0">Fotos do pessoal</h2>
+                        <small class="text-muted">Gestão das fotos individuais do pessoal da unidade</small>
+                    </div>
+                    <div class="card-body pessoas-fotos-content">
+                        <div class="mm-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                            <div style="flex: 1 1 18rem; max-width: 30rem;">{% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='pesquisaRapidaPessoasFotos' pesquisa_placeholder='Pesquisar por NIM, nome, posto, subunidade...' %}</div>
+                            <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" id="limparPesquisaPessoasFotos"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                            <span id="contadorVisiveisPessoasFotos" class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status">{{ pessoas|length }} registos</span>
+                        </div>
+
+                        <div class="table-responsive container-tabela-scroll">
+                            <table class="table table-sm table-hover align-middle mb-0" id="tabelaPessoasFotos">
+                                <thead class="table-light">
+                                <tr>
+                                    <th class="col-foto text-center">Foto</th>
+                                    <th class="col-foto-lateral text-center">Foto lateral</th>
+                                    <th class="col-identificacao">Identificação</th>
+                                    <th class="col-subunidade">Subunidade</th>
+                                    <th class="col-acoes text-end"><span class="visually-hidden">Ações</span></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for item in pessoas %}
+                                    <tr class="pessoa-foto-linha" id="linha-pessoa-{{ item.id }}">
+                                        <td class="col-foto">
+                                            <div class="foto-thumb-wrapper">
+                                                <img
+                                                        src="{% if item.foto_url %}{{ item.foto_url }}{% else %}{% static 'img/fotos/user.png' %}{% endif %}"
+                                                        class="foto-thumb-tabela foto-principal-linha js-hover-foto"
+                                                        data-preview-src="{% if item.foto_url %}{{ item.foto_url }}{% else %}{% static 'img/fotos/user.png' %}{% endif %}"
+                                                        alt="Foto"
+                                                >
+                                            </div>
+                                        </td>
+
+                                        <td class="col-foto-lateral">
+                                            <div class="foto-thumb-wrapper">
+                                                <img
+                                                        src="{% if item.foto_lateral_url %}{{ item.foto_lateral_url }}{% else %}{% static 'img/fotos/user.png' %}{% endif %}"
+                                                        class="foto-thumb-tabela foto-lateral-linha js-hover-foto"
+                                                        data-preview-src="{% if item.foto_lateral_url %}{{ item.foto_lateral_url }}{% else %}{% static 'img/fotos/user.png' %}{% endif %}"
+                                                        alt="Foto lateral"
+                                                >
+                                            </div>
+                                        </td>
+
+                                        <td class="col-identificacao texto-pesquisavel">
+                                            {{ item.pessoa.nim_posto_forma_arma_nome_completo }}
+                                        </td>
+
+                                        <td class="col-subunidade texto-pesquisavel">
+                                            {{ item.subunidade_abreviatura_interna }}
+                                        </td>
+
+                                        <td class="col-acoes text-end text-nowrap">
+                                            <button type="button" class="btn btn-soft-primary btn-icon btn-sm btn-editar-fotos" title="Editar fotos" aria-label="Editar fotos"
+                                                    onclick="abrirModalEditarFotos({{ item.id }})"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-3">
+                                            Não existem pessoas para apresentar.
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalEditarFotosPessoa" tabindex="-1" aria-hidden="true" data-modelo-modal-formulario>
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content"></div>
+        </div>
+    </div>
+
+    <div id="previewFotoGlobal">
+        <img src="" alt="Preview da foto">
+    </div>
+
+    <script>
+        function abrirModalEditarFotos(pessoaId) {
+            const url = "{% url 'comando_gac_multimedia_pessoas_fotos_modal' 0 %}".replace("/0/", "/" + pessoaId + "/");
+
+            $("#modalEditarFotosPessoa .modal-content").html(
+                '<div class="modal-body text-center text-muted py-4 small"><span class="spinner-border spinner-border-sm me-1"></span>A carregar…</div>'
+            );
+
+            bootstrap.Modal.getOrCreateInstance(document.getElementById("modalEditarFotosPessoa")).show();
+
+            $.ajax({
+                url: url,
+                type: "GET",
+                success: function (response) {
+                    $("#modalEditarFotosPessoa .modal-content").html(response.html);
+                },
+                error: function () {
+                    $("#modalEditarFotosPessoa .modal-content").html(
+                        '<div class="modal-body"><div class="alert alert-danger">Ocorreu um erro ao carregar o formulário.</div></div>'
+                    );
+                }
+            });
+        }
+
+        function atualizarContadorVisiveisPessoasFotos() {
+            const total = $("#tabelaPessoasFotos tbody tr.pessoa-foto-linha").length;
+            const visiveis = $("#tabelaPessoasFotos tbody tr.pessoa-foto-linha:visible").length;
+            $("#contadorVisiveisPessoasFotos").text((visiveis === total ? total : visiveis + " de " + total) + (total === 1 ? " registo" : " registos"));
+        }
+
+        function limparTextoPesquisa(texto) {
+            return (texto || "")
+                .toString()
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .trim();
+        }
+
+        function aplicarPesquisaRapidaPessoasFotos() {
+            const termo = limparTextoPesquisa($("#pesquisaRapidaPessoasFotos").val());
+
+            $("#tabelaPessoasFotos tbody tr").each(function () {
+                const linha = $(this);
+                const textoLinha = limparTextoPesquisa(linha.text());
+
+                if (!termo || textoLinha.indexOf(termo) !== -1) {
+                    linha.show();
+                } else {
+                    linha.hide();
+                }
+            });
+
+            atualizarContadorVisiveisPessoasFotos();
+        }
+
+        function posicionarPreviewGlobal(event) {
+            const preview = $("#previewFotoGlobal");
+            const larguraPreview = preview.outerWidth();
+            const alturaPreview = preview.outerHeight();
+
+            const margem = 18;
+            let left = event.clientX + margem;
+            let top = event.clientY + margem;
+
+            const larguraJanela = $(window).width();
+            const alturaJanela = $(window).height();
+
+            if (left + larguraPreview > larguraJanela - 10) {
+                left = event.clientX - larguraPreview - margem;
+            }
+
+            if (top + alturaPreview > alturaJanela - 10) {
+                top = event.clientY - alturaPreview - margem;
+            }
+
+            if (left < 10) {
+                left = 10;
+            }
+
+            if (top < 10) {
+                top = 10;
+            }
+
+            preview.css({
+                left: left + "px",
+                top: top + "px"
+            });
+        }
+
+        $(document).on("mouseenter", ".js-hover-foto", function (e) {
+            const src = $(this).attr("data-preview-src");
+            $("#previewFotoGlobal img").attr("src", src);
+            $("#previewFotoGlobal").show();
+            posicionarPreviewGlobal(e);
+        });
+
+        $(document).on("mousemove", ".js-hover-foto", function (e) {
+            posicionarPreviewGlobal(e);
+        });
+
+        $(document).on("mouseleave", ".js-hover-foto", function () {
+            $("#previewFotoGlobal").hide();
+            $("#previewFotoGlobal img").attr("src", "");
+        });
+
+        $(document).on("submit", "#formEditarFotosPessoa", function (e) {
+            e.preventDefault();
+
+            const form = $(this);
+            const url = form.attr("action");
+            const pessoaId = form.data("pessoa-id");
+            const formData = new FormData(this);
+
+            $.ajax({
+                url: url,
+                type: "POST",
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (response) {
+                    if (response.success) {
+                        const defaultImg = "{% static 'img/fotos/user.png' %}";
+                        const fotoUrl = response.foto_url ? response.foto_url : defaultImg;
+                        const fotoLateralUrl = response.foto_lateral_url ? response.foto_lateral_url : defaultImg;
+
+                        const linha = $("#linha-pessoa-" + pessoaId);
+
+                        linha.find(".foto-principal-linha")
+                            .attr("src", fotoUrl)
+                            .attr("data-preview-src", fotoUrl);
+
+                        linha.find(".foto-lateral-linha")
+                            .attr("src", fotoLateralUrl)
+                            .attr("data-preview-src", fotoLateralUrl);
+
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById("modalEditarFotosPessoa")).hide();
+                    }
+                },
+                error: function (xhr) {
+                    if (xhr.responseJSON && xhr.responseJSON.html) {
+                        $("#modalEditarFotosPessoa .modal-content").html(xhr.responseJSON.html);
+                    } else {
+                        $("#modalEditarFotosPessoa .modal-content").html(
+                            '<div class="modal-body"><div class="alert alert-danger">Ocorreu um erro ao guardar as fotos.</div></div>'
+                        );
+                    }
+                }
+            });
+        });
+
+        $(document).ready(function () {
+            $("#pesquisaRapidaPessoasFotos").on("input", function () {
+                aplicarPesquisaRapidaPessoasFotos();
+            });
+            $("#limparPesquisaPessoasFotos").on("click", function () {
+                $("#pesquisaRapidaPessoasFotos").val("").trigger("focus");
+                aplicarPesquisaRapidaPessoasFotos();
+            });
+
+            atualizarContadorVisiveisPessoasFotos();
+        });
+    </script>
+{% endblock %}

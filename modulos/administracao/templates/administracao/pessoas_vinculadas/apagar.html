@@ -1,10 +1,9 @@
-{% extends 'base.html' %}
+{% extends 'administracao/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
 
-{% block content %}
-
+{% block administracao_estilos %}
     <style>
         .pv-page {
             --theme-green: #2eb395;
@@ -307,139 +306,113 @@
             }
         }
     </style>
+{% endblock administracao_estilos %}
 
-    <div id="wrapper" class="pv-page">
-        {% include 'administracao/pessoas_vinculadas/barra_lateral.html' %}
+{% block administracao_classes %}pv-page{% endblock %}
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
-            </div>
+{% block administracao_titulo %}
+    {% include 'titulo_pagina.html' with titulo_pagina='Apagar' %}
+{% endblock administracao_titulo %}
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>ADMINISTRAÇÃO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/administracao/">Administração</a></li>
-                        <li class="breadcrumb-item">
-                            <a href="/administracao/pessoas_vinculadas/lista/">Pessoas Vinculadas Global</a>
-                        </li>
-                        <li class="breadcrumb-item active"><strong>Apagar</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2"></div>
-            </div>
-
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="pv-header">
-                    <h1><i class="fa fa-user-times"></i> Apagar pessoa vinculada</h1>
-                    <p>Confirmação de remoção da conta e perfil associado.</p>
-                </div>
-
-                {% if form.non_field_errors %}
-                    <div class="alert alert-danger alert-dismissable">
-                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>
-                        {% for error in form.non_field_errors %}
-                            <div><i class="fas fa-exclamation-triangle"></i> {{ error }}</div>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-
-                <form method="post" action="" enctype="multipart/form-data" id="formApagarPessoaVinculada">
-                    {% csrf_token %}
-
-                    <div class="pv-card">
-                        <div class="pv-card-header">
-                            <div>
-                                <h3 class="pv-card-title">
-                                    <i class="fa fa-exclamation-triangle"></i> Confirmação
-                                </h3>
-                                <div class="pv-card-subtitle">
-                                    Esta operação apaga a pessoa vinculada selecionada.
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="pv-card-body">
-                            <div class="pv-warning-box">
-                                <i class="fa fa-exclamation-triangle"></i>
-                                Tem a certeza que deseja apagar a seguinte <strong>pessoa vinculada</strong>?
-                            </div>
-
-                            <div class="pv-profile-delete">
-                                <div>
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
-                                        <img src="{{ pessoa_vinculada.user.pessoa_vinculada_foto.foto.url }}"
-                                             class="pv-profile-photo"
-                                             width="128"
-                                             height="128"
-                                             alt="Utilizador">
-                                    {% else %}
-                                        <img src="{% static "img/fotos/user.png" %}"
-                                             class="pv-profile-photo"
-                                             width="128"
-                                             height="128"
-                                             alt="Utilizador">
-                                    {% endif %}
-                                </div>
-
-                                <div>
-                                    {% if pessoa_vinculada.nome %}
-                                        <h2 class="pv-profile-name">{{ pessoa_vinculada.nome }}</h2>
-                                    {% else %}
-                                        <h2 class="pv-profile-name">{{ user.username }}</h2>
-                                    {% endif %}
-
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}
-                                        <div class="pv-profile-meta">
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_extenso }}
-                                        </div>
-                                    {% endif %}
-
-                                    <div class="pv-profile-nim">
-                                        <i class="fa fa-id-card"></i>
-                                        {{ user.username }}
-                                    </div>
-
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
-                                        <div class="pv-profile-meta">
-                                            {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.unidade_estabelecimento_orgao %}
-                                                <strong>{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.unidade_estabelecimento_orgao|upper }}</strong>
-                                            {% endif %}
-                                            <br>
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.extenso|upper }}
-                                        </div>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="pv-save-bar">
-                        <div class="pv-save-info">
-                            <i class="fa fa-exclamation-triangle"></i>
-                            Esta ação deve ser usada com cuidado.
-                        </div>
-
-                        <div class="pv-save-actions">
-                            <button class="pv-btn pv-btn-red"
-                                    type="submit"
-                                    onclick="this.disabled=true; this.innerHTML='<i class=\'fa fa-spinner fa-spin\'></i> A apagar...'; this.form.submit();">
-                                <i class="fa fa-trash-alt"></i> Confirmar
-                            </button>
-
-                            <button class="pv-btn pv-btn-light"
-                                    type="button"
-                                    onclick="location.href = '/administracao/pessoas_vinculadas/lista/';">
-                                <i class="fa fa-undo-alt"></i> Cancelar
-                            </button>
-                        </div>
-                    </div>
-                </form>
-            </div>
-
-            {% include 'footer.html' %}
+{% block administracao_conteudo %}
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger alert-dismissible">
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+            {% for error in form.non_field_errors %}
+                <div><i class="ti ti-alert-triangle"></i> {{ error }}</div>
+            {% endfor %}
         </div>
-    </div>
-{% endblock content %}
+    {% endif %}
+
+    <form method="post" action="" enctype="multipart/form-data" id="formApagarPessoaVinculada">
+        {% csrf_token %}
+
+        <div class="pv-card">
+            <div class="pv-card-header">
+                <div>
+                    <h3 class="pv-card-title">
+                        <i class="ti ti-alert-triangle"></i> Confirmação
+                    </h3>
+                    <div class="pv-card-subtitle">
+                        Esta operação apaga a pessoa vinculada selecionada.
+                    </div>
+                </div>
+            </div>
+
+            <div class="pv-card-body">
+                <div class="pv-warning-box">
+                    <i class="ti ti-alert-triangle"></i>
+                    Tem a certeza que deseja apagar a seguinte <strong>pessoa vinculada</strong>?
+                </div>
+
+                <div class="pv-profile-delete">
+                    <div>
+                        {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                            <img src="{{ pessoa_vinculada.user.pessoa_vinculada_foto.foto.url }}"
+                                 class="pv-profile-photo"
+                                 width="128"
+                                 height="128"
+                                 alt="Utilizador">
+                        {% else %}
+                            <img src="{% static "img/fotos/user.png" %}"
+                                 class="pv-profile-photo"
+                                 width="128"
+                                 height="128"
+                                 alt="Utilizador">
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        {% if pessoa_vinculada.nome %}
+                            <h2 class="pv-profile-name">{{ pessoa_vinculada.nome }}</h2>
+                        {% else %}
+                            <h2 class="pv-profile-name">{{ user.username }}</h2>
+                        {% endif %}
+
+                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}
+                            <div class="pv-profile-meta">
+                                {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_extenso }}
+                            </div>
+                        {% endif %}
+
+                        <div class="pv-profile-nim">
+                            <i class="ti ti-id"></i>
+                            {{ user.username }}
+                        </div>
+
+                        {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
+                            <div class="pv-profile-meta">
+                                {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.unidade_estabelecimento_orgao %}
+                                    <strong>{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.unidade_estabelecimento_orgao|upper }}</strong>
+                                {% endif %}
+                                <br>
+                                {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.extenso|upper }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="pv-save-bar">
+            <div class="pv-save-info">
+                <i class="ti ti-alert-triangle"></i>
+                Esta ação deve ser usada com cuidado.
+            </div>
+
+            <div class="pv-save-actions">
+                <button class="pv-btn pv-btn-red"
+                        type="submit"
+                        onclick="this.disabled=true; this.innerHTML='<i class=\'ti ti-loader-2 administracao-spin\'></i> A apagar...'; this.form.submit();">
+                    <i class="ti ti-trash"></i> Confirmar
+                </button>
+
+                <button class="pv-btn pv-btn-light"
+                        type="button"
+                        onclick="location.href = '/administracao/pessoas_vinculadas/lista/';">
+                    <i class="ti ti-arrow-back-up"></i> Cancelar
+                </button>
+            </div>
+        </div>
+    </form>
+{% endblock administracao_conteudo %}

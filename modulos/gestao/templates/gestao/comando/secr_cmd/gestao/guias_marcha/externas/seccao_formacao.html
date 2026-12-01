@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'gestao/comando/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
@@ -7,34 +7,25 @@
 {% block content %}
 
     <style>
-        /* ===== Tabela ===== */
-        table#tabela-formandos {
-            width: 100%;
-            border-collapse: collapse;
-            border: 2px solid #1ab394;
+        #formFiltroCurso {
+            flex: 0 1 24rem;
+            min-width: min(100%, 16rem);
         }
 
-        table#tabela-formandos th {
-            border: 1px solid #1ab394;
-            padding: 6px;
-            font-size: 13px;
-            text-align: left;
-            text-transform: uppercase;
-            background-color: #1ab394;
-            color: white;
-            height: 25px;
+        #formFiltroCurso .select2-selection--single {
+            height: 2rem !important;
+            display: flex;
+            align-items: center;
+            border-color: var(--ins-border-color);
         }
 
-        table#tabela-formandos td {
-            border: 1px solid #1ab394;
-            padding: 12px 6px;
-            font-size: 11px;
-            text-align: left;
-            color: #113129;
+        #formFiltroCurso .select2-selection__arrow {
+            height: 100%;
         }
 
-        table#tabela-formandos tbody tr:hover {
-            background-color: #f2f2f2;
+        #formFiltroCurso > .select2-container {
+            flex: 1 1 0;
+            min-width: 0;
         }
 
         /* ===== Linhas Especiais ===== */
@@ -136,56 +127,41 @@
         }
     </style>
 
-    <div id="wrapper">
+    <div class="wrapper comando-layout unidade-layout unidade-acoes-coerentes">
         {% include 'gestao/comando/secr_cmd/gestao/guias_marcha/externas/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>SECRETARIA DE COMANDO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/dashboard/">Secretaria de Comando</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/">Gestão</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/guias_marcha/">Guias de Marcha</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/guias_marcha/externas/">Externas</a></li>
-                        <li class="breadcrumb-item active"><strong>Secção de Formação</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2">
-                </div>
-            </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>CONTROLO GUIAS MARCHA FORMAÇÃO
-                            <small class="m-l-sm">Controlo das Guias de Marcha e respetivos formandos.</small>
-                            <span class="float-right messages">
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            {% include 'titulo_pagina.html' with titulo_pagina='Secção de Formação' %}
+            <div class="container-fluid">
+                <div class="ibox card">
+                    <div class="card-header">
+                        <h4 class="card-title">CONTROLO GUIAS MARCHA FORMAÇÃO
+                            <small class="ms-2">Controlo das Guias de Marcha e respetivos formandos.</small>
+                            <span class="float-end messages">
                                 {% if messages %}
                                     {% for message in messages %}
-                                        <button class="btn btn-primary btn-xs"><i
+                                        <button class="btn btn-primary btn-sm"><i
                                                 class="fas fa-check"></i> {{ message }}</button>
                                     {% endfor %}
                                 {% endif %}
                             </span>
                         </h4>
                     </div>
-                    <div class="ibox-content" style="">
+                    <div class="ibox-content card-body" style="">
                         <div class="row">
                             <div class="col-sm-12">
 
-                                <div class="row">
-                                    <div class="col-sm-12">
-                                        <button class="btn btn-danger btn-xs"
-                                                onclick="window.location.href='{% url 'comando_secr_cmd_gestao_guias_marcha_externas' %}'">
-                                            <i class="fa fa-arrow-left"></i> Voltar
-                                        </button>
-                                        <div class="row">
-                                            <div class="col-sm-10 offset-sm-2">
-                                                <form method="get" class="filtro-curso-top" id="formFiltroCurso">
-                                                    <label for="curso">Filtro por Curso:</label>
-                                                    <select id="curso" name="curso" class="form-control filtro-select2" style="width:420px;">
+                                <h2 class="h6 mb-3">
+                                            {% if curso_selecionado_label %}
+                                                {{ curso_selecionado_label }}
+                                            {% else %}
+                                                Guias de Marcha com publicação Pendente — {{ data_hoje|date:"d/m/Y" }}
+                                            {% endif %}
+                                        </h2>
+                                <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                                    <form method="get" class="input-group input-group-sm" id="formFiltroCurso">
+                                                    <label class="input-group-text" for="curso">Curso</label>
+                                                    <select id="curso" name="curso" class="form-control filtro-select2">
                                                         <option value="">— Cursos do ano atual e anterior —</option>
                                                         {% for c in cursos_opcoes %}
                                                             <option value="{{ c.id }}" {% if c.id|stringformat:"s" == curso_selecionado_id|stringformat:"s" %}selected{% endif %}>
@@ -194,41 +170,20 @@
                                                         {% endfor %}
                                                     </select>
                                                 </form>
-                                                <script>
-                                                    // 🟢 Submeter automaticamente ao escolher curso
-                                                    $('#curso').on('change', function () {
-                                                        const val = $(this).val();
-                                                        if (val) {
-                                                            $('#formFiltroCurso').submit(); // submete o form se escolher curso
-                                                        } else {
-                                                            // se limpar o filtro (escolher vazio), volta à página base
-                                                            window.location.href = "{% url 'comando_secr_cmd_gestao_guias_marcha_externas_seccao_formacao' %}";
-                                                        }
-                                                    });
-                                                </script>
-                                            </div>
-                                        </div>
-
-                                        <br>
-                                        <h2 class="mb-3 text-uppercase text-center">
-                                            {% if curso_selecionado_label %}
-                                                {{ curso_selecionado_label }}
-                                            {% else %}
-                                                Guias de Marcha com publicação Pendente — {{ data_hoje|date:"d/m/Y" }}
-                                            {% endif %}
-                                        </h2>
-
-                                        <button id="btnExportarWord" class="btn btn-success btn-xs float-right">
-                                            <i class="fa fa-file-word"></i> Exportar Word
-                                        </button>
-
-                                        <button class="btn btn-success btn-outline btn-xs float-right" style="margin-right: 5px;" onclick="window.location.href='{% url 'comando_secr_cmd_gestao_guias_marcha_externas_seccao_formacao_arquivo' %}'">
-                                            <i class="fa fa-archive"></i> Arquivo
-                                        </button>
-
-                                        <div class="table-responsive" style="padding-top: 10px">
-                                            <table id="tabela-formandos">
-                                                <thead>
+                                    {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='pesquisa-gm-formacao' %}
+                                    <button type="button" id="limpar-gm-formacao" class="btn btn-light btn-sm"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                                    <output id="total-gm-formacao" class="bg-light text-body rounded px-2 py-1" role="status"></output>
+                                    <div class="d-flex flex-wrap gap-2 ms-lg-auto">
+                                        <a href="{% url 'comando_secr_cmd_gestao_guias_marcha_externas' %}" class="btn btn-light btn-sm"><i class="ti ti-arrow-left" aria-hidden="true"></i>Voltar</a>
+                                        <a href="{% url 'comando_secr_cmd_gestao_guias_marcha_externas_seccao_formacao_arquivo' %}" class="btn btn-light btn-sm"><i class="ti ti-archive" aria-hidden="true"></i>Arquivo</a>
+                                        <button type="button" id="btnExportarWord" class="btn btn-soft-primary btn-sm"><i class="ti ti-file-type-doc" aria-hidden="true"></i>Exportar Word</button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div>
+                                        <div class="table-responsive">
+                                            <table id="tabela-formandos" class="table table-sm table-hover align-middle mb-0">
+                                                <thead class="table-light align-middle">
                                                 <tr>
                                                     <th>Curso</th>
                                                     <th>Identificação</th>
@@ -238,19 +193,19 @@
                                                     <th rowspan="2">Fecho</th>
                                                     <th rowspan="2">Observações</th>
                                                     <th rowspan="2">Fechar/Publicar</th>
-                                                    <th rowspan="2"></th>
+                                                    <th rowspan="2" scope="col" class="text-end pe-3">Ações</th>
                                                 </tr>
                                                 <tr>
-                                                    <th><select class="form-control filtro-select2" id="filtro-curso-col">
+                                                    <th><select class="form-select form-select-sm" id="filtro-curso-col">
                                                         <option value="">Todos</option>
                                                     </select></th>
-                                                    <th><select class="form-control filtro-select2" id="filtro-ident">
+                                                    <th><select class="form-select form-select-sm" id="filtro-ident">
                                                         <option value="">Todos</option>
                                                     </select></th>
-                                                    <th><select class="form-control filtro-select2" id="filtro-ueo">
+                                                    <th><select class="form-select form-select-sm" id="filtro-ueo">
                                                         <option value="">Todos</option>
                                                     </select></th>
-                                                    <th><select class="form-control filtro-select2" id="filtro-guia">
+                                                    <th><select class="form-select form-select-sm" id="filtro-guia">
                                                         <option value="">Todos</option>
                                                     </select></th>
                                                 </tr>
@@ -295,8 +250,8 @@
                                                                 {% endif %}
                                                             </td>
 
-                                                            <td>
-                                                                <button class="btn btn-warning btn-xs btn-editar"
+                                                            <td class="text-end pe-3">
+                                                                <button type="button" class="btn btn-soft-primary btn-icon btn-sm btn-editar" title="Editar" aria-label="Editar"
                                                                         data-id="{{ linha.id }}"
                                                                         data-curso="{{ linha.curso }}"
                                                                         data-ident="{{ linha.identificacao }}"
@@ -307,7 +262,7 @@
                                                                         data-obs="{{ linha.obs }}"
                                                                         data-os="{{ linha.numero_os }}"
                                                                         data-osdata="{{ linha.data_publicacao_os|date:'Y-m-d' }}">
-                                                                    Editar
+                                                                    <i class="ti ti-edit" aria-hidden="true"></i>
                                                                 </button>
                                                             </td>
                                                         </tr>
@@ -327,12 +282,12 @@
                                 </div>
 
                                 <!-- 🔹 MODAL E SCRIPT IGUAIS AO FORMAÇÃO.HTML -->
-                                <div class="modal fade" id="modalEditar" tabindex="-1" role="dialog">
+                                <div class="modal fade unidade-modelo-modal qop-modal" id="modalEditar" tabindex="-1" role="dialog">
                                     <div class="modal-dialog modal-lg" role="document">
                                         <div class="modal-content">
-                                            <div class="modal-header bg-success text-white">
+                                            <div class="modal-header">
                                                 <h5 class="modal-title">Editar Informação sobre Guia de Marcha</h5>
-                                                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                                             </div>
                                             <div class="modal-body">
                                                 <form id="formEditar">
@@ -362,9 +317,9 @@
                                                     </div>
                                                 </form>
                                             </div>
-                                            <div class="modal-footer">
-                                                <button id="btnGuardar" class="btn btn-success btn-sm">Guardar</button>
-                                                <button class="btn btn-secondary btn-sm" data-dismiss="modal">Cancelar</button>
+                                            <div class="modal-footer justify-content-end">
+                                                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+                                                <button type="button" id="btnGuardar" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Gravar</button>
                                             </div>
                                         </div>
                                     </div>
@@ -401,24 +356,38 @@
                                             });
                                         }
 
+                                        const normalizarPesquisaGM = texto => limparTexto(texto).normalize('NFD').replace(/\p{Diacritic}/gu, '');
                                         function aplicarFiltrosColuna() {
+                                            const pesquisa = normalizarPesquisaGM($('#pesquisa-gm-formacao').val());
+                                            let total = 0;
                                             const vCurso = limparTexto($('#filtro-curso-col').val());
                                             const vIdent = limparTexto($('#filtro-ident').val());
                                             const vUeo = limparTexto($('#filtro-ueo').val());
                                             const vGuia = limparTexto($('#filtro-guia').val());
                                             document.querySelectorAll('#tabela-formandos tbody tr').forEach(tr => {
                                                 const tds = tr.querySelectorAll('td');
+                                                if (tds.length < 4) return;
                                                 const curso = limparTexto(tds[0].textContent);
                                                 const ident = limparTexto(tds[1].textContent);
                                                 const ueo = limparTexto(tds[2].textContent);
                                                 const guia = limparTexto(tds[3].textContent);
                                                 const ok = (!vCurso || curso === vCurso) && (!vIdent || ident === vIdent) &&
                                                     (!vUeo || ueo === vUeo) && (!vGuia || guia === vGuia);
-                                                tr.style.display = ok ? '' : 'none';
+                                                const visivel = ok && normalizarPesquisaGM(tr.textContent).includes(pesquisa);
+                                                tr.style.display = visivel ? '' : 'none';
+                                                if (visivel) total++;
                                             });
+                                            $('#total-gm-formacao').text(total + (total === 1 ? ' registo' : ' registos'));
                                         }
 
-                                        $('#filtro-curso-col, #filtro-ident, #filtro-ueo, #filtro-guia').on('change', aplicarFiltrosColuna);
+                                        const filtrosGM = $('#filtro-curso-col, #filtro-ident, #filtro-ueo, #filtro-guia');
+                                        filtrosGM.on('change', aplicarFiltrosColuna);
+                                        $('#pesquisa-gm-formacao').on('input', aplicarFiltrosColuna);
+                                        $('#limpar-gm-formacao').on('click', () => {
+                                            filtrosGM.val('').trigger('change.select2');
+                                            $('#pesquisa-gm-formacao').val('').trigger('input').trigger('focus');
+                                        });
+                                        aplicarFiltrosColuna();
                                         preencherFiltrosColuna();
 
                                         // 🟡 Editar
@@ -434,7 +403,7 @@
                                             $('#osModal').val($(this).data('os'));
                                             $('#dataModal').val($(this).data('osdata'));
                                             $('#fechadaModal').prop('checked', false);
-                                            $('#modalEditar').modal('show');
+                                            bootstrap.Modal.getOrCreateInstance(document.getElementById("modalEditar")).show();
                                         });
 
                                         // 🟢 Guardar
@@ -450,7 +419,7 @@
                                                 },
                                                 success: function (resp) {
                                                     if (resp.success) {
-                                                        $('#modalEditar').modal('hide');
+                                                        bootstrap.Modal.getOrCreateInstance(document.getElementById("modalEditar")).hide();
                                                         location.reload();
                                                     } else {
                                                         alert('⚠️ Erro ao guardar alterações.');
@@ -476,7 +445,7 @@
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             $('#curso').select2({
-                width: '420px',
+                width: '100%',
                 allowClear: true,
                 placeholder: '— Cursos do ano atual e anterior —'
             });

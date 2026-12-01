@@ -1,108 +1,15 @@
-{% load static %}
-{% load admin_tags %}
-{% load crispy_forms_tags %}
-{% load custom_filters %}
+{% extends 'unidade/layout.html' %}
+{% load static admin_tags %}
 
-<!DOCTYPE html>
-<html lang="pt">
-
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GesRU</title>
-    <link rel="shortcut icon" href="{% static 'img/icones/favicon.ico' %}">
-
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/bootstrap.min.css" %}">
-    <link rel="stylesheet" href="{% static "assets/font-awesome-pro/css/all.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/iCheck/custom.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/select2/select2.min.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/select2/select2-bootstrap4.min.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/animate.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/style.css" %}">
-
+{% block estilos_adicionais %}
+    {{ block.super }}
     <style>
-        .aloj-tree {
-            list-style: none;
-            padding-left: 0;
-            margin-bottom: 0;
-            font-size: 12px;
-        }
+        #modalAlojamento .flatpickr-wrapper { display: block; }
 
-        .aloj-tree ul {
-            list-style: none;
-            padding-left: 26px;
-            margin-bottom: 0;
-        }
-
-        .aloj-tree li {
-            list-style: none;
-        }
-
-        .tree-node {
-            min-height: 31px;
-            padding: 4px 8px;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
-        }
-
-        .tree-node:hover {
-            background: rgba(200, 200, 200, 0.18);
-        }
-
-        .tree-toggle {
-            width: 18px;
-            min-width: 18px;
-            text-align: center;
-            cursor: pointer;
-            color: #676a6c;
-        }
-
-        .tree-icon {
-            width: 18px;
-            min-width: 18px;
-            margin-right: 3px;
-            text-align: center;
-            font-size: 14px !important;
-        }
-
-        .tree-label {
-            flex: 1;
-            color: #555;
-            line-height: 20px;
-        }
-
-        .tree-label strong {
-            color: #4c4c4c;
-        }
-
-        .tree-actions {
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
-            gap: 4px;
-            margin-left: 10px;
-            white-space: nowrap;
-        }
-
-        .tree-actions button,
-        .tree-actions .btn {
-            border-radius: 0 !important;
-            margin-left: 0 !important;
-        }
-
-        .tree-children {
-            display: none;
-            margin-left: 0;
-        }
-
-        .icon-rotate {
-            transition: transform .2s ease-in-out;
-        }
-
-        .icon-rotate.rotated {
-            transform: rotate(90deg);
+        .tree-actions .aloj-acao-compacta {
+            width: 26px;
+            height: 26px;
+            padding: 0;
         }
 
         .aloj-recurso-row {
@@ -159,78 +66,64 @@
             right: 8px !important;
         }
 
-        #filtroTabela {
-            margin-bottom: 12px;
-            width: 300px;
-        }
     </style>
 
-</head>
+    <link rel="stylesheet" href="{% static 'unidade/css/inspinia_410.css' %}">
+{% endblock %}
 
-<body class="md-skin fixed-nav fixed-nav-basic fixed-sidebar">
-
+{% block content %}
+{% include 'unidade/gestao_alojamento/_confirmar_apagar.html' %}
 <!-- 🔸 user para export -->
 <input type="hidden" id="sessionUserAbrev" value="{{ request.user.pessoa_vinculada.nim_posto_forma_arma_nome_abreviado }}">
 
 <div class="modal fade" id="modalAlojamento">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
-            <div class="modal-header"><h4>Atribuição</h4></div>
-            <div class="modal-body" id="modalBody"></div>
+            <div class="modal-header"><h4 class="modal-title">Atribuição</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
+            <div id="modalBody"></div>
         </div>
     </div>
 </div>
 
-<div id="wrapper">
+<div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes">
     {% include 'unidade/gestao_alojamento/barra_lateral.html' %}
-    <div id="page-wrapper" class="gray-bg dashbard-1">
-        <div class="row border-bottom">
-            {% include 'cabecalho_principal.html' %}
-        </div>
-        <div class="row wrapper border-bottom white-bg page-heading">
-            <div class="col-lg-10">
-                <h2>UNIDADE</h2>
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                    <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
-                    <li class="breadcrumb-item"><a href="/unidade/gestao_alojamento/">Gestão Alojamento</a></li>
-                    <li class="breadcrumb-item active"><strong>Atribuição</strong></li>
-                </ol>
-            </div>
-            <div class="col-lg-2"></div>
-        </div>
+    {% include 'cabecalho_principal.html' %}
 
-        <div class="wrapper wrapper-content animated fadeInRight">
+    <div id="page-wrapper" class="content-page">
+        {% include 'titulo_pagina.html' with titulo_pagina='Atribuição' %}
 
-            <div class="ibox collapsed">
-                <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
-                    <a class="collapse-link">
-                        <h4>RELATÓRIO ATUAL DO ALOJAMENTO
-                            <small class="m-l-sm">Realatório atual do estado de ocupação do alojamento.</small>
-                        </h4>
-                    </a>
-                    <div class="ibox-tools">
-                        <a class="collapse-link">
-                            <i class="fa fa-chevron-up"></i>
-                        </a>
-                    </div>
+            <div class="unidade-conteudo wrapper-content container-fluid">
+
+            <div class="card mb-3">
+                <div class="card-header d-flex align-items-center justify-content-between gap-2">
+                    <h5 class="card-title mb-0" id="aloj-relatorio-titulo">Ocupação atual</h5>
+                    <button type="button" class="btn btn-light btn-sm btn-icon" data-bs-toggle="collapse"
+                            data-bs-target="#aloj-relatorio-atual" aria-controls="aloj-relatorio-atual" aria-expanded="false" aria-label="Mostrar ou ocultar ocupação atual">
+                        <i class="ti ti-chevron-down" aria-hidden="true"></i>
+                    </button>
                 </div>
-
-                <div class="ibox-content" style="display: none;">
-                    <div class="row">
-                        <div class="col-sm-6">
-                            <h4 style="font-weight:bold;">TOTAL: <span id="total-linhas">{{ tabela_recursos|length }}</span></h4>
-                        </div>
-                        <div class="col-sm-6 text-right">
-                            <button style="margin-bottom: 10px;" onclick="exportTabelaWord()" class="btn btn-success btn-sm">
-                                <i class="fa fa-file-word"></i> Exportar Word
-                            </button>
-                            <button style="margin-bottom: 10px;" onclick="exportTabelaExcel()" class="btn btn-primary btn-sm">
-                                <i class="fa fa-file-excel"></i> Exportar Excel
-                            </button>
+                <div class="collapse" id="aloj-relatorio-atual" aria-labelledby="aloj-relatorio-titulo">
+                    <div class="card-body py-3">
+                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                            <div class="unidade-controlos-pesquisa d-flex flex-wrap align-items-center gap-2">
+                                {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id="filtroTabela" only %}
+                                <button type="button" class="btn btn-light btn-sm" id="limpar-filtros-atribuicao">
+                                    <i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar filtros
+                                </button>
+                                <span class="badge bg-light text-body fs-sm fw-normal text-nowrap gap-1" role="status">
+                                    <strong id="total-linhas">{{ tabela_recursos|length }}</strong><span>recursos</span>
+                                </span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                                <button type="button" onclick="exportTabelaWord()" class="btn btn-soft-primary btn-sm">
+                                    <i class="ti ti-file-word me-1" aria-hidden="true"></i>Exportar Word
+                                </button>
+                                <button type="button" onclick="exportTabelaExcel()" class="btn btn-primary btn-sm">
+                                    <i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i>Exportar Excel
+                                </button>
+                            </div>
                         </div>
                     </div>
-
                     <style>
                         .filtro-select2 {
                             font-size: 10px !important;
@@ -288,9 +181,9 @@
                         }
                     </style>
 
-                    <input type="text" id="filtroTabela" class="form-control" placeholder="Pesquisar..." onkeyup="filtrarTabela()">
+                    <div class="table-responsive">
 
-                    <table id="tabela-alojamento">
+                    <table id="tabela-alojamento" class="table table-sm table-hover align-middle mb-0">
                         <thead>
                         <tr>
                             <th>Edifício</th>
@@ -373,112 +266,96 @@
                         </tbody>
 
                     </table>
+                    </div>
 
                 </div>
             </div>
 
-            <div class="ibox">
-                <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
-                    <h4>
-                        ATRIBUIÇÃO
-                        <small class="m-l-sm">Atribuição dos recursos do alojamento na unidade</small>
-                        <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
-                    </h4>
-                </div>
+            {% for message in messages %}<div class="alert alert-info" role="status">{{ message }}</div>{% endfor %}
+                <div class="card">
+                    <div class="card-body">
 
-                <div class="ibox-content">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div class="aloj-legenda" aria-label="Legenda do alojamento">
+                            <span>
+                                <i class="fa-solid fa-square-p text-danger" title="Permanente"></i>
+                                Alojamento permanente
+                            </span>
 
-                    <h4 class="text-navy">LEGENDA</h4>
+                            <span>
+                                <i class="fa-solid fa-square-f text-success" title="Atribuição Futura"></i>
+                                Alojamento com atribuição futura
+                            </span>
 
-                    <div class="aloj-legenda">
-                        <span>
-                            <i class="fa-solid fa-square-p text-danger" title="Permanente"></i>
-                            Alojamento permanente
-                        </span>
-
-                        <span>
-                            <i class="fa-solid fa-square-f text-success" title="Atribuição Futura"></i>
-                            Alojamento com atribuição futura
-                        </span>
-
-                        <span>
-                            <i class="fa-solid fa-star text-warning" title="Responsável pela dependência"></i>
-                            Responsável pela dependência
-                        </span>
+                            <span>
+                                <i class="fa-solid fa-star text-warning" title="Responsável pela dependência"></i>
+                                Responsável pela dependência
+                            </span>
+                        </div>
+                        <a href="{% static 'pdf/instrucoes_gestao_alojamento.pdf' %}" target="_blank" rel="noopener" class="btn btn-light btn-sm">
+                            <i class="ti ti-info-circle" aria-hidden="true"></i><span>Instruções</span>
+                        </a>
                     </div>
-                    <a style="margin-left: 5px;"
-                       href="{% static 'pdf/instrucoes_gestao_alojamento.pdf' %}"
-                       title="Instruções"
-                       target="_blank"
-                       class="btn btn-success btn-sm float-right">
-                        <i class="fa-solid fa-info"></i>
-                    </a>
-                    <hr>
 
-                    <ul class="aloj-tree">
+                    {% include 'unidade/gestao_alojamento/_arvore_controlos.html' %}
+<ul id="aloj-arvore" aria-label="Estrutura do alojamento">
 
                         {% for ed in edificios %}
                             <li>
                                 <div class="tree-node">
-                                    <span class="tree-toggle" onclick="toggleNode('ed{{ ed.id }}')">
-                                        <i id="arrow-ed{{ ed.id }}" class="fa fa-chevron-right icon-rotate"></i>
-                                    </span>
-                                    <i style="font-size: 15px;" class="fa fa-building text-danger tree-icon"></i>
+                                    <button type="button" class="btn btn-light btn-sm btn-icon tree-toggle" aria-expanded="false" aria-controls="children-ed{{ ed.id }}" aria-label="Expandir ou recolher ramo"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+                                    <i style="font-size: 15px;" class="ti ti-building text-danger tree-icon"></i>
                                     <span class="tree-label"><strong>{{ ed.nome }}</strong></span>
                                 </div>
 
-                                <ul class="tree-children" id="children-ed{{ ed.id }}">
+                                <ul class="tree-children" hidden id="children-ed{{ ed.id }}">
                                     {% for piso in ed.gestaoalojamentopiso_set.all %}
                                         <li>
                                             <div class="tree-node">
-                                                <span class="tree-toggle" onclick="toggleNode('p{{ piso.id }}')">
-                                                    <i id="arrow-p{{ piso.id }}" class="fa fa-chevron-right icon-rotate"></i>
-                                                </span>
-                                                <i style="font-size: 15px;" class="fa fa-layer-group text-success tree-icon"></i>
+                                                <button type="button" class="btn btn-light btn-sm btn-icon tree-toggle" aria-expanded="false" aria-controls="children-p{{ piso.id }}" aria-label="Expandir ou recolher ramo"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+                                                <i style="font-size: 15px;" class="ti ti-stack-2 text-success tree-icon"></i>
                                                 <span class="tree-label"><strong>{{ piso.nome }}</strong></span>
 
                                                 {% if piso.planta %}
-                                                    <a class="btn btn-xs btn-success"
+                                                    <a class="btn btn-sm btn-light"
                                                        style="margin-left:10px;"
                                                        target="_blank"
                                                        href="{% url 'alojamento_planta_piso_consulta' piso.id %}"> Planta</a>
                                                 {% endif %}
                                             </div>
 
-                                            <ul class="tree-children" id="children-p{{ piso.id }}">
+                                            <ul class="tree-children" hidden id="children-p{{ piso.id }}">
                                                 {% for dep in piso.gestaoalojamentodependencia_set.all %}
                                                     <li>
                                                         <div class="tree-node">
-                                                            <span class="tree-toggle" onclick="toggleNode('d{{ dep.id }}')">
-                                                                <i id="arrow-d{{ dep.id }}" class="fa fa-chevron-right icon-rotate"></i>
-                                                            </span>
-                                                            <i style="font-size: 15px;" class="fa fa-door-open text-warning tree-icon"></i>
+                                                            <button type="button" class="btn btn-light btn-sm btn-icon tree-toggle" aria-expanded="false" aria-controls="children-d{{ dep.id }}" aria-label="Expandir ou recolher ramo"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+                                                            <i style="font-size: 15px;" class="ti ti-door text-warning tree-icon"></i>
                                                             <span class="tree-label"><strong>{{ dep.nome }}</strong></span>
 
-                                                            <button class="btn btn-xs btn-success btn-outline"
+                                                            <button class="btn btn-sm btn-soft-success"
                                                                     style="margin-left:10px;"
                                                                     onclick="exportDependenciaWord({{ dep.id }}, '{{ dep.nome|escapejs }}')">
                                                                 <i class="fa fa-file-word"></i> Exportar
                                                             </button>
                                                         </div>
 
-                                                        <ul class="tree-children" id="children-d{{ dep.id }}">
+                                                        <ul class="tree-children" hidden id="children-d{{ dep.id }}">
                                                             {% for rec in dep.gestaoalojamentorecursos_set.all %}
                                                                 <li>
                                                                     {% with atrib=rec.atrib_ativa future=rec.future_atribs %}
                                                                         <div class="tree-node aloj-recurso-row {% if atrib %}aloj-recurso-ocupado{% elif future %}aloj-recurso-futuro{% endif %}">
 
-                                                                            <span class="tree-toggle"></span>
+                                                                            <span class="tree-toggle" aria-hidden="true"></span>
 
                                                                             {% if rec.nome == "Cama" %}
                                                                                 <i style="font-size: 15px;"
-                                                                                   class="fa fa-bed {% if atrib %}text-danger{% else %}text-navy{% endif %} tree-icon"></i>
+                                                                                   class="ti ti-bed {% if atrib %}text-danger{% else %}text-navy{% endif %} tree-icon"></i>
                                                                             {% elif rec.nome == "Armário" %}
                                                                                 <i style="font-size: 15px;"
-                                                                                   class="fa fa-window-frame {% if atrib %}text-danger{% else %}text-navy{% endif %} tree-icon"></i>
+                                                                                   class="ti ti-layout-grid {% if atrib %}text-danger{% else %}text-navy{% endif %} tree-icon"></i>
                                                                             {% else %}
                                                                                 <i style="font-size: 15px;"
-                                                                                   class="fa fa-box {% if atrib %}text-danger{% else %}text-navy{% endif %} tree-icon"></i>
+                                                                                   class="ti ti-box {% if atrib %}text-danger{% else %}text-navy{% endif %} tree-icon"></i>
                                                                             {% endif %}
 
                                                                             <span class="tree-label">
@@ -562,20 +439,16 @@
 
                                                                             <div class="tree-actions">
                                                                                 {% if atrib %}
-                                                                                    <button class="btn btn-xs btn-warning"
-                                                                                            onclick="openAtribuicaoForm({{ rec.id }}, {{ atrib.id }})">
-                                                                                        Editar
-                                                                                    </button>
-                                                                                    <button class="btn btn-xs btn-danger"
-                                                                                            onclick="deleteAtribuicao({{ atrib.id }})">
-                                                                                        Apagar
-                                                                                    </button>
-                                                                                    <button class="btn btn-xs btn-primary"
+                                                                                    <button class="btn btn-sm btn-icon btn-soft-primary aloj-acao-compacta" title="Editar" aria-label="Editar"
+                                                                                            onclick="openAtribuicaoForm({{ rec.id }}, {{ atrib.id }})"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                                                                    <button class="btn btn-sm btn-icon btn-soft-danger aloj-acao-compacta" title="Apagar" aria-label="Apagar"
+                                                                                            onclick="deleteAtribuicao({{ atrib.id }})"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                                                                    <button class="btn btn-sm btn-soft-primary"
                                                                                             onclick="openAtribuicaoForm({{ rec.id }})">
                                                                                         Atribuir
                                                                                     </button>
                                                                                 {% else %}
-                                                                                    <button class="btn btn-xs btn-primary"
+                                                                                    <button class="btn btn-sm btn-soft-primary"
                                                                                             onclick="openAtribuicaoForm({{ rec.id }})">
                                                                                         Atribuir
                                                                                     </button>
@@ -610,11 +483,9 @@
 </div>
 
 <!-- Mainly scripts -->
-<script src="{% static "templates/inspinia/js/jquery-3.1.1.min.js" %}"></script>
-<script src="{% static "templates/inspinia/js/popper.min.js" %}"></script>
-<script src="{% static "templates/inspinia/js/bootstrap.js" %}"></script>
-<script src="{% static "templates/inspinia/js/plugins/metisMenu/jquery.metisMenu.js" %}"></script>
-<script src="{% static "templates/inspinia/js/plugins/slimscroll/jquery.slimscroll.min.js" %}"></script>
+
+
+
 
 <script>
     function getCookie(name) {
@@ -648,45 +519,10 @@
     // -------------------------------------------------------
     //  TOGGLE DA ÁRVORE
     // -------------------------------------------------------
-    function toggleNode(idBase) {
-        const childrenId = "#children-" + idBase;
-        const arrowId = "#arrow-" + idBase;
-
-        const el = $(childrenId);
-        const arrow = $(arrowId);
-
-        if (!el.length) return;
-
-        if (el.is(":visible")) {
-            el.slideUp(150);
-            arrow.removeClass("rotated");
-            localStorage.removeItem("alojamento_expand_" + idBase);
-        } else {
-            el.slideDown(150);
-            arrow.addClass("rotated");
-            localStorage.setItem("alojamento_expand_" + idBase, "1");
-        }
-    }
-
-    // -------------------------------------------------------
-    //  RESTAURAR ESTADO DA ÁRVORE AO CARREGAR
-    // -------------------------------------------------------
-    $(document).ready(function () {
-        $("[id^='children-']").each(function () {
-            const id = this.id.replace("children-", "");
-            if (localStorage.getItem("alojamento_expand_" + id)) {
-                $("#" + this.id).show();
-                $("#arrow-" + id).addClass("rotated");
-            }
-        });
-    });
-
-    // -------------------------------------------------------
-    //  ABRIR MODAL ATRIBUIÇÃO
-    // -------------------------------------------------------
     function openAtribuicaoForm(recurso_id, atrib_id = null) {
+        $("#modalAlojamento .modal-title").text(atrib_id ? "Editar atribuição" : "Adicionar atribuição");
         $("#modalAlojamento").modal("show");
-        $("#modalBody").html("Carregando...");
+        $("#modalBody").html('<div class="modal-body">A carregar...</div>');
 
         let url = `/unidade/gestao_alojamento/atribuicao/form/${recurso_id}/`;
         if (atrib_id) {
@@ -710,9 +546,9 @@
     function initSelect2Modal() {
         if ($("#id_pessoa_identificacao").length) {
             $("#id_pessoa_identificacao").select2({
-                theme: "bootstrap4",
                 width: '100%',
                 placeholder: "Selecione ou escreva...",
+                dropdownParent: $("#modalAlojamento"),
                 tags: true
             });
         }
@@ -747,8 +583,8 @@
         });
     }
 
-    function deleteAtribuicao(id) {
-        if (!confirm("Tem a certeza que pretende apagar esta atribuição?")) return;
+    async function deleteAtribuicao(id) {
+        if (!(await confirmarApagarAlojamento("Apagar atribuição", "Tem a certeza que pretende apagar esta atribuição?"))) return;
 
         $.ajax({
             url: `/unidade/gestao_alojamento/atribuicao/delete/${id}/`,
@@ -762,9 +598,8 @@
 </script>
 
 <!-- Custom and plugin javascript -->
-<script src="{% static "templates/inspinia/js/inspinia.js" %}"></script>
-<script src="{% static "templates/inspinia/js/plugins/pace/pace.min.js" %}"></script>
-<script src="{% static "templates/inspinia/js/plugins/select2/select2.full.min.js" %}"></script>
+
+
 <script src="{% static "assets/xlsx.full.min.js" %}"></script>
 
 <script>
@@ -817,15 +652,21 @@
 
         carregarFiltros();
 
-        function filtrarTabela() {
+        $("#limpar-filtros-atribuicao").on("click", function () {
+            $("#filtroTabela").val("");
+            $(".linha-filtros select").val(null).trigger("change.select2");
+            filtrarTabela();
+        });
 
+        function filtrarTabela() {
+            const pesquisa = $("#filtroTabela").val().trim().toLocaleLowerCase("pt");
             let filtros = $(".linha-filtros select");
             let total = 0;
 
             $("#tabela-alojamento tbody tr").each(function () {
 
                 let linha = $(this);
-                let mostrar = true;
+                let mostrar = linha.text().toLocaleLowerCase("pt").includes(pesquisa);
 
                 filtros.each(function (fIndex) {
 
@@ -864,6 +705,7 @@
         }
 
         $(".filtro-select2").on("change", filtrarTabela);
+        $("#filtroTabela").on("input", filtrarTabela);
     });
 </script>
 
@@ -952,32 +794,7 @@
     }
 </script>
 
-<script>
-    function filtrarTabela() {
-        const input = document.getElementById("filtroTabela");
-        const filtro = input.value.toLowerCase();
 
-        const tabela = document.getElementById("tabela-alojamento");
-        const linhas = tabela.getElementsByTagName("tr");
-
-        for (let i = 1; i < linhas.length; i++) {
-
-            if (linhas[i].classList.contains("row-expand")) continue;
-
-            const tds = linhas[i].getElementsByTagName("td");
-            let mostra = false;
-
-            for (let j = 0; j < tds.length; j++) {
-                if (tds[j].innerText.toLowerCase().indexOf(filtro) > -1) {
-                    mostra = true;
-                    break;
-                }
-            }
-
-            linhas[i].style.display = mostra ? "" : "none";
-        }
-    }
-</script>
 
 <script>
     function exportTabelaExcel() {
@@ -1225,6 +1042,6 @@
         URL.revokeObjectURL(url);
     }
 </script>
-
-</body>
-</html>
+{% include 'unidade/gestao_alojamento/_arvore_estilos.html' %}
+<script src="{% static 'unidade/js/arvore_alojamento.js' %}"></script>
+{% endblock %}

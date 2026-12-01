@@ -1,11 +1,18 @@
-from modulos.gestao.detalhe_pessoa import contexto_detalhe_pessoa
+from modulos.gestao.forms import EditarSituacaoDiariaForm
+from modulos.gestao.situacoes_diarias_acoes import render_situacao_acao
+from modulos.gestao.situacoes_diarias_varios import atribuicao_varios
+from modulos.gestao.detalhe_pessoa import contexto_detalhe_pessoa, render_justica_perfil
 from modulos.administracao.views.views_ficha_individual import resposta_ficha_individual
 from django.views.decorators.http import require_GET
 from django.contrib import messages
 from django.http import HttpResponseRedirect
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import (
+    admin_btm_ccs_adj_cmdt,
+    admin_btm_ccs_secretaria,
+    admin_em_secpes_pessoal_sarg_pessoal,
+)
 from modulos.qop.models import QOPCargoPostoPessoal
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -15,13 +22,6 @@ from django.utils.html import strip_tags
 from datetime import time
 from django.db.models import Prefetch
 from modulos.gestao.utils import *
-
-
-# INÍCIO
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
-def btm_ccs(request):
-    return render(request, 'gestao/btm/ccs/index.html')
 
 
 # SECRETARIA
@@ -39,7 +39,7 @@ def btm_ccs_pessoas_vinculadas_mod16(request, pk=None):
         "funcao_organica": funcao_organica,
         "check_funcao": check_funcao,
     }
-    return render(request, 'gestao/btm/ccs/secretaria/pessoas_vinculadas/documentos/modelo16.html', context)
+    return render_secretaria(request, "gestao/comum/pessoas_vinculadas/documentos/modelo16.html", context, area="btm_ccs")
 
 
 # SECRETARIA - PESSOAS VINCULADAS
@@ -210,6 +210,13 @@ def btm_ccs_pessoas_vinculadas_ativas(request):
             'qualificacao': qualificacao_str,
         })
 
+    # Ativos mantêm a ordem de antiguidade; os restantes (Adido, Adido Permanente, Soldado Recruta...)
+    # vêm a seguir, ordenados pela ordem do posto/categoria civil e depois pelo nome.
+    ativos = [p for p in pessoas_info if p['situacao_atual'] == 'Ativo']
+    outros = sorted((p for p in pessoas_info if p['situacao_atual'] != 'Ativo'),
+                    key=lambda p: (p['posto_ordem'] if p['posto_ordem'] is not None else 10 ** 6, (p['nome'] or '').casefold()))
+    pessoas_info = ativos + outros
+
     return render(request, 'gestao/comum/pessoas_vinculadas/lista.html', {
         'pessoas_info': pessoas_info,
         'subun_btm_ccs': subun_btm_ccs,
@@ -217,42 +224,13 @@ def btm_ccs_pessoas_vinculadas_ativas(request):
     })
 
 
-# Pessoas Vinculadas - Adidos - Lista
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
-def btm_ccs_pessoas_vinculadas_adidos(request):
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(
-            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
-        &
-        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS")
-        &
-        Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido")
-        |
-        Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")
-    )
-    pessoas_vinculadas_filter = PessoasVinculadasFilter(request.GET, queryset=pessoas_vinculadas)
-
-    context = {
-        'pessoas_vinculadas': pessoas_vinculadas,
-        'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
-    }
-
-    return render(request, 'gestao/btm/ccs/secretaria/pessoas_vinculadas/adidos/lista.html', context)
-
-
 # Pessoas Vinculadas - Alterar Password
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ccs_adj_cmdt, login_url='/acesso_negado/')
 def btm_ccs_pessoas_vinculadas_alterar_password(request, pk=None):
-    context = {}
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
-    context['user'] = get_object_or_404(User, id=pk)
-    user = get_object_or_404(User, id=pk)
+    pessoa = get_object_or_404(PessoaVinculada.objects.select_related("user"), user_id=pk)
+    user = pessoa.user
+    context = {"user": user}
     if request.method == 'POST':
         form = ChangePasswordForm(request.POST, instance=user)
         context['form'] = form
@@ -261,14 +239,17 @@ def btm_ccs_pessoas_vinculadas_alterar_password(request, pk=None):
             messages.success(request, 'Password alterada com sucesso!')
             return HttpResponseRedirect(reverse("btm_ccs_pessoas_vinculadas_ativas"))
         else:
-            return render(request,
-                          'gestao/btm/ccs/secretaria/pessoas_vinculadas/alterar_password.html',
-                          context)
+            return render_situacao_acao(request, "_form_password.html", context, area="btm_ccs",
+                                     individual=True, pasta="gestao/comum/pessoas_vinculadas/",
+                                     titulo="Alterar password",
+                                     voltar_url=reverse("btm_ccs_pessoas_vinculadas_ativas"))
     else:
         form = ChangePasswordForm(instance=user)
         context['form'] = form
-        return render(request, 'gestao/btm/ccs/secretaria/pessoas_vinculadas/alterar_password.html',
-                      context)
+        return render_situacao_acao(request, "_form_password.html", context, area="btm_ccs",
+                                     individual=True, pasta="gestao/comum/pessoas_vinculadas/",
+                                     titulo="Alterar password",
+                                     voltar_url=reverse("btm_ccs_pessoas_vinculadas_ativas"))
 
 
 # Pessoas Vinculadas - Detalhe
@@ -277,12 +258,12 @@ def btm_ccs_pessoas_vinculadas_alterar_password(request, pk=None):
 def btm_ccs_pessoas_vinculadas_detalhe(request, pk=None):
     context = {}
     context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
+    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
     context.update(contexto_detalhe_pessoa(context['pessoa_vinculada'], request.user, 'btm_ccs_pessoa_ficha_individual'))
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/detalhe.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/pessoas/detalhe.html',
+                  context, area="btm_ccs")
 
 
 @login_required(login_url="/login/")
@@ -293,35 +274,21 @@ def btm_ccs_pessoa_ficha_individual(request, pk):
     return resposta_ficha_individual(request, pessoa)
 
 
-# Pessoas Vinculadas - Dados Biográficos - Geral
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
-def btm_ccs_dados_biograficos_geral(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
-
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/geral/index.html',
-                  context)
-
-
 # Pessoas Vinculadas - Dados Biográficos - Geral - Editar
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_adj_cmdt, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
 def btm_ccs_dados_biograficos_geral_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada_geral = get_object_or_404(PessoaVinculada, id=pk)
+    pessoa_vinculada_geral = get_object_or_404(PessoaVinculada, user_id=pk)
     if request.method == 'POST':
         form = PessoaVinculadaForm(request.POST, instance=pessoa_vinculada_geral)
         if form.is_valid():
             form.save()
             messages.success(request, 'Dados biográficos gerais editados com sucesso!')
             return HttpResponseRedirect(
-                reverse("btm_ccs_dados_biograficos_geral", kwargs={'pk': pk}))
+                reverse("btm_ccs_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
         else:
             context = {
                 'user': user,
@@ -329,9 +296,9 @@ def btm_ccs_dados_biograficos_geral_editar(request, pk=None):
                 'form': form,
                 "feriados_anuais": feriados_anuais,
             }
-            return render(request,
-                          'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/geral/editar.html',
-                          context)
+            return render_secretaria(request,
+                          'gestao/comum/pessoas/edicao/dados_biograficos_geral_editar.html',
+                          context, area="btm_ccs")
     else:
         form = PessoaVinculadaForm(instance=pessoa_vinculada_geral)
         context = {
@@ -340,29 +307,15 @@ def btm_ccs_dados_biograficos_geral_editar(request, pk=None):
             'form': form,
             "feriados_anuais": feriados_anuais,
         }
-        return render(request,
-                      'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/geral/editar.html',
-                      context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Elementos de Identificação
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
-def btm_ccs_dados_biograficos_identificacao(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
-
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/identificacao/index.html',
-                  context)
+        return render_secretaria(request,
+                      'gestao/comum/pessoas/edicao/dados_biograficos_geral_editar.html',
+                      context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Elementos de Identificação - Editar
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_adj_cmdt, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
 def btm_ccs_dados_biograficos_identificacao_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     lista_antiguidades = PessoaVinculada.objects.filter(
@@ -381,15 +334,15 @@ def btm_ccs_dados_biograficos_identificacao_editar(request, pk=None):
             user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
     )
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_identificacao = get_object_or_404(PessoaVinculadaIdentificacao, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_identificacao = get_object_or_404(PessoaVinculadaIdentificacao, user_id=pk)
 
     if request.method == 'POST':
         form = PessoaVinculadaIdentificacaoForm(request.POST, instance=pessoa_vinculada_identificacao)
         if form.is_valid():
             form.save()
             messages.success(request, 'Elementos de identificação editados com sucesso!')
-            return HttpResponseRedirect(reverse("btm_ccs_dados_biograficos_identificacao", kwargs={'pk': pk}))
+            return HttpResponseRedirect(reverse("btm_ccs_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
         else:
             context = {
                 'user': user,
@@ -398,9 +351,9 @@ def btm_ccs_dados_biograficos_identificacao_editar(request, pk=None):
                 'form': form,
                 "feriados_anuais": feriados_anuais,
             }
-            return render(request,
-                          'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/identificacao/editar.html',
-                          context)
+            return render_secretaria(request,
+                          'gestao/comum/pessoas/edicao/dados_biograficos_identificacao_editar.html',
+                          context, area="btm_ccs")
     else:
         form = PessoaVinculadaIdentificacaoForm(instance=pessoa_vinculada_identificacao)
         context = {
@@ -411,23 +364,9 @@ def btm_ccs_dados_biograficos_identificacao_editar(request, pk=None):
             'form': form,
             "feriados_anuais": feriados_anuais,
         }
-        return render(request,
-                      'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/identificacao/editar.html',
-                      context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Foto
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
-def btm_ccs_dados_biograficos_foto(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
-
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/foto/index.html',
-                  context)
+        return render_secretaria(request,
+                      'gestao/comum/pessoas/edicao/dados_biograficos_identificacao_editar.html',
+                      context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Foto - Editar
@@ -436,14 +375,14 @@ def btm_ccs_dados_biograficos_foto(request, pk=None):
 def btm_ccs_dados_biograficos_foto_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_foto = get_object_or_404(PessoaVinculadaFoto, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_foto = get_object_or_404(PessoaVinculadaFoto, user_id=pk)
     form = PessoaVinculadaFotoForm(request.POST or None, request.FILES or None, instance=pessoa_vinculada_foto)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Foto editada com sucesso!')
-        return HttpResponseRedirect(reverse("btm_ccs_dados_biograficos_foto", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("btm_ccs_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
     context = {
         "user": user,
         "pessoa_vinculada": pessoa_vinculada,
@@ -451,23 +390,9 @@ def btm_ccs_dados_biograficos_foto_editar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/foto/editar.html',
-                  context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Filiação
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
-def btm_ccs_dados_biograficos_filiacao(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
-
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/filiacao/index.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/pessoas/edicao/dados_biograficos_foto_editar.html',
+                  context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Filiação - Editar
@@ -476,14 +401,14 @@ def btm_ccs_dados_biograficos_filiacao(request, pk=None):
 def btm_ccs_dados_biograficos_filiacao_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_filiacao = get_object_or_404(PessoaVinculadaFiliacao, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_filiacao = get_object_or_404(PessoaVinculadaFiliacao, user_id=pk)
     form = PessoaVinculadaFiliacaoForm(request.POST or None, request.FILES or None, instance=pessoa_vinculada_filiacao)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Filiação editada com sucesso!')
-        return HttpResponseRedirect(reverse("btm_ccs_dados_biograficos_filiacao", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("btm_ccs_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
     context = {
         "user": user,
         "pessoa_vinculada": pessoa_vinculada,
@@ -491,23 +416,9 @@ def btm_ccs_dados_biograficos_filiacao_editar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/filiacao/editar.html',
-                  context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Naturalidade
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
-def btm_ccs_dados_biograficos_naturalidade(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
-
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/naturalidade/index.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/pessoas/edicao/dados_biograficos_filiacao_editar.html',
+                  context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Naturalidade - Editar
@@ -516,15 +427,15 @@ def btm_ccs_dados_biograficos_naturalidade(request, pk=None):
 def btm_ccs_dados_biograficos_naturalidade_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_naturalidade = get_object_or_404(PessoaVinculadaNaturalidade, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_naturalidade = get_object_or_404(PessoaVinculadaNaturalidade, user_id=pk)
     form = PessoaVinculadaNaturalidadeForm(request.POST or None, request.FILES or None,
                                            instance=pessoa_vinculada_naturalidade)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Naturalidade editada com sucesso!')
-        return HttpResponseRedirect(reverse("btm_ccs_dados_biograficos_naturalidade", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("btm_ccs_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
     context = {
         "user": user,
         "pessoa_vinculada": pessoa_vinculada,
@@ -532,23 +443,9 @@ def btm_ccs_dados_biograficos_naturalidade_editar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/naturalidade/editar.html',
-                  context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Estado Civil
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
-def btm_ccs_dados_biograficos_estado_civil(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
-
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/estado_civil/index.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/pessoas/edicao/dados_biograficos_naturalidade_editar.html',
+                  context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Estado Civil - Editar
@@ -557,15 +454,15 @@ def btm_ccs_dados_biograficos_estado_civil(request, pk=None):
 def btm_ccs_dados_biograficos_estado_civil_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_estado_civil = get_object_or_404(PessoaVinculadaEstadoCivil, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_estado_civil = get_object_or_404(PessoaVinculadaEstadoCivil, user_id=pk)
     form = PessoaVinculadaEstadoCivilForm(request.POST or None, request.FILES or None,
                                           instance=pessoa_vinculada_estado_civil)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Estado Civil editado com sucesso!')
-        return HttpResponseRedirect(reverse("btm_ccs_dados_biograficos_estado_civil", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("btm_ccs_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
     context = {
         "user": user,
         "pessoa_vinculada": pessoa_vinculada,
@@ -573,9 +470,9 @@ def btm_ccs_dados_biograficos_estado_civil_editar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/estado_civil/editar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/pessoas/edicao/dados_biograficos_estado_civil_editar.html',
+                  context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Descendentes
@@ -587,9 +484,9 @@ def btm_ccs_dados_biograficos_descendentes(request, pk=None):
     context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
     context['pessoa_vinculada_descendentes'] = PessoaVinculadaDescendentes.objects.filter(user_id=pk)
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/descendentes/lista.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/pessoas/edicao/dados_biograficos_descendentes_lista.html',
+                  context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Descendentes - Adicionar
@@ -598,10 +495,11 @@ def btm_ccs_dados_biograficos_descendentes(request, pk=None):
 def btm_ccs_dados_biograficos_descendentes_adicionar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
     form = PessoaVinculadaDescendentesForm(request.POST or None, request.FILES or None, initial={'user': pk})
     if form.is_valid():
         instance = form.save(commit=False)
+        instance.user_id = pk
         instance.save()
         messages.success(request, 'Descendente adicionado com sucesso!')
         return HttpResponseRedirect(reverse("btm_ccs_dados_biograficos_descendentes", kwargs={'pk': pk}))
@@ -612,9 +510,9 @@ def btm_ccs_dados_biograficos_descendentes_adicionar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/descendentes/adicionar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/pessoas/edicao/dados_biograficos_descendentes_adicionar.html',
+                  context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Descendentes - Editar
@@ -623,12 +521,13 @@ def btm_ccs_dados_biograficos_descendentes_adicionar(request, pk=None):
 def btm_ccs_dados_biograficos_descendentes_editar(request, pk=None, pkk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_descendentes = get_object_or_404(PessoaVinculadaDescendentes, id=pkk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_descendentes = get_object_or_404(PessoaVinculadaDescendentes, id=pkk, user_id=pk)
     form = PessoaVinculadaDescendentesForm(request.POST or None, request.FILES or None,
                                            instance=pessoa_vinculada_descendentes)
     if form.is_valid():
         instance = form.save(commit=False)
+        instance.user_id = pk
         instance.save()
         messages.success(request, 'Descendente editado com sucesso!')
         return HttpResponseRedirect(reverse("btm_ccs_dados_biograficos_descendentes", kwargs={'pk': pk}))
@@ -639,9 +538,9 @@ def btm_ccs_dados_biograficos_descendentes_editar(request, pk=None, pkk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/descendentes/editar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/pessoas/edicao/dados_biograficos_descendentes_editar.html',
+                  context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Descendentes - Apagar
@@ -650,7 +549,7 @@ def btm_ccs_dados_biograficos_descendentes_editar(request, pk=None, pkk=None):
 def btm_ccs_dados_biograficos_descendentes_apagar(request, pk=None, pkk=None):
     user = get_object_or_404(User, id=pk)
     pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
-    pessoa_vinculada_descendente = get_object_or_404(PessoaVinculadaDescendentes, id=pkk)
+    pessoa_vinculada_descendente = get_object_or_404(PessoaVinculadaDescendentes, id=pkk, user_id=pk)
 
     if request.method == 'POST':
         pessoa_vinculada_descendente.delete()
@@ -663,22 +562,9 @@ def btm_ccs_dados_biograficos_descendentes_apagar(request, pk=None, pkk=None):
             "pessoa_vinculada": pessoa_vinculada,
             "pessoa_vinculada_descendente": pessoa_vinculada_descendente,
         }
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/descendentes/apagar.html',
-                  context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Residência
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
-def btm_ccs_dados_biograficos_residencia(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
-
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/residencia/index.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/pessoas/edicao/dados_biograficos_descendentes_apagar.html',
+                  context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Residência - Editar
@@ -687,15 +573,15 @@ def btm_ccs_dados_biograficos_residencia(request, pk=None):
 def btm_ccs_dados_biograficos_residencia_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_residencia = get_object_or_404(PessoaVinculadaResidencia, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_residencia = get_object_or_404(PessoaVinculadaResidencia, user_id=pk)
     form = PessoaVinculadaResidenciaForm(request.POST or None, request.FILES or None,
                                          instance=pessoa_vinculada_residencia)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Residência editada com sucesso!')
-        return HttpResponseRedirect(reverse("btm_ccs_dados_biograficos_residencia", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("btm_ccs_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
     context = {
         "user": user,
         "pessoa_vinculada": pessoa_vinculada,
@@ -703,22 +589,9 @@ def btm_ccs_dados_biograficos_residencia_editar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/residencia/editar.html',
-                  context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Contactos
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
-def btm_ccs_dados_biograficos_contactos(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
-
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/contactos/index.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/pessoas/edicao/dados_biograficos_residencia_editar.html',
+                  context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Contactos - Editar
@@ -727,15 +600,15 @@ def btm_ccs_dados_biograficos_contactos(request, pk=None):
 def btm_ccs_dados_biograficos_contactos_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_contactos = get_object_or_404(PessoaVinculadaContactos, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_contactos = get_object_or_404(PessoaVinculadaContactos, user_id=pk)
     form = PessoaVinculadaContactosForm(request.POST or None, request.FILES or None,
                                         instance=pessoa_vinculada_contactos)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Contactos editados com sucesso!')
-        return HttpResponseRedirect(reverse("btm_ccs_dados_biograficos_contactos", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("btm_ccs_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
     context = {
         "user": user,
         "pessoa_vinculada": pessoa_vinculada,
@@ -743,22 +616,9 @@ def btm_ccs_dados_biograficos_contactos_editar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/contactos/editar.html',
-                  context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Outros Dados
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
-def btm_ccs_dados_biograficos_outros_dados(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
-
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/outros_dados/index.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/pessoas/edicao/dados_biograficos_contactos_editar.html',
+                  context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Outros Dados - Editar
@@ -767,15 +627,15 @@ def btm_ccs_dados_biograficos_outros_dados(request, pk=None):
 def btm_ccs_dados_biograficos_outros_dados_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_outros_dados = get_object_or_404(PessoaVinculadaOutrosDados, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_outros_dados = get_object_or_404(PessoaVinculadaOutrosDados, user_id=pk)
     form = PessoaVinculadaOutrosDadosForm(request.POST or None, request.FILES or None,
                                           instance=pessoa_vinculada_outros_dados)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Outros dados editados com sucesso!')
-        return HttpResponseRedirect(reverse("btm_ccs_dados_biograficos_outros_dados", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("btm_ccs_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
     context = {
         "user": user,
         "pessoa_vinculada": pessoa_vinculada,
@@ -783,23 +643,9 @@ def btm_ccs_dados_biograficos_outros_dados_editar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/dados_biograficos/outros_dados/editar.html',
-                  context)
-
-
-# Pessoas Vinculadas - Colocação - Geral
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
-def btm_ccs_colocacao_geral(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
-
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/colocacao/geral/index.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/pessoas/edicao/dados_biograficos_outros_dados_editar.html',
+                  context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Colocação - Geral - Editar
@@ -809,14 +655,14 @@ def btm_ccs_colocacao_geral(request, pk=None):
 def btm_ccs_colocacao_geral_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_colocacao_geral = get_object_or_404(PessoaVinculadaColocacaoGeral, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_colocacao_geral = get_object_or_404(PessoaVinculadaColocacaoGeral, user_id=pk)
     if request.method == 'POST':
         form = PessoaVinculadaColocacaoGeralForm(request.POST, instance=pessoa_vinculada_colocacao_geral)
         if form.is_valid():
             form.save()
             messages.success(request, 'Colocação editada com sucesso!')
-            return HttpResponseRedirect(reverse("btm_ccs_colocacao_geral", kwargs={'pk': pk}))
+            return HttpResponseRedirect(reverse("btm_ccs_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
         else:
             context = {
                 'user': user,
@@ -824,9 +670,9 @@ def btm_ccs_colocacao_geral_editar(request, pk=None):
                 'form': form,
                 "feriados_anuais": feriados_anuais,
             }
-            return render(request,
-                          'gestao/btm/ccs/secretaria/pessoas_vinculadas/colocacao/geral/editar.html',
-                          context)
+            return render_secretaria(request,
+                          'gestao/comum/pessoas/edicao/colocacao_geral_editar.html',
+                          context, area="btm_ccs")
     else:
         form = PessoaVinculadaColocacaoGeralForm(instance=pessoa_vinculada_colocacao_geral)
         context = {
@@ -834,23 +680,9 @@ def btm_ccs_colocacao_geral_editar(request, pk=None):
             'pessoa_vinculada': pessoa_vinculada,
             'form': form,
         }
-        return render(request,
-                      'gestao/btm/ccs/secretaria/pessoas_vinculadas/colocacao/geral/editar.html',
-                      context)
-
-
-# Pessoas Vinculadas - Colocação - GMP ou AGPS
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_adj_cmdt, login_url='/acesso_negado/')
-def btm_ccs_colocacao_gmp_agps(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
-
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/colocacao/gmp_agps/index.html',
-                  context)
+        return render_secretaria(request,
+                      'gestao/comum/pessoas/edicao/colocacao_geral_editar.html',
+                      context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Colocação - GMP ou AGPS - Editar
@@ -860,14 +692,14 @@ def btm_ccs_colocacao_gmp_agps(request, pk=None):
 def btm_ccs_colocacao_gmp_agps_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_colocacao_geral = get_object_or_404(PessoaVinculadaColocacaoGeral, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_colocacao_geral = get_object_or_404(PessoaVinculadaColocacaoGeral, user_id=pk)
     if request.method == 'POST':
         form = PessoaVinculadaColocacaoGeralForm(request.POST, instance=pessoa_vinculada_colocacao_geral)
         if form.is_valid():
             form.save()
             messages.success(request, 'Guarnição/Área editada com sucesso!')
-            return HttpResponseRedirect(reverse("btm_ccs_colocacao_gmp_agps", kwargs={'pk': pk}))
+            return HttpResponseRedirect(reverse("btm_ccs_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
         else:
             context = {
                 'user': user,
@@ -875,9 +707,9 @@ def btm_ccs_colocacao_gmp_agps_editar(request, pk=None):
                 'form': form,
                 "feriados_anuais": feriados_anuais,
             }
-            return render(request,
-                          'gestao/btm/ccs/secretaria/pessoas_vinculadas/colocacao/gmp_agps/editar.html',
-                          context)
+            return render_secretaria(request,
+                          'gestao/comum/pessoas/edicao/colocacao_gmp_agps_editar.html',
+                          context, area="btm_ccs")
     else:
         form = PessoaVinculadaColocacaoGeralForm(instance=pessoa_vinculada_colocacao_geral)
         context = {
@@ -885,23 +717,9 @@ def btm_ccs_colocacao_gmp_agps_editar(request, pk=None):
             'pessoa_vinculada': pessoa_vinculada,
             'form': form,
         }
-        return render(request,
-                      'gestao/btm/ccs/secretaria/pessoas_vinculadas/colocacao/gmp_agps/editar.html',
-                      context)
-
-
-# Pessoas Vinculadas - Carreira - Geral
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
-def btm_ccs_carreira_geral(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
-
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/geral/index.html',
-                  context)
+        return render_secretaria(request,
+                      'gestao/comum/pessoas/edicao/colocacao_gmp_agps_editar.html',
+                      context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Carreira - Geral - Editar
@@ -911,14 +729,14 @@ def btm_ccs_carreira_geral(request, pk=None):
 def btm_ccs_carreira_geral_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_carreira_geral = get_object_or_404(PessoaVinculadaCarreiraGeral, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_carreira_geral = get_object_or_404(PessoaVinculadaCarreiraGeral, user_id=pk)
     if request.method == 'POST':
         form = PessoaVinculadaCarreiraGeralForm(request.POST, instance=pessoa_vinculada_carreira_geral)
         if form.is_valid():
             form.save()
             messages.success(request, 'Elementos gerais da carreira editados com sucesso!')
-            return HttpResponseRedirect(reverse("btm_ccs_carreira_geral", kwargs={'pk': pk}))
+            return HttpResponseRedirect(reverse("btm_ccs_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
         else:
             context = {
                 'user': user,
@@ -926,9 +744,9 @@ def btm_ccs_carreira_geral_editar(request, pk=None):
                 'form': form,
                 "feriados_anuais": feriados_anuais,
             }
-            return render(request,
-                          'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/geral/editar.html',
-                          context)
+            return render_secretaria(request,
+                          'gestao/comum/pessoas/edicao/carreira_geral_editar.html',
+                          context, area="btm_ccs")
     else:
         form = PessoaVinculadaCarreiraGeralForm(instance=pessoa_vinculada_carreira_geral)
         context = {
@@ -936,23 +754,9 @@ def btm_ccs_carreira_geral_editar(request, pk=None):
             'pessoa_vinculada': pessoa_vinculada,
             'form': form,
         }
-        return render(request,
-                      'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/geral/editar.html',
-                      context)
-
-
-# Pessoas Vinculadas - Carreira - Qualificação
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
-def btm_ccs_carreira_qualificacao(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
-
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/qualificacao/index.html',
-                  context)
+        return render_secretaria(request,
+                      'gestao/comum/pessoas/edicao/carreira_geral_editar.html',
+                      context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Carreira - Qualificação - Editar
@@ -962,14 +766,14 @@ def btm_ccs_carreira_qualificacao(request, pk=None):
 def btm_ccs_carreira_qualificacao_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_carreira_qualificacao = get_object_or_404(PessoaVinculadaCarreiraQualificacao, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_carreira_qualificacao = get_object_or_404(PessoaVinculadaCarreiraQualificacao, user_id=pk)
     if request.method == 'POST':
         form = PessoaVinculadaCarreiraQualificacaoForm(request.POST, instance=pessoa_vinculada_carreira_qualificacao)
         if form.is_valid():
             form.save()
             messages.success(request, 'Qualificação editada com sucesso!')
-            return HttpResponseRedirect(reverse("btm_ccs_carreira_qualificacao", kwargs={'pk': pk}))
+            return HttpResponseRedirect(reverse("btm_ccs_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
         else:
             context = {
                 'user': user,
@@ -977,9 +781,9 @@ def btm_ccs_carreira_qualificacao_editar(request, pk=None):
                 'form': form,
                 "feriados_anuais": feriados_anuais,
             }
-            return render(request,
-                          'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/qualificacao/editar.html',
-                          context)
+            return render_secretaria(request,
+                          'gestao/comum/pessoas/edicao/carreira_qualificacao_editar.html',
+                          context, area="btm_ccs")
     else:
         form = PessoaVinculadaCarreiraQualificacaoForm(instance=pessoa_vinculada_carreira_qualificacao)
         context = {
@@ -987,9 +791,9 @@ def btm_ccs_carreira_qualificacao_editar(request, pk=None):
             'pessoa_vinculada': pessoa_vinculada,
             'form': form,
         }
-        return render(request,
-                      'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/qualificacao/editar.html',
-                      context)
+        return render_secretaria(request,
+                      'gestao/comum/pessoas/edicao/carreira_qualificacao_editar.html',
+                      context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Carreira - Cursos
@@ -999,12 +803,12 @@ def btm_ccs_carreira_qualificacao_editar(request, pk=None):
 def btm_ccs_carreira_cursos(request, pk=None):
     context = {}
     context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
+    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
     context['carreira_cursos'] = PessoaVinculadaCarreiraCursos.objects.filter(user_id=pk)
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/cursos/lista.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/pessoas/edicao/carreira_cursos_lista.html',
+                  context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Carreira - Cursos - Adicionar
@@ -1014,10 +818,11 @@ def btm_ccs_carreira_cursos_adicionar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     carreira_cursos = PessoaVinculadaCarreiraCursos.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
     form = PessoaVinculadaCarreiraCursosForm(request.POST or None, request.FILES or None, initial={'user': pk})
     if form.is_valid():
         instance = form.save(commit=False)
+        instance.user_id = pk
         instance.save()
         messages.success(request, 'Curso adicionado com sucesso!')
         return HttpResponseRedirect(reverse("btm_ccs_carreira_cursos", kwargs={'pk': pk}))
@@ -1030,7 +835,7 @@ def btm_ccs_carreira_cursos_adicionar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request, 'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/cursos/adicionar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas/edicao/carreira_cursos_adicionar.html', context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Carreira - Cursos - Editar
@@ -1039,12 +844,13 @@ def btm_ccs_carreira_cursos_adicionar(request, pk=None):
 def btm_ccs_carreira_cursos_editar(request, pk=None, pkk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    carreira_cursos = get_object_or_404(PessoaVinculadaCarreiraCursos, id=pkk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    carreira_cursos = get_object_or_404(PessoaVinculadaCarreiraCursos, id=pkk, user_id=pk)
     form = PessoaVinculadaCarreiraCursosForm(request.POST or None, request.FILES or None, instance=carreira_cursos)
 
     if form.is_valid():
         instance = form.save(commit=False)
+        instance.user_id = pk
         instance.save()
         messages.success(request, 'Curso editado com sucesso!')
         return HttpResponseRedirect(reverse("btm_ccs_carreira_cursos", kwargs={'pk': pk}))
@@ -1057,7 +863,7 @@ def btm_ccs_carreira_cursos_editar(request, pk=None, pkk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request, 'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/cursos/editar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas/edicao/carreira_cursos_editar.html', context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Carreira - Cursos - Apagar
@@ -1065,8 +871,8 @@ def btm_ccs_carreira_cursos_editar(request, pk=None, pkk=None):
 @user_passes_test(admin_btm_ccs_adj_cmdt, login_url='/acesso_negado/')
 def btm_ccs_carreira_cursos_apagar(request, pk=None, pkk=None):
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    carreira_cursos = get_object_or_404(PessoaVinculadaCarreiraCursos, id=pkk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    carreira_cursos = get_object_or_404(PessoaVinculadaCarreiraCursos, id=pkk, user_id=pk)
 
     if request.method == 'POST':
         carreira_cursos.delete()
@@ -1080,7 +886,7 @@ def btm_ccs_carreira_cursos_apagar(request, pk=None, pkk=None):
             "carreira_cursos": carreira_cursos,
         }
 
-    return render(request, 'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/cursos/apagar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas/edicao/carreira_cursos_apagar.html', context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Carreira - Certificacoes
@@ -1090,12 +896,12 @@ def btm_ccs_carreira_cursos_apagar(request, pk=None, pkk=None):
 def btm_ccs_carreira_certificacoes(request, pk=None):
     context = {}
     context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
+    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
     context['carreira_certificacoes'] = PessoaVinculadaCarreiraCertificacoes.objects.filter(user_id=pk)
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/certificacoes/lista.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/pessoas/edicao/carreira_certificacoes_lista.html',
+                  context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Carreira - Certificacoes - Adicionar
@@ -1105,10 +911,11 @@ def btm_ccs_carreira_certificacoes_adicionar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     carreira_certificacoes = PessoaVinculadaCarreiraCertificacoes.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
     form = PessoaVinculadaCarreiraCertificacoesForm(request.POST or None, request.FILES or None, initial={'user': pk})
     if form.is_valid():
         instance = form.save(commit=False)
+        instance.user_id = pk
         instance.save()
         messages.success(request, 'Certificação adicionada com sucesso!')
         return HttpResponseRedirect(reverse("btm_ccs_carreira_certificacoes", kwargs={'pk': pk}))
@@ -1121,7 +928,7 @@ def btm_ccs_carreira_certificacoes_adicionar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request, 'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/certificacoes/adicionar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas/edicao/carreira_certificacoes_adicionar.html', context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Carreira - Certificacoes - Editar
@@ -1130,12 +937,13 @@ def btm_ccs_carreira_certificacoes_adicionar(request, pk=None):
 def btm_ccs_carreira_certificacoes_editar(request, pk=None, pkk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    carreira_certificacoes = get_object_or_404(PessoaVinculadaCarreiraCertificacoes, id=pkk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    carreira_certificacoes = get_object_or_404(PessoaVinculadaCarreiraCertificacoes, id=pkk, user_id=pk)
     form = PessoaVinculadaCarreiraCertificacoesForm(request.POST or None, request.FILES or None, instance=carreira_certificacoes)
 
     if form.is_valid():
         instance = form.save(commit=False)
+        instance.user_id = pk
         instance.save()
         messages.success(request, 'Certificação editada com sucesso!')
         return HttpResponseRedirect(reverse("btm_ccs_carreira_certificacoes", kwargs={'pk': pk}))
@@ -1148,7 +956,7 @@ def btm_ccs_carreira_certificacoes_editar(request, pk=None, pkk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request, 'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/certificacoes/editar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas/edicao/carreira_certificacoes_editar.html', context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Carreira - Certificacoes - Apagar
@@ -1156,8 +964,8 @@ def btm_ccs_carreira_certificacoes_editar(request, pk=None, pkk=None):
 @user_passes_test(admin_btm_ccs_adj_cmdt, login_url='/acesso_negado/')
 def btm_ccs_carreira_certificacoes_apagar(request, pk=None, pkk=None):
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    carreira_certificacoes = get_object_or_404(PessoaVinculadaCarreiraCertificacoes, id=pkk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    carreira_certificacoes = get_object_or_404(PessoaVinculadaCarreiraCertificacoes, id=pkk, user_id=pk)
 
     if request.method == 'POST':
         carreira_certificacoes.delete()
@@ -1171,7 +979,7 @@ def btm_ccs_carreira_certificacoes_apagar(request, pk=None, pkk=None):
             "carreira_certificacoes": carreira_certificacoes,
         }
 
-    return render(request, 'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/certificacoes/apagar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas/edicao/carreira_certificacoes_apagar.html', context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Carreira - Justiça e Disciplina
@@ -1182,10 +990,11 @@ def btm_ccs_carreira_certificacoes_apagar(request, pk=None, pkk=None):
 def btm_ccs_carreira_justica_disciplina(request, pk=None):
     context = construir_contexto_carreira_jd(pk)
 
-    return render(
+    return render_justica_perfil(
         request,
-        'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/justica_disciplina/lista.html',
-        context
+        'gestao/comum/pessoas_vinculadas/carreira/justica_disciplina/lista.html',
+        context,
+        area="btm_ccs",
     )
 
 
@@ -1212,7 +1021,7 @@ def btm_ccs_carreira_jd_louvores_adicionar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request, 'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/justica_disciplina/louvor_adicionar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas_vinculadas/carreira/justica_disciplina/louvor_adicionar.html', context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Carreira - Justiça e Disciplina - Louvores - Adicionar
@@ -1236,7 +1045,7 @@ def btm_ccs_carreira_jd_louvores_adicionar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request, 'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/justica_disciplina/louvor_adicionar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas_vinculadas/carreira/justica_disciplina/louvor_adicionar.html', context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Carreira - Justiça e Disciplina - Louvores - Editar
@@ -1261,7 +1070,7 @@ def btm_ccs_carreira_jd_louvores_editar(request, pk=None, pkk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request, 'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/justica_disciplina/louvor_editar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas_vinculadas/carreira/justica_disciplina/louvor_editar.html', context, area="btm_ccs")
 
 
 @login_required(login_url="/login/")
@@ -1295,7 +1104,7 @@ def btm_ccs_carreira_jd_condecoracoes_adicionar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request, 'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/justica_disciplina/condecoracao_adicionar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas_vinculadas/carreira/justica_disciplina/condecoracao_adicionar.html', context, area="btm_ccs")
 
 
 # Pessoas Vinculadas - Carreira - Justiça e Disciplina - Condecoracoes - Editar
@@ -1320,7 +1129,7 @@ def btm_ccs_carreira_jd_condecoracoes_editar(request, pk=None, pkk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request, 'gestao/btm/ccs/secretaria/pessoas_vinculadas/carreira/justica_disciplina/condecoracao_editar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas_vinculadas/carreira/justica_disciplina/condecoracao_editar.html', context, area="btm_ccs")
 
 
 @login_required(login_url="/login/")
@@ -1338,12 +1147,13 @@ def btm_ccs_carreira_jd_condecoracoes_apagar(request, pk=None, pkk=None):
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_secretaria_gestao_efetivos(request):
-    return render(request, 'gestao/btm/ccs/secretaria/gestao_efetivos/index.html')
+    return render(request, 'gestao/comum/gestao_efetivos/index.html')
 
 
 # SITUAÇÕES DIÁRIAS
 
 from datetime import datetime, timedelta
+from modulos.gestao.templates_secretarias import render_secretaria
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.utils import timezone
@@ -1359,6 +1169,9 @@ def btm_ccs_situacoes_diarias_lista(request):
 
     subunidades_permitidas = ["BTm/CCS"]
     situacoes_atuais_permitidas = ["Ativo", "Adido", "Adido Permanente", "Soldado Recruta"]
+
+    if request.GET.get("atribuicao_varios") == "1":
+        return atribuicao_varios(request, subunidades_permitidas, situacoes_atuais_permitidas)
 
     data_inicio_str = request.GET.get('data_inicio')
     data_fim_str = request.GET.get('data_fim')
@@ -1516,7 +1329,7 @@ def btm_ccs_situacoes_diarias_autorizar_verificar(request, pk=None, pkk=None):
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request, 'gestao/btm/ccs/secretaria/situacoes_diarias/autorizar_verificar.html', context)
+    return render_situacao_acao(request, "autorizar_verificar_btm_ccs.html", context, area="btm_ccs")
 
 
 # Situações Diárias - Editar
@@ -1534,7 +1347,7 @@ def btm_ccs_situacoes_diarias_editar(request, pk=None, pkk=None):
     situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     user = get_object_or_404(User, id=pk)
     situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pkk)
-    form = PessoaVinculadaSituacaoDiariaIndividualForm(request.POST or None, request.FILES or None, instance=situacao)
+    form = EditarSituacaoDiariaForm(request.POST or None, request.FILES or None, instance=situacao)
 
     ferias = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(Q(id=pk) & Q(user__id=pk) & Q(situacao_diaria__codigo_situacao="L001"))
 
@@ -1564,7 +1377,7 @@ def btm_ccs_situacoes_diarias_editar(request, pk=None, pkk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request, 'gestao/btm/ccs/secretaria/situacoes_diarias/editar.html', context)
+    return render_situacao_acao(request, "editar_btm_ccs.html", context, area="btm_ccs")
 
 
 # Situações Diárias - Apagar
@@ -1625,9 +1438,7 @@ def btm_ccs_situacoes_diarias_apagar(request, pk=None, pkk=None):
             'dias_uteis_comeca_proprio_dia': dias_uteis_comeca_proprio_dia,
             'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
         }
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/apagar.html',
-                  context)
+    return render_situacao_acao(request, "apagar.html", context, area="btm_ccs")
 
 
 # Situações Diárias - Licenças - Passaporte
@@ -1671,7 +1482,7 @@ def btm_ccs_situacoes_diarias_licenca_passaporte(request, pk=None, pkk=None):
     }
 
     return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/passaporte/licenca.html',
+                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/passaporte/licenca.html',
                   context)
 
 
@@ -1711,7 +1522,7 @@ def btm_ccs_situacoes_diarias_individual_lista(request, pk=None):
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
     }
 
-    return render(request, 'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/lista.html', context)
+    return render_secretaria(request, 'gestao/comum/situacoes_diarias/gestao/individual/situacao/lista.html', context, area="btm_ccs")
 
 
 # Situações Diárias - Individual - Lista Global
@@ -1768,7 +1579,7 @@ def btm_ccs_situacoes_diarias_individual_lista_global(request, pk=None):
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request, 'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/lista_global.html',
+    return render(request, 'gestao/comum/situacoes_diarias/gestao/individual/situacao/lista_global_btm_ccs.html',
                   context)
 
 
@@ -1804,7 +1615,7 @@ def btm_ccs_situacoes_diarias_individual_lista_licencas_anuladas(request, pk=Non
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
     }
 
-    return render(request, 'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/lista_licencas_anuladas.html', context)
+    return render_secretaria(request, 'gestao/comum/situacoes_diarias/gestao/individual/situacao/lista_licencas_anuladas.html', context, area="btm_ccs")
 
 
 # Situações Diárias - Individual - Autorização/Verificação
@@ -1855,9 +1666,7 @@ def btm_ccs_situacoes_diarias_individual_autorizar_verificar(request, pk=None, p
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/autorizar_verificar.html',
-                  context)
+    return render_situacao_acao(request, "autorizar_verificar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Editar
@@ -1880,7 +1689,7 @@ def btm_ccs_situacoes_diarias_individual_editar(request, pk=None, pkk=None):
 
     situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pkk)
 
-    form = PessoaVinculadaSituacaoDiariaIndividualForm(request.POST or None, request.FILES or None, instance=situacao)
+    form = EditarSituacaoDiariaForm(request.POST or None, request.FILES or None, instance=situacao)
 
     ferias = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(Q(id=pk) & Q(user__id=pk) & Q(situacao_diaria__codigo_situacao="L001"))
 
@@ -1910,9 +1719,7 @@ def btm_ccs_situacoes_diarias_individual_editar(request, pk=None, pkk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/editar.html',
-                  context)
+    return render_situacao_acao(request, "editar_em_secpes.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Individual - Apagar
@@ -1973,9 +1780,7 @@ def btm_ccs_situacoes_diarias_individual_apagar(request, pk=None, pkk=None):
             'dias_uteis_comeca_proprio_dia': dias_uteis_comeca_proprio_dia,
             'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
         }
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/apagar.html',
-                  context)
+    return render_situacao_acao(request, "apagar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Serviço - Externo - Adicionar
@@ -2000,9 +1805,7 @@ def btm_ccs_situacoes_diarias_individual_servico_externo(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/servico/externo/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "servico/externo/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Serviço - Interno - Adicionar
@@ -2025,9 +1828,7 @@ def btm_ccs_situacoes_diarias_individual_servico_interno(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/servico/interno/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "servico/interno/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Para Férias - Adicionar
@@ -2075,9 +1876,7 @@ def btm_ccs_situacoes_diarias_individual_licenca_para_ferias_adicionar(request, 
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/para_ferias/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Para Férias - Civis - Adicionar
@@ -2125,9 +1924,7 @@ def btm_ccs_situacoes_diarias_individual_licenca_para_ferias_civis_adicionar(req
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/para_ferias/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Secretaria- Situações Diárias - Individual - Licença - Por Mérito (Com Dispensa de Serviços) - Adicionar
@@ -2154,9 +1951,7 @@ def btm_ccs_situacoes_diarias_licenca_por_merito_com_dispensa_adicionar(request,
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/por_merito/com_dispensa_servicos/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/por_merito/com_dispensa_servicos/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Por Mérito (Sem Dispensa de Serviços) - Adicionar
@@ -2183,9 +1978,7 @@ def btm_ccs_situacoes_diarias_licenca_por_merito_sem_dispensa_adicionar(request,
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/por_merito/sem_dispensa_servicos/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/por_merito/sem_dispensa_servicos/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Licença - De Junta Médica (JHI) - Adicionar
@@ -2212,9 +2005,7 @@ def btm_ccs_situacoes_diarias_licenca_junta_medica_jhi(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/junta_medica_jhi/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/junta_medica_jhi/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Falecimento de Familiar - Adicionar
@@ -2241,9 +2032,7 @@ def btm_ccs_situacoes_diarias_licenca_falecimento_familiar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/falecimento_familiar/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/falecimento_familiar/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Por Casamento - Adicionar
@@ -2270,9 +2059,7 @@ def btm_ccs_situacoes_diarias_licenca_casamento(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/por_casamento/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/por_casamento/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Registada - Adicionar
@@ -2299,9 +2086,7 @@ def btm_ccs_situacoes_diarias_licenca_registada(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/registada/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/registada/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Por Proteção na Parentalidade - Adicionar
@@ -2328,9 +2113,7 @@ def btm_ccs_situacoes_diarias_licenca_protecao_parentalidade(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/protecao_na_parentalidade/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/protecao_na_parentalidade/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Por Motivo de Transferência - Adicionar
@@ -2357,9 +2140,7 @@ def btm_ccs_situacoes_diarias_licenca_motivo_transferencia(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/por_motivo_transferencia/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/por_motivo_transferencia/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Para Estudos - Adicionar
@@ -2386,9 +2167,7 @@ def btm_ccs_situacoes_diarias_licenca_para_estudos(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/para_estudos/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/para_estudos/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Especial - Adicionar
@@ -2415,9 +2194,7 @@ def btm_ccs_situacoes_diarias_licenca_especial(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/especial/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/especial/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Ilimitada - Adicionar
@@ -2444,9 +2221,7 @@ def btm_ccs_situacoes_diarias_licenca_ilimitada(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/ilimitada/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/ilimitada/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Outras - Adicionar
@@ -2473,9 +2248,7 @@ def btm_ccs_situacoes_diarias_licenca_outras(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/outras/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/outras/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Licenças - Passaporte Manual
@@ -2498,7 +2271,7 @@ def btm_ccs_situacoes_diarias_individual_licenca_passaporte(request, pk=None, pk
     }
 
     return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/passaporte/licenca.html',
+                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/passaporte/licenca.html',
                   context)
 
 
@@ -2525,9 +2298,7 @@ def btm_ccs_situacoes_diarias_individual_dispensa_com(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/dispensa/com_dispensa_servicos/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "dispensa/com_dispensa_servicos/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Dispensa - Com Dispensa de Serviços - Adicionar
@@ -2553,9 +2324,7 @@ def btm_ccs_situacoes_diarias_individual_dispensa_sem(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/dispensa/sem_dispensa_servicos/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "dispensa/sem_dispensa_servicos/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Guia de Marcha - Adicionar
@@ -2580,9 +2349,7 @@ def btm_ccs_situacoes_diarias_individual_guia_marcha(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/guia_marcha/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "guia_marcha/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Diligência - Adicionar
@@ -2607,9 +2374,7 @@ def btm_ccs_situacoes_diarias_individual_diligencia_outras(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/diligencia/outras/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "diligencia/outras/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Diligência - FND - Adicionar
@@ -2634,9 +2399,7 @@ def btm_ccs_situacoes_diarias_individual_diligencia_fnd(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/diligencia/fnd/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "diligencia/fnd/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Diligência - Curso/Estágio - Adicionar
@@ -2661,9 +2424,7 @@ def btm_ccs_situacoes_diarias_individual_diligencia_curso_estagio(request, pk=No
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/diligencia/curso_estagio/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "diligencia/curso_estagio/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Curso/Estágio Externo - Adicionar
@@ -2688,9 +2449,7 @@ def btm_ccs_situacoes_diarias_individual_curso_estagio_externo(request, pk=None)
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/curso_estagio/externo/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "curso_estagio/externo/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Curso/Estágio Interno - Adicionar
@@ -2703,6 +2462,7 @@ def btm_ccs_situacoes_diarias_individual_curso_estagio_interno(request, pk=None)
 
     if form.is_valid():
         instance = form.save(commit=False)
+        instance.user_id = pk
         instance.save()
         messages.success(request, 'Curso/Estágio adicionado com sucesso!')
         return HttpResponseRedirect(reverse("btm_ccs_situacoes_diarias_individual_lista", kwargs={'pk': pk}))
@@ -2715,9 +2475,7 @@ def btm_ccs_situacoes_diarias_individual_curso_estagio_interno(request, pk=None)
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/curso_estagio/interno/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "curso_estagio/interno/adicionar_em_secpes.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - FND - Adicionar
@@ -2742,9 +2500,7 @@ def btm_ccs_situacoes_diarias_individual_fnd(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/fnd/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "fnd/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Convalescença - Domicílio - Adicionar
@@ -2769,9 +2525,7 @@ def btm_ccs_situacoes_diarias_individual_convalescenca_domicilio(request, pk=Non
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/convalescenca/domicilio/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "convalescenca/domicilio/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Convalescença - Unidade - Adicionar
@@ -2796,9 +2550,7 @@ def btm_ccs_situacoes_diarias_individual_convalescenca_unidade(request, pk=None)
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/convalescenca/unidade/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "convalescenca/unidade/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - CIT - Adicionar
@@ -2823,9 +2575,7 @@ def btm_ccs_situacoes_diarias_individual_cit(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/cit/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "cit/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - CIT - Civis - Adicionar
@@ -2850,9 +2600,7 @@ def btm_ccs_situacoes_diarias_individual_cit_civis(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/cit/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "cit/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Consulta - Externa - Adicionar
@@ -2877,9 +2625,7 @@ def btm_ccs_situacoes_diarias_individual_consulta_externa(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/consulta_externa/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "consulta_externa/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Baixa Hospitalar
@@ -2905,9 +2651,7 @@ def btm_ccs_situacoes_diarias_individual_baixa_hospitalar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/baixa_hospitalar/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "baixa_hospitalar/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Ausente - Sem Licença - Adicionar
@@ -2932,9 +2676,7 @@ def btm_ccs_situacoes_diarias_individual_ausente_sem_licenca(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/ausente_sem_licenca/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "ausente_sem_licenca/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Presente - Preso/Detido - Adicionar
@@ -2958,9 +2700,7 @@ def btm_ccs_situacoes_diarias_individual_preso_detido(request, pk=None):
         "situacao": situacao,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/preso_detido/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "preso_detido/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # Situações Diárias - Individual - Ausente - Faltas (Civis) - Adicionar
@@ -2985,9 +2725,7 @@ def btm_ccs_situacoes_diarias_individual_faltas_civis(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/faltas_civis/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "faltas_civis/adicionar.html", context, area="btm_ccs", individual=True)
 
 
 # LICENÇAS QUE COMEÇAM DENTRO DE 10 DIAS
@@ -3024,9 +2762,9 @@ def btm_ccs_situacoes_diarias_proximas_licencas_lista(request):
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/coletivo/situacao/licenca/proximas_licencas.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/proximas_licencas.html',
+                  context, area="btm_ccs")
 
 
 # Situações Diárias - Proximas Licenças - Autorização/Verificação
@@ -3077,9 +2815,9 @@ def btm_ccs_situacoes_diarias_proximas_licencas_autorizar_verificar(request, pk=
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/coletivo/situacao/licenca/autorizar_verificar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/autorizar_verificar.html',
+                  context, area="btm_ccs")
 
 
 # LANÇAMENTOS EM ORDEM DE SERVIÇO
@@ -3115,9 +2853,9 @@ def btm_ccs_situacoes_diarias_lancamento_os_inicio_lista(request):
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/inicio/inicio.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/inicio/inicio.html',
+                  context, area="btm_ccs")
 
 
 # Lançamento em OS - Início - Autorização/Verificação
@@ -3168,9 +2906,9 @@ def btm_ccs_situacoes_diarias_lancamento_os_inicio_autorizar_verificar(request, 
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/inicio/autorizar_verificar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/inicio/autorizar_verificar.html',
+                  context, area="btm_ccs")
 
 
 # Lançamento em OS - Apresentação
@@ -3202,9 +2940,9 @@ def btm_ccs_situacoes_diarias_lancamento_os_apresentacao_lista(request):
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/apresentacao/apresentacao.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/apresentacao/apresentacao.html',
+                  context, area="btm_ccs")
 
 
 # Lançamento em OS - Apresentação - Autorização/Verificação
@@ -3255,9 +2993,9 @@ def btm_ccs_situacoes_diarias_lancamento_os_apresentacao_autorizar_verificar(req
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/apresentacao/autorizar_verificar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/apresentacao/autorizar_verificar.html',
+                  context, area="btm_ccs")
 
 
 # INDIVIDUAL - GESTÃO DE LICENÇA PARA FÉRIAS
@@ -3357,10 +3095,10 @@ def btm_ccs_situacoes_diarias_individual_gestao_licenca_para_ferias(request, pk=
         "stats": stats,
     }
 
-    return render(
+    return render_secretaria(
         request,
-        "gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/index.html",
-        context
+        "gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/index.html",
+        context, area="btm_ccs"
     )
 
 
@@ -3389,9 +3127,8 @@ def btm_ccs_situacoes_diarias_individual_gestao_licenca_para_ferias_controlo_anu
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/controlo_anual/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "adicionar.html", context, area="btm_ccs",
+                                 pasta="gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/controlo_anual/", titulo="Controlo anual de f\u00e9rias", individual=True, voltar_url=reverse("btm_ccs_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={"pk": pk}))
 
 
 # Situações Diárias - Gestão - Licenças Para Férias - Dias de Férias Anual - Editar
@@ -3419,9 +3156,8 @@ def btm_ccs_situacoes_diarias_individual_gestao_licenca_para_ferias_controlo_anu
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/controlo_anual/editar.html',
-                  context)
+    return render_situacao_acao(request, "editar.html", context, area="btm_ccs",
+                                 pasta="gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/controlo_anual/", titulo="Editar dias de f\u00e9rias", individual=True, voltar_url=reverse("btm_ccs_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={"pk": pk}))
 
 
 # Situações Diárias - Gestão - Licenças Para Férias - Dias de Férias Anual - Apagar
@@ -3445,9 +3181,8 @@ def btm_ccs_situacoes_diarias_individual_gestao_licenca_para_ferias_controlo_anu
         "dias_de_ferias": dias_de_ferias,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/controlo_anual/apagar.html',
-                  context)
+    return render_situacao_acao(request, "apagar.html", context, area="btm_ccs",
+                                 pasta="gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/controlo_anual/", titulo="Apagar dias de f\u00e9rias", individual=True, voltar_url=reverse("btm_ccs_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={"pk": pk}))
 
 
 # Situações Diárias - Individual - Gestão - Licenças Para Férias - Adicionar
@@ -3495,9 +3230,9 @@ def btm_ccs_situacoes_diarias_individual_gestao_licenca_para_ferias_adicionar(re
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/gestao_licenca_ferias_adicionar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/gestao_licenca_ferias_adicionar.html',
+                  context, area="btm_ccs")
 
 
 # Situações Diárias - Individual - Gestão - Licenças Para Férias - Civis - Adicionar
@@ -3523,9 +3258,9 @@ def btm_ccs_situacoes_diarias_individual_gestao_licenca_para_ferias_civis_adicio
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/gestao_licenca_ferias_adicionar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/gestao_licenca_ferias_adicionar.html',
+                  context, area="btm_ccs")
 
 
 # Situações Diárias - Individual - Gestão - Licenças Para Férias - Autorização/Verificação
@@ -3578,9 +3313,9 @@ def btm_ccs_situacoes_diarias_individual_gestao_licenca_para_ferias_autorizar_ve
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/autorizar_verificar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/autorizar_verificar.html',
+                  context, area="btm_ccs")
 
 
 # Situações Diárias - Individual - Gestão - Licenças Para Férias - Editar
@@ -3635,9 +3370,9 @@ def btm_ccs_situacoes_diarias_individual_gestao_licenca_para_ferias_editar(reque
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/editar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/editar.html',
+                  context, area="btm_ccs")
 
 
 # Situações Diárias - Individual - Gestão - Licenças Para Férias - Apagar
@@ -3698,100 +3433,39 @@ def btm_ccs_situacoes_diarias_individual_gestao_licenca_para_ferias_apagar(reque
             'dias_uteis_comeca_proprio_dia': dias_uteis_comeca_proprio_dia,
             'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
         }
-    return render(request,
-                  'gestao/btm/ccs/secretaria/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/apagar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/apagar.html',
+                  context, area="btm_ccs")
+
+
+from modulos.gestao import impedimentos  # noqa: E402
+
+IMPEDIMENTOS_SUBUNIDADES = ('BTm/CCS',)
 
 
 # GESTÃO DE IMPEDIMENTOS
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_secretaria_gestao_impedimentos(request):
-    impedimentos = ImpedimentoFuncaoCargo.objects.all().order_by('ordem')
-
-    impedidos = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))).order_by('user__pessoa_vinculada_identificacao__situacao_atual__ordem', 'user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')
-
-    context = {
-        "impedimentos": impedimentos,
-        "impedidos": impedidos,
-
-    }
-    return render(request, 'gestao/btm/ccs/secretaria/gestao_efetivos/impedimentos_funcoes_cargos/index.html', context)
+    return impedimentos.pagina(request, IMPEDIMENTOS_SUBUNIDADES)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_secretaria_gestao_impedimentos_adicionar(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    user = get_object_or_404(User, id=pk)
-
-    impedimentos = ImpedimentoFuncaoCargo.objects.all().order_by('ordem')
-
-    form = PessoaVinculadaImpedimentoFuncaoCargoForm(request.POST or None, request.FILES or None, initial={'user': pk})
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Impedimento/Função/Cargo adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("btm_ccs_secretaria_gestao_impedimentos"))
-
-    context = {
-        "form": form,
-        "impedimentos": impedimentos,
-        "user": user,
-        "feriados_anuais": feriados_anuais,
-
-    }
-    return render(request, 'gestao/btm/ccs/secretaria/gestao_efetivos/impedimentos_funcoes_cargos/adicionar.html', context)
+    return impedimentos.adicionar(request, IMPEDIMENTOS_SUBUNIDADES, pk)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_secretaria_gestao_impedimentos_editar(request, pk=None, pkk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    user = get_object_or_404(User, id=pk)
-
-    impedidos = get_object_or_404(PessoaVinculadaImpedimentoFuncaoCargo, user_id=pk, id=pkk)
-
-    impedimentos = ImpedimentoFuncaoCargo.objects.all().order_by('ordem')
-
-    form = PessoaVinculadaImpedimentoFuncaoCargoForm(request.POST or None, request.FILES or None, instance=impedidos)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Impedimento/Função Não Orgânica editada com sucesso!')
-        return HttpResponseRedirect(reverse("btm_ccs_secretaria_gestao_impedimentos"))
-
-    context = {
-        "form": form,
-        "impedimentos": impedimentos,
-        "impedidos": impedidos,
-        "user": user,
-        "feriados_anuais": feriados_anuais,
-
-    }
-    return render(request, 'gestao/btm/ccs/secretaria/gestao_efetivos/impedimentos_funcoes_cargos/editar.html', context)
+    return impedimentos.editar(request, IMPEDIMENTOS_SUBUNIDADES, pk, pkk)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_secretaria_gestao_impedimentos_apagar(request, pk=None, pkk=None):
-    user = get_object_or_404(User, id=pk)
-    impedimento_apagar = get_object_or_404(PessoaVinculadaImpedimentoFuncaoCargo, user_id=pk, id=pkk).delete()
-
-    context = {
-        'user': user,
-        'impedimento_apagar': impedimento_apagar,
-    }
-    return HttpResponseRedirect(reverse("btm_ccs_secretaria_gestao_impedimentos"))
+    return impedimentos.apagar(request, IMPEDIMENTOS_SUBUNIDADES, pk, pkk)
 
 
 # MATERIAL ATRIBUIDO
@@ -3815,7 +3489,7 @@ def btm_ccs_secretaria_material_atribuido(request):
         "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
     }
 
-    return render(request, 'gestao/btm/ccs/secretaria/gestao_efetivos/material_atribuido/index.html', context)
+    return render(request, 'gestao/comum/gestao_efetivos/material_atribuido/index_btm_ccs.html', context)
 
 
 @login_required(login_url="/login/")
@@ -3838,7 +3512,7 @@ def btm_ccs_secretaria_material_atribuido_adicionar(request, pk=None):
         "feriados_anuais": feriados_anuais,
 
     }
-    return render(request, 'gestao/btm/ccs/secretaria/gestao_efetivos/material_atribuido/adicionar.html', context)
+    return render(request, 'gestao/comum/gestao_efetivos/material_atribuido/adicionar.html', context)
 
 
 @login_required(login_url="/login/")
@@ -3864,7 +3538,7 @@ def btm_ccs_secretaria_material_atribuido_editar(request, pk=None, pkk=None):
         "feriados_anuais": feriados_anuais,
 
     }
-    return render(request, 'gestao/btm/ccs/secretaria/gestao_efetivos/material_atribuido/editar.html', context)
+    return render(request, 'gestao/comum/gestao_efetivos/material_atribuido/editar.html', context)
 
 
 @login_required(login_url="/login/")
@@ -3883,232 +3557,57 @@ def btm_ccs_secretaria_material_atribuido_apagar(request, pk=None, pkk=None):
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_secretaria_controlo_cursos_formacoes(request):
-    oferecimentos_global = PessoaVinculadaOferecimentoCursosFormacoes.objects.filter(
-        Q(curso__data_fim__gte=timezone.now().date()) &
-        Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS")
-    )
-
-    page = request.GET.get('page', 1)
-
-    paginator = Paginator(oferecimentos_global, 200)
-
-    try:
-        lista_oferecimentos_global = paginator.page(page)
-    except PageNotAnInteger:
-        lista_oferecimentos_global = paginator.page(1)
-    except EmptyPage:
-        lista_oferecimentos_global = paginator.page(paginator.num_pages)
-
-    cursos_global = ControloCursosFormacoes.objects.filter(
-        Q(data_fim__gte=timezone.now().date())
-    )
-
-    page = request.GET.get('page', 1)
-
-    paginator = Paginator(cursos_global, 200)
-
-    try:
-        lista_cursos_global = paginator.page(page)
-    except PageNotAnInteger:
-        lista_cursos_global = paginator.page(1)
-    except EmptyPage:
-        lista_cursos_global = paginator.page(paginator.num_pages)
-
-    oferecimentos = PessoaVinculadaOferecimentoCursosFormacoes.objects.filter(
-        Q(curso__data_fim__gte=timezone.now().date()) &
-        Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS")
-    )
-
-    cursos = ControloCursosFormacoes.objects.filter(
-        Q(data_fim__gte=timezone.now().date())
-    )
-
-    page = request.GET.get('page', 1)
-
-    paginator = Paginator(cursos, 200)
-
-    try:
-        cursos_formacoes = paginator.page(page)
-    except PageNotAnInteger:
-        cursos_formacoes = paginator.page(1)
-    except EmptyPage:
-        cursos_formacoes = paginator.page(paginator.num_pages)
-
-    context = {
-        "lista_oferecimentos_global": lista_oferecimentos_global,
-        "lista_cursos_global": lista_cursos_global,
-        "oferecimentos": oferecimentos,
-        "cursos_formacoes": cursos_formacoes,
-    }
-
-    return render(request, 'gestao/btm/ccs/secretaria/gestao_efetivos/cursos_formacoes/lista.html', context)
+    from modulos.gestao import cursos_formacoes_secretarias as cursos
+    return cursos.lista(request, 'btm_ccs')
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_secretaria_controlo_cursos_formacoes_oferecimento(request, pk=None):
-    oferecimento = 1
-    feriados_anuais = FeriadosGlobal.objects.all()
-    curso_formacao = get_object_or_404(ControloCursosFormacoes, id=pk)
-
-    form = PessoaVinculadaOferecimentoCursosFormacoesCCSBTmForm(request.POST or None, request.FILES or None, initial={'curso': pk})
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Oferecimento adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("btm_ccs_secretaria_controlo_cursos_formacoes_oferecimento_individual", kwargs={'pk': instance.pk}))
-
-    context = {
-        "oferecimento": oferecimento,
-        "form": form,
-        "curso_formacao": curso_formacao,
-        "feriados_anuais": feriados_anuais,
-
-    }
-
-    return render(request, 'gestao/btm/ccs/secretaria/gestao_efetivos/cursos_formacoes/oferecimento.html', context)
+    from modulos.gestao import cursos_formacoes_secretarias as cursos
+    return cursos.oferecimento_adicionar(request, 'btm_ccs', pk)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_secretaria_controlo_cursos_formacoes_oferecimento_individual(request, pk=None):
-    individual = 1
-    oferecimento_individual = get_object_or_404(PessoaVinculadaOferecimentoCursosFormacoes, id=pk)
-
-    context = {
-        "individual": individual,
-        "oferecimento_individual": oferecimento_individual,
-
-    }
-
-    return render(request, 'gestao/btm/ccs/secretaria/gestao_efetivos/cursos_formacoes/oferecimento.html', context)
+    from modulos.gestao import cursos_formacoes_secretarias as cursos
+    return cursos.oferecimento_individual(request, 'btm_ccs', pk)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_secretaria_controlo_cursos_formacoes_oferecimento_individual_mod16(request, pk=None):
-    oferecimento_individual = get_object_or_404(PessoaVinculadaOferecimentoCursosFormacoes, id=pk)
-
-    context = {
-        "oferecimento_individual": oferecimento_individual,
-
-    }
-
-    return render(request, 'gestao/btm/ccs/secretaria/gestao_efetivos/cursos_formacoes/modelo16.html', context)
+    from modulos.gestao import cursos_formacoes_secretarias as cursos
+    return cursos.oferecimento_mod16(request, 'btm_ccs', pk)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_secretaria_controlo_cursos_formacoes_pre_requisitos(request, pk=None):
-    curso_formacao = get_object_or_404(ControloCursosFormacoes, id=pk)
-
-    context = {
-        "curso_formacao": curso_formacao,
-    }
-
-    return render(request, 'gestao/btm/ccs/secretaria/gestao_efetivos/cursos_formacoes/pre_requisitos.html', context)
+    from modulos.gestao import cursos_formacoes_secretarias as cursos
+    return cursos.pre_requisitos(request, 'btm_ccs', pk)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_secretaria_controlo_cursos_formacoes_oferecimentos_lista(request):
-    get_curso = request.GET.get('curso')
-
-    if get_curso != '' and get_curso is not None:
-        filtro = 1
-        curso_id = int(get_curso)
-        oferecimentos_total = PessoaVinculadaOferecimentoCursosFormacoes.objects.filter(
-            Q(user__conta_administrativa=False) &
-            Q(user__user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") &
-            (Q(user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            Q(curso_id=curso_id))
-
-        page = request.GET.get('page', 1)
-
-        paginator = Paginator(oferecimentos_total, 200)
-
-        try:
-            oferecimentos = paginator.page(page)
-        except PageNotAnInteger:
-            oferecimentos = paginator.page(1)
-        except EmptyPage:
-            oferecimentos = paginator.page(paginator.num_pages)
-
-    else:
-        filtro = 0
-        curso_id = 0
-        oferecimentos_total = PessoaVinculadaOferecimentoCursosFormacoes.objects.filter(
-            Q(user__conta_administrativa=False) &
-            Q(user__user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") &
-            (Q(user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")))
-
-        page = request.GET.get('page', 1)
-
-        paginator = Paginator(oferecimentos_total, 200)
-
-        try:
-            oferecimentos = paginator.page(page)
-        except PageNotAnInteger:
-            oferecimentos = paginator.page(1)
-        except EmptyPage:
-            oferecimentos = paginator.page(paginator.num_pages)
-
-    hoje = timezone.now().date()
-    cursos = ControloCursosFormacoes.objects.filter(
-        Q(data_fim__gte=hoje) & Q(aprovado=True)
-    )
-
-    context = {
-        "hoje": hoje,
-        "cursos": cursos,
-        "oferecimentos": oferecimentos,
-        "get_curso": get_curso,
-        "filtro": filtro,
-    }
-
-    return render(request, 'gestao/btm/ccs/secretaria/gestao_efetivos/cursos_formacoes/lista_oferecimentos.html', context)
+    from modulos.gestao import cursos_formacoes_secretarias as cursos
+    return cursos.lista_oferecimentos(request, 'btm_ccs')
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_secretaria_controlo_cursos_formacoes_oferecimento_individual_editar(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    oferecimento_individual = get_object_or_404(PessoaVinculadaOferecimentoCursosFormacoes, id=pk)
-    form = PessoaVinculadaOferecimentoCursosFormacoesCCSBTmForm(request.POST or None, request.FILES or None, instance=oferecimento_individual)
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Oferecimento editado com sucesso!')
-        return HttpResponseRedirect(reverse("btm_ccs_secretaria_controlo_cursos_formacoes_oferecimentos_lista"))
-
-    context = {
-        "form": form,
-        "oferecimento_individual": oferecimento_individual,
-        "feriados_anuais": feriados_anuais,
-
-    }
-
-    return render(request, 'gestao/btm/ccs/secretaria/gestao_efetivos/cursos_formacoes/editar_oferecimentos.html', context)
+    from modulos.gestao import cursos_formacoes_secretarias as cursos
+    return cursos.oferecimento_editar(request, 'btm_ccs', pk)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_secretaria_controlo_cursos_formacoes_oferecimento_individual_apagar(request, pk=None):
-    oferecimento_individual = get_object_or_404(PessoaVinculadaOferecimentoCursosFormacoes, id=pk).delete()
-
-    context = {
-        'oferecimento_individual': oferecimento_individual,
-    }
-    return HttpResponseRedirect(reverse("btm_ccs_secretaria_controlo_cursos_formacoes_oferecimentos_lista"))
+    from modulos.gestao import cursos_formacoes_secretarias as cursos
+    return cursos.oferecimento_apagar(request, 'btm_ccs', pk)
 
 
 POSTOS_GRUPOS_JD = {

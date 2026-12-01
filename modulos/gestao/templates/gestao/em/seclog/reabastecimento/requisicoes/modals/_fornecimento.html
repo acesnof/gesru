@@ -1,0 +1,68 @@
+{# Fornecimento de uma requisição (modal largo): material requisitado vs fornecido #}
+<div class="modal-header">
+    <div>
+        <h4 class="modal-title">Fornecimento</h4>
+        <small class="text-muted">Material requisitado e material fornecido pelo depósito</small>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+</div>
+<div class="modal-body">
+    {% include 'gestao/em/seclog/reabastecimento/requisicoes/modals/_fornecimento_cabecalho.html' %}
+    <div class="table-responsive">
+        <table class="table table-sm table-bordered align-middle mb-0 forn-tabela">
+            <thead class="table-light">
+            <tr>
+                <th style="width: 32%;">Material requisitado</th>
+                <th>Material fornecido</th>
+                <th class="text-center" style="width: 8rem;">Fornecido</th>
+                <th class="text-center" style="width: 8rem;">Em falta</th>
+                <th style="width: 1%;"><span class="visually-hidden">Ações</span></th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for elemento in elementos_requisicao %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ elemento.material }}</div>
+                        {% if elemento.observacoes %}<div class="small text-muted">{{ elemento.observacoes }}</div>{% endif %}
+                        <div class="small">Quantidade requisitada: <strong class="text-success">{{ elemento.quantidade }}</strong></div>
+                    </td>
+                    <td class="p-1">
+                        {% if elemento.saidas_lista %}
+                            <table class="table table-sm mb-0 forn-saidas">
+                                <tbody>
+                                {% for saida in elemento.saidas_lista %}
+                                    <tr>
+                                        <td>{{ saida.material }}</td>
+                                        <td class="text-center fw-semibold" style="width: 4rem;">{{ saida.quantidade_saida }}</td>
+                                        <td class="text-end" style="width: 1%;">
+                                            <button type="button" class="btn btn-soft-danger btn-icon btn-sm" title="Apagar item fornecido" aria-label="Apagar item fornecido" data-sf-modal-passo="/gestao/em/seclog/reabastecimento/requisicoes/{{ requisicao.id }}/material_requisicao/{{ elemento.id }}/item/{{ saida.id }}/apagar/"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        {% else %}
+                            <span class="text-danger small px-2">Sem material fornecido</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center"><span class="forn-numero text-primary">{{ elemento.total_fornecido }}</span></td>
+                    <td class="text-center"><span class="forn-numero {% if elemento.total_em_falta > 0 %}text-danger{% else %}text-muted{% endif %}">{{ elemento.total_em_falta }}</span></td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-soft-primary btn-sm text-nowrap" title="Adicionar material fornecido" data-sf-modal-passo="/gestao/em/seclog/reabastecimento/requisicoes/{{ requisicao.id }}/material_requisicao/{{ elemento.id }}/adicionar/"><i class="ti ti-plus me-1" aria-hidden="true"></i>Fornecer</button>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4 small">A requisição não tem material.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="modal-footer">
+    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Fechar</button>
+</div>
+<style>
+    .forn-tabela .forn-numero { font-size: 1.375rem; font-weight: 700; }
+    .forn-saidas td { background: var(--ins-tertiary-bg, #f6f7fb); }
+</style>

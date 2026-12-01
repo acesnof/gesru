@@ -1,33 +1,1151 @@
-from django.contrib import messages
-from django.http import HttpResponseRedirect
-from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.decorators import login_required, user_passes_test
-from modulos.gestao.forms import *
-from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
-from django.db.models import Q, Count, F, Max
-from datetime import timedelta
-from modulos.qop.models import QOPCargoPostoPessoal
-from datetime import timedelta, date
-from django.db.models import Sum
-from django.db.models import Count
-from django.db.models.functions import TruncMonth, TruncDay
-import json
-from django.http import JsonResponse
+from django.db.models import Q
+from django.shortcuts import render
 
+from modulos.administracao.models import FeriadosGlobal
+from modulos.gestao.mdu import contar_pessoas_mdu, data_referencia_mdu
+from modulos.permissoes import admin_compge_mdu
 
-# MDU
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_compge_mdu, login_url='/acesso_negado/')
 def compge_secretaria_situacoes_diarias_mdu(request):
     feriados_anuais = FeriadosGlobal.objects.all()
-    data=request.GET.get('data')
-
-    if data != '' and data is not None:
-        data_convertida=datetime.datetime.strptime(data, "%d/%m/%Y %H:%M")
-    else:
-        data_convertida=timezone.now()
+    data_convertida = data_referencia_mdu(request)
+    contagens = contar_pessoas_mdu({
+        "compge_cmd_sec_cmd_efetivo_organico_oficiais_masculinos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada__genero__extenso="Masculino") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_cmd_sec_cmd_efetivo_organico_oficiais_femininos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada__genero__extenso="Feminino") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_cmd_sec_cmd_efetivo_organico_sargentos_masculinos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada__genero__extenso="Masculino") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_cmd_sec_cmd_efetivo_organico_sargentos_femininos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada__genero__extenso="Feminino") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_cmd_sec_cmd_efetivo_organico_pracas_masculinos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada__genero__extenso="Masculino") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_cmd_sec_cmd_efetivo_organico_pracas_femininos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada__genero__extenso="Feminino") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_cmd_sec_cmd_efetivo_organico_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_cmd_sec_cmd_efetivo_adido_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "compge_cmd_sec_cmd_efetivo_adido_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "compge_cmd_sec_cmd_efetivo_adido_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "compge_cmd_sec_cmd_efetivo_adido_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "compge_cmd_sec_cmd_sit_admin_colocado_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
+            user__pessoa_vinculada_colocacao__agps__area="PORTO")),
+        "compge_cmd_sec_cmd_sit_admin_colocado_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
+            user__pessoa_vinculada_colocacao__agps__area="PORTO")),
+        "compge_cmd_sec_cmd_sit_admin_colocado_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
+            user__pessoa_vinculada_colocacao__agps__area="PORTO")),
+        "compge_cmd_sec_cmd_indisponiveis_diligencias_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "compge_cmd_sec_cmd_indisponiveis_diligencias_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "compge_cmd_sec_cmd_indisponiveis_diligencias_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "compge_cmd_sec_cmd_indisponiveis_diligencias_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "compge_cmd_sec_cmd_indisponiveis_doentes_conv_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "compge_cmd_sec_cmd_indisponiveis_doentes_conv_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "compge_cmd_sec_cmd_indisponiveis_doentes_conv_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "compge_cmd_sec_cmd_indisponiveis_doentes_conv_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "compge_cmd_sec_cmd_indisponiveis_licenca_ferias_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_cmd_sec_cmd_indisponiveis_licenca_ferias_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_cmd_sec_cmd_indisponiveis_licenca_ferias_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_cmd_sec_cmd_indisponiveis_licenca_ferias_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_cmd_sec_cmd_efetivo_organico_ausentes_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_cmd_sec_cmd_efetivo_organico_ausentes_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_cmd_sec_cmd_efetivo_organico_ausentes_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_cmd_sec_cmd_efetivo_organico_ausentes_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelap_efetivo_organico_oficiais_masculinos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada__genero__extenso="Masculino") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelap_efetivo_organico_oficiais_femininos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada__genero__extenso="Feminino") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelap_efetivo_organico_sargentos_masculinos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada__genero__extenso="Masculino") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelap_efetivo_organico_sargentos_femininos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada__genero__extenso="Feminino") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelap_efetivo_organico_pracas_masculinos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada__genero__extenso="Masculino") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelap_efetivo_organico_pracas_femininos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada__genero__extenso="Feminino") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelap_efetivo_organico_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelap_efetivo_adido_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "compge_pelap_efetivo_adido_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "compge_pelap_efetivo_adido_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "compge_pelap_efetivo_adido_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "compge_pelap_sit_admin_colocado_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
+            user__pessoa_vinculada_colocacao__agps__area="PORTO")),
+        "compge_pelap_sit_admin_colocado_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
+            user__pessoa_vinculada_colocacao__agps__area="PORTO")),
+        "compge_pelap_sit_admin_colocado_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
+            user__pessoa_vinculada_colocacao__agps__area="PORTO")),
+        "compge_pelap_indisponiveis_diligencias_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "compge_pelap_indisponiveis_diligencias_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "compge_pelap_indisponiveis_diligencias_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "compge_pelap_indisponiveis_diligencias_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "compge_pelap_indisponiveis_doentes_conv_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "compge_pelap_indisponiveis_doentes_conv_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "compge_pelap_indisponiveis_doentes_conv_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "compge_pelap_indisponiveis_doentes_conv_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "compge_pelap_indisponiveis_licenca_ferias_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelap_indisponiveis_licenca_ferias_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelap_indisponiveis_licenca_ferias_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelap_indisponiveis_licenca_ferias_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelap_efetivo_organico_ausentes_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelap_efetivo_organico_ausentes_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelap_efetivo_organico_ausentes_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelap_efetivo_organico_ausentes_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelge_med_efetivo_organico_oficiais_masculinos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada__genero__extenso="Masculino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelge_med_efetivo_organico_oficiais_femininos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada__genero__extenso="Feminino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelge_med_efetivo_organico_sargentos_masculinos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada__genero__extenso="Masculino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelge_med_efetivo_organico_sargentos_femininos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada__genero__extenso="Feminino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelge_med_efetivo_organico_pracas_masculinos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada__genero__extenso="Masculino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelge_med_efetivo_organico_pracas_femininos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada__genero__extenso="Feminino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelge_med_efetivo_organico_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelge_med_efetivo_adido_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "compge_pelge_med_efetivo_adido_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "compge_pelge_med_efetivo_adido_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "compge_pelge_med_efetivo_adido_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "compge_pelge_med_sit_admin_colocado_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
+            user__pessoa_vinculada_colocacao__agps__area="PORTO")),
+        "compge_pelge_med_sit_admin_colocado_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
+            user__pessoa_vinculada_colocacao__agps__area="PORTO")),
+        "compge_pelge_med_sit_admin_colocado_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
+            user__pessoa_vinculada_colocacao__agps__area="PORTO")),
+        "compge_pelge_med_indisponiveis_diligencias_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "compge_pelge_med_indisponiveis_diligencias_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "compge_pelge_med_indisponiveis_diligencias_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "compge_pelge_med_indisponiveis_diligencias_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "compge_pelge_med_indisponiveis_doentes_conv_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "compge_pelge_med_indisponiveis_doentes_conv_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "compge_pelge_med_indisponiveis_doentes_conv_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "compge_pelge_med_indisponiveis_doentes_conv_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "compge_pelge_med_indisponiveis_licenca_ferias_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelge_med_indisponiveis_licenca_ferias_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelge_med_indisponiveis_licenca_ferias_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelge_med_indisponiveis_licenca_ferias_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelge_med_efetivo_organico_ausentes_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelge_med_efetivo_organico_ausentes_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelge_med_efetivo_organico_ausentes_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelge_med_efetivo_organico_ausentes_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelge_lig_efetivo_organico_oficiais_masculinos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada__genero__extenso="Masculino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelge_lig_efetivo_organico_oficiais_femininos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada__genero__extenso="Feminino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelge_lig_efetivo_organico_sargentos_masculinos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada__genero__extenso="Masculino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelge_lig_efetivo_organico_sargentos_femininos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada__genero__extenso="Feminino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelge_lig_efetivo_organico_pracas_masculinos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada__genero__extenso="Masculino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelge_lig_efetivo_organico_pracas_femininos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada__genero__extenso="Feminino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelge_lig_efetivo_organico_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "compge_pelge_lig_efetivo_adido_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "compge_pelge_lig_efetivo_adido_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "compge_pelge_lig_efetivo_adido_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "compge_pelge_lig_efetivo_adido_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "compge_pelge_lig_sit_admin_colocado_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
+            user__pessoa_vinculada_colocacao__agps__area="PORTO")),
+        "compge_pelge_lig_sit_admin_colocado_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
+            user__pessoa_vinculada_colocacao__agps__area="PORTO")),
+        "compge_pelge_lig_sit_admin_colocado_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
+            user__pessoa_vinculada_colocacao__agps__area="PORTO")),
+        "compge_pelge_lig_indisponiveis_diligencias_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "compge_pelge_lig_indisponiveis_diligencias_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "compge_pelge_lig_indisponiveis_diligencias_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "compge_pelge_lig_indisponiveis_diligencias_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "compge_pelge_lig_indisponiveis_doentes_conv_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "compge_pelge_lig_indisponiveis_doentes_conv_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "compge_pelge_lig_indisponiveis_doentes_conv_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "compge_pelge_lig_indisponiveis_doentes_conv_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "compge_pelge_lig_indisponiveis_licenca_ferias_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelge_lig_indisponiveis_licenca_ferias_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelge_lig_indisponiveis_licenca_ferias_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelge_lig_indisponiveis_licenca_ferias_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelge_lig_efetivo_organico_ausentes_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelge_lig_efetivo_organico_ausentes_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelge_lig_efetivo_organico_ausentes_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "compge_pelge_lig_efetivo_organico_ausentes_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+    })
 
     data_convertida_dezembro=data_convertida.month == 12
 
@@ -125,139 +1243,39 @@ def compge_secretaria_situacoes_diarias_mdu(request):
 
     # CompGE - CMD / Sec CMD
 
-    compge_cmd_sec_cmd_efetivo_organico_oficiais_masculinos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada__genero__extenso="Masculino") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_cmd_sec_cmd_efetivo_organico_oficiais_masculinos = contagens["compge_cmd_sec_cmd_efetivo_organico_oficiais_masculinos"]
 
-    compge_cmd_sec_cmd_efetivo_organico_oficiais_femininos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada__genero__extenso="Feminino") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_cmd_sec_cmd_efetivo_organico_oficiais_femininos = contagens["compge_cmd_sec_cmd_efetivo_organico_oficiais_femininos"]
 
     compge_cmd_sec_cmd_efetivo_organico_oficiais=compge_cmd_sec_cmd_efetivo_organico_oficiais_masculinos + compge_cmd_sec_cmd_efetivo_organico_oficiais_femininos
 
-    compge_cmd_sec_cmd_efetivo_organico_sargentos_masculinos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada__genero__extenso="Masculino") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_cmd_sec_cmd_efetivo_organico_sargentos_masculinos = contagens["compge_cmd_sec_cmd_efetivo_organico_sargentos_masculinos"]
 
-    compge_cmd_sec_cmd_efetivo_organico_sargentos_femininos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada__genero__extenso="Feminino") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_cmd_sec_cmd_efetivo_organico_sargentos_femininos = contagens["compge_cmd_sec_cmd_efetivo_organico_sargentos_femininos"]
 
     compge_cmd_sec_cmd_efetivo_organico_sargentos=compge_cmd_sec_cmd_efetivo_organico_sargentos_masculinos + compge_cmd_sec_cmd_efetivo_organico_sargentos_femininos
 
-    compge_cmd_sec_cmd_efetivo_organico_pracas_masculinos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada__genero__extenso="Masculino") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_cmd_sec_cmd_efetivo_organico_pracas_masculinos = contagens["compge_cmd_sec_cmd_efetivo_organico_pracas_masculinos"]
 
-    compge_cmd_sec_cmd_efetivo_organico_pracas_femininos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada__genero__extenso="Feminino") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_cmd_sec_cmd_efetivo_organico_pracas_femininos = contagens["compge_cmd_sec_cmd_efetivo_organico_pracas_femininos"]
 
     compge_cmd_sec_cmd_efetivo_organico_pracas=compge_cmd_sec_cmd_efetivo_organico_pracas_masculinos + compge_cmd_sec_cmd_efetivo_organico_pracas_femininos
 
-    compge_cmd_sec_cmd_efetivo_organico_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_cmd_sec_cmd_efetivo_organico_civis = contagens["compge_cmd_sec_cmd_efetivo_organico_civis"]
 
-    compge_cmd_sec_cmd_efetivo_adido_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    compge_cmd_sec_cmd_efetivo_adido_oficiais = contagens["compge_cmd_sec_cmd_efetivo_adido_oficiais"]
 
-    compge_cmd_sec_cmd_efetivo_adido_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    compge_cmd_sec_cmd_efetivo_adido_sargentos = contagens["compge_cmd_sec_cmd_efetivo_adido_sargentos"]
 
-    compge_cmd_sec_cmd_efetivo_adido_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    compge_cmd_sec_cmd_efetivo_adido_pracas = contagens["compge_cmd_sec_cmd_efetivo_adido_pracas"]
 
-    compge_cmd_sec_cmd_efetivo_adido_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    compge_cmd_sec_cmd_efetivo_adido_civis = contagens["compge_cmd_sec_cmd_efetivo_adido_civis"]
 
-    compge_cmd_sec_cmd_sit_admin_colocado_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
-        user__pessoa_vinculada_colocacao__agps__area="PORTO"))).count()
+    compge_cmd_sec_cmd_sit_admin_colocado_oficiais = contagens["compge_cmd_sec_cmd_sit_admin_colocado_oficiais"]
 
-    compge_cmd_sec_cmd_sit_admin_colocado_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
-        user__pessoa_vinculada_colocacao__agps__area="PORTO"))).count()
+    compge_cmd_sec_cmd_sit_admin_colocado_sargentos = contagens["compge_cmd_sec_cmd_sit_admin_colocado_sargentos"]
 
-    compge_cmd_sec_cmd_sit_admin_colocado_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
-        user__pessoa_vinculada_colocacao__agps__area="PORTO"))).count()
+    compge_cmd_sec_cmd_sit_admin_colocado_pracas = contagens["compge_cmd_sec_cmd_sit_admin_colocado_pracas"]
 
     compge_cmd_sec_cmd_sit_admin_deslocado_oficiais=compge_cmd_sec_cmd_efetivo_organico_oficiais - compge_cmd_sec_cmd_sit_admin_colocado_oficiais
 
@@ -265,205 +1283,37 @@ def compge_secretaria_situacoes_diarias_mdu(request):
 
     compge_cmd_sec_cmd_sit_admin_deslocado_pracas=compge_cmd_sec_cmd_efetivo_organico_pracas - compge_cmd_sec_cmd_sit_admin_colocado_pracas
 
-    compge_cmd_sec_cmd_indisponiveis_diligencias_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    compge_cmd_sec_cmd_indisponiveis_diligencias_oficiais = contagens["compge_cmd_sec_cmd_indisponiveis_diligencias_oficiais"]
 
-    compge_cmd_sec_cmd_indisponiveis_diligencias_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    compge_cmd_sec_cmd_indisponiveis_diligencias_sargentos = contagens["compge_cmd_sec_cmd_indisponiveis_diligencias_sargentos"]
 
-    compge_cmd_sec_cmd_indisponiveis_diligencias_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    compge_cmd_sec_cmd_indisponiveis_diligencias_pracas = contagens["compge_cmd_sec_cmd_indisponiveis_diligencias_pracas"]
 
-    compge_cmd_sec_cmd_indisponiveis_diligencias_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    compge_cmd_sec_cmd_indisponiveis_diligencias_civis = contagens["compge_cmd_sec_cmd_indisponiveis_diligencias_civis"]
 
-    compge_cmd_sec_cmd_indisponiveis_doentes_conv_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    compge_cmd_sec_cmd_indisponiveis_doentes_conv_oficiais = contagens["compge_cmd_sec_cmd_indisponiveis_doentes_conv_oficiais"]
 
-    compge_cmd_sec_cmd_indisponiveis_doentes_conv_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    compge_cmd_sec_cmd_indisponiveis_doentes_conv_sargentos = contagens["compge_cmd_sec_cmd_indisponiveis_doentes_conv_sargentos"]
 
-    compge_cmd_sec_cmd_indisponiveis_doentes_conv_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    compge_cmd_sec_cmd_indisponiveis_doentes_conv_pracas = contagens["compge_cmd_sec_cmd_indisponiveis_doentes_conv_pracas"]
 
-    compge_cmd_sec_cmd_indisponiveis_doentes_conv_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    compge_cmd_sec_cmd_indisponiveis_doentes_conv_civis = contagens["compge_cmd_sec_cmd_indisponiveis_doentes_conv_civis"]
 
-    compge_cmd_sec_cmd_indisponiveis_licenca_ferias_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_cmd_sec_cmd_indisponiveis_licenca_ferias_oficiais = contagens["compge_cmd_sec_cmd_indisponiveis_licenca_ferias_oficiais"]
 
-    compge_cmd_sec_cmd_indisponiveis_licenca_ferias_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_cmd_sec_cmd_indisponiveis_licenca_ferias_sargentos = contagens["compge_cmd_sec_cmd_indisponiveis_licenca_ferias_sargentos"]
 
-    compge_cmd_sec_cmd_indisponiveis_licenca_ferias_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_cmd_sec_cmd_indisponiveis_licenca_ferias_pracas = contagens["compge_cmd_sec_cmd_indisponiveis_licenca_ferias_pracas"]
 
-    compge_cmd_sec_cmd_indisponiveis_licenca_ferias_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_cmd_sec_cmd_indisponiveis_licenca_ferias_civis = contagens["compge_cmd_sec_cmd_indisponiveis_licenca_ferias_civis"]
 
-    compge_cmd_sec_cmd_efetivo_organico_ausentes_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_cmd_sec_cmd_efetivo_organico_ausentes_oficiais = contagens["compge_cmd_sec_cmd_efetivo_organico_ausentes_oficiais"]
 
-    compge_cmd_sec_cmd_efetivo_organico_ausentes_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_cmd_sec_cmd_efetivo_organico_ausentes_sargentos = contagens["compge_cmd_sec_cmd_efetivo_organico_ausentes_sargentos"]
 
-    compge_cmd_sec_cmd_efetivo_organico_ausentes_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_cmd_sec_cmd_efetivo_organico_ausentes_pracas = contagens["compge_cmd_sec_cmd_efetivo_organico_ausentes_pracas"]
 
-    compge_cmd_sec_cmd_efetivo_organico_ausentes_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_colocacao__compge_cmd_seccmd=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_cmd_sec_cmd_efetivo_organico_ausentes_civis = contagens["compge_cmd_sec_cmd_efetivo_organico_ausentes_civis"]
 
     compge_cmd_sec_cmd_indisponiveis_outras_situacoes_oficiais=compge_cmd_sec_cmd_efetivo_organico_ausentes_oficiais - (compge_cmd_sec_cmd_indisponiveis_diligencias_oficiais + compge_cmd_sec_cmd_indisponiveis_doentes_conv_oficiais + compge_cmd_sec_cmd_indisponiveis_licenca_ferias_oficiais)
 
@@ -484,139 +1334,39 @@ def compge_secretaria_situacoes_diarias_mdu(request):
 
     # CompGE - PelAp
 
-    compge_pelap_efetivo_organico_oficiais_masculinos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada__genero__extenso="Masculino") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelap_efetivo_organico_oficiais_masculinos = contagens["compge_pelap_efetivo_organico_oficiais_masculinos"]
 
-    compge_pelap_efetivo_organico_oficiais_femininos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada__genero__extenso="Feminino") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelap_efetivo_organico_oficiais_femininos = contagens["compge_pelap_efetivo_organico_oficiais_femininos"]
 
     compge_pelap_efetivo_organico_oficiais=compge_pelap_efetivo_organico_oficiais_masculinos + compge_pelap_efetivo_organico_oficiais_femininos
 
-    compge_pelap_efetivo_organico_sargentos_masculinos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada__genero__extenso="Masculino") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelap_efetivo_organico_sargentos_masculinos = contagens["compge_pelap_efetivo_organico_sargentos_masculinos"]
 
-    compge_pelap_efetivo_organico_sargentos_femininos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada__genero__extenso="Feminino") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelap_efetivo_organico_sargentos_femininos = contagens["compge_pelap_efetivo_organico_sargentos_femininos"]
 
     compge_pelap_efetivo_organico_sargentos=compge_pelap_efetivo_organico_sargentos_masculinos + compge_pelap_efetivo_organico_sargentos_femininos
 
-    compge_pelap_efetivo_organico_pracas_masculinos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada__genero__extenso="Masculino") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelap_efetivo_organico_pracas_masculinos = contagens["compge_pelap_efetivo_organico_pracas_masculinos"]
 
-    compge_pelap_efetivo_organico_pracas_femininos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada__genero__extenso="Feminino") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelap_efetivo_organico_pracas_femininos = contagens["compge_pelap_efetivo_organico_pracas_femininos"]
 
     compge_pelap_efetivo_organico_pracas=compge_pelap_efetivo_organico_pracas_masculinos + compge_pelap_efetivo_organico_pracas_femininos
 
-    compge_pelap_efetivo_organico_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelap_efetivo_organico_civis = contagens["compge_pelap_efetivo_organico_civis"]
 
-    compge_pelap_efetivo_adido_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    compge_pelap_efetivo_adido_oficiais = contagens["compge_pelap_efetivo_adido_oficiais"]
 
-    compge_pelap_efetivo_adido_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    compge_pelap_efetivo_adido_sargentos = contagens["compge_pelap_efetivo_adido_sargentos"]
 
-    compge_pelap_efetivo_adido_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    compge_pelap_efetivo_adido_pracas = contagens["compge_pelap_efetivo_adido_pracas"]
 
-    compge_pelap_efetivo_adido_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    compge_pelap_efetivo_adido_civis = contagens["compge_pelap_efetivo_adido_civis"]
 
-    compge_pelap_sit_admin_colocado_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
-        user__pessoa_vinculada_colocacao__agps__area="PORTO"))).count()
+    compge_pelap_sit_admin_colocado_oficiais = contagens["compge_pelap_sit_admin_colocado_oficiais"]
 
-    compge_pelap_sit_admin_colocado_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
-        user__pessoa_vinculada_colocacao__agps__area="PORTO"))).count()
+    compge_pelap_sit_admin_colocado_sargentos = contagens["compge_pelap_sit_admin_colocado_sargentos"]
 
-    compge_pelap_sit_admin_colocado_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
-        user__pessoa_vinculada_colocacao__agps__area="PORTO"))).count()
+    compge_pelap_sit_admin_colocado_pracas = contagens["compge_pelap_sit_admin_colocado_pracas"]
 
     compge_pelap_sit_admin_deslocado_oficiais=compge_pelap_efetivo_organico_oficiais - compge_pelap_sit_admin_colocado_oficiais
 
@@ -624,205 +1374,37 @@ def compge_secretaria_situacoes_diarias_mdu(request):
 
     compge_pelap_sit_admin_deslocado_pracas=compge_pelap_efetivo_organico_pracas - compge_pelap_sit_admin_colocado_pracas
 
-    compge_pelap_indisponiveis_diligencias_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    compge_pelap_indisponiveis_diligencias_oficiais = contagens["compge_pelap_indisponiveis_diligencias_oficiais"]
 
-    compge_pelap_indisponiveis_diligencias_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    compge_pelap_indisponiveis_diligencias_sargentos = contagens["compge_pelap_indisponiveis_diligencias_sargentos"]
 
-    compge_pelap_indisponiveis_diligencias_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    compge_pelap_indisponiveis_diligencias_pracas = contagens["compge_pelap_indisponiveis_diligencias_pracas"]
 
-    compge_pelap_indisponiveis_diligencias_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    compge_pelap_indisponiveis_diligencias_civis = contagens["compge_pelap_indisponiveis_diligencias_civis"]
 
-    compge_pelap_indisponiveis_doentes_conv_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    compge_pelap_indisponiveis_doentes_conv_oficiais = contagens["compge_pelap_indisponiveis_doentes_conv_oficiais"]
 
-    compge_pelap_indisponiveis_doentes_conv_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    compge_pelap_indisponiveis_doentes_conv_sargentos = contagens["compge_pelap_indisponiveis_doentes_conv_sargentos"]
 
-    compge_pelap_indisponiveis_doentes_conv_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    compge_pelap_indisponiveis_doentes_conv_pracas = contagens["compge_pelap_indisponiveis_doentes_conv_pracas"]
 
-    compge_pelap_indisponiveis_doentes_conv_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    compge_pelap_indisponiveis_doentes_conv_civis = contagens["compge_pelap_indisponiveis_doentes_conv_civis"]
 
-    compge_pelap_indisponiveis_licenca_ferias_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelap_indisponiveis_licenca_ferias_oficiais = contagens["compge_pelap_indisponiveis_licenca_ferias_oficiais"]
 
-    compge_pelap_indisponiveis_licenca_ferias_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelap_indisponiveis_licenca_ferias_sargentos = contagens["compge_pelap_indisponiveis_licenca_ferias_sargentos"]
 
-    compge_pelap_indisponiveis_licenca_ferias_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelap_indisponiveis_licenca_ferias_pracas = contagens["compge_pelap_indisponiveis_licenca_ferias_pracas"]
 
-    compge_pelap_indisponiveis_licenca_ferias_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelap_indisponiveis_licenca_ferias_civis = contagens["compge_pelap_indisponiveis_licenca_ferias_civis"]
 
-    compge_pelap_efetivo_organico_ausentes_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelap_efetivo_organico_ausentes_oficiais = contagens["compge_pelap_efetivo_organico_ausentes_oficiais"]
 
-    compge_pelap_efetivo_organico_ausentes_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelap_efetivo_organico_ausentes_sargentos = contagens["compge_pelap_efetivo_organico_ausentes_sargentos"]
 
-    compge_pelap_efetivo_organico_ausentes_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelap_efetivo_organico_ausentes_pracas = contagens["compge_pelap_efetivo_organico_ausentes_pracas"]
 
-    compge_pelap_efetivo_organico_ausentes_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_colocacao__compge_pel1=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelap_efetivo_organico_ausentes_civis = contagens["compge_pelap_efetivo_organico_ausentes_civis"]
 
     compge_pelap_indisponiveis_outras_situacoes_oficiais=compge_pelap_efetivo_organico_ausentes_oficiais - (compge_pelap_indisponiveis_diligencias_oficiais + compge_pelap_indisponiveis_doentes_conv_oficiais + compge_pelap_indisponiveis_licenca_ferias_oficiais)
 
@@ -843,125 +1425,39 @@ def compge_secretaria_situacoes_diarias_mdu(request):
 
     # CompGE - PelGE Méd
 
-    compge_pelge_med_efetivo_organico_oficiais_masculinos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada__genero__extenso="Masculino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelge_med_efetivo_organico_oficiais_masculinos = contagens["compge_pelge_med_efetivo_organico_oficiais_masculinos"]
 
-    compge_pelge_med_efetivo_organico_oficiais_femininos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada__genero__extenso="Feminino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelge_med_efetivo_organico_oficiais_femininos = contagens["compge_pelge_med_efetivo_organico_oficiais_femininos"]
 
     compge_pelge_med_efetivo_organico_oficiais=compge_pelge_med_efetivo_organico_oficiais_masculinos + compge_pelge_med_efetivo_organico_oficiais_femininos
 
-    compge_pelge_med_efetivo_organico_sargentos_masculinos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada__genero__extenso="Masculino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelge_med_efetivo_organico_sargentos_masculinos = contagens["compge_pelge_med_efetivo_organico_sargentos_masculinos"]
 
-    compge_pelge_med_efetivo_organico_sargentos_femininos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada__genero__extenso="Feminino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelge_med_efetivo_organico_sargentos_femininos = contagens["compge_pelge_med_efetivo_organico_sargentos_femininos"]
 
     compge_pelge_med_efetivo_organico_sargentos=compge_pelge_med_efetivo_organico_sargentos_masculinos + compge_pelge_med_efetivo_organico_sargentos_femininos
 
-    compge_pelge_med_efetivo_organico_pracas_masculinos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada__genero__extenso="Masculino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelge_med_efetivo_organico_pracas_masculinos = contagens["compge_pelge_med_efetivo_organico_pracas_masculinos"]
 
-    compge_pelge_med_efetivo_organico_pracas_femininos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada__genero__extenso="Feminino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelge_med_efetivo_organico_pracas_femininos = contagens["compge_pelge_med_efetivo_organico_pracas_femininos"]
 
     compge_pelge_med_efetivo_organico_pracas=compge_pelge_med_efetivo_organico_pracas_masculinos + compge_pelge_med_efetivo_organico_pracas_femininos
 
-    compge_pelge_med_efetivo_organico_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelge_med_efetivo_organico_civis = contagens["compge_pelge_med_efetivo_organico_civis"]
 
-    compge_pelge_med_efetivo_adido_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    compge_pelge_med_efetivo_adido_oficiais = contagens["compge_pelge_med_efetivo_adido_oficiais"]
 
-    compge_pelge_med_efetivo_adido_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    compge_pelge_med_efetivo_adido_sargentos = contagens["compge_pelge_med_efetivo_adido_sargentos"]
 
-    compge_pelge_med_efetivo_adido_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    compge_pelge_med_efetivo_adido_pracas = contagens["compge_pelge_med_efetivo_adido_pracas"]
 
-    compge_pelge_med_efetivo_adido_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    compge_pelge_med_efetivo_adido_civis = contagens["compge_pelge_med_efetivo_adido_civis"]
 
-    compge_pelge_med_sit_admin_colocado_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
-        user__pessoa_vinculada_colocacao__agps__area="PORTO"))).count()
+    compge_pelge_med_sit_admin_colocado_oficiais = contagens["compge_pelge_med_sit_admin_colocado_oficiais"]
 
-    compge_pelge_med_sit_admin_colocado_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
-        user__pessoa_vinculada_colocacao__agps__area="PORTO"))).count()
+    compge_pelge_med_sit_admin_colocado_sargentos = contagens["compge_pelge_med_sit_admin_colocado_sargentos"]
 
-    compge_pelge_med_sit_admin_colocado_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
-        user__pessoa_vinculada_colocacao__agps__area="PORTO"))).count()
+    compge_pelge_med_sit_admin_colocado_pracas = contagens["compge_pelge_med_sit_admin_colocado_pracas"]
 
     compge_pelge_med_sit_admin_deslocado_oficiais=compge_pelge_med_efetivo_organico_oficiais - compge_pelge_med_sit_admin_colocado_oficiais
 
@@ -969,189 +1465,37 @@ def compge_secretaria_situacoes_diarias_mdu(request):
 
     compge_pelge_med_sit_admin_deslocado_pracas=compge_pelge_med_efetivo_organico_pracas - compge_pelge_med_sit_admin_colocado_pracas
 
-    compge_pelge_med_indisponiveis_diligencias_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    compge_pelge_med_indisponiveis_diligencias_oficiais = contagens["compge_pelge_med_indisponiveis_diligencias_oficiais"]
 
-    compge_pelge_med_indisponiveis_diligencias_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    compge_pelge_med_indisponiveis_diligencias_sargentos = contagens["compge_pelge_med_indisponiveis_diligencias_sargentos"]
 
-    compge_pelge_med_indisponiveis_diligencias_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    compge_pelge_med_indisponiveis_diligencias_pracas = contagens["compge_pelge_med_indisponiveis_diligencias_pracas"]
 
-    compge_pelge_med_indisponiveis_diligencias_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    compge_pelge_med_indisponiveis_diligencias_civis = contagens["compge_pelge_med_indisponiveis_diligencias_civis"]
 
-    compge_pelge_med_indisponiveis_doentes_conv_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    compge_pelge_med_indisponiveis_doentes_conv_oficiais = contagens["compge_pelge_med_indisponiveis_doentes_conv_oficiais"]
 
-    compge_pelge_med_indisponiveis_doentes_conv_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    compge_pelge_med_indisponiveis_doentes_conv_sargentos = contagens["compge_pelge_med_indisponiveis_doentes_conv_sargentos"]
 
-    compge_pelge_med_indisponiveis_doentes_conv_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    compge_pelge_med_indisponiveis_doentes_conv_pracas = contagens["compge_pelge_med_indisponiveis_doentes_conv_pracas"]
 
-    compge_pelge_med_indisponiveis_doentes_conv_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    compge_pelge_med_indisponiveis_doentes_conv_civis = contagens["compge_pelge_med_indisponiveis_doentes_conv_civis"]
 
-    compge_pelge_med_indisponiveis_licenca_ferias_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelge_med_indisponiveis_licenca_ferias_oficiais = contagens["compge_pelge_med_indisponiveis_licenca_ferias_oficiais"]
 
-    compge_pelge_med_indisponiveis_licenca_ferias_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelge_med_indisponiveis_licenca_ferias_sargentos = contagens["compge_pelge_med_indisponiveis_licenca_ferias_sargentos"]
 
-    compge_pelge_med_indisponiveis_licenca_ferias_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelge_med_indisponiveis_licenca_ferias_pracas = contagens["compge_pelge_med_indisponiveis_licenca_ferias_pracas"]
 
-    compge_pelge_med_indisponiveis_licenca_ferias_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelge_med_indisponiveis_licenca_ferias_civis = contagens["compge_pelge_med_indisponiveis_licenca_ferias_civis"]
 
-    compge_pelge_med_efetivo_organico_ausentes_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelge_med_efetivo_organico_ausentes_oficiais = contagens["compge_pelge_med_efetivo_organico_ausentes_oficiais"]
 
-    compge_pelge_med_efetivo_organico_ausentes_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelge_med_efetivo_organico_ausentes_sargentos = contagens["compge_pelge_med_efetivo_organico_ausentes_sargentos"]
 
-    compge_pelge_med_efetivo_organico_ausentes_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelge_med_efetivo_organico_ausentes_pracas = contagens["compge_pelge_med_efetivo_organico_ausentes_pracas"]
 
-    compge_pelge_med_efetivo_organico_ausentes_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel2=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelge_med_efetivo_organico_ausentes_civis = contagens["compge_pelge_med_efetivo_organico_ausentes_civis"]
 
     compge_pelge_med_indisponiveis_outras_situacoes_oficiais=compge_pelge_med_efetivo_organico_ausentes_oficiais - (compge_pelge_med_indisponiveis_diligencias_oficiais + compge_pelge_med_indisponiveis_doentes_conv_oficiais + compge_pelge_med_indisponiveis_licenca_ferias_oficiais)
 
@@ -1171,125 +1515,39 @@ def compge_secretaria_situacoes_diarias_mdu(request):
 
     # CompGE - PelGE Lig
 
-    compge_pelge_lig_efetivo_organico_oficiais_masculinos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada__genero__extenso="Masculino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelge_lig_efetivo_organico_oficiais_masculinos = contagens["compge_pelge_lig_efetivo_organico_oficiais_masculinos"]
 
-    compge_pelge_lig_efetivo_organico_oficiais_femininos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada__genero__extenso="Feminino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelge_lig_efetivo_organico_oficiais_femininos = contagens["compge_pelge_lig_efetivo_organico_oficiais_femininos"]
 
     compge_pelge_lig_efetivo_organico_oficiais=compge_pelge_lig_efetivo_organico_oficiais_masculinos + compge_pelge_lig_efetivo_organico_oficiais_femininos
 
-    compge_pelge_lig_efetivo_organico_sargentos_masculinos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada__genero__extenso="Masculino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelge_lig_efetivo_organico_sargentos_masculinos = contagens["compge_pelge_lig_efetivo_organico_sargentos_masculinos"]
 
-    compge_pelge_lig_efetivo_organico_sargentos_femininos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada__genero__extenso="Feminino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelge_lig_efetivo_organico_sargentos_femininos = contagens["compge_pelge_lig_efetivo_organico_sargentos_femininos"]
 
     compge_pelge_lig_efetivo_organico_sargentos=compge_pelge_lig_efetivo_organico_sargentos_masculinos + compge_pelge_lig_efetivo_organico_sargentos_femininos
 
-    compge_pelge_lig_efetivo_organico_pracas_masculinos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada__genero__extenso="Masculino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelge_lig_efetivo_organico_pracas_masculinos = contagens["compge_pelge_lig_efetivo_organico_pracas_masculinos"]
 
-    compge_pelge_lig_efetivo_organico_pracas_femininos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada__genero__extenso="Feminino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelge_lig_efetivo_organico_pracas_femininos = contagens["compge_pelge_lig_efetivo_organico_pracas_femininos"]
 
     compge_pelge_lig_efetivo_organico_pracas=compge_pelge_lig_efetivo_organico_pracas_masculinos + compge_pelge_lig_efetivo_organico_pracas_femininos
 
-    compge_pelge_lig_efetivo_organico_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    compge_pelge_lig_efetivo_organico_civis = contagens["compge_pelge_lig_efetivo_organico_civis"]
 
-    compge_pelge_lig_efetivo_adido_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    compge_pelge_lig_efetivo_adido_oficiais = contagens["compge_pelge_lig_efetivo_adido_oficiais"]
 
-    compge_pelge_lig_efetivo_adido_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    compge_pelge_lig_efetivo_adido_sargentos = contagens["compge_pelge_lig_efetivo_adido_sargentos"]
 
-    compge_pelge_lig_efetivo_adido_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    compge_pelge_lig_efetivo_adido_pracas = contagens["compge_pelge_lig_efetivo_adido_pracas"]
 
-    compge_pelge_lig_efetivo_adido_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    compge_pelge_lig_efetivo_adido_civis = contagens["compge_pelge_lig_efetivo_adido_civis"]
 
-    compge_pelge_lig_sit_admin_colocado_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
-        user__pessoa_vinculada_colocacao__agps__area="PORTO"))).count()
+    compge_pelge_lig_sit_admin_colocado_oficiais = contagens["compge_pelge_lig_sit_admin_colocado_oficiais"]
 
-    compge_pelge_lig_sit_admin_colocado_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
-        user__pessoa_vinculada_colocacao__agps__area="PORTO"))).count()
+    compge_pelge_lig_sit_admin_colocado_sargentos = contagens["compge_pelge_lig_sit_admin_colocado_sargentos"]
 
-    compge_pelge_lig_sit_admin_colocado_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
-        user__pessoa_vinculada_colocacao__agps__area="PORTO"))).count()
+    compge_pelge_lig_sit_admin_colocado_pracas = contagens["compge_pelge_lig_sit_admin_colocado_pracas"]
 
     compge_pelge_lig_sit_admin_deslocado_oficiais=compge_pelge_lig_efetivo_organico_oficiais - compge_pelge_lig_sit_admin_colocado_oficiais
 
@@ -1297,189 +1555,37 @@ def compge_secretaria_situacoes_diarias_mdu(request):
 
     compge_pelge_lig_sit_admin_deslocado_pracas=compge_pelge_lig_efetivo_organico_pracas - compge_pelge_lig_sit_admin_colocado_pracas
 
-    compge_pelge_lig_indisponiveis_diligencias_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    compge_pelge_lig_indisponiveis_diligencias_oficiais = contagens["compge_pelge_lig_indisponiveis_diligencias_oficiais"]
 
-    compge_pelge_lig_indisponiveis_diligencias_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    compge_pelge_lig_indisponiveis_diligencias_sargentos = contagens["compge_pelge_lig_indisponiveis_diligencias_sargentos"]
 
-    compge_pelge_lig_indisponiveis_diligencias_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    compge_pelge_lig_indisponiveis_diligencias_pracas = contagens["compge_pelge_lig_indisponiveis_diligencias_pracas"]
 
-    compge_pelge_lig_indisponiveis_diligencias_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    compge_pelge_lig_indisponiveis_diligencias_civis = contagens["compge_pelge_lig_indisponiveis_diligencias_civis"]
 
-    compge_pelge_lig_indisponiveis_doentes_conv_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    compge_pelge_lig_indisponiveis_doentes_conv_oficiais = contagens["compge_pelge_lig_indisponiveis_doentes_conv_oficiais"]
 
-    compge_pelge_lig_indisponiveis_doentes_conv_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    compge_pelge_lig_indisponiveis_doentes_conv_sargentos = contagens["compge_pelge_lig_indisponiveis_doentes_conv_sargentos"]
 
-    compge_pelge_lig_indisponiveis_doentes_conv_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    compge_pelge_lig_indisponiveis_doentes_conv_pracas = contagens["compge_pelge_lig_indisponiveis_doentes_conv_pracas"]
 
-    compge_pelge_lig_indisponiveis_doentes_conv_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    compge_pelge_lig_indisponiveis_doentes_conv_civis = contagens["compge_pelge_lig_indisponiveis_doentes_conv_civis"]
 
-    compge_pelge_lig_indisponiveis_licenca_ferias_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelge_lig_indisponiveis_licenca_ferias_oficiais = contagens["compge_pelge_lig_indisponiveis_licenca_ferias_oficiais"]
 
-    compge_pelge_lig_indisponiveis_licenca_ferias_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelge_lig_indisponiveis_licenca_ferias_sargentos = contagens["compge_pelge_lig_indisponiveis_licenca_ferias_sargentos"]
 
-    compge_pelge_lig_indisponiveis_licenca_ferias_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelge_lig_indisponiveis_licenca_ferias_pracas = contagens["compge_pelge_lig_indisponiveis_licenca_ferias_pracas"]
 
-    compge_pelge_lig_indisponiveis_licenca_ferias_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelge_lig_indisponiveis_licenca_ferias_civis = contagens["compge_pelge_lig_indisponiveis_licenca_ferias_civis"]
 
-    compge_pelge_lig_efetivo_organico_ausentes_oficiais=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelge_lig_efetivo_organico_ausentes_oficiais = contagens["compge_pelge_lig_efetivo_organico_ausentes_oficiais"]
 
-    compge_pelge_lig_efetivo_organico_ausentes_sargentos=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelge_lig_efetivo_organico_ausentes_sargentos = contagens["compge_pelge_lig_efetivo_organico_ausentes_sargentos"]
 
-    compge_pelge_lig_efetivo_organico_ausentes_pracas=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelge_lig_efetivo_organico_ausentes_pracas = contagens["compge_pelge_lig_efetivo_organico_ausentes_pracas"]
 
-    compge_pelge_lig_efetivo_organico_ausentes_civis=PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") & Q(user__pessoa_vinculada_colocacao__compge_pel3=True) & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    compge_pelge_lig_efetivo_organico_ausentes_civis = contagens["compge_pelge_lig_efetivo_organico_ausentes_civis"]
 
     compge_pelge_lig_indisponiveis_outras_situacoes_oficiais=compge_pelge_lig_efetivo_organico_ausentes_oficiais - (compge_pelge_lig_indisponiveis_diligencias_oficiais + compge_pelge_lig_indisponiveis_doentes_conv_oficiais + compge_pelge_lig_indisponiveis_licenca_ferias_oficiais)
     compge_pelge_lig_indisponiveis_outras_situacoes_sargentos=compge_pelge_lig_efetivo_organico_ausentes_sargentos - (compge_pelge_lig_indisponiveis_diligencias_sargentos + compge_pelge_lig_indisponiveis_doentes_conv_sargentos + compge_pelge_lig_indisponiveis_licenca_ferias_sargentos)
@@ -2018,4 +2124,4 @@ def compge_secretaria_situacoes_diarias_mdu(request):
 
     }
 
-    return render(request, 'gestao/compge/secretaria/situacoes_diarias/mdu/mdu.html', context)
+    return render(request, 'gestao/comum/situacoes_diarias/mdu/mdu_compge.html', context)

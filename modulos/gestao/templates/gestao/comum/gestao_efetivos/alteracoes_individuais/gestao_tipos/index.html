@@ -1,0 +1,111 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+
+{% block content %}
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE PESSOAL</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção de Pessoal</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'views_em_secpes_pessoal_gestao_efetivos_alteracoes_individuais' %}">Alterações Individuais</a></li>
+                    <li class="breadcrumb-item active"><strong>Gestão de tipos</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title h5 mb-0">Tipos de alterações individuais</h2>
+                        <small class="text-muted">Gestão dos tipos de alterações individuais do pessoal da unidade</small>
+                    </div>
+                    <div class="card-body">
+                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" id="tiposTotal" role="status" style="min-height: 32px;"></span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <button id="btn-adicionar-tipo" type="button" class="btn btn-soft-primary btn-sm">
+                                    <i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar tipo
+                                </button>
+                                <a class="btn btn-soft-secondary btn-sm" href="{% url 'views_em_secpes_pessoal_gestao_efetivos_alteracoes_individuais' %}">
+                                    <i class="ti ti-list-details me-1" aria-hidden="true"></i>Alterações Individuais
+                                </a>
+                            </div>
+                        </div>
+                        <div class="table-responsive" id="tabela-tipos-wrapper">
+                            <div class="text-center text-muted py-4 small">A carregar…</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="modal-generico" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" id="modal-generico-body"></div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const wrapper = document.getElementById('tabela-tipos-wrapper');
+            const modalEl = document.getElementById('modal-generico');
+            const modalCorpo = document.getElementById('modal-generico-body');
+            const csrf = () => (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || '';
+
+            async function carregarTabela() {
+                const resposta = await fetch("{% url 'alteracoes_individuais_tipos_tabela' %}", {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                wrapper.innerHTML = (await resposta.json()).html;
+                const total = wrapper.querySelectorAll('tr.tipo-linha').length;
+                document.getElementById('tiposTotal').textContent = total + (total === 1 ? ' tipo' : ' tipos');
+            }
+            function mostrarModal(html) {
+                modalCorpo.innerHTML = html;
+                modalEl.toggleAttribute('data-modelo-modal-formulario', !!modalCorpo.querySelector('[name="nome"]'));
+            }
+            async function abrirModal(url) {
+                try {
+                    const resposta = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                    mostrarModal((await resposta.json()).html_form);
+                    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                } catch (erro) {
+                    alert('Não foi possível abrir o formulário.');
+                }
+            }
+            modalCorpo.addEventListener('submit', async evento => {
+                const form = evento.target.closest('form');
+                if (!form) return;
+                evento.preventDefault();
+                const submeter = form.querySelector('button[type="submit"]');
+                if (submeter) submeter.disabled = true;
+                try {
+                    const resposta = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'X-CSRFToken': csrf(), 'X-Requested-With': 'XMLHttpRequest'}});
+                    const dados = await resposta.json();
+                    if (dados.ok) {
+                        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                        carregarTabela();
+                    } else if (dados.html_form) {
+                        mostrarModal(dados.html_form);
+                    }
+                } catch (erro) {
+                    alert('Não foi possível gravar.');
+                } finally {
+                    if (submeter && submeter.isConnected) submeter.disabled = false;
+                }
+            });
+            document.getElementById('btn-adicionar-tipo').addEventListener('click', () => abrirModal("{% url 'alteracoes_individuais_tipo_criar_modal' %}"));
+            wrapper.addEventListener('click', evento => {
+                const botao = evento.target.closest('.js-editar-tipo, .js-apagar-tipo');
+                if (botao) abrirModal(botao.dataset.url);
+            });
+            carregarTabela();
+        })();
+    </script>
+{% endblock content %}

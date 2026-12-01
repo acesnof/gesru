@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404
 from django.template.loader import render_to_string
 from django.views.decorators.http import require_http_methods
 
-from modulos.administracao.decorators import admin_adicionar_utilizadores
+from modulos.permissoes import admin_adicionar_utilizadores
 from modulos.administracao.forms_lista_global import PermissoesListaGlobalForm, PasswordListaGlobalForm, ApagarContaListaGlobalForm
 from modulos.administracao.models import OrganizacaoGruposSeguranca
 from modulos.pessoas.vinculadas.models import PessoaVinculada, PessoaVinculadaIdentificacao

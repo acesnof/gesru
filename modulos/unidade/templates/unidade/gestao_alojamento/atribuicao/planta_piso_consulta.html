@@ -1,9 +1,10 @@
-{% extends "base.html" %}
+{% extends 'unidade/layout.html' %}
 {% load static %}
 
 {% block content %}
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/select2/select2.min.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/select2/select2-bootstrap4.min.css" %}">
+    {% include 'unidade/gestao_alojamento/_confirmar_apagar.html' %}
+    <link rel="stylesheet" href="{% static "templates/inspinia_410/assets/plugins/select2/select2.min.css" %}">
+    <link rel="stylesheet" href="{% static "assets/componentes/css/plugins/select2/select2-bootstrap4.min.css" %}">
 
     <style>
         .planta-wrap {
@@ -445,12 +446,13 @@
 
     </style>
 
+    <style>#modalAlojamento .flatpickr-wrapper { display: block; }</style>
     <!-- MODAL -->
     <div class="modal fade" id="modalAlojamento">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
-                <div class="modal-header"><h4>Atribuição</h4></div>
-                <div class="modal-body" id="modalBody"></div>
+                <div class="modal-header"><h4 class="modal-title">Atribuição</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
+                <div id="modalBody"></div>
             </div>
         </div>
     </div>
@@ -464,7 +466,7 @@
             </div>
         </div>
         <div>
-            <a class="btn btn-default btn-sm" href="{{ piso.planta.url }}" target="_blank">Abrir PNG original</a>
+            <a class="btn btn-light btn-sm" href="{{ piso.planta.url }}" target="_blank">Abrir PNG original</a>
         </div>
     </div>
 
@@ -472,7 +474,7 @@
         <div class="alert alert-warning">{{ erro }}</div>
     {% else %}
 
-        <div class="planta-wrap">
+        <div class="planta-wrap unidade-popup unidade-acoes-coerentes">
             <div class="planta-sidebar">
                 <div class="sidebar-search">
                     <input id="searchLeft" type="text" placeholder="Pesquisar (dependência, recurso ou pessoa)...">
@@ -581,7 +583,7 @@
 
         function openAtribuicaoForm(recurso_id, atrib_id = null) {
             $("#modalAlojamento").modal("show");
-            $("#modalBody").html("Carregando...");
+            $("#modalBody").html('<div class="modal-body">A carregar...</div>');
 
             let url = `/unidade/gestao_alojamento/atribuicao/form/${recurso_id}/`;
             if (atrib_id) url += `${atrib_id}/`;
@@ -613,7 +615,6 @@
                 }
 
                 $el.select2({
-                    theme: "bootstrap4",
                     width: "100%",
                     dropdownParent: $("#modalAlojamento"),
                     placeholder: "Selecione ou escreva...",
@@ -633,19 +634,6 @@
                 });
             }
 
-            // género
-            if ($("#id_genero").length) {
-                const $g = $("#id_genero");
-                if ($g.hasClass("select2-hidden-accessible")) {
-                    $g.select2("destroy");
-                }
-                $g.select2({
-                    theme: "bootstrap4",
-                    width: "100%",
-                    dropdownParent: $("#modalAlojamento"),
-                    placeholder: ""
-                });
-            }
         }
 
         // também inicializa quando o modal “mostra” (caso abras muito rápido)
@@ -676,8 +664,8 @@
             });
         }
 
-        function deleteAtribuicao(id) {
-            if (!confirm("Tem a certeza que pretende apagar esta atribuição?")) return;
+        async function deleteAtribuicao(id) {
+            if (!(await confirmarApagarAlojamento("Apagar atribuição", "Confirma que pretende apagar esta atribuição?"))) return;
 
             $.ajax({
                 url: `/unidade/gestao_alojamento/atribuicao/delete/${id}/`,
@@ -997,6 +985,6 @@
         }
     </script>
 
-    <script src="{% static "templates/inspinia/js/plugins/select2/select2.full.min.js" %}"></script>
+    <script src="{% static "templates/inspinia_410/assets/plugins/select2/select2.min.js" %}"></script>
 
 {% endblock %}

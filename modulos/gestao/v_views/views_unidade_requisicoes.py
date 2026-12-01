@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.http import HttpResponseRedirect
 from modulos.gestao.forms import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_requisicoes
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from modulos.gestao.models import *
 from modulos.gestao.models import EntidadeRequisitante

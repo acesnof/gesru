@@ -1,299 +1,430 @@
-{% extends 'base.html' %}
+{% extends 'administracao/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 
-{% block content %}
+{% block administracao_estilos %}
     <link rel="stylesheet" href="{% static 'administracao/css/administracao-base.css' %}">
 
     {% include 'administracao/pessoas_vinculadas/_lista_estilos.html' %}
+    <style>
+        /* modelo da casa (Inspinia): cartão, barra de pesquisa e tabela com cabeçalho claro */
+        .pv-page .pv-modelo .card-header .btn { white-space: nowrap; }
+        .pv-page .pv-filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .75rem; margin-bottom: .75rem; }
+        .pv-page .pv-filtros fieldset { border: 1px solid var(--ins-border-color) !important; border-radius: .5rem; padding: .5rem .875rem .625rem; margin: 0; background: var(--ins-tertiary-bg, #f6f7fb); box-shadow: none; }
+        .pv-page .pv-filtros legend { float: none; width: auto; padding: 0 .25rem; margin: 0; font-size: .6875rem; font-weight: 600; text-transform: uppercase; color: var(--ins-secondary-color); }
+        .pv-page .pv-filtros label { display: inline-flex !important; align-items: center; gap: .375rem; margin: 0 !important; font-size: .8125rem; cursor: pointer; }
+        .pv-page .pv-filtros input[type="checkbox"] { width: 1rem; height: 1rem; accent-color: var(--ins-primary); }
+        .pv-page .pv-filtros .pv-quick-search-count { font-size: .6875rem; color: var(--ins-secondary-color); margin-top: .25rem; font-weight: 400; }
+        .pv-page .pv-massa { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+        .pv-page .pv-massa #pvTotalSelecionadas { font-size: .8125rem; color: var(--ins-secondary-color); }
+        .pv-page .pv-table-wrap { border: 1px solid var(--ins-border-color); border-radius: .375rem; box-shadow: none; }
+        .pv-page :is(.admin-pessoas-tabela, .pv-table) thead th, .pv-page #pvTabelaPessoasVinculadasRapida thead th { background: var(--ins-tertiary-bg, #f6f7fb) !important; color: var(--ins-body-color) !important; font-size: .75rem !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; padding: 6px; border-bottom: 1px solid var(--ins-border-color); white-space: normal; line-height: 1.2; }
+        .pv-page :is(.admin-pessoas-tabela, .pv-table) tbody td { padding: 5px 6px; font-size: .75rem; border-bottom: 1px solid var(--ins-border-color); }
+        .pv-page :is(.admin-pessoas-tabela, .pv-table) tbody tr:hover td { background: rgba(var(--ins-primary-rgb), .05); }
+        .pv-page .pv-sort-button { border: 0; background: transparent; color: var(--ins-secondary-color); padding: 0 2px; font-size: .625rem; line-height: 1; }
+        .pv-page .pv-sort-button[aria-pressed="true"] { color: var(--ins-primary); }
+    </style>
+{% endblock administracao_estilos %}
 
-    <div id="wrapper" class="pv-page admin-ui">
-        {% include 'administracao/pessoas_vinculadas/barra_lateral.html' %}
+{% block administracao_classes %}pv-page admin-ui{% endblock %}
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
+{% block administracao_titulo %}
+    {% if ca %}
+        {% include 'titulo_pagina.html' with titulo_pagina='Contas Administrativas' %}
+    {% elif lista_global %}
+        {% include 'titulo_pagina.html' with titulo_pagina='Lista Global' %}
+    {% else %}
+        {% include 'titulo_pagina.html' with titulo_pagina='Pessoas Vinculadas' %}
+    {% endif %}
+{% endblock administracao_titulo %}
+
+{% block administracao_conteudo %}
+    {% if messages %}
+        <div class="alert alert-success alert-dismissible" style="border-radius: 0;">
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+            {% for message in messages %}
+                <div><i class="ti ti-check"></i> {{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="card pv-modelo">
+        <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <div class="me-auto">
+                <h2 class="card-title h5 mb-0">{% if ca %}Contas Administrativas{% elif lista_global %}Lista Global{% else %}Pessoas Vinculadas{% endif %}</h2>
+                <small class="text-muted">Consulta rápida dos dados essenciais e acessos de administração</small>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                {% if lista_global or ca %}
+                    <a href="/administracao/pessoas_vinculadas/lista/" class="btn btn-light btn-sm"><i class="ti ti-users me-1" aria-hidden="true"></i>Pessoas Vinculadas</a>
+                {% else %}
+                    <a href="/administracao/pessoas_vinculadas/lista/global/" class="btn btn-light btn-sm"><i class="ti ti-world me-1" aria-hidden="true"></i>Lista Global</a>
+                {% endif %}
+                <button type="button" class="btn btn-danger btn-sm" id="pvAdicionarPessoa"><i class="ti ti-user-plus me-1" aria-hidden="true"></i>Adicionar pessoa</button>
+                {% if request.user|has_group:'ADMIN Administradores' %}
+                    <a href="/administracao/pessoas_vinculadas/lista/ca/" class="btn btn-light btn-sm{% if ca %} active{% endif %}"><i class="ti ti-user-shield me-1" aria-hidden="true"></i>Contas Administrativas</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card-body">
+            {% if not lista_global and not lista_normal %}
+                <p class="small text-muted mb-3"><i class="ti ti-info-circle me-1" aria-hidden="true"></i>Caso seja necessário apagar uma conta, confirme previamente se não existem dados associados ao utilizador.</p>
+            {% endif %}
+
+            <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                <div class="input-group input-group-sm unidade-campo-pesquisa" style="flex: 1 1 18rem; max-width: 30rem;">
+                    <span class="input-group-text"><i class="ti ti-search" aria-hidden="true"></i></span>
+                    <input id="pvPesquisaRapida" class="form-control form-control-sm" type="search" placeholder="Pesquisar por NIM, nome, posto, colocação..." autocomplete="off" aria-label="Pesquisa rápida">
+                </div>
+                <button id="pvLimparPesquisaRapida" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" type="button"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center gap-1" style="min-height: 32px;" role="status">
+                    <strong id="pvTotalFiltrado">{% if lista_global or lista_normal %}{{ total_filtrado }}{% else %}{{ total_filtrado|default:pessoas_vinculadas.count }}{% endif %}</strong> listados de <strong id="pvTotalPessoas">{{ total_pessoas_vinculadas|default:pessoas_vinculadas.count }}</strong>
+                </span>
+                <span id="pvPesquisaRapidaContador" class="small text-muted"></span>
             </div>
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>ADMINISTRAÇÃO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/administracao/">Administração</a></li>
-                        {% if ca %}
-                            <li class="breadcrumb-item active"><strong>Contas Administrativas</strong></li>
-                        {% elif lista_global %}
-                            <li class="breadcrumb-item"><a href="/administracao/pessoas_vinculadas/lista/">Pessoas Vinculadas</a></li>
-                            <li class="breadcrumb-item active"><strong>Lista Global</strong></li>
-                        {% else %}
-                            <li class="breadcrumb-item active"><strong>Pessoas Vinculadas</strong></li>
-                        {% endif %}
-                    </ol>
-                </div>
-                <div class="col-lg-2"></div>
-            </div>
+            {% block pessoas_tabela %}
+                {% if lista_normal %}
+                    {% include 'administracao/pessoas_vinculadas/_lista_pessoas_tabela.html' %}
+                {% else %}
+                    <div class="pv-table-wrap">
+                        <table id="pvTabelaPessoasVinculadasRapida" class="pv-table table-hover">
 
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="pv-header admin-ui-header">
-                    <h1><i class="fa fa-users-cog"></i> {% if ca %}Contas Administrativas{% else %}Pessoas Vinculadas{% endif %}</h1>
-                    <div class="pv-header-subtitle admin-ui-header-subtitle">Administração de utilizadores vinculados à unidade.</div>
-                </div>
+                            <thead>
+                            <tr>
+                                <th class="pv-hidden-sort"></th>
+                                <th class="pv-col-codigo">Cód.<br>Antiguidade</th>
+                                <th class="pv-col-nim">NIM</th>
+                                <th class="pv-col-posto">Posto</th>
+                                <th class="pv-col-arma">Arma<br>Serviço</th>
+                                <th class="pv-col-nome pv-th-nome">Nome</th>
+                                <th class="pv-col-situacao">Situação Atual</th>
+                                <th class="pv-col-categoria">Categoria</th>
+                                <th class="pv-col-colocacao">Colocação</th>
+                                <th class="pv-col-ordem">N.º Ordem</th>
+                                <th class="pv-col-acoes">Ações</th>
+                            </tr>
+                            </thead>
 
-                {% if messages %}
-                    <div class="alert alert-success alert-dismissable" style="border-radius: 0;">
-                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>
-                        {% for message in messages %}
-                            <div><i class="fas fa-check"></i> {{ message }}</div>
-                        {% endfor %}
+                            <tbody>
+                            {% for pessoa_vinculada in pessoas_vinculadas %}
+
+                                <tr data-pv-row="1">
+                                    <td class="pv-hidden-sort">
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa %}
+                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa }}
+                                        {% else %}
+                                            999,000
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa %}
+                                            <span class="pv-badge pv-badge-green">{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa }}</span>
+                                        {% else %}
+                                            <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/">
+                                                <span class="pv-missing"><i class="ti ti-alert-triangle"></i> FALTA</span>
+                                            </a>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        <a class="pv-nim-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/dados_biograficos/geral/">
+                                            {{ pessoa_vinculada.user.username }}
+                                        </a>
+                                    </td>
+
+                                    <td>
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                            <strong>{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_abreviatura }}</strong>
+                                        {% else %}
+                                            <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/">
+                                                <span class="pv-missing"><i class="ti ti-alert-triangle"></i> FALTA</span>
+                                            </a>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico %}
+                                            {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}
+                                                <span class="pv-badge pv-badge-warning">RV</span>
+                                            {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
+                                                <span class="pv-badge pv-badge-warning">RC</span>
+                                            {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RCE" %}
+                                                <span class="pv-badge pv-badge-warning2">RCE</span>
+                                            {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                                                {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                                                    <span class="pv-badge pv-badge-green">{{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}</span>
+                                                {% endif %}
+                                            {% endif %}
+                                        {% endif %}
+                                    </td>
+
+                                    <td class="pv-td-nome">
+                                        {% if pessoa_vinculada.nome %}
+                                            <span class="pv-main-name" title="{{ pessoa_vinculada.nome }}">{{ pessoa_vinculada.nome }}</span>
+                                        {% else %}
+                                            <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/geral/editar/">
+                                                <span class="pv-missing"><i class="ti ti-alert-triangle"></i> FALTA</span>
+                                            </a>
+                                        {% endif %}
+                                    </td>
+
+
+                                    <td>
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual %}
+                                            {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
+                                                <span class="pv-badge pv-badge-green">{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual }}</span>
+                                            {% else %}
+                                                <span class="pv-badge pv-badge-warning">{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual }}</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/">
+                                                <span class="pv-missing"><i class="ti ti-alert-triangle"></i> FALTA</span>
+                                            </a>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_geral %}
+                                            <strong>{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_geral }}</strong>
+                                        {% else %}
+                                            <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/">
+                                                <span class="pv-missing"><i class="ti ti-alert-triangle"></i> FALTA</span>
+                                            </a>
+                                        {% endif %}
+
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral == "Militar" %}
+                                            <br>
+                                            <span class="pv-muted">
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar %}
+                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar }}
+                                        {% else %}
+                                            <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/"><span class="pv-missing">FALTA</span></a>
+                                        {% endif %}
+                                                /
+                                                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.subcategoria_militar %}
+                                                    {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.subcategoria_militar }}
+                                                {% else %}
+                                                    <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/"><span class="pv-missing">FALTA</span></a>
+                                                {% endif %}
+                                    </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
+                                            <span class="pv-badge pv-badge-green">{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}</span>
+                                        {% else %}
+                                            <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/colocacao/geral/editar/">
+                                                <span class="pv-missing"><i class="ti ti-alert-triangle"></i> FALTA</span>
+                                            </a>
+                                            {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_subunidade %}
+                                                <br>
+                                                <span class="pv-muted text-danger">Adicionar em: {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_subunidade|date:'d/m/Y' }}</span>
+                                            {% endif %}
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Praça" and pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
+                                            {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.numero_ordem %}
+                                                <span class="pv-badge pv-badge-green">{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.numero_ordem }}</span>
+                                            {% else %}
+                                                <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/">
+                                                    <span class="pv-missing"><i class="ti ti-alert-triangle"></i> FALTA</span>
+                                                </a>
+                                            {% endif %}
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        <div class="pv-row-actions">
+                                            <a title="Identificação" class="pv-action-btn pv-action-info" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/dados_biograficos/geral/"><span class="ti ti-user"></span></a>
+                                            <a title="Editar" class="pv-action-btn pv-action-edit" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/editar/"><span class="ti ti-edit"></span></a>
+                                            {% if request.user|has_group:'ADMIN Administradores' %}
+                                                <a title="Apagar" class="pv-action-btn pv-action-delete" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/apagar/"><span class="ti ti-x"></span></a>
+                                            {% endif %}
+                                            <a title="Alterar Password" class="pv-action-btn pv-action-password" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/alterar_password/"><span class="ti ti-lock-open"></span></a>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                            {% empty %}
+                                <tr>
+                                    <td colspan="11">
+                                        <div class="pv-empty"><i class="ti ti-search"></i> Não existem utilizadores para apresentar.</div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
                     </div>
                 {% endif %}
-
-                <div class="pv-stats">
-                    <div class="pv-stat">
-                        <span class="pv-stat-value"><span id="pvTotalFiltrado">{% if lista_global or lista_normal %}{{ total_filtrado }}{% else %}{{ total_filtrado|default:pessoas_vinculadas.count }}{% endif %}</span></span>
-                        <span class="pv-stat-label">Utilizadores listados</span>
-                    </div>
-
-                    <div class="pv-stat">
-                        <span class="pv-stat-value" id="pvTotalPessoas">{{ total_pessoas_vinculadas|default:pessoas_vinculadas.count }}</span>
-                        <span class="pv-stat-label">Total da seleção</span>
-                    </div>
-                </div>
-
-                <div class="pv-card">
-                    <div class="pv-card-header">
-                        <div>
-                            <h3 class="pv-card-title"><i class="fa fa-list"></i> {% if ca %}Contas Administrativas{% elif lista_global %}Lista Global{% else %}Lista atual{% endif %}</h3>
-                            <div class="pv-card-subtitle">Consulta rápida dos dados essenciais e acessos de administração.</div>
-                        </div>
-
-                        <div class="pv-actions">
-                            <button class="pv-btn pv-btn-add-user" type="button" onclick="location.href = '/administracao/pessoas_vinculadas/adicionar/';">
-                                <i class="fa fa-user-plus"></i> Adicionar Pessoa
-                            </button>
-                            {% if lista_global or ca %}
-                                <button class="pv-btn pv-btn-green" type="button" onclick="location.href = '/administracao/pessoas_vinculadas/lista/';">
-                                    <i class="fa fa-globe"></i> Pessoas Vinculadas
-                                </button>
-                            {% else %}
-                                <button class="pv-btn pv-btn-green" type="button" onclick="location.href = '/administracao/pessoas_vinculadas/lista/global/';">
-                                    <i class="fa fa-globe"></i> Pessoas Vinculadas - Lista Global
-                                </button>
-                            {% endif %}
-                            {% if request.user|has_group:'ADMIN Administradores' %}
-                                <button class="pv-btn pv-btn-light" type="button" onclick="location.href = '/administracao/pessoas_vinculadas/lista/ca/';">
-                                    <i class="fa fa-user-shield"></i> Contas Administrativas
-                                </button>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <div class="pv-card-body">
-                        {% if not lista_global and not lista_normal %}
-                            <div class="pv-note">
-                                <i class="fa fa-info-circle"></i>
-                                Caso seja necessário apagar uma conta, confirma previamente se não existem dados associados ao utilizador.
-                            </div>
-                        {% endif %}
-
-                        <div class="pv-quick-search">
-                            <div class="pv-quick-search-label">Pesquisa rápida</div>
-                            <div class="pv-quick-search-row">
-                                <span class="pv-quick-search-icon"><i class="fa fa-search"></i></span>
-                                <input id="pvPesquisaRapida" class="pv-quick-search-input" type="search" placeholder="Pesquisa rápida..." autocomplete="off">
-                                <button id="pvLimparPesquisaRapida" class="pv-quick-search-clear" type="button">Limpar</button>
-                            </div>
-                            <div id="pvPesquisaRapidaContador" class="pv-quick-search-count"></div>
-                        </div>
-
-                        {% block pessoas_tabela %}
-                            {% if lista_normal %}
-                                {% include 'administracao/pessoas_vinculadas/_lista_pessoas_tabela.html' %}
-                            {% else %}
-                                <div class="pv-table-wrap">
-                                    <table id="pvTabelaPessoasVinculadasRapida" class="pv-table table-hover">
-
-                                        <thead>
-                                        <tr>
-                                            <th class="pv-hidden-sort"></th>
-                                            <th class="pv-col-codigo">Cód.<br>Antiguidade</th>
-                                            <th class="pv-col-nim">NIM</th>
-                                            <th class="pv-col-posto">Posto</th>
-                                            <th class="pv-col-arma">Arma<br>Serviço</th>
-                                            <th class="pv-col-nome pv-th-nome">Nome</th>
-                                            <th class="pv-col-situacao">Situação Atual</th>
-                                            <th class="pv-col-categoria">Categoria</th>
-                                            <th class="pv-col-colocacao">Colocação</th>
-                                            <th class="pv-col-ordem">N.º Ordem</th>
-                                            <th class="pv-col-acoes">Ações</th>
-                                        </tr>
-                                        </thead>
-
-                                        <tbody>
-                                        {% for pessoa_vinculada in pessoas_vinculadas %}
-
-                                            <tr data-pv-row="1">
-                                                <td class="pv-hidden-sort">
-                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa %}
-                                                        {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa }}
-                                                    {% else %}
-                                                        999,000
-                                                    {% endif %}
-                                                </td>
-
-                                                <td>
-                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa %}
-                                                        <span class="pv-badge pv-badge-green">{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa }}</span>
-                                                    {% else %}
-                                                        <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/">
-                                                            <span class="pv-missing"><i class="fa fa-exclamation-triangle"></i> FALTA</span>
-                                                        </a>
-                                                    {% endif %}
-                                                </td>
-
-                                                <td>
-                                                    <a class="pv-nim-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/dados_biograficos/geral/">
-                                                        {{ pessoa_vinculada.user.username }}
-                                                    </a>
-                                                </td>
-
-                                                <td>
-                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
-                                                        <strong>{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_abreviatura }}</strong>
-                                                    {% else %}
-                                                        <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/">
-                                                            <span class="pv-missing"><i class="fa fa-exclamation-triangle"></i> FALTA</span>
-                                                        </a>
-                                                    {% endif %}
-                                                </td>
-
-                                                <td>
-                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico %}
-                                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}
-                                                            <span class="pv-badge pv-badge-warning">RV</span>
-                                                        {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
-                                                            <span class="pv-badge pv-badge-warning">RC</span>
-                                                        {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RCE" %}
-                                                            <span class="pv-badge pv-badge-warning2">RCE</span>
-                                                        {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
-                                                            {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
-                                                                <span class="pv-badge pv-badge-green">{{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}</span>
-                                                            {% endif %}
-                                                        {% endif %}
-                                                    {% endif %}
-                                                </td>
-
-                                                <td class="pv-td-nome">
-                                                    {% if pessoa_vinculada.nome %}
-                                                        <span class="pv-main-name" title="{{ pessoa_vinculada.nome }}">{{ pessoa_vinculada.nome }}</span>
-                                                    {% else %}
-                                                        <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/geral/editar/">
-                                                            <span class="pv-missing"><i class="fa fa-exclamation-triangle"></i> FALTA</span>
-                                                        </a>
-                                                    {% endif %}
-                                                </td>
-
-
-                                                <td>
-                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual %}
-                                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                            <span class="pv-badge pv-badge-green">{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual }}</span>
-                                                        {% else %}
-                                                            <span class="pv-badge pv-badge-warning">{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual }}</span>
-                                                        {% endif %}
-                                                    {% else %}
-                                                        <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/">
-                                                            <span class="pv-missing"><i class="fa fa-exclamation-triangle"></i> FALTA</span>
-                                                        </a>
-                                                    {% endif %}
-                                                </td>
-
-                                                <td>
-                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_geral %}
-                                                        <strong>{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_geral }}</strong>
-                                                    {% else %}
-                                                        <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/">
-                                                            <span class="pv-missing"><i class="fa fa-exclamation-triangle"></i> FALTA</span>
-                                                        </a>
-                                                    {% endif %}
-
-                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral == "Militar" %}
-                                                        <br>
-                                                        <span class="pv-muted">
-                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar %}
-                                                        {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar }}
-                                                    {% else %}
-                                                        <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/"><span class="pv-missing">FALTA</span></a>
-                                                    {% endif %}
-                                                            /
-                                                            {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.subcategoria_militar %}
-                                                                {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.subcategoria_militar }}
-                                                            {% else %}
-                                                                <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/"><span class="pv-missing">FALTA</span></a>
-                                                            {% endif %}
-                                                </span>
-                                                    {% endif %}
-                                                </td>
-
-                                                <td>
-                                                    {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
-                                                        <span class="pv-badge pv-badge-green">{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}</span>
-                                                    {% else %}
-                                                        <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/colocacao/geral/editar/">
-                                                            <span class="pv-missing"><i class="fa fa-exclamation-triangle"></i> FALTA</span>
-                                                        </a>
-                                                        {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_subunidade %}
-                                                            <br>
-                                                            <span class="pv-muted text-danger">Adicionar em: {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_subunidade|date:'d/m/Y' }}</span>
-                                                        {% endif %}
-                                                    {% endif %}
-                                                </td>
-
-                                                <td>
-                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Praça" and pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.numero_ordem %}
-                                                            <span class="pv-badge pv-badge-green">{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.numero_ordem }}</span>
-                                                        {% else %}
-                                                            <a class="pv-missing-link" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/">
-                                                                <span class="pv-missing"><i class="fa fa-exclamation-triangle"></i> FALTA</span>
-                                                            </a>
-                                                        {% endif %}
-                                                    {% endif %}
-                                                </td>
-
-                                                <td>
-                                                    <div class="pv-row-actions">
-                                                        <a title="Identificação" class="pv-action-btn pv-action-info" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/dados_biograficos/geral/"><span class="fa fa-user"></span></a>
-                                                        <a title="Editar" class="pv-action-btn pv-action-edit" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/editar/"><span class="fa fa-edit"></span></a>
-                                                        {% if request.user|has_group:'ADMIN Administradores' %}
-                                                            <a title="Apagar" class="pv-action-btn pv-action-delete" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/apagar/"><span class="fa fa-times"></span></a>
-                                                        {% endif %}
-                                                        <a title="Alterar Password" class="pv-action-btn pv-action-password" href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/alterar_password/"><span class="fa fa-lock-open"></span></a>
-                                                    </div>
-                                                </td>
-                                            </tr>
-
-                                        {% empty %}
-                                            <tr>
-                                                <td colspan="11">
-                                                    <div class="pv-empty"><i class="fa fa-search"></i> Não existem utilizadores para apresentar.</div>
-                                                </td>
-                                            </tr>
-                                        {% endfor %}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            {% endif %}
-                        {% endblock pessoas_tabela %}
-                    </div>
-                </div>
-            </div>
-
-            {% include 'footer.html' %}
+            {% endblock pessoas_tabela %}
         </div>
     </div>
 
+    {# ---------- fluxo «Adicionar pessoa»: NIM -> Dados gerais -> Identificação -> Colocação geral ---------- #}
+    <div class="modal fade" id="pvNovoModal" tabindex="-1" aria-labelledby="pvNovoTitulo" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h4 class="modal-title" id="pvNovoTitulo">Adicionar pessoa</h4>
+                        <ol class="pv-passos" data-pv-passos hidden>
+                            <li data-passo="0">Dados gerais</li>
+                            <li data-passo="1">Identificação</li>
+                            <li data-passo="2">Colocação geral</li>
+                        </ol>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="small text-danger mb-2" data-pv-estado hidden></div>
+                    <div data-pv-conteudo data-perfil-conteudo></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm me-auto" data-pv-voltar hidden><i class="ti ti-arrow-left me-1" aria-hidden="true"></i>Voltar</button>
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i><span data-pv-cancelar-texto>Cancelar</span></button>
+                    <button type="button" class="btn btn-primary btn-sm" data-pv-avancar><i class="ti ti-user-plus me-1" aria-hidden="true"></i><span>Adicionar</span></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <style>
+        .pv-passos { display: flex; gap: .25rem; list-style: none; padding: 0; margin: .375rem 0 0; counter-reset: passo; font-size: .75rem; }
+        .pv-passos li { counter-increment: passo; display: inline-flex; align-items: center; gap: .375rem; padding: .125rem .625rem .125rem .25rem; border-radius: 1rem; background: var(--ins-tertiary-bg, #f1f3f7); color: var(--ins-secondary-color); }
+        .pv-passos li::before { content: counter(passo); display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--ins-border-color); color: var(--ins-body-color); font-weight: 600; font-size: .6875rem; }
+        .pv-passos li.ativo { background: rgba(var(--ins-primary-rgb), .12); color: var(--ins-primary); font-weight: 600; }
+        .pv-passos li.ativo::before, .pv-passos li.feito::before { background: var(--ins-primary); color: #fff; }
+        .pv-passos li.feito { color: var(--ins-primary); }
+    </style>
+{% endblock administracao_conteudo %}
+
+{% block administracao_extras %}
+    <script src="{% static 'smart-selects/admin/js/chainedm2m.js' %}" defer></script>
+    <script src="{% static 'gestao/comum/perfil_antiguidade.js' %}?v=5" defer></script>
+    <script src="{% static 'gestao/comum/perfil_detalhe.js' %}?v=12" defer></script>
+    <script>
+        // Fluxo «Adicionar pessoa»: NIM -> (já existe | confirmar criação) -> Dados gerais -> Identificação -> Colocação geral.
+        // Os três passos são os formulários de edição em modal da Secção de Pessoal (resposta 204 = gravado).
+        document.addEventListener('DOMContentLoaded', () => {
+            const el = document.getElementById('pvNovoModal');
+            const botaoAbrir = document.getElementById('pvAdicionarPessoa');
+            if (!el || !botaoAbrir || !window.bootstrap) return;
+            const modal = bootstrap.Modal.getOrCreateInstance(el);
+            const conteudo = el.querySelector('[data-pv-conteudo]');
+            const estado = el.querySelector('[data-pv-estado]');
+            const passosLista = el.querySelector('[data-pv-passos]');
+            const voltar = el.querySelector('[data-pv-voltar]');
+            const avancar = el.querySelector('[data-pv-avancar]');
+            const textoCancelar = el.querySelector('[data-pv-cancelar-texto]');
+            const urlNovo = '{% url "admin_pessoas_vinculadas_adicionar" %}';
+            const cabecalhos = {'X-Perfil-Modal': '1', 'X-Requested-With': 'XMLHttpRequest'};
+            let passos = [], atual = -1, ocupado = false, criado = false;
+
+            const mostrarEstado = texto => { estado.textContent = texto || ''; estado.hidden = !texto; };
+            function botaoAvancar(texto, icone) {
+                avancar.querySelector('span').textContent = texto;
+                avancar.querySelector('i').className = 'ti ' + icone + ' me-1';
+            }
+            function marcarPassos() {
+                passosLista.hidden = atual < 0;
+                passosLista.querySelectorAll('li').forEach((li, i) => { li.classList.toggle('ativo', i === atual); li.classList.toggle('feito', i < atual); });
+                voltar.hidden = atual <= 0;
+                textoCancelar.textContent = atual >= 0 ? 'Fechar' : 'Cancelar';
+                if (atual >= 0) botaoAvancar(atual === passos.length - 1 ? 'Guardar e concluir' : 'Guardar e seguinte', atual === passos.length - 1 ? 'ti-check' : 'ti-arrow-right');
+            }
+
+            // ----- passo 0: NIM -----
+            function apresentarNim(dados) {
+                conteudo.innerHTML = dados.html;
+                el.querySelector('#pvNovoTitulo').textContent = 'Adicionar pessoa';
+                if (dados.estado === 'confirmar') botaoAvancar('Sim, criar utilizador', 'ti-user-check');
+                else botaoAvancar('Adicionar', 'ti-user-plus');
+                const nim = conteudo.querySelector('#pvNovoNim');
+                if (nim && !nim.readOnly) { nim.focus(); nim.select(); }
+            }
+            async function enviarNim() {
+                const form = conteudo.querySelector('form[data-pv-novo]');
+                if (!form.reportValidity()) return;
+                const resposta = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                const dados = await resposta.json();
+                if (dados.estado === 'criado') { criado = true; passos = dados.passos; carregarPasso(0); return; }
+                apresentarNim(dados);
+            }
+            conteudo.addEventListener('input', e => {
+                // mudar o NIM depois do aviso volta ao estado inicial
+                if (e.target.id === 'pvNovoNim') { conteudo.querySelector('input[name="confirmar"]')?.remove(); conteudo.querySelector('.alert')?.remove(); botaoAvancar('Adicionar', 'ti-user-plus'); }
+            });
+
+            // ----- passos 1..3: formulários da Secção de Pessoal -----
+            function prepararFormulario() {
+                const fragmento = conteudo.querySelector('[data-perfil-fragmento]') || conteudo;
+                conteudo.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(b => { b.closest('[data-perfil-acoes]')?.classList.add('d-none'); b.classList.add('d-none'); });
+                if (window.iniciarEditorPerfil) iniciarEditorPerfil(fragmento);
+                if (window.iniciarCascatasPerfil) iniciarCascatasPerfil(fragmento, mostrarEstado);
+                const datas = fragmento.querySelectorAll('input[type="date"], input[type="datetime-local"], input[data-gesrud-data-portugues]');
+                if (datas.length && window.GesruCalendario) GesruCalendario.inicializar(datas, window.posicionarCalendarioPerfil ? {position: posicionarCalendarioPerfil} : {});
+                conteudo.querySelector('.is-invalid')?.focus();
+            }
+            async function carregarPasso(indice) {
+                atual = indice;
+                marcarPassos();
+                el.querySelector('#pvNovoTitulo').textContent = 'Editar ' + passos[indice].titulo;
+                mostrarEstado('');
+                conteudo.innerHTML = '<div class="text-center text-muted py-4 small"><span class="spinner-border spinner-border-sm me-1"></span>A carregar…</div>';
+                try {
+                    const resposta = await fetch(passos[indice].url, {headers: cabecalhos, cache: 'no-store'});
+                    if (!resposta.ok || resposta.redirected) throw new Error();
+                    conteudo.innerHTML = await resposta.text();
+                    prepararFormulario();
+                } catch (e) {
+                    conteudo.innerHTML = '';
+                    mostrarEstado('Não foi possível abrir este passo.');
+                }
+            }
+            async function guardarPasso() {
+                const form = conteudo.querySelector('form');
+                if (!form) return;
+                if (conteudo.querySelector('[data-perfil-cascata-pendente]')) { mostrarEstado('Aguarde pelo carregamento das opções dependentes.'); return; }
+                // só avança com os campos obrigatórios preenchidos
+                if (!form.reportValidity()) return;
+                const resposta = await fetch(form.action, {method: 'POST', headers: cabecalhos, body: new FormData(form)});
+                if (resposta.status === 204) {
+                    if (atual < passos.length - 1) carregarPasso(atual + 1);
+                    else { modal.hide(); location.reload(); }
+                    return;
+                }
+                if (!resposta.ok || resposta.redirected) { mostrarEstado('Não foi possível guardar.'); return; }
+                conteudo.innerHTML = await resposta.text();
+                prepararFormulario();
+                mostrarEstado('Verifique os campos assinalados.');
+            }
+
+            avancar.addEventListener('click', async () => {
+                if (ocupado) return;
+                ocupado = true; avancar.disabled = true;
+                try { atual < 0 ? await enviarNim() : await guardarPasso(); }
+                catch (e) { mostrarEstado('Ocorreu um erro. Tente novamente.'); }
+                finally { ocupado = false; avancar.disabled = false; }
+            });
+            conteudo.addEventListener('submit', e => { e.preventDefault(); avancar.click(); });
+            voltar.addEventListener('click', () => { if (!ocupado && atual > 0) carregarPasso(atual - 1); });
+            el.addEventListener('hidden.bs.modal', () => { if (criado) location.reload(); });
+
+            botaoAbrir.addEventListener('click', async () => {
+                passos = []; atual = -1; criado = false;
+                marcarPassos(); mostrarEstado('');
+                const resposta = await fetch(urlNovo, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                apresentarNim(await resposta.json());
+                modal.show();
+            });
+            el.addEventListener('shown.bs.modal', () => conteudo.querySelector('#pvNovoNim')?.focus());
+        });
+    </script>
 
     <script>
         (function () {
@@ -440,4 +571,4 @@
             atualizarContador(total);
         })();
     </script>
-{% endblock content %}
+{% endblock administracao_extras %}

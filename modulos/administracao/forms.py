@@ -90,36 +90,6 @@ class ChangePasswordForm(forms.ModelForm):
         return u
 
 
-class AlterarPasswordForm(PasswordChangeForm):
-    old_password = forms.CharField(max_length=20, widget=forms.PasswordInput, label='Password antiga')
-    new_password1 = forms.CharField(max_length=20, widget=forms.PasswordInput, label='Nova Password')
-    new_password2 = forms.CharField(max_length=20, widget=forms.PasswordInput, label='Confirmar')
-
-    class Meta:
-        model = User
-        fields = [
-            'old_password',
-            'new_password1',
-            'new_password2',
-        ]
-
-
-class PessoaVinculadaForm(forms.ModelForm):
-    nome = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'onkeyup': 'this.value = this.value.toUpperCase();'}), label='Nome')
-    apelido_em_uso = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'onkeyup': 'this.value = this.value.toUpperCase();'}), label='Apelido em Uso')
-
-    class Meta:
-        model = PessoaVinculada
-        fields = [
-            'user',
-            'nome',
-            'apelido_em_uso',
-            'genero',
-            'acesso_a_aplicacao',
-            'conta_administrativa',
-        ]
-
-
 class PessoaVinculadaIdentificacaoForm(forms.ModelForm):
     data_inicio_situacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS,
                                            widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
@@ -155,195 +125,7 @@ class PessoaVinculadaIdentificacaoForm(forms.ModelForm):
         ]
 
 
-class PessoaVinculadaFotoForm(forms.ModelForm):
-    class Meta:
-        model = PessoaVinculadaFoto
-        fields = [
-            'user',
-            'foto',
-        ]
-
-
-class PessoaVinculadaFiliacaoForm(forms.ModelForm):
-    data_nascimento_pai = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS,
-                                          widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                                          label='Data de Nascimento do Pai')
-    data_nascimento_mae = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS,
-                                          widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                                          label='Data de Nascimento da Mãe')
-
-    class Meta:
-        model = PessoaVinculadaFiliacao
-        fields = [
-            'user',
-            'nome_pai',
-            'nome_mae',
-            'data_nascimento_pai',
-            'data_nascimento_mae',
-        ]
-
-
-class PessoaVinculadaNaturalidadeForm(forms.ModelForm):
-    data_nascimento = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS,
-                                      widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                                      label='Data de Nascimento')
-
-    class Meta:
-        model = PessoaVinculadaNaturalidade
-        fields = [
-            'user',
-            'data_nascimento',
-            'pais',
-            'posto_consular',
-            'distrito',
-            'concelho',
-            'freguesia',
-        ]
-
-
-class PessoaVinculadaEstadoCivilForm(forms.ModelForm):
-    data_inicio = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS,
-                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                                  label='Data de Início')
-
-    class Meta:
-        model = PessoaVinculadaEstadoCivil
-        fields = [
-            'user',
-            'estado_civil',
-            'data_inicio',
-            'nome_conjuge',
-        ]
-
-
-class PessoaVinculadaDescendentesForm(forms.ModelForm):
-    data_nascimento = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS,
-                                      widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                                      label='Data de Nascimento')
-    data_obito = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS,
-                                 widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                                 label='Data de Óbito')
-
-    class Meta:
-        model = PessoaVinculadaDescendentes
-        fields = [
-            'user',
-            'genero',
-            'nome',
-            'data_nascimento',
-            'data_obito',
-        ]
-
-
-class PessoaVinculadaResidenciaForm(forms.ModelForm):
-    class Meta:
-        model = PessoaVinculadaResidencia
-        fields = [
-            'user',
-            'distrito',
-            'concelho',
-            'freguesia',
-            'morada',
-            'codigo_postal',
-        ]
-
-
-class PessoaVinculadaContactosForm(forms.ModelForm):
-    class Meta:
-        model = PessoaVinculadaContactos
-        fields = [
-            'user',
-            'email',
-            'numero_telefone',
-            'numero_telemovel',
-            'emergencia_nome_contatar',
-            'emergencia_numero_telefone',
-            'emergencia_numero_telemovel',
-            'emergencia_morada',
-            'emergencia_codigo_postal',
-            'emergencia_localidade',
-        ]
-
-
-class PessoaVinculadaColocacaoGeralForm(forms.ModelForm):
-    data_colocacao_unidade_estabelecimento_orgao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
-    data_colocacao_btm = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data colocação no BTm (se aplicável)')
-    data_colocacao_subunidade = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
-    ordem_servico_colocacao_unidade_estabelecimento_orgao = forms.CharField(required=False, label='Nº da OS')
-    ordem_servico_colocacao_subunidade = forms.CharField(required=False, label='Nº da OS')
-    ordem_servico_colocacao_btm = forms.CharField(required=False, label='Nº da OS')
-
-    class Meta:
-        model = PessoaVinculadaColocacaoGeral
-        fields = [
-            'user',
-            'unidade_estabelecimento_orgao',
-            'data_colocacao_unidade_estabelecimento_orgao',
-            'ordem_servico_colocacao_unidade_estabelecimento_orgao',
-            'subunidade',
-            'cmd_seccmd',
-            'data_colocacao_subunidade',
-            'ordem_servico_colocacao_subunidade',
-            'data_colocacao_btm',
-            'ordem_servico_colocacao_btm',
-        ]
-
-
-class PessoaVinculadaCarreiraQualificacaoForm(forms.ModelForm):
-    class Meta:
-        model = PessoaVinculadaCarreiraQualificacao
-        fields = [
-            'user',
-            'arma_servico',
-            'area_funcional',
-            'qualificacao_oficial_qp',
-            'qualificacao_sargento_qp',
-            'qualificacao_oficial_rc_rv',
-            'qualificacao_sargento_rc_rv',
-            'qualificacao_praca_rc_rv',
-        ]
-
-
 # SITUAÇÕES DIÁRIAS INDIVIDUAIS
-
-class PessoaVinculadaSituacaoDiariaIndividualForm(forms.ModelForm):
-    class Meta:
-        model = PessoaVinculadaSituacaoDiariaIndividual
-        fields = [
-            'user',
-            'situacao_diaria',
-            'data_hora_inicio',
-            'data_hora_fim',
-            'observacoes',
-        ]
-
-        widgets = {
-            'data_hora_inicio': forms.DateTimeInput(attrs={'autocomplete': 'off'}),
-            'data_hora_fim': forms.DateTimeInput(attrs={'autocomplete': 'off'}),
-        }
-
-
-# ALIMENTAÇÃO
-
-# SEMANAS
-
-class AlimentacaoSemanasForm(forms.ModelForm):
-    data_inicio = forms.DateField(input_formats=settings.DATE_INPUT_FORMATS,
-                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                                  label='Data de Início')
-    data_fim = forms.DateField(input_formats=settings.DATE_INPUT_FORMATS,
-                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                               label='Data de Fim')
-
-    class Meta:
-        model = AlimentacaoSemanas
-        fields = [
-            'data_inicio',
-            'data_fim',
-            'ativa',
-            'validacao',
-        ]
-
 
 # ESCALAS DE SERVIÇO
 
@@ -399,40 +181,6 @@ class PessoaNaoVinculadaForm(forms.ModelForm):
             'ativo',
             'foto',
             'chefe_da_bmp',
-        ]
-
-
-class PessoaVinculadaReserva10Form(forms.ModelForm):
-    class Meta:
-        model = Reserva10
-        fields = [
-            'user',
-            'barcode',
-        ]
-
-
-class AlertaForm(forms.ModelForm):
-    cor = forms.CharField(required=True, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control cp_alertas colorpicker-element', 'style': 'width: 180px;'}), label='Cor')
-
-    class Meta:
-        model = Alertas
-        fields = [
-            'tipo',
-            'descricao',
-            'dia_de_inicio',
-            'dia_de_fim',
-            'data_hora_inicio',
-            'data_hora_fim',
-            'hora_inicio',
-            'hora_fim',
-            'cor',
-            'seg',
-            'ter',
-            'qua',
-            'qui',
-            'sex',
-            'sab',
-            'dom',
         ]
 
 
@@ -613,25 +361,6 @@ class EscalasServicoRegistoEscalaForm(forms.ModelForm):
         return cleaned_data
 
 
-class EscalasServicoRegistoEscalaItemForm(forms.ModelForm):
-    class Meta:
-        model = EscalasServicoRegistoEscalaItem
-        fields = [
-            'efetivo',
-            'pt_pd',
-            'efetivo_pt_pd',
-            'reserva',
-            'efetivo_inopinado'
-        ]
-        widgets = {
-            'efetivo': forms.TextInput(attrs={'class': 'form-control'}),
-            'pt_pd': forms.TextInput(attrs={'class': 'form-control'}),
-            'efetivo_pt_pd': forms.TextInput(attrs={'class': 'form-control'}),
-            'reserva': forms.TextInput(attrs={'class': 'form-control'}),
-            'efetivo_inopinado': forms.TextInput(attrs={'class': 'form-control'}),
-        }
-
-
 # forms.py
 class EfetivoInopinadoControloForm(forms.ModelForm):
     class Meta:
@@ -658,3 +387,51 @@ class EfetivoInopinadoControloForm(forms.ModelForm):
         # Guarda o n.º O.S. normalizado
         cleaned['numero_os'] = numero_os
         return cleaned
+
+
+# IMPEDIMENTOS/FUNÇÕES/CARGOS (catálogo)
+
+from django.db.models import Q  # noqa: E402
+from modulos.administracao.models import DependenciasInternas, ImpedimentoFuncaoCargo  # noqa: E402
+
+
+class ImpedimentoFuncaoCargoForm(forms.ModelForm):
+    class Meta:
+        model = ImpedimentoFuncaoCargo
+        fields = ['dependencia', 'tipo', 'nome', 'chefe_servico', 'observacoes', 'ordem']
+        widgets = {
+            'dependencia': forms.Select(attrs={'class': 'form-select'}),
+            'tipo': forms.Select(attrs={'class': 'form-select'}),
+            'nome': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
+            'chefe_servico': forms.Select(attrs={'class': 'form-select js-select2', 'data-placeholder': 'Pesquisar por NIM, posto ou nome...'}),
+            'observacoes': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
+            'ordem': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['nome'].required = True
+        self.fields['dependencia'].queryset = DependenciasInternas.objects.order_by('ordem')
+        self.fields['dependencia'].empty_label = '— Sem dependência —'
+        self.fields['tipo'].choices = [('', '—')] + list(ImpedimentoFuncaoCargo.TIPO)
+        filtro = Q(
+            pessoa_vinculada__conta_administrativa=False,
+            pessoa_vinculada_identificacao__situacao_atual__situacao_atual='Ativo',
+        )
+        if self.instance.chefe_servico_id:
+            filtro |= Q(pk=self.instance.chefe_servico_id)
+        chefe = self.fields['chefe_servico']
+        chefe.queryset = (
+            User.objects.filter(filtro).distinct()
+            .select_related(
+                'pessoa_vinculada',
+                'pessoa_vinculada_identificacao__posto_categoria_civil',
+                'pessoa_vinculada_identificacao__forma_prestacao_servico',
+                'pessoa_vinculada_carreira_qualificacao__arma_servico',
+            )
+            .order_by('pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'username')
+        )
+        chefe.empty_label = '— Sem chefe de serviço —'
+        chefe.label_from_instance = lambda u: (
+            u.pessoa_vinculada.nim_posto_forma_arma_nome_completo if hasattr(u, 'pessoa_vinculada') else u.username
+        )

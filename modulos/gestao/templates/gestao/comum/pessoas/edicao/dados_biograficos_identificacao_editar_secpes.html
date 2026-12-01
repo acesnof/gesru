@@ -1,0 +1,310 @@
+{% load crispy_forms_tags admin_tags %}
+<form method="post" action="{{ request.path }}" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger py-2">{% for erro in form.non_field_errors %}<div>{{ erro }}</div>{% endfor %}</div>{% endif %}
+    <div class="row g-3">
+        <div class="d-none">
+            {{ form.user }}{{ form.barcode }}
+        </div>
+    </div>
+    <div class="identificacao-layout">
+        <fieldset class="identificacao-grupo">
+            <legend>
+                Enquadramento
+            </legend>
+            <div class="row g-3">
+                <div class="col-md-4 col-sm-6">
+                    {{ form.ramo|as_crispy_field }}
+                </div>
+                <div class="col-md-4 col-sm-6">
+                    {{ form.situacao_geral|as_crispy_field }}
+                </div>
+                <div class="col-md-4 col-sm-6">
+                    {{ form.forma_prestacao_servico|as_crispy_field }}
+                </div>
+            </div>
+        </fieldset>
+        <fieldset class="identificacao-grupo">
+            <legend>
+                Situação atual
+            </legend>
+            <div class="row g-3">
+                <div class="col-md-3 col-sm-6">
+                    {{ form.situacao_atual|as_crispy_field }}
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    {{ form.data_inicio_situacao|as_crispy_field }}
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    {{ form.data_fim_situacao.as_hidden }}
+                </div>
+                <div class="col-md-3 col-sm-6" data-em-formacao="" hidden="">
+                    {{ form.em_formacao|as_crispy_field }}
+                </div>
+            </div>
+        </fieldset>
+        <fieldset class="identificacao-grupo">
+            <legend>
+                Posto e categoria
+            </legend>
+            <div class="row g-3">
+                <div class="col-md-3 col-sm-6">
+                    {{ form.posto_categoria_civil|as_crispy_field }}
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    {{ form.data_posto_categoria_civil|as_crispy_field }}
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    {{ form.numero_ordem_servico_posto_categoria_civil|as_crispy_field }}
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    {{ form.classificacao|as_crispy_field }}
+                    <small class="form-text text-muted classificacao-ajuda">
+                        <strong>
+                            Oficiais/Sargentos:
+                        </strong>
+                        Curso de Formação;
+                        <br/>
+                        <strong>
+                            Praças:
+                        </strong>
+                        Formação Geral ou Curso Promoção a Cabo.
+                    </small>
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-4 col-sm-6">
+                    {{ form.extensao_posto|as_crispy_field }}
+                </div>
+                <div class="col-md-4 col-sm-6">
+                    {{ form.categoria_militar|as_crispy_field }}
+                </div>
+                <div class="col-md-4 col-sm-6">
+                    {{ form.subcategoria_militar|as_crispy_field }}
+                </div>
+            </div>
+        </fieldset>
+        <fieldset class="identificacao-grupo">
+            <legend>
+                Ordenação e antiguidade
+            </legend>
+            <div class="row g-3">
+                <div class="col-md-5 col-sm-6 d-flex flex-column">
+                    {{ form.numero_ordem|as_crispy_field }}
+                    <p class="small text-body-secondary mt-2 mb-3">
+                        Nº de ordem mais alto em uso <strong>{{ numero_ordem_mais_alto.numero_ordem__max|default:"—" }}</strong>
+                    </p>
+                    <div class="mt-auto">
+                        <button class="btn btn-soft-primary btn-sm" data-perfil-apoio="numeros_ordem" type="button">
+                            <i class="ti ti-list me-1" aria-hidden="true"></i>Números de ordem
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-7 col-sm-6 d-flex flex-column">
+                    {{ form.codigo_antiguidade_relativa|as_crispy_field }}
+                    <p class="small text-body-secondary mt-2 mb-3">Atribua um código de antiguidade ao militar.</p>
+                    <div class="mt-auto">
+                        <button class="btn btn-soft-primary btn-sm" data-perfil-apoio="antiguidade" type="button">
+                            <i class="ti ti-list me-1" aria-hidden="true"></i>Lista de antiguidades
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </fieldset>
+    </div>
+    <div class="d-flex justify-content-end gap-2 mt-3" data-perfil-acoes>
+        <button class="btn btn-primary btn-sm" type="submit"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
+    </div>
+</form>
+<section class="card mt-3 mb-0" id="numeros_ordem" aria-labelledby="titulo_numeros_ordem" hidden>
+    <div class="card-header d-flex align-items-center justify-content-between gap-3">
+        <h3 class="h6 mb-0" id="titulo_numeros_ordem">Números de ordem em uso</h3>
+        <button type="button" class="btn-close" data-perfil-fechar-apoio aria-label="Fechar"></button>
+    </div>
+    <div class="card-body">
+        {% if lista_numeros_ordem %}
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered perfil-tabela-numeros mb-0" aria-labelledby="titulo_numeros_ordem">
+                    <tbody>
+                        {% for lista in lista_numeros_ordem %}
+                            {% if forloop.counter0|divisibleby:12 %}<tr>{% endif %}
+                            <td>{{ lista.numero_ordem }}</td>
+                            {% if forloop.counter|divisibleby:12 or forloop.last %}</tr>{% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-body-secondary mb-0">Sem números de ordem em uso.</p>
+        {% endif %}
+    </div>
+</section>
+
+<style>
+    .antiguidade-scroll {
+        max-height: min(55vh, 32rem);
+        overflow: auto;
+    }
+
+    #tabela_lista_antiguidades thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: var(--ins-tertiary-bg);
+    }
+
+    #tabela_lista_antiguidades .linha-arrastar-antiguidade > td {
+        --ins-table-bg: var(--ins-warning-bg-subtle);
+        --ins-table-color: var(--ins-warning-text-emphasis);
+        font-weight: 600;
+        cursor: grab;
+    }
+
+    #tabela_lista_antiguidades .linha-drop-hover > td {
+        --ins-table-bg: var(--ins-primary-bg-subtle);
+    }
+
+    #tabela_lista_antiguidades .antiguidade-acoes {
+        min-width: 10rem;
+    }
+</style>
+
+<section class="card mt-3 mb-0" id="antiguidade" data-codigo-original="{{ pessoa_vinculada_identificacao.codigo_antiguidade_relativa|default:'0.000' }}"
+         data-nome-militar="{{ pessoa_vinculada.nome_apelido_em_uso|default:pessoa_vinculada.nome }}" aria-labelledby="titulo_antiguidade" hidden>
+    <div class="card-header d-flex align-items-start justify-content-between gap-3">
+        <div>
+            <h3 class="h6 mb-1" id="titulo_antiguidade">
+                <i class="ti ti-arrow-up"></i>
+                Lista de Antiguidades
+            </h3>
+
+            <p class="small text-body-secondary mb-0">Arraste a linha amarela para alterar a posição.</p>
+        </div>
+        <button type="button" class="btn-close" data-perfil-fechar-apoio aria-label="Fechar"></button>
+    </div>
+
+    <div class="card-body">
+
+        <label class="visually-hidden" for="filtro-global-antiguidade">Pesquisar na lista de antiguidades</label>
+        <input type="search" id="filtro-global-antiguidade" class="form-control mb-3" placeholder="Pesquisar na lista de antiguidades...">
+        <div class="antiguidade-scroll table-responsive">
+            <table id="tabela_lista_antiguidades" class="table table-sm table-hover table-bordered align-middle text-nowrap mb-0" aria-labelledby="titulo_antiguidade">
+                <thead class="table-light">
+                    <tr>
+                        <th scope="col">Código</th>
+                        <th scope="col">NIM</th>
+                        <th scope="col">Identificação</th>
+                        <th scope="col">Subunidade</th>
+                        <th scope="col">Data de promoção</th>
+                        <th scope="col">Classificação</th>
+                        <th scope="col" class="antiguidade-acoes"></th>
+                    </tr>
+                </thead>
+                <tbody id="tbody_lista_antiguidades">
+
+                <tr id="linha_arrastar_antiguidade"
+                    class="linha-arrastar-antiguidade"
+                    draggable="true">
+                    <td id="drag_codigo_antiguidade">
+                        {{ form.codigo_antiguidade_relativa.value|default:'' }}
+                    </td>
+
+                    <td id="drag_nim">
+                        {{ user.username }}
+                    </td>
+
+                    <td id="drag_identificacao">
+                        {% if form.posto_categoria_civil.value %}
+                            {% for posto in form.posto_categoria_civil.field.queryset %}
+                                {% if posto.id|stringformat:"s" == form.posto_categoria_civil.value|stringformat:"s" %}
+                                    <b>{{ posto.abreviatura }}</b>
+                                {% endif %}
+                            {% endfor %}
+                        {% endif %}
+
+                        {% if pessoa_vinculada.nome_apelido_em_uso %}
+                            &nbsp;{{ pessoa_vinculada.nome_apelido_em_uso }}
+                        {% elif pessoa_vinculada.nome %}
+                            &nbsp;{{ pessoa_vinculada.nome }}
+                        {% endif %}
+                    </td>
+
+                    <td id="drag_colocacao">
+                        {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
+                            {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade }}
+                        {% endif %}
+                    </td>
+
+                    <td id="drag_data_promocao">
+                        {{ form.data_posto_categoria_civil.value|default:'' }}
+                    </td>
+
+                    <td id="drag_classificacao">
+                        {{ form.classificacao.value|default:'' }}
+                    </td>
+                    <td class="text-end">
+                        <div id="acoes_antiguidade" hidden>
+                            <button type="button" id="btn_cancelar_antiguidade" class="btn btn-light btn-sm"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+                            <button type="button" id="btn_confirmar_antiguidade" class="btn btn-primary btn-sm"><i class="ti ti-check me-1" aria-hidden="true"></i>Aplicar este código</button>
+                        </div>
+                    </td>
+                </tr>
+
+                {% for pessoa_lista in lista_antiguidades %}
+                    {% if pessoa_lista.user.id != user.id %}
+                        <tr class="linha-antiguidade"
+                            data-codigo="{{ pessoa_lista.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa|default:'' }}"
+                            data-posto-id="{{ pessoa_lista.user.pessoa_vinculada_identificacao.posto_categoria_civil_id|default:'' }}">
+
+                            <td>
+                                {% if pessoa_lista.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa %}
+                                    {{ pessoa_lista.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa }}
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ pessoa_lista.user.username }}
+                            </td>
+
+                            <td>
+                                {% if pessoa_lista.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                    <b>{{ pessoa_lista.user.pessoa_vinculada_identificacao.posto_abreviatura }}</b>
+                                {% endif %}
+
+                                {% if pessoa_lista.nome_apelido_em_uso %}
+                                    {{ pessoa_lista.nome_apelido_em_uso }}
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if pessoa_lista.user.pessoa_vinculada_colocacao.subunidade %}
+                                    {{ pessoa_lista.user.pessoa_vinculada_colocacao.subunidade }}
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if pessoa_lista.user.pessoa_vinculada_identificacao.data_posto_categoria_civil %}
+                                    {{ pessoa_lista.user.pessoa_vinculada_identificacao.data_posto_categoria_civil|date:'d/m/Y' }}
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if pessoa_lista.user.pessoa_vinculada_identificacao.classificacao %}
+                                    {{ pessoa_lista.user.pessoa_vinculada_identificacao.classificacao }}
+                                {% endif %}
+                            </td>
+
+                            <td></td>
+                        </tr>
+                    {% endif %}
+                {% endfor %}
+
+                </tbody>
+            </table>
+        </div>
+
+        <div class="small border rounded p-2 mt-3" id="info_antiguidade" aria-live="polite"></div>
+    </div>
+</section>
+
+{% include "gestao/comum/identificacao/estilo_formulario.html" %}

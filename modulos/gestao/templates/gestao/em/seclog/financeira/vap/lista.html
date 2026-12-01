@@ -1,213 +1,115 @@
-{% extends 'base.html' %}
+{% extends 'gestao/comum/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
 
 {% block content %}
-    <div id="wrapper">
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
         {% include 'gestao/em/seclog/financeira/vap/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">FINANCEIRA</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção Logística</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/seclog/financeira/">Financeira</a></li>
+                    <li class="breadcrumb-item active"><strong>Pedidos VP</strong></li>
+                </ol></nav>
             </div>
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>FINANCEIRA</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/">Secção Logística</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/financeira/">Financeira</a></li>
-                        <li class="breadcrumb-item active">Pedidos VP</li>
-                    </ol>
-                </div>
-            </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>PEDIDOS DE USO DE VIATURA PRÓPRIA
-                            <small class="m-l-sm"> Pedidos de autorização para utilização de VP</small>
-                            <span class="messages float-right" style="padding-left: 30px;">
-                                {% if messages %}
-                                    {% for message in messages %}
-                                        <button class="btn btn-primary btn-xs"><i
-                                                class="fas fa-check"></i> {{ message }}</button>
-                                    {% endfor %}
-                                {% endif %}
-                        </span>
-                        </h4>
+
+            <div class="container-fluid">
+
+                <style>
+                    .vap-resumo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+                    .vap-resumo .vap-tile { border: 1px solid var(--ins-border-color); border-radius: var(--ins-border-radius); padding: .6rem .9rem; display: flex; align-items: center; gap: .75rem; background: var(--ins-secondary-bg); }
+                    .vap-resumo .vap-tile i { font-size: 1.35rem; width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: .5rem; }
+                    .vap-resumo .vap-tile strong { font-size: 1.15rem; line-height: 1; display: block; }
+                    .vap-resumo .vap-tile span { font-size: .75rem; color: var(--ins-secondary-color); }
+                    #lista_financeira_vap { font-size: .75rem; }
+                    #lista_financeira_vap .vap-transporta { margin-top: .25rem; font-size: .7rem; color: var(--ins-secondary-color); }
+                    @media (max-width: 991.98px) { .vap-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+                </style>
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Pedidos de uso de viatura própria</h2>
+                            <small class="text-muted">Pedidos de autorização para utilização de VP · {{ ano_escolhido }}</small>
+                        </div>
+                        {% for message in messages %}<span class="badge badge-soft-success fs-xs"><i class="ti ti-check me-1" aria-hidden="true"></i>{{ message }}</span>{% endfor %}
+                        <a href="/gestao/em/seclog/financeira/vap/distancias/" class="btn btn-soft-secondary btn-sm"><i class="ti ti-route me-1" aria-hidden="true"></i>Distâncias</a>
+                        <a href="/gestao/em/seclog/financeira/vap/valor_km/" class="btn btn-soft-secondary btn-sm"><i class="ti ti-currency-euro me-1" aria-hidden="true"></i>Valor por km</a>
                     </div>
-                    <div class="ibox-content" style="">
+                    <div class="card-body">
+                        <div class="vap-resumo mb-3">
+                            <div class="vap-tile"><i class="ti ti-hourglass bg-success-subtle text-success" aria-hidden="true"></i><div><strong>{{ nr_vap_aguarda_gm }}</strong><span>Aguarda regresso da GM</span></div></div>
+                            <div class="vap-tile"><i class="ti ti-loader bg-warning-subtle text-warning" aria-hidden="true"></i><div><strong>{{ nr_vap_em_processamento }}</strong><span>Em processamento</span></div></div>
+                            <div class="vap-tile"><i class="ti ti-circle-check bg-primary-subtle text-primary" aria-hidden="true"></i><div><strong>{{ nr_vap_processado }}</strong><span>Processado</span></div></div>
+                            <div class="vap-tile"><i class="ti ti-ban bg-danger-subtle text-danger" aria-hidden="true"></i><div><strong>{{ nr_vap_anulado }}</strong><span>Anulado</span></div></div>
+                        </div>
 
-                        <style type="text/css">
-                            .input-xs {
-                                height: 24px !important;
-                                padding: 2px 5px;
-                                font-size: 12px;
-                                line-height: 1.5;
-                                border-radius: 3px;
-                            }
-
-                            .input-group-xs > .form-control,
-                            .input-group-xs > .input-group-addon,
-                            .input-group-xs > .input-group-btn > .btn {
-                                height: 24px;
-                                padding: 1px 5px;
-                                font-size: 12px;
-                                line-height: 1.5;
-                            }
-                        </style>
-
-                        <form method="get">
-                            <div class="row">
-                                <div class="col-sm-2">
-                                    <h4 class="text-navy">Filtrar por ano...</h4>
-                                    <select class="form-control input-xs" name='get_ano' style="height: 36px;">
-                                        <option><b>{{ ano_escolhido }}</b></option>
-                                        <option>2021</option>
-                                        <option>2022</option>
-                                        <option>2023</option>
-                                        <option>2024</option>
-                                        <option>2025</option>
-                                        <option>2026</option>
-                                        <option>2027</option>
-                                        <option>2028</option>
-                                        <option>2029</option>
-                                        <option>2030</option>
-                                        <option>2031</option>
-                                        <option>2032</option>
-                                        <option>2033</option>
-                                        <option>2034</option>
-                                        <option>2035</option>
-                                        <option>2036</option>
-                                        <option>2037</option>
-                                        <option>2038</option>
-                                        <option>2039</option>
-                                        <option>2040</option>
-                                        <option>2041</option>
-                                        <option>2042</option>
-                                        <option>2043</option>
-                                        <option>2044</option>
-                                        <option>2045</option>
-                                        <option>2046</option>
-                                        <option>2047</option>
-                                        <option>2048</option>
-                                        <option>2049</option>
-                                        <option>2050</option>
-                                    </select>
-                                </div>
-                                <div class="col-sm-6">
-
-                                </div>
-                                <div class="col-sm-4">
-                                    <h4>Totais em <span class="text-danger">{{ ano_escolhido }}</span></h4>
-                                    <hr>
-                                    <table>
-                                        <tr>
-                                            <td><span class="label label-success">{{ nr_vap_aguarda_gm }}</span> Aguarda regresso da GM<br></td>
-                                            <td style="width: 10px;"></td>
-                                            <td><span class="label label-warning">{{ nr_vap_em_processamento }}</span> Em processamento<br></td>
-                                        </tr>
-                                        <tr>
-                                            <td><span class="label label-primary">{{ nr_vap_processado }}</span> Processado<br></td>
-                                            <td></td>
-                                            <td><span class="label label-danger">{{ nr_vap_anulado }}</span> Anulado</td>
-                                        </tr>
-                                    </table>
-                                </div>
-                            </div>
-                            <br>
-                            <button type="submit" class="btn btn-primary btn-xs"><i class="fa fa-search"></i> Filtrar</button>
-                            <a title="Limpar" class="btn btn-primary btn-xs btn-outline" href="/gestao/em/seclog/financeira/vap/">X</a>
-                            <a href="/gestao/em/seclog/financeira/vap/valor_km/" class="btn btn-danger btn-xs float-right"><i class="fa-sharp fa-solid fa-money-check-dollar-pen"></i> Valor por Km</a>
-                            <span class="float-right">&nbsp;</span>
-                            <a href="/gestao/em/seclog/financeira/vap/distancias/" class="btn btn-danger btn-xs float-right"><i class="fa-solid fa-road"></i> Distâncias</a>
-                        </form>
-                        <hr>
+                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3" data-sf-pesquisa="#lista_financeira_vap">
+                            <form method="get" class="m-0">
+                                <select class="form-select form-select-sm" name="get_ano" style="width: auto; min-height: 32px;" aria-label="Ano" onchange="this.form.submit();">
+                                    {% for a in anos %}<option value="{{ a }}"{% if a|stringformat:"s" == ano_escolhido|stringformat:"s" %} selected{% endif %}>{{ a }}</option>{% endfor %}
+                                </select>
+                            </form>
+                            <div style="flex: 1 1 18rem; max-width: 30rem;">{% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_placeholder='Pesquisar por guia, requisitante, destino ou matrícula...' %}</div>
+                            <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" data-sf-limpar><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" style="min-height: 32px;" role="status" data-sf-contador></span>
+                        </div>
                         <div class="table-responsive">
-                            <table id="lista_financeira_vap" class="table table-hover" style="width:100%; font-size: 11px;">
-                                <thead style="background-color: rgba(95,184,154,0.3)">
+                            <table id="lista_financeira_vap" class="table table-sm table-hover align-middle mb-0">
+                                <thead class="table-light">
                                 <tr>
-                                    <th style="width: 10%; vertical-align: middle;">Estado</th>
-                                    <th style="width: 5%; vertical-align: middle;"></th>
-                                    <th style="width: 15%; vertical-align: middle;">N.º Entrada GesDoc</th>
-                                    <th style="width: 8%; vertical-align: middle;">N.º Guia Marcha</th>
-                                    <th style="width: 8%; vertical-align: middle;">Data do pedido</th>
-                                    <th style="vertical-align: middle;">Requisitante</th>
-                                    <th style="vertical-align: middle;">Destino</th>
-                                    <th style="vertical-align: middle;">Matrícula</th>
-                                    <th style="width: 10%; vertical-align: middle;">Conta Corrente</th>
+                                    <th style="width: 11rem;">Estado</th>
+                                    <th>N.º Entrada GesDoc</th>
+                                    <th>N.º Guia Marcha</th>
+                                    <th>Data do pedido</th>
+                                    <th>Requisitante</th>
+                                    <th>Destino</th>
+                                    <th>Matrícula</th>
+                                    <th>Conta Corrente</th>
+                                    <th style="width: 1%;"><span class="visually-hidden">Ações</span></th>
                                 </tr>
                                 </thead>
                                 <tbody>
                                 {% for vap in vap %}
                                     <tr>
-                                        <td style="vertical-align: middle;">
-                                            {% if vap.estado == "" or vap.estado == None %}
-                                                <a title="{{ vap.observacoes }}" href="/gestao/em/seclog/financeira/vap/{{ vap.id }}/estado/" class="btn btn-block btn-success btn-xs"> Aguarda regresso da GM</a>
-                                            {% elif vap.estado == "Em processamento" %}
-                                                <a title="{{ vap.observacoes }}" href="/gestao/em/seclog/financeira/vap/{{ vap.id }}/estado/" class="btn btn-block btn-warning btn-xs"> Em processamento</a>
-                                            {% elif vap.estado == "Processado" %}
-                                                <a title="{{ vap.observacoes }}" href="/gestao/em/seclog/financeira/vap/{{ vap.id }}/estado/" class="btn btn-block btn-primary btn-xs">Processado</a>
-                                            {% elif vap.estado == "Anulado" %}
-                                                <a title="{{ vap.observacoes }}" href="/gestao/em/seclog/financeira/vap/{{ vap.id }}/estado/" class="btn btn-block btn-danger btn-xs">Anulado</a>
-                                            {% endif %}
+                                        <td>
+                                            {% if vap.estado == "" or vap.estado == None %}<span class="badge badge-soft-success" title="{{ vap.observacoes|default:'' }}">Aguarda regresso da GM</span>
+                                            {% elif vap.estado == "Em processamento" %}<span class="badge badge-soft-warning" title="{{ vap.observacoes|default:'' }}">Em processamento</span>
+                                            {% elif vap.estado == "Processado" %}<span class="badge badge-soft-primary" title="{{ vap.observacoes|default:'' }}">Processado</span>
+                                            {% elif vap.estado == "Anulado" %}<span class="badge badge-soft-danger" title="{{ vap.observacoes|default:'' }}">Anulado</span>{% endif %}
                                         </td>
-                                        <td style="vertical-align: middle; text-align: center; width: 5%;">
-                                            <a title="Editar"
-                                               class="btn btn-success btn-xs"
-                                               href="/gestao/em/seclog/financeira/vap/{{ vap.id }}/estado/">
-                                                <span class="fas fa-edit"></span>
-                                            </a>
-                                        </td>
-                                        <td style="vertical-align: middle;">
-                                            {% if vap.nr_gesdoc %}
-                                                <b>{{ vap.nr_gesdoc }}</b>
-                                            {% endif %}
-                                        </td>
-                                        <td style="vertical-align: middle;">
-                                            <a title="Visualizar a Guia de Marcha" onclick="window.open('/gestao/em/seclog/financeira/vap/guia_marcha/{{ vap.guia_marcha.id }}/imprimir/','_blank');">
-                                                {% if vap.guia_marcha %}<b class="text-success"><u>{{ vap.guia_marcha }}</u></b>{% endif %}
-                                            </a>
-                                        </td>
-                                        <td style="vertical-align: middle; ">
-                                            {% if vap.data %}{{ vap.data|date:'d/m/Y' }}{% endif %}
-                                        </td>
-                                        <td style="vertical-align: middle; ">
-                                            {% if vap.guia_marcha.individual %}
-                                                <b>{{ vap.guia_marcha.individual }}</b>
-                                            {% endif %}
+                                        <td class="fw-semibold">{{ vap.nr_gesdoc|default:"" }}</td>
+                                        <td class="text-nowrap">{% if vap.guia_marcha %}<a href="/gestao/em/seclog/financeira/vap/guia_marcha/{{ vap.guia_marcha.id }}/imprimir/" target="_blank" rel="noopener" title="Visualizar a Guia de Marcha" aria-label="Visualizar a Guia de Marcha {{ vap.guia_marcha }}" class="btn btn-soft-primary btn-icon btn-sm me-2"><i class="ti ti-eye" aria-hidden="true"></i></a><span class="fw-semibold">{{ vap.guia_marcha }}</span>{% endif %}</td>
+                                        <td class="text-nowrap">{{ vap.data|date:'d/m/Y' }}</td>
+                                        <td>
+                                            {% if vap.guia_marcha.individual %}<span class="fw-semibold">{{ vap.guia_marcha.individual }}</span>{% endif %}
                                             {% if vap.transporta_1 or vap.transporta_2 or vap.transporta_3 or vap.transporta_4 or vap.transporta_5 or vap.transporta_6 %}
-                                                <br>
-                                                <br>
-                                                <small class="text-navy"><b>TRANSPORTA NA SUA VIATURA:</b></small>
-                                                {% if vap.transporta_1 %}<br><small>- {{ vap.transporta_1 }} (GM {{ vap.guia_marcha_transporta_1 }})</small>{% endif %}
-                                                {% if vap.transporta_2 %}<br><small>- {{ vap.transporta_2 }} (GM {{ vap.guia_marcha_transporta_2 }})</small>{% endif %}
-                                                {% if vap.transporta_3 %}<br><small>- {{ vap.transporta_3 }} (GM {{ vap.guia_marcha_transporta_3 }})</small>{% endif %}
-                                                {% if vap.transporta_4 %}<br><small>- {{ vap.transporta_4 }} (GM {{ vap.guia_marcha_transporta_4 }})</small>{% endif %}
-                                                {% if vap.transporta_5 %}<br><small>- {{ vap.transporta_5 }} (GM {{ vap.guia_marcha_transporta_5 }})</small>{% endif %}
-                                                {% if vap.transporta_6 %}<br><small>- {{ vap.transporta_6 }} (GM {{ vap.guia_marcha_transporta_6 }})</small>{% endif %}
+                                                <div class="vap-transporta"><span class="text-primary fw-semibold">Transporta na sua viatura:</span>
+                                                    {% if vap.transporta_1 %}<div>- {{ vap.transporta_1 }} (GM {{ vap.guia_marcha_transporta_1 }})</div>{% endif %}
+                                                    {% if vap.transporta_2 %}<div>- {{ vap.transporta_2 }} (GM {{ vap.guia_marcha_transporta_2 }})</div>{% endif %}
+                                                    {% if vap.transporta_3 %}<div>- {{ vap.transporta_3 }} (GM {{ vap.guia_marcha_transporta_3 }})</div>{% endif %}
+                                                    {% if vap.transporta_4 %}<div>- {{ vap.transporta_4 }} (GM {{ vap.guia_marcha_transporta_4 }})</div>{% endif %}
+                                                    {% if vap.transporta_5 %}<div>- {{ vap.transporta_5 }} (GM {{ vap.guia_marcha_transporta_5 }})</div>{% endif %}
+                                                    {% if vap.transporta_6 %}<div>- {{ vap.transporta_6 }} (GM {{ vap.guia_marcha_transporta_6 }})</div>{% endif %}
+                                                </div>
                                             {% endif %}
                                         </td>
-                                        <td style="vertical-align: middle; ">
-                                            {% if vap.guia_marcha.para_pedido %}
-                                                {{ vap.guia_marcha.para_pedido.distancia_vap.destino }}
-                                            {% endif %}
+                                        <td>{{ vap.guia_marcha.para_pedido.distancia_vap.destino|default:"" }}</td>
+                                        <td class="text-nowrap">{{ vap.matricula|default:"" }}</td>
+                                        <td class="text-nowrap">
+                                            <a href="/gestao/em/seclog/financeira/vap/{{ vap.id }}/conta_corrente/" target="_blank" rel="noopener" class="btn {% if vap.conta_corrente %}btn-soft-primary{% else %}btn-soft-warning{% endif %} btn-sm" title="Conta Corrente {% if vap.conta_corrente %}N.º {{ vap.conta_corrente }}{% else %}(por validar){% endif %}"><i class="ti ti-file-invoice me-1" aria-hidden="true"></i>{% if vap.conta_corrente %}N.º {{ vap.conta_corrente }}{% else %}Por validar{% endif %}</a>
                                         </td>
-                                        <td style="vertical-align: middle; ">
-                                            {% if vap.matricula %}
-                                                {{ vap.matricula }}
-                                            {% endif %}
-                                        </td>
-                                        <td style="vertical-align: middle;">
-                                            <a title="Conta Corrente {% if vap.conta_corrente %}N.º {{ vap.conta_corrente }}{% else %} (Por validar){% endif %}" class="btn {% if vap.conta_corrente %}btn-primary{% else %}btn-warning{% endif %} btn-xs"
-                                               onclick="window.open('/gestao/em/seclog/financeira/vap/{{ vap.id }}/conta_corrente/','_blank');"
-                                               href="#">
-                                                CC
-                                            </a>
-                                            {% if vap.conta_corrente %}<b>N.º {{ vap.conta_corrente }}</b>{% endif %}
+                                        <td class="text-end">
+                                            <button type="button" title="Alterar estado" aria-label="Alterar estado do pedido" class="btn btn-soft-primary btn-icon btn-sm" data-sf-modal="{% url 'em_seclog_financeira_vap_estado' vap.id %}"><i class="ti ti-edit" aria-hidden="true"></i></button>
                                         </td>
                                     </tr>
+                                {% empty %}
+                                    <tr><td colspan="9" class="text-center text-muted py-4 small">Sem pedidos em {{ ano_escolhido }}.</td></tr>
                                 {% endfor %}
                                 </tbody>
                             </table>
@@ -218,6 +120,7 @@
             {% include "footer.html" %}
         </div>
     </div>
+    <script src="{% static 'gestao/js/secform.js' %}?v=4" defer></script>
 {% endblock content %}
 
 

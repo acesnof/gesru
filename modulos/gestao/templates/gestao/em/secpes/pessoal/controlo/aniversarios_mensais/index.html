@@ -1,0 +1,126 @@
+{% extends 'gestao/comum/layout.html' %}
+
+{% block content %}
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE PESSOAL</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção de Pessoal</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/controlo/">Controlo</a></li>
+                    <li class="breadcrumb-item active"><strong>Aniversários Mensais</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                <style>
+                    .aniv-barra :is(.form-control, .btn, .badge[role="status"]) { min-height: 32px; }
+                    .aniv-barra .aniv-data { width: 9.5rem; }
+                    #tabela-aniversarios td { font-size: .75rem; }
+                </style>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title h5 mb-0">Aniversários Mensais</h2>
+                        <small class="text-muted">Lista de aniversariantes e respetiva situação diária</small>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="aniv-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                            <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+                                <label for="id_data_filtro" class="mb-0 small fw-medium">Data</label>
+                                <input type="text" id="id_data_filtro" name="data_filtro" value="{{ data_filtro }}" class="form-control form-control-sm aniv-data"
+                                       placeholder="dd/mm/aaaa" autocomplete="off">
+                                <div class="form-check mb-0">
+                                    <input type="checkbox" id="id_incluir_mes_atual" name="incluir_mes_atual" class="form-check-input" {{ incluir_mes_atual }}>
+                                    <label class="form-check-label small" for="id_incluir_mes_atual">Incluir aniversariantes do mês atual</label>
+                                </div>
+                                <button type="submit" class="btn btn-soft-success btn-sm">
+                                    <i class="ti ti-filter me-1" aria-hidden="true"></i>Filtrar
+                                </button>
+                            </form>
+
+                            {% if data_filtro %}
+                                <a href="{% url 'em_secpes_pessoal_controlo_aniversarios_mensais' %}" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1">
+                                    <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
+                                </a>
+                            {% endif %}
+
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status">
+                                {{ aniversariantes|length }} aniversariante{{ aniversariantes|length|pluralize }}
+                            </span>
+                            <span class="badge badge-soft-success fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status">
+                                {{ pessoas_disponiveis }} disponíve{{ pessoas_disponiveis|pluralize:"l,is" }}
+                            </span>
+
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <button type="button" class="btn btn-soft-info btn-sm" onclick="imprimirTabela()"{% if not aniversariantes %} disabled{% endif %}>
+                                    <i class="ti ti-printer me-1" aria-hidden="true"></i>Imprimir
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="tabela-impressao" class="table-responsive">
+                            <table class="table table-sm table-hover align-middle mb-0" id="tabela-aniversarios">
+                                <thead class="table-light">
+                                <tr>
+                                    <th>Identificação</th>
+                                    <th>Data de aniversário</th>
+                                    <th>Situação diária</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for pessoa in aniversariantes %}
+                                    <tr>
+                                        <td class="fw-semibold">{{ pessoa.identificacao }}</td>
+                                        <td class="text-nowrap">{{ pessoa.dia_aniversario }} de {{ pessoa.mes_aniversario }}</td>
+                                        <td>
+                                            {% if pessoa.situacao %}
+                                                <span class="badge badge-soft-danger"
+                                                      title="Início: {{ pessoa.situacao_inicio|date:'d/m/Y' }} | Fim: {{ pessoa.situacao_fim|date:'d/m/Y' }}{% if pessoa.observacoes %} | Obs: {{ pessoa.observacoes }}{% endif %}">{{ pessoa.situacao }}</span>
+                                            {% else %}
+                                                <span class="text-muted">Disponível</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted py-3">
+                                            {% if data_filtro %}Nenhum aniversariante encontrado.{% else %}Escolha uma data e carregue em «Filtrar».{% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            iniciarCalendarioComando(document.querySelectorAll('#id_data_filtro'), {formato: 'd/m/Y'});
+        });
+
+        function imprimirTabela() {
+            const conteudo = document.getElementById('tabela-impressao').innerHTML;
+            const janela = window.open('', '', 'width=800,height=600');
+            janela.document.write('<html><head><title>Lista Aniversariantes: {{ data_filtro }}</title>');
+            janela.document.write('<style>body { font-family: Arial, sans-serif; margin: 20px; } table { width: 100%; border-collapse: collapse; margin-top: 20px; } th, td { border: 1px solid #000; padding: 8px; text-align: left; } th { background-color: #f2f2f2; }</style></head><body>');
+            janela.document.write('<h2>Lista Aniversariantes: {{ data_filtro }} - {{ pessoas_disponiveis }} Pessoas disponíveis</h2>');
+            janela.document.write(conteudo);
+            janela.document.write('</body></html>');
+            janela.document.close();
+            janela.print();
+        }
+    </script>
+{% endblock content %}

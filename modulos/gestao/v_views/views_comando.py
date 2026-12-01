@@ -5,7 +5,10 @@ from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import (
+    admin_comando,
+    admin_comando_cmdt,
+)
 from django.db.models import Q, Count, F
 from django.db.models import Sum
 from datetime import timedelta
@@ -23,7 +26,10 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.administracao.forms import *
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import (
+    admin_comando,
+    admin_comando_cmdt,
+)
 
 
 # Comando

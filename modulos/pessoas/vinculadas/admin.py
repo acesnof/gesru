@@ -57,7 +57,7 @@ admin.site.register(PessoaVinculadaCarreiraJDCondecoracoes)
 
 admin.site.register(FeriasEscolares)
 admin.site.register(OfertaFormativaTipo)
-admin.site.register(OfertaFormativaGabinetes)
+admin.site.register(SecFormGabinete)
 admin.site.register(OfertaFormativaPublicoAlvo)
 admin.site.register(OfertaFormativa)
 admin.site.register(Modulos)

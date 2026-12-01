@@ -1,152 +1,69 @@
-<form method="post"
+<form method="post" class="pgmun-apagar-ano"
       action="{% url 'unidade_pgmun_planeamento_apagar_ano' %}">
-
     {% csrf_token %}
-
     <input type="hidden" name="ano" value="{{ ano }}">
 
     <div class="modal-header">
-        <h4 class="modal-title text-white">
-            <i class="fa fa-trash"></i> Apagar Planeamento Anual
-        </h4>
-
-        <button type="button" class="close" data-dismiss="modal" aria-label="Fechar">
-            <span aria-hidden="true">&times;</span>
-        </button>
+        <div class="pa-request-heading">
+            <span class="pa-request-icon">
+                <i class="ti {% if bloqueado_por_execucoes %}ti-lock{% else %}ti-trash{% endif %}" aria-hidden="true"></i>
+            </span>
+            <h4 class="modal-title text-body mb-0">Apagar planeamento anual de {{ ano }}</h4>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
     </div>
 
     <div class="modal-body">
-
-        <style>
-            #modal-pgmun-planeamento .modal-pgmun-xl {
-                max-width: 1280px !important;
-                width: 96% !important;
-            }
-
-            #modal-pgmun-planeamento .modal-content {
-                border-radius: 8px;
-                overflow: hidden;
-                border: none;
-                box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
-            }
-
-            #modal-pgmun-planeamento .modal-header {
-                background: #ed5565;
-                color: #ffffff;
-                border-bottom: 1px solid rgba(0, 0, 0, 0.18);
-                padding: 10px 14px;
-            }
-
-            #modal-pgmun-planeamento .modal-header .modal-title {
-                color: #ffffff;
-                font-size: 15px;
-                font-weight: 800;
-                line-height: 1.2;
-                margin: 0;
-            }
-
-            #modal-pgmun-planeamento .modal-header .close {
-                color: #ffffff !important;
-                opacity: .9;
-                text-shadow: none;
-            }
-
-            #modal-pgmun-planeamento .modal-body {
-                background: #ffffff;
-            }
-
-            #modal-pgmun-planeamento .modal-footer {
-                background: #f7f7f7;
-                border-top: 1px solid rgba(0, 0, 0, 0.12);
-            }
-
-            .pgmun-planeamento-confirm-card {
-                background: rgba(255, 255, 255, 0.86);
-                border: 1px solid rgba(0, 0, 0, 0.12);
-                border-radius: 8px;
-                padding: 10px;
-                font-size: 12px;
-                line-height: 1.45;
-            }
-
-            .pgmun-planeamento-confirm-card-danger {
-                background: rgba(237, 85, 101, 0.10);
-                border-color: rgba(237, 85, 101, 0.35);
-            }
-
-            .pgmun-planeamento-confirm-card-warning {
-                background: rgba(248, 172, 89, 0.12);
-                border-color: rgba(248, 172, 89, 0.35);
-            }
-
-            #modal-pgmun-planeamento label {
-                font-size: 12px;
-                color: #555;
-                font-weight: 700;
-            }
-        </style>
-
         {% if bloqueado_por_execucoes %}
-            <div class="pgmun-planeamento-confirm-card pgmun-planeamento-confirm-card-danger">
-                <strong><i class="fa fa-lock"></i> Não é possível apagar o planeamento anual de {{ ano }}.</strong>
-                <br><br>
-                Existem
-                <a href="{{ execucao_ano_url }}"
-                   target="_blank"
-                   style="font-weight: 800; text-decoration: underline;">
-                    {{ total_execucoes }} execução(ões) associada(s) a este ano
-                </a>.
-                <br>
-                Ao clicar na hiperligação, abre a Execução num novo separador filtrada apenas por essas execuções.
-                <br>
-                Para manter a integridade dos dados, o planeamento anual fica bloqueado contra eliminação.
+            <div class="alert alert-warning mb-3">
+                <p class="fw-semibold mb-1">A eliminação está bloqueada por execuções associadas.</p>
+                <a href="{{ execucao_ano_url }}" target="_blank" rel="noopener" class="alert-link">
+                    Consultar execuções associadas <i class="ti ti-external-link ms-1" aria-hidden="true"></i>
+                </a>
             </div>
 
-            <div class="pgmun-planeamento-confirm-card pgmun-planeamento-confirm-card-warning" style="margin-top: 10px;">
-                <strong>Total de registos de planeamento no ano:</strong> {{ total }}
-                <br>
-                <strong>Execuções associadas:</strong> {{ total_execucoes }}<br>
-                <strong>Dessas, iniciadas/executadas:</strong> {{ total_execucoes_bloqueantes }}
-            </div>
+            <dl class="row g-2 mb-0">
+                <div class="col-sm-4">
+                    <dt class="small">Registos de planeamento</dt>
+                    <dd class="h5 mb-0">{{ total }}</dd>
+                </div>
+                <div class="col-sm-4">
+                    <dt class="small">Execuções associadas</dt>
+                    <dd class="h5 mb-0">{{ total_execucoes }}</dd>
+                </div>
+                <div class="col-sm-4">
+                    <dt class="small">Iniciadas ou executadas</dt>
+                    <dd class="h5 mb-0">{{ total_execucoes_bloqueantes }}</dd>
+                </div>
+            </dl>
         {% else %}
-            <div class="pgmun-planeamento-confirm-card pgmun-planeamento-confirm-card-danger">
-                Vai apagar o planeamento completo do ano
-                <strong>{{ ano }}</strong>.
-                <br>
-                Total de registos a apagar:
-                <strong>{{ total }}</strong>.
+            <p class="alert alert-danger mb-3">
+                Esta ação elimina todos os registos de planeamento de {{ ano }}.
+                <strong>Total a apagar: {{ total }}.</strong>
+            </p>
+
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="pgmun-apagar-ano-confirmar-1" name="confirmar_1" required>
+                <label class="form-check-label" for="pgmun-apagar-ano-confirmar-1">
+                    Confirmo que quero apagar o planeamento anual de {{ ano }}.
+                </label>
             </div>
-
-            <div class="pgmun-planeamento-confirm-card" style="margin-top: 10px;">
-                <p style="font-size: 12px; margin-bottom: 8px;">
-                    Para confirmar, tem de assinalar as duas confirmações abaixo.
-                </p>
-
-                <div class="checkbox">
-                    <label>
-                        <input type="checkbox" name="confirmar_1">
-                        Confirmo que quero apagar o planeamento anual de {{ ano }}.
-                    </label>
-                </div>
-
-                <div class="checkbox">
-                    <label>
-                        <input type="checkbox" name="confirmar_2">
-                        Confirmo que compreendo que esta ação apaga todos os registos deste ano.
-                    </label>
-                </div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="pgmun-apagar-ano-confirmar-2" name="confirmar_2" required>
+                <label class="form-check-label" for="pgmun-apagar-ano-confirmar-2">
+                    Compreendo que serão apagados todos os registos deste ano.
+                </label>
             </div>
         {% endif %}
     </div>
 
     <div class="modal-footer">
-        <button type="button" class="btn btn-white btn-sm" data-dismiss="modal">
-            Cancelar
+        <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">
+            <i class="ti ti-x me-1" aria-hidden="true"></i>{% if bloqueado_por_execucoes %}Fechar{% else %}Cancelar{% endif %}
         </button>
-
         {% if not bloqueado_por_execucoes %}
             <button type="submit" class="btn btn-danger btn-sm">
-                <i class="fa fa-trash"></i> Apagar Planeamento Anual
+                <i class="ti ti-trash me-1" aria-hidden="true"></i>Apagar planeamento anual
             </button>
         {% endif %}
     </div>

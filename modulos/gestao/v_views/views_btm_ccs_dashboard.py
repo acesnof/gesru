@@ -1,5 +1,7 @@
+from collections import defaultdict
+from django.db.models import Count
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_btm_ccs_secretaria
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db.models import Value, CharField
@@ -371,6 +373,14 @@ def ajax_dashboard_alteracao_massa_gravar(request):
         })
 
 
+def _contratos_ordenados(gestao):
+    """Contratos do prefetch ordenados como «order_by('ordem_visualizacao', 'id')» no PostgreSQL (nulos no fim)."""
+    return sorted(
+        gestao.contratos.all(),
+        key=lambda c: (c.ordem_visualizacao is None, c.ordem_visualizacao or 0, c.id),
+    )
+
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_secretaria_dashboard(request):
@@ -409,7 +419,19 @@ def btm_ccs_secretaria_dashboard(request):
         ) &
         Q(pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
         (Q(pessoa_vinculada_identificacao__em_formacao__isnull=True) | Q(pessoa_vinculada_identificacao__em_formacao=False))
+    ).select_related(
+        'pessoa_vinculada', 'pessoa_vinculada_identificacao__posto_categoria_civil',
     ).order_by('pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
+
+    # Situações diárias de todas as pessoas no intervalo, numa única consulta (antes: uma por pessoa)
+    situacoes_por_pessoa = defaultdict(list)
+    for situacao in PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
+            Q(user__in=pessoas) &
+            Q(data_hora_inicio__date__lte=dias[-1]['data']) &
+            Q(data_hora_fim__date__gte=dias[0]['data']) &
+            Q(anulado=False)
+    ).select_related('situacao_diaria'):
+        situacoes_por_pessoa[situacao.user_id].append(situacao)
 
     # Criar um dicionário para armazenar a situação diária de cada pessoa
     tabela = []
@@ -420,12 +442,7 @@ def btm_ccs_secretaria_dashboard(request):
         }
 
         # Verificar as situações diárias desta pessoa
-        situacoes = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            Q(user=pessoa) &
-            Q(data_hora_inicio__date__lte=dias[-1]['data']) &
-            Q(data_hora_fim__date__gte=dias[0]['data']) &
-            Q(anulado=False)
-        )
+        situacoes = situacoes_por_pessoa.get(pessoa.id, [])
 
         for dia in dias:
             situacao_do_dia = None
@@ -499,9 +516,36 @@ def btm_ccs_secretaria_dashboard(request):
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
     ).order_by('user__pessoa_vinculada_identificacao__situacao_atual__ordem', 'user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')
 
+    filtros_categoria = {
+        "Civil": Q(user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil"),
+        "Oficial": Q(user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial"),
+        "Sargento": Q(user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento"),
+        "Praça": Q(user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça"),
+    }
+    contagens_efetivos = {}
+
     def contar_efetivos(categoria, situacao=None, situacao_diaria=None, situacao_diaria_b=None, em_formacao=None, conta_administrativa=False):
         """
-        Função para filtrar e contar efetivos com base nos critérios fornecidos.
+        Conta efetivos com base nos critérios fornecidos.
+
+        As quatro categorias de uma mesma combinação de filtros são contadas numa única
+        consulta (contagens condicionais) e guardadas, em vez de uma consulta por categoria.
+        """
+        if categoria not in filtros_categoria:
+            return PessoaVinculada.objects.filter(
+                _filtros_efetivos(categoria, situacao, situacao_diaria, situacao_diaria_b, em_formacao, conta_administrativa)
+            ).count()
+        chave = (situacao, tuple(situacao_diaria or ()), tuple(situacao_diaria_b or ()), em_formacao, conta_administrativa)
+        if chave not in contagens_efetivos:
+            filtros = _filtros_efetivos(None, situacao, situacao_diaria, situacao_diaria_b, em_formacao, conta_administrativa)
+            contagens_efetivos[chave] = PessoaVinculada.objects.filter(filtros).aggregate(
+                **{nome: Count('pk', filter=filtro) for nome, filtro in filtros_categoria.items()}
+            )
+        return contagens_efetivos[chave][categoria]
+
+    def _filtros_efetivos(categoria, situacao=None, situacao_diaria=None, situacao_diaria_b=None, em_formacao=None, conta_administrativa=False):
+        """
+        Filtros dos efetivos com base nos critérios fornecidos.
         """
         filtros = Q(user__pessoa_vinculada__conta_administrativa=conta_administrativa) & \
                   Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & \
@@ -534,7 +578,7 @@ def btm_ccs_secretaria_dashboard(request):
                        Q(user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & \
                        Q(user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)
 
-        return PessoaVinculada.objects.filter(filtros).count()
+        return filtros
 
     categorias = ["Oficial", "Sargento", "Praça", "Civil"]
     situacoes_gerais = ["Ativo", "Adido", "Adido Permanente", "Soldado Recruta"]
@@ -661,113 +705,6 @@ def btm_ccs_secretaria_dashboard(request):
     # Data atual
     hoje = date.today()
 
-    # Consulta para buscar pessoas vinculadas e os cursos que estão frequentando
-    pessoas_cursos = []
-    for pessoa in PessoaVinculada.objects.filter(
-            Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            (
-                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS")
-            ) &
-            (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).order_by('user__pessoa_vinculada_identificacao__situacao_atual__ordem', 'user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem'):
-
-        # Verifica se a pessoa está associada a um curso em andamento
-        formando = FormandosFormacaoEmCurso.objects.filter(
-            user=pessoa.user,
-            formacao_em_curso__pfa__data_inicio__lte=hoje,
-            formacao_em_curso__pfa__data_fim__gte=hoje
-        ).first()
-
-        # Obter funções/cargos/impedimentos associados com dependências
-        funcoes = PessoaVinculadaImpedimentoFuncaoCargo.objects.filter(
-            user=pessoa.user
-        ).annotate(
-            funcao_dependencia=Concat(
-                Value('<strong>'),
-                'funcao__nome',
-                Value('</strong>'),
-                Value(' - '),
-                'funcao__dependencia__nome',
-                output_field=CharField()
-            )
-        ).values_list('funcao_dependencia', flat=True)
-
-        funcoes_listadas = ", ".join(funcoes) if funcoes else ""
-
-        # Obter a situação diária atual da pessoa
-        situacao_atual = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            user=pessoa.user,
-            data_hora_inicio__lte=now(),  # Situação que já começou
-            data_hora_fim__gte=now(),  # Situação que ainda não acabou
-            anulado=False,
-        ).order_by('-data_hora_inicio').first()  # Garantir que pegue a situação mais recente
-
-        # Adicionar a situação diária ao contexto
-        if situacao_atual:
-            situacao_diaria = situacao_atual.situacao_diaria.situacao
-            situacao_diaria_tipo = situacao_atual.situacao_diaria.tipo
-            situacao_diaria_presente = situacao_atual.situacao_diaria.presente
-            periodo = f"De: {situacao_atual.data_hora_inicio.strftime('%d/%m/%Y %H:%M')} até {situacao_atual.data_hora_fim.strftime('%d/%m/%Y %H:%M')}"
-            observacoes = situacao_atual.observacoes
-        else:
-            situacao_diaria = ''
-            situacao_diaria_tipo = ''
-            situacao_diaria_presente = ''
-            periodo = ''
-            observacoes = ''
-
-        if formando:
-            curso = formando.formacao_em_curso.pfa
-            pessoas_cursos.append({
-                'id': pessoa.id,
-                'nim': pessoa.user.username,
-                'posto': pessoa.user.pessoa_vinculada_identificacao.posto_abreviatura,
-                'forma_prestacao_servico': pessoa.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura,
-                'arma_servico': pessoa.user.pessoa_vinculada_carreira_qualificacao.arma_servico,
-                'nome': pessoa.nome,
-                'subunidade': pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna,
-                'situacao_geral': pessoa.user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral,
-                'situacao_atual': pessoa.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual,
-                'em_formacao': pessoa.user.pessoa_vinculada_identificacao.em_formacao,
-                'observacoes': pessoa.user.pessoa_vinculada_identificacao.observacoes,
-                'foto': pessoa.user.pessoa_vinculada_foto.foto,
-                'curso': curso.oferta_formativa.designacao_abreviada,
-                'data_inicio': curso.data_inicio,
-                'data_fim': curso.data_fim,
-                'funcoes': funcoes_listadas,
-                'situacao_diaria': situacao_diaria,
-                'situacao_diaria_tipo': situacao_diaria_tipo,
-                'situacao_diaria_presente': situacao_diaria_presente,
-                'situacao_periodo': periodo,
-                'situacao_observacoes': observacoes,
-            })
-        else:
-            pessoas_cursos.append({
-                'id': pessoa.id,
-                'nim': pessoa.user.username,
-                'posto': pessoa.user.pessoa_vinculada_identificacao.posto_abreviatura,
-                'forma_prestacao_servico': pessoa.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura,
-                'arma_servico': pessoa.user.pessoa_vinculada_carreira_qualificacao.arma_servico,
-                'nome': pessoa.nome,
-                'subunidade': pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna,
-                'situacao_geral': pessoa.user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral,
-                'situacao_atual': pessoa.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual,
-                'em_formacao': pessoa.user.pessoa_vinculada_identificacao.em_formacao,
-                'observacoes': pessoa.user.pessoa_vinculada_identificacao.observacoes,
-                'foto': pessoa.user.pessoa_vinculada_foto.foto,
-                'curso': '-',
-                'data_inicio': '-',
-                'data_fim': '-',
-                'funcoes': funcoes_listadas,
-                'situacao_diaria': situacao_diaria,
-                'situacao_diaria_tipo': situacao_diaria_tipo,
-                'situacao_diaria_presente': situacao_diaria_presente,
-                'situacao_periodo': periodo,
-                'situacao_observacoes': observacoes,
-            })
-
     # PREVISÃO EFETIVO
 
     check_seg = hoje.isoweekday() == 1
@@ -841,9 +778,7 @@ def btm_ccs_secretaria_dashboard(request):
     )
 
     for gestao in gestoes_para_verificacao_contratos:
-        contratos = list(
-            gestao.contratos.all().order_by("ordem_visualizacao", "id")
-        )
+        contratos = _contratos_ordenados(gestao)
 
         if not contratos:
             continue
@@ -903,7 +838,7 @@ def btm_ccs_secretaria_dashboard(request):
     )
 
     for gestao in gestoes_contratuais_novas:
-        for contrato in gestao.contratos.all().order_by("ordem_visualizacao", "id"):
+        for contrato in _contratos_ordenados(gestao):
             if contrato.mostrar_alerta_renovacao_index:
                 itens_em_falta = []
 
@@ -975,7 +910,6 @@ def btm_ccs_secretaria_dashboard(request):
         'check_sab': check_sab,
         'check_dom': check_dom,
 
-        'pessoas_cursos': pessoas_cursos,
 
         'subun_btm_ccs': subun_btm_ccs,
 

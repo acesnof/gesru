@@ -5,7 +5,7 @@ import re
 from auditlog.context import disable_auditlog
 from django.contrib.auth.models import AnonymousUser, Group, User
 from django.test import RequestFactory, TestCase
-from django.urls import resolve, reverse
+from django.urls import NoReverseMatch, get_resolver, resolve, reverse
 
 from modulos.gestao.detalhe_pessoa import contexto_detalhe_pessoa
 from modulos.pessoas.vinculadas import models as pessoas
@@ -167,6 +167,8 @@ class DetalhePessoaTests(TestCase):
                 for valor in ('militar@example.test', 'Curso Um', 'Curso Dois', 'target="_blank"'):
                     self.assertIn(valor, html)
                 self.assertNotIn('Curso Alheio', html)
+                self.assertIn('data-perfil-conteudo', html)
+                self.assertNotIn('<iframe', html)
                 self.assertIn(reverse(f'{perfil}_pessoa_ficha_individual', args=[self.pessoa.pk]), html)
 
     def test_campos_da_colocacao_dependem_da_subunidade(self):
@@ -200,6 +202,90 @@ class DetalhePessoaTests(TestCase):
                 word = self.chamar(perfil, 'pessoa_ficha_individual', data={'formato': 'word'})
                 self.assertEqual(word.status_code, 200)
                 self.assertIn('wordprocessingml.document', word['Content-Type'])
+
+    def test_formularios_ajax_dos_sete_perfis(self):
+        pessoa = User.objects.create_user(username='militar-modal')
+        self.autorizar('ADMIN Administradores')
+        for perfil, _ in self.perfis:
+            prefixo = f'{perfil}_'
+            base = reverse(f'{perfil}_pessoas_vinculadas_detalhe', args=[pessoa.pk]).removesuffix('detalhe/')
+            for nome in get_resolver().reverse_dict:
+                if not isinstance(nome, str) or not nome.startswith(prefixo):
+                    continue
+                try:
+                    url = reverse(nome, args=[pessoa.pk])
+                except NoReverseMatch:
+                    continue
+                if not url.startswith(base + 'edicao/'):
+                    continue
+                with self.subTest(perfil=perfil, rota=nome):
+                    request = self.factory.get(url, HTTP_X_PERFIL_MODAL='1')
+                    request.user = self.operador
+                    match = resolve(url)
+                    response = match.func(request, **match.kwargs)
+                    self.assertContains(response, 'data-perfil-fragmento')
+                    self.assertNotContains(response, '<iframe')
+
+    def test_modal_fotografia_mostra_previsualizacao_e_permite_remover(self):
+        foto = pessoas.PessoaVinculadaFoto.objects.create(user=self.owner, foto='img_fotos_pessoas/teste.jpg')
+        self.operador = User.objects.create_user(username='operador-foto')
+        self.autorizar('ADMIN Administradores')
+        self.client.force_login(self.operador)
+        url = reverse('em_secpes_dados_biograficos_foto_editar', args=[self.owner.pk])
+        headers = {'HTTP_X_PERFIL_MODAL': '1'}
+
+        resposta = self.client.get(url, **headers)
+        self.assertContains(resposta, 'name="foto-clear"')
+        self.assertContains(resposta, '<img src="' + foto.foto.url)
+        self.assertNotContains(resposta, 'name="foto_lateral-clear"')
+        self.assertEqual(self.client.post(url, {'foto-clear': 'on'}, **headers).status_code, 204)
+        foto.refresh_from_db()
+        self.assertFalse(foto.foto)
+
+    def test_modal_contactos_devolve_fragmento_erros_e_confirmacao_ajax(self):
+        self.operador = User.objects.create_user(username='operador-modal')
+        self.autorizar('ADMIN Administradores')
+        self.client.force_login(self.operador)
+        url = reverse('em_secpes_dados_biograficos_contactos_editar', args=[self.owner.pk])
+        cabecalhos = {'HTTP_X_PERFIL_MODAL': '1'}
+
+        direto = self.client.get(url)
+        self.assertEqual(direto.status_code, 302)
+        self.assertIn('/detalhe/?editar=', direto.url)
+
+        fragmento = self.client.get(url, **cabecalhos)
+        self.assertContains(fragmento, 'data-perfil-fragmento')
+        self.assertContains(fragmento, 'militar@example.test')
+        self.assertNotContains(fragmento, '<iframe')
+
+        dados = {'user': self.owner.pk, 'email': 'invalido'}
+        invalido = self.client.post(url, dados, **cabecalhos)
+        self.assertContains(invalido, 'invalid-feedback')
+        self.assertEqual(pessoas.PessoaVinculadaContactos.objects.get(user=self.owner).email, 'militar@example.test')
+
+        dados['email'] = 'novo@example.test'
+        self.assertEqual(self.client.post(url, dados, **cabecalhos).status_code, 204)
+        self.assertEqual(pessoas.PessoaVinculadaContactos.objects.get(user=self.owner).email, 'novo@example.test')
+
+    def test_modal_cursos_lista_e_restringe_registos_a_pessoa(self):
+        self.operador = User.objects.create_user(username='operador-modal')
+        self.autorizar('ADMIN Administradores')
+        self.client.force_login(self.operador)
+        lista_url = reverse('em_secpes_carreira_cursos', args=[self.owner.pk])
+        cabecalhos = {'HTTP_X_PERFIL_MODAL': '1'}
+        resposta = self.client.get(lista_url, **cabecalhos)
+        self.assertContains(resposta, 'Adicionar curso')
+        self.assertContains(resposta, 'data-perfil-url')
+        for operador in (self.owner, self.outro):
+            registo = pessoas.PessoaVinculadaCarreiraCursos.objects.filter(user=operador).first()
+            apagar_url = reverse('em_secpes_carreira_cursos_apagar', args=[self.owner.pk, registo.pk])
+            if operador == self.owner:
+                self.assertContains(self.client.get(apagar_url, **cabecalhos), 'data-perfil-acao="apagar"')
+                self.assertEqual(self.client.post(apagar_url, **cabecalhos).status_code, 204)
+                self.assertFalse(pessoas.PessoaVinculadaCarreiraCursos.objects.filter(pk=registo.pk).exists())
+            else:
+                self.assertEqual(self.client.post(apagar_url, **cabecalhos).status_code, 404)
+                self.assertTrue(pessoas.PessoaVinculadaCarreiraCursos.objects.filter(pk=registo.pk).exists())
 
     def test_fichas_exigem_permissoes_do_respetivo_perfil(self):
         for perfil, grupo in self.perfis:

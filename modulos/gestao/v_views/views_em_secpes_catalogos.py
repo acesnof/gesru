@@ -14,7 +14,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from modulos.administracao.catalogos import (
     criar_formulario_catalogo, obter_catalogo, preparar_queryset, valor_catalogo,
 )
-from modulos.gestao.decorators import admin_em_secpes_pessoal
+from modulos.permissoes import admin_em_secpes_pessoal
 
 def _obter_catalogo_ou_404(slug):
     config = obter_catalogo(slug)

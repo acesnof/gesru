@@ -1,143 +1,118 @@
-{% extends 'base.html' %}
+{% extends 'gestao/ai/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load custom_filters %}
 
-{% block content %}
-    <div id="wrapper">
-        {% include 'gestao/ai/gestao/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>ÁREA INDIVIDUAL</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/area_individual/">Área Individual</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/area_individual/gestao/">Gestão</a></li>
-                        <li class="breadcrumb-item active"><strong>Guias de Marcha</strong></li>
-                    </ol>
+{% block ai_titulo %}
+    {% include 'titulo_pagina.html' with titulo_pagina='Guias de Marcha' %}
+{% endblock ai_titulo %}
+
+{% block ai_conteudo %}
+    <div class="card mb-3">
+        <div class="card-header">
+            <h5 class="card-title">Lista de guias de marcha</h5>
+        </div>
+        <div class="card-body p-0">
+
+            {% if messages %}
+                <div class="alert alert-success alert-dismissible m-3">
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                    {% for message in messages %}
+                        <i class="ti ti-check"></i> {{ message }}
+                    {% endfor %}
                 </div>
-                <div class="col-lg-2">
-                </div>
+            {% endif %}
+
+            <div class="table-responsive">
+                <table id="lista_area_individual_guias_marcha" class="table admin-pessoas-tabela mb-0">
+                    <thead>
+                    <tr>
+                        <th scope="col">Número/Ano</th>
+                        <th scope="col" class="admin-pessoas-col-acoes text-center">Guia</th>
+                        <th scope="col">Data início</th>
+                        <th scope="col">Data fim</th>
+                        <th scope="col">Destino</th>
+                        <th scope="col">Transporte</th>
+                        <th scope="col">Estado VAP</th>
+                        <th scope="col" class="admin-pessoas-col-acoes text-center">Ações VAP</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for info in guias_vap_info %}
+                        <tr>
+                            <td class="text-nowrap fw-semibold">
+                                {{ info.guia.numero }}/{{ info.guia.ano }}
+                            </td>
+                            <td class="admin-pessoas-col-acoes text-center">
+                                <a class="btn btn-soft-primary btn-sm admin-pessoas-acao"
+                                   href="{% url 'area_individual_gestao_guias_marcha_imprimir' info.guia.id %}"
+                                   target="_blank" rel="noopener">
+                                    <i class="ti ti-eye" aria-hidden="true"></i>Ver guia
+                                </a>
+                            </td>
+                            <td class="text-nowrap">
+                                {{ info.guia.data_hora_inicio|date:'dHiMy'|upper }}
+                            </td>
+                            <td class="text-nowrap">
+                                {{ info.guia.data_hora_fim|date:'dHiMy'|upper }}
+                            </td>
+                            <td>
+                                {{ info.guia.para }}
+                            </td>
+                            <td>
+                                {{ info.guia.pela_seguinte_via }}
+                            </td>
+                            <td>
+                                {% if info.guia.pela_seguinte_via|contains_word:"VAP" %}
+                                    {% if info.vap %}
+                                        {% if info.vap.estado == "" or info.vap.estado == None %}
+                                            <span title="{{ info.vap.observacoes }}" class="badge text-bg-success"> Aguarda regresso da GM</span>
+                                        {% elif info.vap.estado == "Em processamento" %}
+                                            <span title="{{ info.vap.observacoes }}" class="badge text-bg-warning"> Em processamento</span>
+                                        {% elif info.vap.estado == "Processado" %}
+                                            <span class="badge text-bg-primary">Processado</span>
+                                        {% elif info.vap.estado == "Anulado" %}
+                                            <span title="{{ info.vap.observacoes }}" class="badge text-bg-danger">Anulado</span>
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                            <td class="admin-pessoas-col-acoes text-center text-nowrap">
+                                {% if info.guia.pela_seguinte_via|contains_word:"VAP" %}
+                                    {% if info.vap %}
+                                        {% if info.vap.estado == "" or info.vap.estado == None %}
+
+                                            <a class="btn btn-soft-primary btn-sm admin-pessoas-acao"
+                                               href="{% url 'area_individual_gestao_guias_marcha_vap_editar' info.vap.id %}">
+                                                <i class="ti ti-edit" aria-hidden="true"></i>Editar
+                                            </a>
+                                            <a class="btn btn-soft-danger btn-sm admin-pessoas-acao"
+                                               onclick="return confirm('Tem a certeza que deseja apagar esta VAP?');"
+                                               href="{% url 'area_individual_gestao_guias_marcha_vap_apagar' info.vap.id %}">
+                                                <i class="ti ti-trash" aria-hidden="true"></i>Apagar
+                                            </a>
+
+                                        {% endif %}
+                                        <a class="btn btn-light btn-sm admin-pessoas-acao"
+                                           href="{% url 'area_individual_gestao_guias_marcha_vap_imprimir' info.vap.id %}"
+                                           target="_blank" rel="noopener">
+                                            <i class="ti ti-printer" aria-hidden="true"></i>Imprimir
+                                        </a>
+                                        <span class="d-none">SIM</span>
+                                    {% else %}
+                                        <a class="btn btn-primary btn-sm admin-pessoas-acao"
+                                           href="{% url 'area_individual_gestao_guias_marcha_vap_adicionar' info.guia.id %}">
+                                            <i class="ti ti-plus" aria-hidden="true"></i>Adicionar VAP
+                                        </a>
+                                    {% endif %}
+                                {% endif %}
+
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
             </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>GUIAS DE MARCHA
-                            <small class="m-l-sm">Lista de guias de marcha</small>
-                        </h4>
-                    </div>
-                    <div class="ibox-content">
-
-                        {% if messages %}
-                            <div class="alert alert-success alert-dismissable">
-                                <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
-                                </button>
-                                {% for message in messages %}
-                                    <i class="fas fa-check"></i> {{ message }}
-                                {% endfor %}
-                            </div>
-                        {% endif %}
-
-                        <div class="table-responsive">
-                            <table id="lista_area_individual_guias_marcha" class="table table-hover">
-                                <thead style="background-color: rgba(95,184,154,0.3)">
-                                <tr>
-                                    <th style="width: 12%;">Número/Ano</th>
-                                    <th style="width: 5%;"></th>
-                                    <th style="width: 12%;">Data início</th>
-                                    <th style="width: 12%;">Data fim</th>
-                                    <th style="width: 27%;">Destino</th>
-                                    <th style="width: 12%;">Transporte</th>
-                                    <th style="width: 10%;">Estado VAP</th>
-                                    <th style="width: 10%; text-align: center;">VAP</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                {% for info in guias_vap_info %}
-                                    <tr>
-                                        <td style="vertical-align: middle;">
-                                            {{ info.guia.numero }}/{{ info.guia.ano }}
-                                        </td>
-                                        <td style="vertical-align: middle; text-align: center;">
-                                            <button title="Visualizar a Guia de Marcha"
-                                                    class="btn btn-success btn-circle btn-outline"
-                                                    onclick="window.open('/gestao/area_individual/gestao/guias_marcha/{{ info.guia.id }}/imprimir/','_blank');">
-                                                <span class="fa fa-eye"></span>
-                                            </button>
-                                        </td>
-                                        <td style="vertical-align: middle;">
-                                            {{ info.guia.data_hora_inicio|date:'dHiMy'|upper }}
-                                        </td>
-                                        <td style="vertical-align: middle;">
-                                            {{ info.guia.data_hora_fim|date:'dHiMy'|upper }}
-                                        </td>
-                                        <td style="vertical-align: middle;">
-                                            {{ info.guia.para }}
-                                        </td>
-                                        <td style="vertical-align: middle;">
-                                            {{ info.guia.pela_seguinte_via }}
-                                        </td>
-                                        <td style="vertical-align: middle;">
-                                            {% if info.guia.pela_seguinte_via|contains_word:"VAP" %}
-                                                {% if info.vap %}
-                                                    {% if info.vap.estado == "" or info.vap.estado == None %}
-                                                        <span title="{{ info.vap.observacoes }}" class="btn btn-block btn-success btn-xs"> Aguarda regresso da GM</span>
-                                                    {% elif info.vap.estado == "Em processamento" %}
-                                                        <span title="{{ info.vap.observacoes }}" class="btn btn-block btn-warning btn-xs"> Em processamento</span>
-                                                    {% elif info.vap.estado == "Processado" %}
-                                                        <span class="btn btn-block btn-primary btn-xs">Processado</span>
-                                                    {% elif info.vap.estado == "Anulado" %}
-                                                        <span title="{{ info.vap.observacoes }}" class="btn btn-block btn-danger btn-xs">Anulado</span>
-                                                    {% endif %}
-                                                {% endif %}
-                                            {% endif %}
-                                        </td>
-                                        <td style="vertical-align: middle; text-align: center;">
-
-                                            {% if info.guia.pela_seguinte_via|contains_word:"VAP" %}
-                                                {% if info.vap %}
-                                                    {% if info.vap.estado == "" or info.vap.estado == None %}
-
-                                                        <a title="Editar Pedido de VAP"
-                                                           class="btn btn-primary btn-circle btn-outline"
-                                                           href="/gestao/area_individual/gestao/guias_marcha/vap/{{ info.vap.id }}/editar/">
-                                                            <span class="fa fa-edit"></span>
-                                                        </a>
-                                                        <a title="Apagar Pedido de VAP"
-                                                           onclick="return confirm('Tem a certeza que deseja apagar esta VAP?');"
-                                                           class="btn btn-danger btn-circle btn-outline"
-                                                           href="/gestao/area_individual/gestao/guias_marcha/vap/{{ info.vap.id }}/apagar/"><i
-                                                                class="fa fa-times"></i>
-                                                        </a>
-                                                        &nbsp;&nbsp;&nbsp;
-                                                    {% endif %}
-                                                    <button title="Imprimir Pedido de VAP"
-                                                            class="btn btn-success btn-circle"
-                                                            onclick="window.open('/gestao/area_individual/gestao/guias_marcha/vap/{{ info.vap.id }}/imprimir/','_blank');">
-                                                        <span class="fa fa-print"></span>
-                                                    </button>
-                                                    <span class="d-none">SIM</span>
-                                                {% else %}
-                                                    <a title="Adicionar Pedido de VAP"
-                                                       class="btn btn-danger btn-circle"
-                                                       href="/gestao/area_individual/gestao/guias_marcha/{{ info.guia.id }}/vap/adicionar/">
-                                                        <span class="fa fa-plus"></span>
-                                                    </a>
-                                                {% endif %}
-                                            {% endif %}
-
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            {% include 'footer.html' %}
         </div>
     </div>
-{% endblock content %}
+{% endblock ai_conteudo %}

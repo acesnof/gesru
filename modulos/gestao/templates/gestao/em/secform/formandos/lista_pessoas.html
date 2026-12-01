@@ -1,180 +1,87 @@
-{% extends 'base.html' %}
+{% extends 'gestao/comum/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
 
 {% block content %}
 
-    <style>
-        /* Quando o rato passa por cima */
-        .nav-tabs .nav-link:hover {
-            color: #1ab394;
-            font-weight: bold;
-        }
-
-        /* Quando está ativo */
-        .nav-tabs .nav-link.active {
-            color: #1ab394;
-            font-weight: bold;
-        }
-    </style>
-
-    <style>
-        #tabela-pessoa {
-            width: 100%;
-            border-collapse: collapse;
-            border: 2px solid #1ab394;
-            margin-top: 15px;
-        }
-
-        #tabela-pessoa th {
-            border: 1px solid #1ab394;
-            padding: 6px;
-            font-size: 13px;
-            text-transform: uppercase;
-            background-color: #1ab394;
-            color: white;
-        }
-
-        #tabela-pessoa td {
-            border: 1px solid #1ab394;
-            padding: 8px;
-            font-size: 12px;
-            color: #113129;
-        }
-
-        #tabela-pessoa tr:hover {
-            background-color: #f2f2f2;
-        }
-    </style>
-
-    <style>
-        #tabela-pessoa-nao-vinculada {
-            width: 100%;
-            border-collapse: collapse;
-            border: 2px solid #1ab394;
-            margin-top: 15px;
-        }
-
-        #tabela-pessoa-nao-vinculada th {
-            border: 1px solid #1ab394;
-            padding: 6px;
-            font-size: 13px;
-            text-transform: uppercase;
-            background-color: #1ab394;
-            color: white;
-        }
-
-        #tabela-pessoa-nao-vinculada td {
-            border: 1px solid #1ab394;
-            padding: 8px;
-            font-size: 12px;
-            color: #113129;
-        }
-
-        #tabela-pessoa-nao-vinculada tr:hover {
-            background-color: #f2f2f2;
-        }
-    </style>
-
-    <div id="wrapper">
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
         {% include 'gestao/em/secform/formandos/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE FORMAÇÃO</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secform/formandos/">Formandos</a></li>
+                    <li class="breadcrumb-item active"><strong>Adicionar Formando</strong></li>
+                </ol></nav>
             </div>
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>SECÇÃO DE FORMAÇÃO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/secform/formandos/">Formandos</a></li>
-                        <li class="breadcrumb-item active"><strong>Adicionar Formando</strong></li>
-                    </ol>
-                </div>
-            </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>LISTA DE PESSOAS
-                            <small class="m-l-sm">Lista de pessoas para adicionar como formandos</small>
-                        </h4>
+
+            <div class="container-fluid">
+
+                <div class="card ">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Lista de pessoas</h2>
+                            <small class="text-muted">Lista de pessoas para adicionar como formandos</small>
+                        </div>
                     </div>
-                    <div class="ibox-content" style="">
+                    <div class="card-body">
 
                         {% if messages %}
-                            <div class="alert alert-success alert-dismissable">
-                                <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
-                                </button>
+                            <div class="alert alert-success alert-dismissible">
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
                                 {% for message in messages %}
-                                    <i class="fas fa-check"></i> {{ message }}
+                                    <i class="ti ti-check me-1" aria-hidden="true"></i>{{ message }}
                                 {% endfor %}
                             </div>
                         {% endif %}
 
                         <div class="row">
                             <div class="col-sm-12">
-                                <h2 class="text-danger text-uppercase">Pesquisa por pessoas para adicionar como formando</h2>
-                                <i class="fa-solid fa-triangle-exclamation fa-2x text-warning"></i>
-                                <br><b>-</b> Caso a pessoa não exista, deve adicionar a mesma no botão <b class="text-danger"><i class="fa-solid fa-graduation-cap"></i> Adicionar</b>
-                                <br><b>-</b> Caso pretenda editar um perfil, deve clicar no botão <i class="fa-solid fa-user-pen text-navy"></i> <small>(Muita atenção ao que é editado! Em caso de dúvida, deve falar com a Secção de Pessoal!)</small>
-                                <br><b>-</b> Caso pretenda adicinar um perfil de formando, deve clicar no botão <i class="fa-solid fa-user-plus text-success"></i>
-                                <br><b>-</b> Se a pessoa for uma pessoa <u>não vinculada às forças armadas</u>, deve usar a tab <b class="text-navy">"Não Vinculadas"</b>
-                                <br>
-                                <br>
+                                <div class="alert alert-light border small mb-3">
+                                    <p class="fw-semibold mb-1"><i class="ti ti-info-circle text-info me-1" aria-hidden="true"></i>Pesquisa por pessoas para adicionar como formando</p>
+                                    <ul class="mb-0 ps-3">
+                                        <li>Se a pessoa não existir, adicione-a no botão <b>Adicionar</b>.</li>
+                                        <li>Para editar um perfil, use o botão <i class="ti ti-user-edit text-primary me-1" aria-hidden="true"></i>(muita atenção ao que é editado; em caso de dúvida, fale com a Secção de Pessoal).</li>
+                                        <li>Para adicionar um perfil de formando, use o botão <i class="ti ti-user-plus text-success" aria-hidden="true"></i>.</li>
+                                        <li>Se a pessoa não estiver vinculada às Forças Armadas, use o separador <b>Não Vinculadas</b>.</li>
+                                    </ul>
+                                </div>
                             </div>
                         </div>
                         <div class="row">
                             <div class="col-sm-12">
                                 <div class="tabs-container">
                                     <ul class="nav nav-tabs" role="tablist">
-                                        <li><a class="nav-link active" data-toggle="tab" href="#tab-1">Vinculadas</a>
+                                        <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tab-1">Vinculadas</a>
                                         </li>
-                                        <li><a class="nav-link" data-toggle="tab" href="#tab-2">Não Vinculadas</a></li>
+                                        <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-2">Não Vinculadas</a></li>
                                     </ul>
                                     <div class="tab-content">
                                         <div role="tabpanel" id="tab-1" class="tab-pane active">
                                             <div class="panel-body">
-                                                <div class="row">
-                                                    <div class="col-sm-12">
-                                                        <button class="btn btn-danger float-right"
-                                                                type="button"
-                                                                title="Adicionar Pessoa Vinculada"
-                                                                onclick="location.href = '/gestao/em/secform/formandos/lista_pessoas/adicionar/';">
-                                                            <i class="fa-solid fa-graduation-cap"></i> Adicionar
-                                                        </button>
+                                                <form method="get" class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                                                    <div class="input-group input-group-sm unidade-campo-pesquisa" style="flex: 1 1 18rem; max-width: 30rem;">
+                                                        <span class="input-group-text"><i class="ti ti-search" aria-hidden="true"></i></span>
+                                                        <input type="text" name="nim" id="nim" value="{{ query }}" class="form-control form-control-sm" placeholder="Pesquisar por NIM..." aria-label="NIM" autocomplete="off">
                                                     </div>
-                                                </div>
-                                                <br>
-
-                                                <div class="row">
-                                                    <div class="col-sm-6">
-                                                        Filtrar por NIM:
+                                                    <button type="submit" class="btn btn-soft-primary btn-sm"><i class="ti ti-filter me-1" aria-hidden="true"></i>Filtrar</button>
+                                                    <a href="{% url 'em_secform_formandos_lista_pessoas' %}" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</a>
+                                                    <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                                        <button class="btn btn-soft-primary btn-sm" type="button" onclick="location.href = '/gestao/em/secform/formandos/lista_pessoas/adicionar/';"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar</button>
                                                     </div>
-                                                </div>
-
-                                                <div class="row">
-                                                    <div class="col-sm-3">
-                                                        <form method="get" class="mb-3" style="display: flex; align-items: center; gap: 8px;">
-                                                            <input type="text" name="nim" id="nim" value="{{ query }}" class="form-control" placeholder="Introduza o NIM...">
-                                                            <button type="submit" class="btn btn-primary">Filtrar</button>
-                                                            <a href="{% url 'em_secform_formandos_lista_pessoas' %}" class="btn btn-danger btn-outline" title="Limpar Filtro">
-                                                                <i class="fa fa-xmark"></i>
-                                                            </a>
-                                                        </form>
-                                                    </div>
-                                                </div>
-
-                                                <hr>
+                                                </form>
 
                                                 {% if pessoa %}
                                                     <div class="table-responsive">
-                                                        <table id="tabela-pessoa">
-                                                            <thead>
+                                                        <table id="tabela-pessoa" class="table table-sm table-hover align-middle mb-0">
+                                                            <thead class="table-light">
                                                             <tr>
-                                                                <th>Foto</th>
+                                                                <th><span class="visually-hidden">Foto</span></th>
                                                                 <th>Identificação</th>
                                                                 <th>Situação Atual</th>
                                                                 <th>Subunidade</th>
@@ -195,15 +102,15 @@
                                                                 <td>{{ pessoa.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual|default:"—" }}</td>
                                                                 <td>{{ pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna|default:"—" }}</td>
                                                                 <td>{% if pessoa.user.pessoa_vinculada_colocacao.data_colocacao_subunidade %}{{ pessoa.user.pessoa_vinculada_colocacao.data_colocacao_subunidade|date:"d/m/Y" }}{% else %}—{% endif %}</td>
-                                                                <td class="text-center">
-                                                                    <a title="Perfil" class="btn btn-success btn-circle" href="/gestao/em/secform/formandos/formando/{{ pessoa.user.id }}/perfil/" target="_blank">
-                                                                        <i class="fa-solid fa-user-plus"></i>
+                                                                <td class="text-end text-nowrap">
+                                                                    <a title="Perfil" class="btn btn-soft-success btn-icon btn-sm" href="/gestao/em/secform/formandos/formando/{{ pessoa.user.id }}/perfil/" target="_blank">
+                                                                        <i class="ti ti-user-plus" aria-hidden="true"></i>
                                                                     </a>
                                                                     {% if pessoa.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" and pessoa.user.pessoa_vinculada_colocacao.subunidade != None %}
                                                                     {% else %}
                                                                         &nbsp;&nbsp;&nbsp;
-                                                                        <a title="Editar Nome/Posto/Data de Apresentação" class="btn btn-primary btn-circle" href="/gestao/em/secform/formandos/lista_pessoas/{{ pessoa.user.id }}/dados_biograficos/geral/editar/" target="_blank">
-                                                                            <i class="fa-solid fa-user-pen"></i>
+                                                                        <a title="Editar Nome/Posto/Data de Apresentação" class="btn btn-soft-primary btn-icon btn-sm" href="/gestao/em/secform/formandos/lista_pessoas/{{ pessoa.user.id }}/dados_biograficos/geral/editar/" target="_blank">
+                                                                            <i class="ti ti-user-edit" aria-hidden="true"></i>
                                                                         </a>
                                                                     {% endif %}
                                                                 </td>
@@ -212,7 +119,7 @@
                                                         </table>
                                                     </div>
                                                 {% elif query %}
-                                                    <p><i class="fa fa-exclamation-triangle fa-2x text-warning"></i> Nenhuma pessoa encontrada com esse o NIM <b>{{ query }}</b>. Pode <b><u class="text-danger"><a title="Adicionar" class="text-danger" href="/gestao/em/secform/formandos/lista_pessoas/adicionar/" target="_blank">adicionar</a></u></b> essa pessoa manualmente à base de dados.</p>
+                                                    <p><i class="ti ti-alert-triangle text-warning me-1" aria-hidden="true"></i>Nenhuma pessoa encontrada com esse o NIM <b>{{ query }}</b>. Pode <b><u class="text-danger"><a title="Adicionar" class="text-danger" href="/gestao/em/secform/formandos/lista_pessoas/adicionar/" target="_blank">adicionar</a></u></b> essa pessoa manualmente à base de dados.</p>
                                                 {% endif %}
 
 
@@ -221,24 +128,19 @@
                                         <div role="tabpanel" id="tab-2" class="tab-pane">
                                             <div class="panel-body">
 
-                                                <div class="row">
-                                                    <div class="col-sm-12">
-                                                        <button class="btn btn-danger float-right"
-                                                                type="button"
-                                                                title="Adicionar Pessoa Não Vinculada"
-                                                                onclick="window.open('/administracao/pessoas_nao_vinculadas/adicionar/','_blank');">
-                                                            <i class="fa-solid fa-graduation-cap"></i> Adicionar
-                                                        </button>
+                                                <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3" data-sf-pesquisa="#tabela-pessoa-nao-vinculada">
+                                                    <div style="flex: 1 1 18rem; max-width: 30rem;">{% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_placeholder='Pesquisar por NIM ou nome...' %}</div>
+                                                    <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" data-sf-limpar><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                                                    <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" style="min-height: 32px;" role="status" data-sf-contador></span>
+                                                    <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                                        <button class="btn btn-soft-primary btn-sm" type="button" onclick="window.open('/administracao/pessoas_nao_vinculadas/adicionar/','_blank');"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar</button>
                                                     </div>
                                                 </div>
-                                                <br>
-
-
                                                 <div class="table-responsive">
-                                                    <table id="tabela-pessoa-nao-vinculada">
-                                                        <thead>
+                                                    <table id="tabela-pessoa-nao-vinculada" class="table table-sm table-hover align-middle mb-0">
+                                                        <thead class="table-light">
                                                         <tr>
-                                                            <th>Foto</th>
+                                                            <th><span class="visually-hidden">Foto</span></th>
                                                             <th>Identificação</th>
                                                             <th>Situação Geral</th>
                                                             <th>Função (se aplicável)</th>
@@ -288,13 +190,13 @@
                                                                         {{ pessoa_nao_vinculada.funcao_cargo }}
                                                                     {% endif %}
                                                                 </td>
-                                                                <td>
-                                                                    <a title="Perfil" class="btn btn-success btn-circle" href="/gestao/em/secform/formandos/formando_nao_vinculado/{{ pessoa_nao_vinculada.id }}/perfil/" target="_blank">
-                                                                        <i class="fa-solid fa-user-plus"></i>
+                                                                <td class="text-end text-nowrap">
+                                                                    <a title="Perfil" class="btn btn-soft-success btn-icon btn-sm" href="/gestao/em/secform/formandos/formando_nao_vinculado/{{ pessoa_nao_vinculada.id }}/perfil/" target="_blank">
+                                                                        <i class="ti ti-user-plus" aria-hidden="true"></i>
                                                                     </a>
                                                                     &nbsp;&nbsp;&nbsp;
-                                                                    <a title="Editar Nome/Posto/Data de Apresentação" class="btn btn-primary btn-circle" href="/gestao/em/secform/formandos/formando_nao_vinculado/{{ pessoa_nao_vinculada.id }}/editar/" target="_blank">
-                                                                        <i class="fa-solid fa-user-pen"></i>
+                                                                    <a title="Editar Nome/Posto/Data de Apresentação" class="btn btn-soft-primary btn-icon btn-sm" href="/gestao/em/secform/formandos/formando_nao_vinculado/{{ pessoa_nao_vinculada.id }}/editar/" target="_blank">
+                                                                        <i class="ti ti-user-edit" aria-hidden="true"></i>
                                                                     </a>
                                                                 </td>
                                                             </tr>
@@ -315,6 +217,7 @@
             {% include "footer.html" %}
         </div>
     </div>
+    <script src="{% static 'gestao/js/secform.js' %}?v=4" defer></script>
 {% endblock content %}
 
 

@@ -132,6 +132,8 @@ admin.site.register(EscalasServicoExterno)
 admin.site.register(EscalaServicoExternoFuncoes)
 
 admin.site.register(NomeEntidadeGuiasMarcha)
+admin.site.register(ModeloPropostaRequerimento)
+admin.site.register(AssinaturaRequerimento)
 admin.site.register(ValorKmVAP)
 admin.site.register(DestinoGuiasMarchaDistancias)
 admin.site.register(DestinoGuiasMarcha)

@@ -1,0 +1,54 @@
+{# Passo «Fornecer»: escolher o material do depósito e a quantidade para um item requisitado #}
+<form method="post" action="{{ action_url }}" novalidate>
+    {% csrf_token %}
+    <div class="modal-header">
+        <div>
+            <h4 class="modal-title">Fornecer material</h4>
+            <small class="text-muted">{{ elemento_requisicao.material }}</small>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body">
+        {% include 'gestao/em/seclog/reabastecimento/requisicoes/modals/_fornecimento_cabecalho.html' %}
+        <div class="table-responsive mb-3">
+            <table class="table table-sm table-bordered align-middle mb-0">
+                <thead class="table-light"><tr><th>Tipo</th><th>Designação</th><th class="text-center">Requisitado</th><th class="text-center">Já fornecido</th><th>Observações</th></tr></thead>
+                <tbody><tr>
+                    <td>{{ elemento_requisicao.material.tipo }}</td>
+                    <td class="fw-semibold">{{ elemento_requisicao.material.designacao }}</td>
+                    <td class="text-center">{{ elemento_requisicao.quantidade }}</td>
+                    <td class="text-center">{{ total_fornecido }}</td>
+                    <td>{{ elemento_requisicao.observacoes|default:'' }}</td>
+                </tr></tbody>
+            </table>
+        </div>
+        {% if vpo_aviso and elemento_requisicao.material.vpo %}
+            <div class="d-flex align-items-center gap-2 text-danger fw-semibold mb-3"><i class="ti ti-alert-triangle fs-3" aria-hidden="true"></i>Existências abaixo do nível do VPO! Requer aprovação superior para fornecimento!</div>
+        {% endif %}
+        {% if form.non_field_errors %}<div class="text-danger small mb-2">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+        <input type="hidden" name="{{ form.requisicao.html_name }}" value="{{ requisicao.id }}">
+        <input type="hidden" name="{{ form.elemento_requisicao.html_name }}" value="{{ elemento_requisicao.id }}">
+        <div class="d-none">{{ form.ajuste }}{{ form.vpo_aviso }}</div>
+        <div class="row g-3">
+            <div class="col-md-9">
+                <label class="form-label" for="{{ form.material.id_for_label }}">Material do depósito</label>
+                <select name="{{ form.material.html_name }}" id="{{ form.material.id_for_label }}" class="form-select js-pesquisa{% if form.material.errors %} is-invalid{% endif %}">
+                    <option value="">Escolher…</option>
+                    {% for valor, texto in form.material.field.choices %}<option value="{{ valor }}"{% if form.material.value|stringformat:"s" == valor|stringformat:"s" %} selected{% endif %}>{{ texto }}</option>{% endfor %}
+                </select>
+                {% if not form.material.field.choices %}<div class="form-text text-danger">Não há material deste tipo com existências no depósito.</div>{% endif %}
+                {% for e in form.material.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="{{ form.quantidade_saida.id_for_label }}">Quantidade a fornecer</label>
+                <input type="number" name="{{ form.quantidade_saida.html_name }}" id="{{ form.quantidade_saida.id_for_label }}" class="form-control{% if form.quantidade_saida.errors %} is-invalid{% endif %}" value="{{ form.quantidade_saida.value|default_if_none:'' }}" min="1">
+                {% for e in form.quantidade_saida.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm me-auto" data-sf-modal-passo="{{ lista_url }}"><i class="ti ti-arrow-left me-1" aria-hidden="true"></i>Voltar</button>
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
+    </div>
+</form>

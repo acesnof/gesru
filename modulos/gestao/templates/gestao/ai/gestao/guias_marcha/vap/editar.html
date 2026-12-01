@@ -1,11 +1,11 @@
-{% extends 'base.html' %}
+{% extends 'gestao/ai/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
 {% load custom_filters %}
 
-{% block content %}
-
+{% block ai_estilos %}
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/plugins/select2/select2.min.css' %}">
     <style>
 
         @page {
@@ -81,359 +81,331 @@
         }
 
     </style>
+{% endblock ai_estilos %}
 
-    <div id="wrapper">
-        {% include 'gestao/ai/gestao/barra_lateral.html' %}
+{% block ai_titulo %}
+    {% include 'titulo_pagina.html' with titulo_pagina='Autorização VAP' %}
+{% endblock ai_titulo %}
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
+{% block ai_conteudo %}
+    <div class="card mb-3">
+        <div class="card-header">
+            <h5 class="card-title">VIATURA PRÓPRIA
+                <small class="ms-2">Editar pedido de autorização para utilização de VP.</small>
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="post" action="" enctype="multipart/form-data"
+                  onsubmit="return checkBeforeSubmit()">
+                {% csrf_token %}
 
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+                <span class="d-none">{{ form.data }}{{ form.guia_marcha }}{{ form.estado }}{{ form.data_estado }}{{ form.observacoes }}{{ form.conta_corrente }}{{ form.data_regresso_gm }}{{ form.distancia_manual }}</span>
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>ÁREA INDIVIDUAL</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/area_individual/">Área Individual</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/area_individual/gestao/">Gestão</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/area_individual/gestao/guias_marcha/lista/">Guias de Marcha</a></li>
-                        <li class="breadcrumb-item active">Pedido de VP</li>
-                        <li class="breadcrumb-item active"><strong>Editar</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2">
-                </div>
-            </div>
-
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>VIATURA PRÓPRIA
-                            <small class="m-l-sm">Editar pedido de autorização para utilização de VP.</small>
-                        </h4>
-                    </div>
-                    <div class="ibox-content" style="">
-                        <form method="post" action="" enctype="multipart/form-data"
-                              onsubmit="return checkBeforeSubmit()">
-                            {% csrf_token %}
-
-                            <span class="d-none">{{ form.data }}{{ form.guia_marcha }}{{ form.estado }}{{ form.data_estado }}{{ form.observacoes }}{{ form.conta_corrente }}{{ form.data_regresso_gm }}{{ form.distancia_manual }}</span>
-
-                            <div class="landscape_tit">
-                                <div class="row">
-                                    <div class="col-sm-12">
-                                        <h3>O NIB e NIF é obrigatório no pedido de autorização para utilização de VP.
-                                            <span class="messages float-right">
-                                                {% if messages %}
-                                                    {% for message in messages %}
-                                                        <button class="btn btn-primary btn-xs"><i class="fas fa-check"></i> {{ message }}</button>
-                                                    {% endfor %}
-                                                {% endif %}
-                                                {% for field, errors in form.errors.items %}
-                                                    {% for error in errors %}
-                                                        <button class="btn btn-danger btn-xs"><i class="fa-solid fa-triangle-exclamation"></i> {{ error }}</button>
-                                                    {% endfor %}
-                                                {% endfor %}
-                                            </span>
-                                        </h3>
-                                        <hr>
-                                        {% if user.pessoa_vinculada_outros_dados.numero_identificacao_bancaria %}<b>NIB:</b> {{ user.pessoa_vinculada_outros_dados.numero_identificacao_bancaria }}{% else %}<i class="fa-duotone fa-triangle-exclamation fa-2x text-danger"></i> <span class="text-danger">Não tem <b>NIB</b> associado a este perfil! Por favor entre em contacto com a subunidade, para adicionar o seu NIB a este perfil.</span> {% endif %}
-                                        <br>
-                                        {% if user.pessoa_vinculada_outros_dados.numero_identificacao_fiscal %}<b>NIF:</b> {{ user.pessoa_vinculada_outros_dados.numero_identificacao_fiscal }}{% else %}<i class="fa-duotone fa-triangle-exclamation fa-2x text-danger"></i> <span class="text-danger">Não tem <b>NIF</b> associado a este perfil! Por favor entre em contacto com a subunidade, para adicionar o seu NIF a este perfil.</span> {% endif %}
-                                        <br>
-                                    </div>
-                                </div>
-                                <hr>
-                                <div class="row">
-                                    <div class="col-sm-10">
-                                        Se não for o proprietário da viatura, deve acompanhar o pedido de uso de VP, uma declaração de autorização de uso assinada pelo proprietário.
-                                    </div>
-                                    <div class="col-sm-2">
-                                        <a title="Autorização"
-                                           class="btn btn-success btn-xs btn-block"
-                                           onclick="window.open('/gestao/area_individual/gestao/guias_marcha/{{ vap.guia_marcha.id }}/vap/autorizacao_proprietario/','_blank');"
-                                           href="#"> <i class="fa-light fa-file"></i> Autorização
-                                        </a>
-                                    </div>
-                                </div>
-                                <hr>
-                                <div class="row">
-                                    <div class="col-sm-2" style="padding-top: 5px;">
-                                        {{ form.ida_volta }} Viagem de <b>ida</b> e <b>volta</b>.
-                                    </div>
-                                    <div class="col-sm-4" style="text-align: right;">
-                                        <h3>Despacho <small>(caso não esteja pré-preenchido)</small></h3>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        {{ form.despacho }}
-                                    </div>
-                                </div>
-                                <div class="row">
-                                    <div class="col-sm-2" style="padding-top: 5px;">
-
-                                    </div>
-                                    <div class="col-sm-4" style="text-align: right;">
-                                        <h3>N.º Entrada no GesDoc</h3>
-                                    </div>
-                                    <div class="col-sm-6">
-                                        {{ form.nr_gesdoc }}
-                                    </div>
-                                </div>
-                                <hr>
-                                <div class="row">
-                                    <div class="col-sm-3">
-                                        <button class="btn btn-primary btn-xs" type="submit"><i
-                                                class="fas fa-save"></i> Gravar
-                                        </button>
-                                        <button class="btn btn-default btn-xs" type="button"
-                                                onclick="location.href = '/gestao/area_individual/gestao/guias_marcha/lista/';">
-                                            <i class="fa-sharp fa-solid fa-rotate-left"></i> Voltar
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="landscape">
-                                <table style="width: 100%; color: black;">
-                                    <tr>
-                                        <td style="text-align: center; font-size: 20px; font-weight: bold;">
-                                            <p>EXÉRCITO PORTUGUÊS</p>
-                                            <p>COMANDO DAS FORÇAS TERRESTRES</p>
-                                            <p>REGIMENTO DE TRANSMISSÕES</p>
-                                            <p>PEDIDO DE AUTORIZAÇÃO PARA UTILIZAÇÃO DE VIATURA PRÓPRIA</p>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size: 16px;">
-                                            <p><b><u>DADOS DO UTENTE</u></b></p>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size: 16px;">
-                                            <table style="width: 100%;">
-                                                <tr>
-                                                    <td style="width: 5%;"> Posto:&nbsp;&nbsp;</td>
-                                                    <td style="width: 10%; border: 1px solid black; padding: 3px;">{{ vap.guia_marcha.individual_pedido.user.pessoa_vinculada_identificacao.posto_abreviatura }}</td>
-                                                    <td style="width: 5%; padding-left: 20px;"> NIM:&nbsp;&nbsp;</td>
-                                                    <td style="width: 10%;border: 1px solid black; padding: 3px;">{{ vap.guia_marcha.individual_pedido.user.username }}</td>
-                                                    <td style="width: 5%; padding-left: 20px;"> Nome:&nbsp;&nbsp;</td>
-                                                    <td style="width: 60%;border: 1px solid black; padding: 3px;">{{ vap.guia_marcha.individual_pedido.nome }}</td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size: 16px; padding-top: 5px">
-                                            <table style="width: 100%;">
-                                                <tr>
-                                                    <td style="width: 16%;"> Colocado na U/E/O:&nbsp;&nbsp;</td>
-                                                    <td style="width: 40%; border: 1px solid black; padding: 3px;">Regimento de Transmissões</td>
-                                                    <td style="width: 10%; padding-left: 20px;"> Localidade:&nbsp;&nbsp;</td>
-                                                    <td style="border: 1px solid black; padding: 3px;">Porto</td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size: 16px; padding-top: 5px">
-                                            <table style="width: 100%;">
-                                                <tr>
-                                                    <td style="width: 14%;"> Desloca-se para:&nbsp;&nbsp;</td>
-                                                    <td style="width: 42%; border: 1px solid black; padding: 3px;">{{ vap.guia_marcha.para }}</td>
-                                                    <td style="width: 10%; padding-left: 20px;"> Localidade:&nbsp;&nbsp;</td>
-                                                    <td style="border: 1px solid black; padding: 3px;">{{ vap.guia_marcha.para_pedido.distancia_vap.destino }}</td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size: 16px; padding-top: 5px">
-                                            <table style="width: 100%;">
-                                                <tr>
-                                                    <td style="width: 26%;"> Despacho que autoriza a marcha:&nbsp;&nbsp;</td>
-                                                    <td style="border: 1px solid black; padding: 3px;">{% if vap.despacho %}{{ vap.despacho }}{% else %}{% if vap.guia_marcha.em_virtude_de_l1 %}{{ vap.guia_marcha.em_virtude_de_l1 }}{% else %}&nbsp;{% endif %}{% endif %}</td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size: 16px; padding-top: 5px">
-                                            <table style="width: 100%;">
-                                                <tr>
-                                                    <td style="width: 45%;"> Solicita autorização para utilizar a viatura, matrícula:&nbsp;&nbsp;</td>
-                                                    <td style="width: 20%; border: 1px solid black; padding: 3px;">{{ form.matricula }}</td>
-                                                    <td>&nbsp;</td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size: 16px; padding-top: 5px">
-                                            <br>
-                                            O utente transporta na sua viatura com direito a transporte nas mesmas condições o(s) seguinte(s) utente(s):
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size: 16px; padding-top: 5px">
-                                            <br>
-                                            <table style="width: 100%;">
-                                                <tr>
-                                                    <td style="border-bottom: 1px solid black;">{{ form.transporta_1 }}</td>
-                                                </tr>
-                                                <tr>
-                                                    <td style="border-bottom: 1px solid black;">{{ form.transporta_2 }}</td>
-                                                </tr>
-                                                <tr>
-                                                    <td style="border-bottom: 1px solid black;">{{ form.transporta_3 }}</td>
-                                                </tr>
-                                                <tr>
-                                                    <td style="border-bottom: 1px solid black;">{{ form.transporta_4 }}</td>
-                                                </tr>
-                                                <tr>
-                                                    <td style="border-bottom: 1px solid black;">{{ form.transporta_5 }}</td>
-                                                </tr>
-                                                <tr>
-                                                    <td style="border-bottom: 1px solid black;">{{ form.transporta_6 }}</td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size: 16px; padding-top: 5px">
-                                            <br>
-                                            <table style="width: 100%; border-collapse: collapse; border-spacing: 0;">
-                                                <tr>
-                                                    <td style="width: 12%; border: 1px solid black; text-align: center; font-weight: bold;">Opção</td>
-                                                    <td style="border: 1px solid black; text-align: center; font-weight: bold;">Descrição do Motivo</td>
-                                                    <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;">O Requerente<p style="font-size: 9px; font-weight: normal;">(assinatura)</p></td>
-                                                </tr>
-                                                <tr>
-                                                    <td style="width: 15%; border: 1px solid black; text-align: center; font-weight: bold;">{{ form.opcao_2 }}</td>
-                                                    <td style="border: 1px solid black; text-align: left; padding-left: 5px;">Colocação ou transferência <b><u>com</u></b> mudança de residência do agregado familiar (100% do Abono)</td>
-                                                    <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;"><br><br></td>
-                                                </tr>
-                                                <tr>
-                                                <tr>
-                                                    <td style="width: 15%; border: 1px solid black; text-align: center; font-weight: bold;">{{ form.opcao_3 }}</td>
-                                                    <td style="border: 1px solid black; text-align: left; padding-left: 5px;">Colocação ou transferência <b><u>sem</u></b> mudança de residência do agregado familiar (50% do Abono)</td>
-                                                    <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;"><br><br></td>
-                                                </tr>
-                                                <tr>
-                                                    <td style="width: 15%; border: 1px solid black; text-align: center; font-weight: bold;">{{ form.opcao_4 }}</td>
-                                                    <td style="border: 1px solid black; text-align: left; padding-left: 5px;">Frequência de Curso ou Estágio de duração superior a 60 dias (50% do Abono)</td>
-                                                    <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;"><br><br></td>
-                                                </tr>
-                                                <tr>
-                                                    <td style="width: 15%; border: 1px solid black; text-align: center; font-weight: bold;">{{ form.opcao_5 }}</td>
-                                                    <td style="border: 1px solid black; text-align: left; padding-left: 5px;">Diligência de duração superior a 60 dias (50% do Abono)</td>
-                                                    <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;"><br><br></td>
-                                                </tr>
-                                                <tr>
-                                                    <td style="width: 15%; border: 1px solid black; text-align: center; font-weight: bold;">{{ form.opcao_6 }}</td>
-                                                    <td style="border: 1px solid black; text-align: left; padding-left: 5px;">Outros motivos não previstos nas alíneas anteriores e do interesse do Utente (20% do Abono)</td>
-                                                    <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;"><br><br></td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td>
-                                            <br>
-                                            <table style="width: 100%; padding-top: 20px;">
-                                                <tr>
-                                                    <td style="font-size: 16px; padding-top: 5px; width: 20%;">Valor estimado a abonar:</td>
-                                                    <td style="font-size: 16px; padding-top: 5px; width: 15%; border-bottom: 1px solid black; text-align: center;">
-                                                        {% if vap.opcao_1 == True or vap.opcao_2 == True or vap.opcao_3 == True or vap.opcao_4 == True or vap.opcao_5 == True or vap.opcao_6 == True %}
-                                                            {% if vap.ida_volta == True %}
-                                                                <span class="resultado_dobro"></span> €
-                                                            {% else %}
-                                                                <span class="resultado"><span class="resultado_valor"></span></span> €
-                                                            {% endif %}
-                                                        {% endif %}
-                                                    </td>
-                                                    <td style="font-size: 16px; padding-top: 5px; width: 65%;"></td>
-                                                </tr>
-                                            </table>
-                                        </td>
-                                    </tr>
-                                </table>
-                            </div>
+                <div class="landscape_tit">
+                    <div class="row">
+                        <div class="col-sm-12">
+                            <h3>O NIB e NIF é obrigatório no pedido de autorização para utilização de VP.
+                                <span class="messages float-end">
+                                    {% if messages %}
+                                        {% for message in messages %}
+                                            <span class="badge text-bg-success"><i class="ti ti-check"></i> {{ message }}</span>
+                                        {% endfor %}
+                                    {% endif %}
+                                    {% for field, errors in form.errors.items %}
+                                        {% for error in errors %}
+                                            <span class="badge text-bg-danger"><i class="ti ti-info-circle"></i> {{ error }}</span>
+                                        {% endfor %}
+                                    {% endfor %}
+                                </span>
+                            </h3>
+                            <hr>
+                            {% if user.pessoa_vinculada_outros_dados.numero_identificacao_bancaria %}<b>NIB:</b> {{ user.pessoa_vinculada_outros_dados.numero_identificacao_bancaria }}{% else %}<i class="ti ti-alert-triangle fs-3 text-danger"></i> <span class="text-danger">Não tem <b>NIB</b> associado a este perfil! Por favor entre em contacto com a subunidade, para adicionar o seu NIB a este perfil.</span> {% endif %}
                             <br>
-                            <div class="landscape">
-                                <table style="width: 100%; color: black; border: 1px solid black;">
-                                    <tr>
-                                        <td style="text-align: center; font-size: 20px; font-weight: bold;">
-                                            Parecer do CMDT/DIR/CHEFE
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size: 16px; padding: 10px;">
-                                            <br>
-                                            É de autorizar conforme solicitado pelo requerente.
-                                            <br>
-                                            <br>
-                                            __________________, ______ de __________________ de __________
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size: 16px; text-align: center;">
-                                            <br>
-                                            CMDT/DIR/CHEFE
-                                            <br>
-                                            <br>
-                                            ______________________________
-                                            <br>
-                                            _________________
-                                            <br>
-                                            <br>
-                                        </td>
-                                    </tr>
-                                </table>
-                                <br>
-                                <br>
-                                <table style="width: 100%; color: black; border: 1px solid black;">
-                                    <tr>
-                                        <td style="text-align: center; font-size: 20px; font-weight: bold;">
-                                            Despacho: Autorizo
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size: 16px; padding: 10px;">
-                                            <br>
-                                            A deslocação deve ser considerada como proposto pelo CMDT/DIR/CHEFE.
-                                            <br>
-                                            <br>
-                                            __________________, ______ de __________________ de __________
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size: 16px; text-align: center;">
-                                            <br>
-                                            ___________________________________________________ (c)
-                                            <br>
-                                            <br>
-                                            ______________________________
-                                            <br>
-                                            _________________
-                                            <br>
-                                            <br>
-
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td style="font-size: 16px; text-align: left; padding-left: 10px;">
-                                            (c) Entidade com competência própria ou delegada.
-                                        </td>
-                                    </tr>
-                                </table>
-                            </div>
-                        </form>
+                            {% if user.pessoa_vinculada_outros_dados.numero_identificacao_fiscal %}<b>NIF:</b> {{ user.pessoa_vinculada_outros_dados.numero_identificacao_fiscal }}{% else %}<i class="ti ti-alert-triangle fs-3 text-danger"></i> <span class="text-danger">Não tem <b>NIF</b> associado a este perfil! Por favor entre em contacto com a subunidade, para adicionar o seu NIF a este perfil.</span> {% endif %}
+                            <br>
+                        </div>
                     </div>
+                    <hr>
+                    <div class="row">
+                        <div class="col-sm-10">
+                            Se não for o proprietário da viatura, deve acompanhar o pedido de uso de VP, uma declaração de autorização de uso assinada pelo proprietário.
+                        </div>
+                        <div class="col-sm-2">
+                            <a title="Autorização"
+                               class="btn btn-light btn-sm w-100"
+                               onclick="window.open('/gestao/area_individual/gestao/guias_marcha/{{ vap.guia_marcha.id }}/vap/autorizacao_proprietario/','_blank');"
+                               href="#"> <i class="fa-light fa-file"></i> Autorização
+                            </a>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row">
+                        <div class="col-sm-2" style="padding-top: 5px;">
+                            {{ form.ida_volta }} Viagem de <b>ida</b> e <b>volta</b>.
+                        </div>
+                        <div class="col-sm-4" style="text-align: right;">
+                            <h3>Despacho <small>(caso não esteja pré-preenchido)</small></h3>
+                        </div>
+                        <div class="col-sm-6">
+                            {{ form.despacho }}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-2" style="padding-top: 5px;">
+
+                        </div>
+                        <div class="col-sm-4" style="text-align: right;">
+                            <h3>N.º Entrada no GesDoc</h3>
+                        </div>
+                        <div class="col-sm-6">
+                            {{ form.nr_gesdoc }}
+                        </div>
+                    </div>
+
+                    {% url 'area_individual_gestao_guias_marcha' as cancelar_url %}
+                    {% include 'gestao/ai/_acoes_formulario.html' with cancelar_url=cancelar_url only %}
                 </div>
-            </div>
-            {% include "footer.html" %}
+                <div class="landscape">
+                    <table style="width: 100%; color: black;">
+                        <tr>
+                            <td style="text-align: center; font-size: 20px; font-weight: bold;">
+                                <p>EXÉRCITO PORTUGUÊS</p>
+                                <p>COMANDO DAS FORÇAS TERRESTRES</p>
+                                <p>REGIMENTO DE TRANSMISSÕES</p>
+                                <p>PEDIDO DE AUTORIZAÇÃO PARA UTILIZAÇÃO DE VIATURA PRÓPRIA</p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-size: 16px;">
+                                <p><b><u>DADOS DO UTENTE</u></b></p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-size: 16px;">
+                                <table style="width: 100%;">
+                                    <tr>
+                                        <td style="width: 5%;"> Posto:&nbsp;&nbsp;</td>
+                                        <td style="width: 10%; border: 1px solid black; padding: 3px;">{{ vap.guia_marcha.individual_pedido.user.pessoa_vinculada_identificacao.posto_abreviatura }}</td>
+                                        <td style="width: 5%; padding-left: 20px;"> NIM:&nbsp;&nbsp;</td>
+                                        <td style="width: 10%;border: 1px solid black; padding: 3px;">{{ vap.guia_marcha.individual_pedido.user.username }}</td>
+                                        <td style="width: 5%; padding-left: 20px;"> Nome:&nbsp;&nbsp;</td>
+                                        <td style="width: 60%;border: 1px solid black; padding: 3px;">{{ vap.guia_marcha.individual_pedido.nome }}</td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-size: 16px; padding-top: 5px">
+                                <table style="width: 100%;">
+                                    <tr>
+                                        <td style="width: 16%;"> Colocado na U/E/O:&nbsp;&nbsp;</td>
+                                        <td style="width: 40%; border: 1px solid black; padding: 3px;">Regimento de Transmissões</td>
+                                        <td style="width: 10%; padding-left: 20px;"> Localidade:&nbsp;&nbsp;</td>
+                                        <td style="border: 1px solid black; padding: 3px;">Porto</td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-size: 16px; padding-top: 5px">
+                                <table style="width: 100%;">
+                                    <tr>
+                                        <td style="width: 14%;"> Desloca-se para:&nbsp;&nbsp;</td>
+                                        <td style="width: 42%; border: 1px solid black; padding: 3px;">{{ vap.guia_marcha.para }}</td>
+                                        <td style="width: 10%; padding-left: 20px;"> Localidade:&nbsp;&nbsp;</td>
+                                        <td style="border: 1px solid black; padding: 3px;">{{ vap.guia_marcha.para_pedido.distancia_vap.destino }}</td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-size: 16px; padding-top: 5px">
+                                <table style="width: 100%;">
+                                    <tr>
+                                        <td style="width: 26%;"> Despacho que autoriza a marcha:&nbsp;&nbsp;</td>
+                                        <td style="border: 1px solid black; padding: 3px;">{% if vap.despacho %}{{ vap.despacho }}{% else %}{% if vap.guia_marcha.em_virtude_de_l1 %}{{ vap.guia_marcha.em_virtude_de_l1 }}{% else %}&nbsp;{% endif %}{% endif %}</td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-size: 16px; padding-top: 5px">
+                                <table style="width: 100%;">
+                                    <tr>
+                                        <td style="width: 45%;"> Solicita autorização para utilizar a viatura, matrícula:&nbsp;&nbsp;</td>
+                                        <td style="width: 20%; border: 1px solid black; padding: 3px;">{{ form.matricula }}</td>
+                                        <td>&nbsp;</td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-size: 16px; padding-top: 5px">
+                                <br>
+                                O utente transporta na sua viatura com direito a transporte nas mesmas condições o(s) seguinte(s) utente(s):
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-size: 16px; padding-top: 5px">
+                                <br>
+                                <table style="width: 100%;">
+                                    <tr>
+                                        <td style="border-bottom: 1px solid black;">{{ form.transporta_1 }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="border-bottom: 1px solid black;">{{ form.transporta_2 }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="border-bottom: 1px solid black;">{{ form.transporta_3 }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="border-bottom: 1px solid black;">{{ form.transporta_4 }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="border-bottom: 1px solid black;">{{ form.transporta_5 }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="border-bottom: 1px solid black;">{{ form.transporta_6 }}</td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-size: 16px; padding-top: 5px">
+                                <br>
+                                <table style="width: 100%; border-collapse: collapse; border-spacing: 0;">
+                                    <tr>
+                                        <td style="width: 12%; border: 1px solid black; text-align: center; font-weight: bold;">Opção</td>
+                                        <td style="border: 1px solid black; text-align: center; font-weight: bold;">Descrição do Motivo</td>
+                                        <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;">O Requerente<p style="font-size: 9px; font-weight: normal;">(assinatura)</p></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="width: 15%; border: 1px solid black; text-align: center; font-weight: bold;">{{ form.opcao_2 }}</td>
+                                        <td style="border: 1px solid black; text-align: left; padding-left: 5px;">Colocação ou transferência <b><u>com</u></b> mudança de residência do agregado familiar (100% do Abono)</td>
+                                        <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;"><br><br></td>
+                                    </tr>
+                                    <tr>
+                                    <tr>
+                                        <td style="width: 15%; border: 1px solid black; text-align: center; font-weight: bold;">{{ form.opcao_3 }}</td>
+                                        <td style="border: 1px solid black; text-align: left; padding-left: 5px;">Colocação ou transferência <b><u>sem</u></b> mudança de residência do agregado familiar (50% do Abono)</td>
+                                        <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;"><br><br></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="width: 15%; border: 1px solid black; text-align: center; font-weight: bold;">{{ form.opcao_4 }}</td>
+                                        <td style="border: 1px solid black; text-align: left; padding-left: 5px;">Frequência de Curso ou Estágio de duração superior a 60 dias (50% do Abono)</td>
+                                        <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;"><br><br></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="width: 15%; border: 1px solid black; text-align: center; font-weight: bold;">{{ form.opcao_5 }}</td>
+                                        <td style="border: 1px solid black; text-align: left; padding-left: 5px;">Diligência de duração superior a 60 dias (50% do Abono)</td>
+                                        <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;"><br><br></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="width: 15%; border: 1px solid black; text-align: center; font-weight: bold;">{{ form.opcao_6 }}</td>
+                                        <td style="border: 1px solid black; text-align: left; padding-left: 5px;">Outros motivos não previstos nas alíneas anteriores e do interesse do Utente (20% do Abono)</td>
+                                        <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;"><br><br></td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <br>
+                                <table style="width: 100%; padding-top: 20px;">
+                                    <tr>
+                                        <td style="font-size: 16px; padding-top: 5px; width: 20%;">Valor estimado a abonar:</td>
+                                        <td style="font-size: 16px; padding-top: 5px; width: 15%; border-bottom: 1px solid black; text-align: center;">
+                                            {% if vap.opcao_1 == True or vap.opcao_2 == True or vap.opcao_3 == True or vap.opcao_4 == True or vap.opcao_5 == True or vap.opcao_6 == True %}
+                                                {% if vap.ida_volta == True %}
+                                                    <span class="resultado_dobro"></span> €
+                                                {% else %}
+                                                    <span class="resultado"><span class="resultado_valor"></span></span> €
+                                                {% endif %}
+                                            {% endif %}
+                                        </td>
+                                        <td style="font-size: 16px; padding-top: 5px; width: 65%;"></td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <br>
+                <div class="landscape">
+                    <table style="width: 100%; color: black; border: 1px solid black;">
+                        <tr>
+                            <td style="text-align: center; font-size: 20px; font-weight: bold;">
+                                Parecer do CMDT/DIR/CHEFE
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-size: 16px; padding: 10px;">
+                                <br>
+                                É de autorizar conforme solicitado pelo requerente.
+                                <br>
+                                <br>
+                                __________________, ______ de __________________ de __________
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-size: 16px; text-align: center;">
+                                <br>
+                                CMDT/DIR/CHEFE
+                                <br>
+                                <br>
+                                ______________________________
+                                <br>
+                                _________________
+                                <br>
+                                <br>
+                            </td>
+                        </tr>
+                    </table>
+                    <br>
+                    <br>
+                    <table style="width: 100%; color: black; border: 1px solid black;">
+                        <tr>
+                            <td style="text-align: center; font-size: 20px; font-weight: bold;">
+                                Despacho: Autorizo
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-size: 16px; padding: 10px;">
+                                <br>
+                                A deslocação deve ser considerada como proposto pelo CMDT/DIR/CHEFE.
+                                <br>
+                                <br>
+                                __________________, ______ de __________________ de __________
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-size: 16px; text-align: center;">
+                                <br>
+                                ___________________________________________________ (c)
+                                <br>
+                                <br>
+                                ______________________________
+                                <br>
+                                _________________
+                                <br>
+                                <br>
+
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="font-size: 16px; text-align: left; padding-left: 10px;">
+                                (c) Entidade com competência própria ou delegada.
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </form>
         </div>
     </div>
+{% endblock ai_conteudo %}
 
+{% block ai_extras %}
+    <script src="{% static 'templates/inspinia_410/assets/plugins/select2/select2.min.js' %}" defer></script>
     <div class="d-none">
 
         <table class="tb">
@@ -467,10 +439,10 @@
                 <td></td>
                 <td></td>
                 <td></td>
-                <td class="bl2" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="bl2" colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             <tr>
-                <td class="br2" colspan="7"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="br2" colspan="7"> </td>
                 <td></td>
                 <td colspan="26" class="bld fon18">RELAÇÃO DISCRIMINATIVA DO PESSOAL TRANSPORTADO EM VIATURA PRÓPRIA</td>
                 <td></td>
@@ -506,10 +478,10 @@
                 <td></td>
                 <td></td>
                 <td></td>
-                <td class="bl2" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="bl2" colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             <tr>
-                <td class="br2" colspan="7"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="br2" colspan="7"> </td>
                 <td></td>
                 <td class="b2" colspan="3">RT</td>
                 <td></td>
@@ -552,7 +524,7 @@
                 <td class="pdr5 pdl5 bl2" colspan="6">________</td>
             </tr>
             <tr>
-                <td class="br2 bb2" colspan="7"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="br2 bb2" colspan="7"> </td>
                 <td></td>
                 <td></td>
                 <td></td>
@@ -581,7 +553,7 @@
                 <td></td>
                 <td></td>
                 <td></td>
-                <td class="bl2" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="bl2" colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             <tr>
                 <td class="bt2 bb2" style="height: 5px;" colspan="41"></td>
@@ -627,9 +599,9 @@
                 <td class="" colspan="2">Dig.</td>
             </tr>
             <tr>
-                <td class="br2" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="br2" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="br2" colspan="19"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="br2" colspan="4"> </td>
+                <td class="br2" colspan="6"> &nbsp;&nbsp;</td>
+                <td class="br2" colspan="19"> </td>
                 <td class="br2" colspan="4">Interbancária</td>
                 <td class="br2" colspan="6">de Conta</td>
                 <td class="br2" colspan="2">Ctr.</td>
@@ -677,7 +649,7 @@
                 <td colspan="6">Observações</td>
             </tr>
             <tr>
-                <td class="bb3 br2" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="bb3 br2" colspan="4"> </td>
                 <td class="bb3 br2" colspan="5">Partida</td>
                 <td class="bb3 br2" colspan="5">Destino</td>
                 <td class="bb3 br2" colspan="4">Data</td>
@@ -685,9 +657,9 @@
                 <td class="bb3 br2" colspan="3">Km</td>
                 <td class="bb3 br2" colspan="3">Km</td>
                 <td class="bb3 br2"></td>
-                <td class="bb3 br2" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="bb3 br2" colspan="4"> </td>
                 <td class="bb3 br2" colspan="4">a Abonar</td>
-                <td class="bb3" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="bb3" colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             <tr>
                 <td class="b1 text-uppercase" colspan="4">{% if vap.matricula %}{{ vap.matricula }}
@@ -782,7 +754,7 @@
                     {% if vap.opcao_1 == True or vap.opcao_2 == True or vap.opcao_3 == True or vap.opcao_4 == True or vap.opcao_5 == True or vap.opcao_6 == True %}<span class="resultado_valor"></span> €{% else %}
                         <b class="text-danger" style="font-size: 12px;">FALTAM DADOS</b>
                     {% endif %}</td>
-                <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             {% if vap.ida_volta == True %}
                 <tr>
@@ -884,168 +856,168 @@
                     {% else %}
                         <b class="text-danger" style="font-size: 12px;">FALTAM DADOS</b>
                     {% endif %}</td>
-                    <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                    <td class="b1" colspan="6"> &nbsp;&nbsp;</td>
                 </tr>
             {% else %}
                 <tr>
-                    <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                    <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                    <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                    <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                    <td class="b1" colspan="4"> </td>
+                    <td class="b1" colspan="5"> &nbsp;</td>
+                    <td class="b1" colspan="5"> &nbsp;</td>
+                    <td class="b1" colspan="4"> </td>
                     <td class="b1" colspan="2"></td>
                     <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                     <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                     <td class="b1"></td>
-                    <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                    <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                    <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                    <td class="b1" colspan="4"> </td>
+                    <td class="b1" colspan="4"> </td>
+                    <td class="b1" colspan="6"> &nbsp;&nbsp;</td>
                 </tr>
             {% endif %}
             <tr>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="4"> </td>
                 <td class="b1" colspan="2"></td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1"></td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             <tr>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="4"> </td>
                 <td class="b1" colspan="2"></td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1"></td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             <tr>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="4"> </td>
                 <td class="b1" colspan="2"></td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1"></td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             <tr>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="4"> </td>
                 <td class="b1" colspan="2"></td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1"></td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             <tr>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="4"> </td>
                 <td class="b1" colspan="2"></td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1"></td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             <tr>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="4"> </td>
                 <td class="b1" colspan="2"></td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1"></td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             <tr>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="4"> </td>
                 <td class="b1" colspan="2"></td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1"></td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             <tr>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="4"> </td>
                 <td class="b1" colspan="2"></td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1"></td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             <tr>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="4"> </td>
                 <td class="b1" colspan="2"></td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1"></td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             <tr>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="4"> </td>
                 <td class="b1" colspan="2"></td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1"></td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             <tr>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="5"> &nbsp;</td>
+                <td class="b1" colspan="4"> </td>
                 <td class="b1" colspan="2"></td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
                 <td class="b1"></td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
-                <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="4"> </td>
+                <td class="b1" colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             <tr>
-                <td class="bt2" colspan="23"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="bt2" colspan="23"> </td>
                 <td class="b2" colspan="4">Total</td>
                 <td class="b2" colspan="4">
                     {% if vap.opcao_1 == True or vap.opcao_2 == True or vap.opcao_3 == True or vap.opcao_4 == True or vap.opcao_5 == True or vap.opcao_6 == True %}
@@ -1077,7 +1049,7 @@
                 <td></td>
                 <td colspan="4"></td>
                 <td colspan="4"></td>
-                <td colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td colspan="6"> &nbsp;&nbsp;</td>
             </tr>
             <tr>
                 <td class="ali_left bld pdl5" colspan="23">T - Número de pessoas a transportar</td>
@@ -1098,11 +1070,11 @@
                 <td class="bld" colspan="2">IS</td>
                 <td class="ali_left br2" colspan="20">IMPOSIÇÃO DE SERVIÇO</td>
                 <td></td>
-                <td colspan="8"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td colspan="8"> &nbsp;</td>
                 <td></td>
             </tr>
             <tr>
-                <td colspan="7"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td colspan="7"> </td>
                 <td></td>
                 <td></td>
                 <td class="bld" colspan="2">CTC</td>
@@ -1112,7 +1084,7 @@
                 <td></td>
             </tr>
             <tr>
-                <td colspan="7"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td colspan="7"> </td>
                 <td></td>
                 <td></td>
                 <td class="bld" colspan="2"> CTS</td>
@@ -1122,7 +1094,7 @@
                 <td></td>
             </tr>
             <tr>
-                <td colspan="7"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td colspan="7"> </td>
                 <td></td>
                 <td></td>
                 <td class="bld" colspan="2"> D</td>
@@ -1144,7 +1116,7 @@
                 <td class="bld" colspan="2">CI60</td>
                 <td class="ali_left br2" colspan="20">POR OUTROS MOTIVOS NÃO ESPECÍFICADOS DO INTERESSE DO UTENTE</td>
                 <td class="bb2"></td>
-                <td class="bb2" colspan="8"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="bb2" colspan="8"> &nbsp;</td>
                 <td class="bb2"></td>
             </tr>
             <tr>
@@ -1158,7 +1130,7 @@
                 <td></td>
                 <td></td>
                 <td class="bld" colspan="2">CI</td>
-                <td class="ali_left" colspan="20">CONVENIÊNCIA DO&nbsp;&nbsp;&nbsp;INTERESSADO MOTIVO NÃO ESPECIFICADO</td>
+                <td class="ali_left" colspan="20">CONVENIÊNCIA DOINTERESSADO MOTIVO NÃO ESPECIFICADO</td>
                 <td></td>
                 <td></td>
                 <td></td>
@@ -1207,7 +1179,9 @@
     </script>
 
     <script>
-        document.getElementById("id_data").className += "form-control ali_cen";
+        const dataVap = document.getElementById('id_data');
+        dataVap.classList.add('form-control', 'ali_cen');
+        dataVap.dataset.aiCalendario = 'date';
     </script>
 
     <script>
@@ -1229,7 +1203,7 @@
     </script>
 
     <script type="text/javascript">
-        $(document).ready(function () {
+        document.addEventListener('DOMContentLoaded', function () {
             {% if vap.transporta_1 %}
                 $('.escolha_militar_transporta_1_individual').select2({placeholder: "", allowClear: true, width: '100%'});
             {% else %}
@@ -1264,7 +1238,7 @@
     </script>
 
     <script type="text/javascript">
-        $(document).ready(function () {
+        document.addEventListener('DOMContentLoaded', function () {
             {% if vap.guia_marcha_transporta_1 %}
                 $('.guia_marcha_transporta_1_individual').select2({placeholder: "", allowClear: true, width: '100%'});
             {% else %}
@@ -1297,5 +1271,4 @@
             {% endif %}
         });
     </script>
-
-{% endblock content %}
+{% endblock ai_extras %}

@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'gestao/comando/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
@@ -6,91 +6,25 @@
 {% block content %}
 
     <style>
-        .select2-container--default .select2-selection--single {
-            height: 35px; /* Ajuste a altura conforme necessário */
-            line-height: 35px; /* Alinha o texto verticalmente */
+        #lista-dispensas > thead {
+            --ins-table-bg: var(--ins-info-bg-subtle);
+            --ins-table-color: var(--ins-body-color);
         }
-
-        .select2-container--default .select2-selection--single .select2-selection__rendered {
-            line-height: 35px; /* Alinha o texto verticalmente */
-        }
-
-        .select2-container--default .select2-selection--single .select2-selection__arrow {
-            height: 35px; /* Ajuste a altura da seta conforme necessário */
-        }
-
-        .select2-container--default .select2-results__options {
-            max-height: 200px; /* Ajuste a altura máxima do dropdown */
-        }
-
     </style>
-
-    <style>
-        .tb_escalados table {
-            width: 100%;
-            font-size: 11px;
-            border: 2px solid rgba(28, 132, 198, 1);
-            color: rgba(11, 51, 79, 1);
-            border-collapse: collapse;
-        }
-
-        .tb_escalados table td,
-        .tb_escalados table th {
-            border: 1px solid rgba(28, 132, 198, 0.25);
-            padding-left: 3px;
-        }
-
-        .tb_escalados table th.centrado,
-        .tb_escalados table td.centrado {
-            text-align: center;
-        }
-
-        .tb_escalados th.cabecalho_escalas {
-            text-align: left;
-            padding-top: 5px;
-            padding-bottom: 5px;
-            font-weight: lighter;
-            font-size: 12px;
-            text-transform: uppercase;
-            background-color: rgba(28, 132, 198, 1);
-            color: white;
-        }
-
-        .tb_escalados tr:hover:not(thead tr) {
-            background-color: rgba(0, 0, 0, 0.1);
-            color: rgba(11, 51, 79, 1);
-        }
-
-
-    </style>
-
-    <div id="wrapper">
+    <div class="wrapper comando-layout unidade-layout unidade-acoes-coerentes">
         {% include 'gestao/comando/secr_cmd/gestao/escalas_servico/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>SECRETARIA DE COMANDO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/dashboard/">Secretaria de Comando</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/">Gestão</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/escalas_servico/">Escalas de Serviço</a></li>
-                        <li class="breadcrumb-item active"><strong>Pessoal Escalado</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2"></div>
-            </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>{{ escala.nome|upper }}
-                            <small class="m-l-sm">Gestão do pessoal escalado</small>
-                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            {% include 'titulo_pagina.html' with titulo_pagina='Pessoal Escalado' %}
+            <div class="container-fluid">
+                <div class="ibox card">
+                    <div class="card-header">
+                        <h4 class="card-title">{{ escala.nome|upper }}
+                            <small class="ms-2">Gestão do pessoal escalado</small>
+                            <div class="messages float-end text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
                         </h4>
                     </div>
-                    <div class="ibox-content" style="">
+                    <div class="ibox-content card-body" style="">
                         <table>
                             <tr>
                                 <td>
@@ -118,43 +52,38 @@
 
                             {% if form.non_field_errors %}
                                 <div class="alert alert-danger alert-dismissable">
-                                    <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
-                                    </button>
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
                                     {% for error in form.non_field_errors %}
                                         <i class="fas fa-exclamation-triangle"></i> {{ error }}
                                     {% endfor %}
                                 </div>
                             {% endif %}
 
-                            <div class="ibox ">
-                                <div class="ibox-title" style="border-bottom: 1px solid #e7eaec;">
-                                    <h5 class="text-navy">{% if dispensa_adicionar == 1 %}Adicionar dispensa{% elif dispensa_editar == 1 %}Editar dispensa{% endif %}</h5>
-                                    <div class="ibox-tools">
-                                        <a class="collapse-link" href=""><i class="fa fa-chevron-up"></i></a>
-                                        <a class="close-link" href=""><i class="fa fa-times"></i></a>
-                                    </div>
+                            <div class="ibox card ">
+                                <div class="card-header">
+                                    <h4 class="card-title">{% if dispensa_adicionar == 1 %}Adicionar dispensa{% elif dispensa_editar == 1 %}Editar dispensa{% endif %}</h4>
+                                    {% include 'gestao/comando/_acoes_cartao.html' %}
                                 </div>
-                                <div class="ibox-content">
+                                <div class="ibox-content card-body">
                                     <div class="row">
                                         <div class="col-sm-12">
-                                            <h2 class="text-navy"></h2>
                                             <form method="post" action="" enctype="multipart/form-data">
                                                 {% csrf_token %}
-                                                <div class="row">
+                                                <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-3 mb-3">
                                                     <div class="d-none">{{ form.escalamento }}</div>
-                                                    <div class="col-sm-2">
+                                                    <div class="col">
                                                         {{ form.dispensa_data_inicio|as_crispy_field }}
                                                     </div>
-                                                    <div class="col-sm-2">
+                                                    <div class="col">
                                                         {{ form.dispensa_data_fim|as_crispy_field }}
                                                     </div>
-                                                    <div class="col-sm-2">
+                                                    <div class="col">
                                                         {{ form.dispensa_ordem_servico|as_crispy_field }}
                                                     </div>
-                                                    <div class="col-sm-2">
+                                                    <div class="col">
                                                         {{ form.dispensa_data_ordem_servico|as_crispy_field }}
                                                     </div>
-                                                    <div class="col-sm-2">
+                                                    <div class="col">
                                                         {{ form.dispensa_nr_gesdoc|as_crispy_field }}
                                                     </div>
                                                 </div>
@@ -163,12 +92,9 @@
                                                         {{ form.observacoes|as_crispy_field }}
                                                     </div>
                                                 </div>
-                                                <br>
-                                                <div class="row">
-                                                    <div class="col-sm-12">
-                                                        <button class="btn btn-primary btn-sm" type="submit" onclick="this.disabled=true,this.form.submit();"><i class="fa fa fa-save"></i> Gravar</button>
-                                                        <a href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/{{ escalado.id }}/dispensas/" class="btn btn-outline btn-white btn-sm" type="button"><i class="fa fa-undo-alt"></i> Cancelar</a>
-                                                    </div>
+                                                <div class="d-flex justify-content-end gap-2 mt-3">
+                                                    <a href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/{{ escalado.id }}/dispensas/" class="btn btn-light btn-sm"><i class="ti ti-x" aria-hidden="true"></i>Cancelar</a>
+                                                    <button class="btn btn-primary btn-sm" type="submit" onclick="this.disabled=true,this.form.submit();"><i class="ti ti-device-floppy" aria-hidden="true"></i>Gravar</button>
                                                 </div>
                                             </form>
                                         </div>
@@ -178,52 +104,58 @@
 
                         {% endif %}
 
-                        <div class="row">
-                            <div class="col-sm-12">
-                                <div class="tb_escalados">
-                                    <a title="Voltar" href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/" class="btn btn-primary btn-outline float-right" type="button"><i class="fa-solid fa-left"></i></a>
-                                    <span class="float-right">&nbsp;&nbsp;</span>
-                                    <a title="Adicionar dispensa de escala" href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/{{ escalado.id }}/dispensas/adicionar/" class="btn btn-danger float-right" type="button"><i class="fa fa-plus"></i> Adicionar</a>
-                                    <h2>DISPENSAS</h2>
-                                    <br>
-                                    <table>
-                                        <thead>
-                                        <tr>
-                                            <th class="cabecalho_escalas">DATA DE INÍCIO</th>
-                                            <th class="cabecalho_escalas">DATA DE FIM</th>
-                                            <th class="cabecalho_escalas">ORDEM DE SERVIÇO</th>
-                                            <th class="cabecalho_escalas">DATA DA PUBLICAÇÃO EM OS</th>
-                                            <th class="cabecalho_escalas">NR.º INTERNO GESDOC</th>
-                                            <th class="cabecalho_escalas">OBSERVAÇÕES</th>
-                                            <th class="cabecalho_escalas"></th>
-                                        </tr>
-                                        </thead>
-                                        <tbody>
-                                        {% for dispensa in dispensas %}
-                                            <tr>
-                                                <td>{{ dispensa.dispensa_data_inicio|date:'d/m/Y' }}</td>
-                                                <td>{% if dispensa.dispensa_data_fim %}{{ dispensa.dispensa_data_fim|date:'d/m/Y' }}{% endif %}</td>
-                                                <td>{% if dispensa.dispensa_ordem_servico %}{{ dispensa.dispensa_ordem_servico }}{% endif %}</td>
-                                                <td>{% if dispensa.dispensa_data_ordem_servico %}{{ dispensa.dispensa_data_ordem_servico|date:'d/m/Y' }}{% endif %}</td>
-                                                <td>{% if dispensa.dispensa_nr_gesdoc %}{{ dispensa.dispensa_nr_gesdoc }}{% endif %}</td>
-                                                <td>{% if dispensa.observacoes %}{{ dispensa.observacoes }}{% endif %}</td>
-                                                <td style="width: 1%; white-space: nowrap; padding-right: 10px; padding-left: 10px;">
-                                                    <a title="Editar" href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/{{ escalado.id }}/dispensas/{{ dispensa.id }}/editar/">
-                                                        <i class="fa-solid fa-square-pen fa-2x text-navy"></i>
-                                                    </a>
-                                                    <a title="Apagar" href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/{{ escalado.id }}/dispensas/{{ dispensa.id }}/apagar/" onclick="return confirm('Tem certeza que deseja apagar a dispensa de escala?');">
-                                                        <i class="fa-solid fa-square-xmark fa-2x text-danger"></i>
-                                                    </a>
-                                                </td>
-                                            </tr>
-                                        {% empty %}
-                                            <tr>
-                                                <td colspan="7" style="text-align: center;">Sem dispensas</td>
-                                            </tr>
-                                        {% endfor %}
-                                        </tbody>
-                                    </table>
+                        <div class="card mt-3 mb-0">
+                            <div class="card-header"><h4 class="card-title">Dispensas</h4></div>
+                            <div class="card-body py-3">
+                                <div id="barra-dispensas" class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                                    {% include 'unidade/_campo_pesquisa_tabela.html' %}
+                                    <button type="button" class="btn btn-light btn-sm" data-limpar-tabela><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                                    <output class="bg-light text-body rounded px-2 py-1" role="status"></output>
+                                    <div class="d-flex flex-wrap gap-2 ms-lg-auto">
+                                        <a href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/" class="btn btn-light btn-sm"><i class="ti ti-arrow-left" aria-hidden="true"></i>Voltar</a>
+                                        {% if dispensa_adicionar != 1 %}
+                                            <a href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/{{ escalado.id }}/dispensas/adicionar/" class="btn btn-primary btn-sm"><i class="ti ti-plus" aria-hidden="true"></i>Adicionar dispensa</a>
+                                        {% endif %}
+                                    </div>
                                 </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table id="lista-dispensas" class="table table-hover table-sm align-middle mb-0 comando-tabela-guias">
+                                    <thead>
+                                    <tr>
+                                        <th scope="col">DATA DE INÍCIO</th>
+                                        <th scope="col">DATA DE FIM</th>
+                                        <th scope="col">ORDEM DE SERVIÇO</th>
+                                        <th scope="col">DATA DA PUBLICAÇÃO EM OS</th>
+                                        <th scope="col">NR.º INTERNO GESDOC</th>
+                                        <th scope="col">OBSERVAÇÕES</th>
+                                        <th scope="col" class="text-center">Ações</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for dispensa in dispensas %}
+                                        <tr>
+                                            <td>{{ dispensa.dispensa_data_inicio|date:'d/m/Y' }}</td>
+                                            <td>{% if dispensa.dispensa_data_fim %}{{ dispensa.dispensa_data_fim|date:'d/m/Y' }}{% endif %}</td>
+                                            <td>{% if dispensa.dispensa_ordem_servico %}{{ dispensa.dispensa_ordem_servico }}{% endif %}</td>
+                                            <td>{% if dispensa.dispensa_data_ordem_servico %}{{ dispensa.dispensa_data_ordem_servico|date:'d/m/Y' }}{% endif %}</td>
+                                            <td>{% if dispensa.dispensa_nr_gesdoc %}{{ dispensa.dispensa_nr_gesdoc }}{% endif %}</td>
+                                            <td>{% if dispensa.observacoes %}{{ dispensa.observacoes }}{% endif %}</td>
+                                            <td class="text-nowrap text-center px-3">
+                                                <a title="Editar" aria-label="Editar" class="btn btn-soft-primary btn-icon btn-sm" href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/{{ escalado.id }}/dispensas/{{ dispensa.id }}/editar/">
+                                                    <i class="ti ti-edit" aria-hidden="true"></i>
+                                                </a>
+                                                <a title="Apagar" aria-label="Apagar" class="btn btn-soft-danger btn-icon btn-sm" href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/{{ escalado.id }}/dispensas/{{ dispensa.id }}/apagar/" onclick="return confirm('Tem certeza que deseja apagar a dispensa de escala?');">
+                                                    <i class="ti ti-trash" aria-hidden="true"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                    {% if not dispensas %}
+                                        <tfoot><tr><td colspan="7" class="text-center text-body-secondary">Sem dispensas</td></tr></tfoot>
+                                    {% endif %}
+                                </table>
                             </div>
                         </div>
                     </div>
@@ -234,118 +166,16 @@
     </div>
 
     <script>
-        $(document).ready(function () {
-            // Inicializa o Select2 para o campo
-            $('#id_pessoa_vinculada').select2();
-
-            // Preenche o dropdown com o valor {{ escalado.pessoa_vinculada }}
-            var selectedValue = "{{ escalado.pessoa_vinculada.id }}";  // ID da entidade requisitante
-            var selectedText = "{{ escalado.pessoa_vinculada }}";  // Texto da entidade
-
-            // Selecione o valor pré-selecionado no Select2
-            var newOption = new Option(selectedText, selectedValue, true, true);
-            $('#id_pessoa_vinculada').append(newOption).trigger('change');
-        });
-    </script>
-
-    <script>
-        $(document).ready(function () {
-            jQuery.datetimepicker.setLocale('pt');
-            jQuery('#id_dispensa_data_inicio').datetimepicker({
-                onGenerate: function (ct) {
-                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
-                        .addClass('xdsoft_highlighted_fim_de_semana');
-                },
-                timepicker: false, scrollMonth: false, scrollInput: false,
-                lang: 'pt',
-                step: 30,
-                defaultSelect: false,
-                format: "d/m/Y",
-                formatDate: "d/m/Y",
-                dayOfWeekStart: 1,
-                highlightedDates: [
-                    {% for feriado in feriados_anuais %}
-                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
-                    {% endfor %}
-                ]
+        $(function () {
+            prepararTabelaComando('#lista-dispensas', {
+                barraPesquisa: '#barra-dispensas',
+                order: [],
+                columnDefs: [{targets: [0, 1, 2, 3, 4, 5, 6], orderable: false}],
+                pageLength: Number.MAX_SAFE_INTEGER,
             });
-
+            iniciarCalendarioComando(document.querySelectorAll(
+                '#id_dispensa_data_inicio, #id_dispensa_data_fim, #id_dispensa_data_ordem_servico'
+            ), {formato: 'd/m/Y', passo: 30});
         });
     </script>
-
-    <script>
-        $(document).ready(function () {
-            jQuery.datetimepicker.setLocale('pt');
-            jQuery('#id_dispensa_data_inicio').datetimepicker({
-                onGenerate: function (ct) {
-                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
-                        .addClass('xdsoft_highlighted_fim_de_semana');
-                },
-                timepicker: false, scrollMonth: false, scrollInput: false,
-                lang: 'pt',
-                step: 30,
-                defaultSelect: false,
-                format: "d/m/Y",
-                formatDate: "d/m/Y",
-                dayOfWeekStart: 1,
-                highlightedDates: [
-                    {% for feriado in feriados_anuais %}
-                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
-                    {% endfor %}
-                ]
-            });
-
-        });
-    </script>
-
-    <script>
-        $(document).ready(function () {
-            jQuery.datetimepicker.setLocale('pt');
-            jQuery('#id_dispensa_data_fim').datetimepicker({
-                onGenerate: function (ct) {
-                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
-                        .addClass('xdsoft_highlighted_fim_de_semana');
-                },
-                timepicker: false, scrollMonth: false, scrollInput: false,
-                lang: 'pt',
-                step: 30,
-                defaultSelect: false,
-                format: "d/m/Y",
-                formatDate: "d/m/Y",
-                dayOfWeekStart: 1,
-                highlightedDates: [
-                    {% for feriado in feriados_anuais %}
-                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
-                    {% endfor %}
-                ]
-            });
-
-        });
-    </script>
-
-    <script>
-        $(document).ready(function () {
-            jQuery.datetimepicker.setLocale('pt');
-            jQuery('#id_dispensa_data_ordem_servico').datetimepicker({
-                onGenerate: function (ct) {
-                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
-                        .addClass('xdsoft_highlighted_fim_de_semana');
-                },
-                timepicker: false, scrollMonth: false, scrollInput: false,
-                lang: 'pt',
-                step: 30,
-                defaultSelect: false,
-                format: "d/m/Y",
-                formatDate: "d/m/Y",
-                dayOfWeekStart: 1,
-                highlightedDates: [
-                    {% for feriado in feriados_anuais %}
-                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
-                    {% endfor %}
-                ]
-            });
-
-        });
-    </script>
-
 {% endblock content %}

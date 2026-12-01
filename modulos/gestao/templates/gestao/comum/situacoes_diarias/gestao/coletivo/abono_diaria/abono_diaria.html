@@ -1,0 +1,100 @@
+{% extends 'impressao/layout.html' %}
+{% load static %}
+
+{% block titulo_janela %}Abono de Diária - {{ nome_mes }} de {{ ano }}{% endblock %}
+
+{% block estilos_documento %}
+    <style>
+        @page { size: A4; margin: 10mm 10mm 10mm 19mm; }
+        .impressao-folha { --impressao-largura-folha: 210mm; --impressao-altura-folha: 297mm; font-family: Arial, Helvetica, sans-serif; color: #000; font-size: 13px; }
+        .abono-filtros select { width: auto; min-width: 7rem; height: 32px; padding: 4px 8px; border: 1px solid #e0e4e9; border-radius: 4px; font-size: 12px; }
+        .abono-cabecalho { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 8mm; margin-bottom: 6mm; }
+        .abono-entidade { grid-column: 2; text-align: center; line-height: 1.5; }
+        .abono-entidade img { width: 26mm; margin-bottom: 2mm; }
+        .abono-entidade div { font-size: 12px; font-weight: 600; }
+        .abono-entidade .abono-unidade { font-size: 15px; font-weight: 700; margin-top: 1mm; }
+        .abono-entidade .abono-documento { font-size: 17px; font-weight: 700; margin-top: 5mm; }
+        .abono-visto { grid-column: 3; justify-self: end; text-align: center; font-weight: 700; line-height: 1.7; font-size: 13px; }
+        .abono-assunto { display: grid; grid-template-columns: 20mm 1fr; gap: 2mm; margin-bottom: 6mm; font-weight: 700; }
+        table.abono-tabela { width: 100%; border-collapse: collapse; margin-bottom: 8mm; }
+        table.abono-tabela th, table.abono-tabela td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; }
+        table.abono-tabela .abono-seccao { text-align: center; font-size: 14px; font-weight: 700; text-transform: uppercase; }
+        table.abono-tabela .abono-centro { text-align: center; }
+        table.abono-tabela .abono-vazio { text-align: center; color: #555; }
+        table.abono-tabela tr { page-break-inside: avoid; }
+    </style>
+{% endblock %}
+
+{% block titulo_documento %}
+    Abono de Diária
+    <span>Praças da {{ nome_subunidade }} · {{ nome_mes }} de {{ ano }}</span>
+{% endblock %}
+
+{% block filtros_documento %}
+    <form method="get" class="impressao-filtros abono-filtros" id="abonoFiltros">
+        <label for="abonoMes" class="mb-0">Mês:</label>
+        <select name="mes" id="abonoMes" onchange="this.form.submit()">
+            {% for numero, nome in meses %}<option value="{{ numero }}"{% if numero == mes %} selected{% endif %}>{{ nome }}</option>{% endfor %}
+        </select>
+        <select name="ano" id="abonoAno" aria-label="Ano" onchange="this.form.submit()">
+            {% for a in anos %}<option value="{{ a }}"{% if a == ano %} selected{% endif %}>{{ a }}</option>{% endfor %}
+        </select>
+        <noscript><button type="submit" class="btn btn-soft-success btn-sm impressao-acao">Filtrar</button></noscript>
+    </form>
+{% endblock %}
+
+{% block documento %}
+    <div class="impressao-folha">
+        <div class="abono-cabecalho">
+            <div class="abono-entidade">
+                <img src="{% static 'img/icones/sr_c.png' %}" alt="">
+                <div>MINISTÉRIO DA DEFESA NACIONAL</div>
+                <div>EXÉRCITO PORTUGUÊS</div>
+                <div>COMANDO DAS FORÇAS TERRESTRES</div>
+                <div class="abono-unidade">REGIMENTO DE TRANSMISSÕES</div>
+                <div class="abono-documento">COMUNICAÇÃO DE SERVIÇO</div>
+            </div>
+            <div class="abono-visto">Publique-se<br>O Cmdt<br>_________<br>_____</div>
+        </div>
+
+        <div class="abono-assunto">
+            <div>Assunto:</div>
+            <div>Relação das Praças da {{ nome_subunidade }} que, no mês de {{ nome_mes }} de {{ ano }}, efetuaram serviço de escala e por esse motivo foram abonadas de diária.</div>
+        </div>
+
+        {% for seccao in seccoes %}
+            <table class="abono-tabela">
+                <thead>
+                <tr><td colspan="5" class="abono-seccao">{{ seccao.titulo }}</td></tr>
+                <tr>
+                    <th style="width: 14%;">NIM</th>
+                    <th style="width: 14%;">Posto</th>
+                    <th style="width: 22%;">Nome</th>
+                    <th class="abono-centro" style="width: 12%;">N.º Ordem</th>
+                    <th class="abono-centro">Dias</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for registo in seccao.registos %}
+                    {% with u=registo.user %}
+                        {% with ident=u.pessoa_vinculada_identificacao %}
+                            <tr>
+                                <td>{{ u.username }}</td>
+                                <td>
+                                    {% if ident.posto_categoria_civil %}{{ ident.posto_abreviatura }}{% endif %}
+                                    {% if ident.forma_prestacao_servico.abreviatura == "RV" or ident.forma_prestacao_servico.abreviatura == "RC" %}{{ ident.forma_prestacao_servico.abreviatura }}{% elif ident.forma_prestacao_servico.abreviatura == "QP" and u.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ u.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}
+                                </td>
+                                <td>{% if u.pessoa_vinculada.nome %}{{ u.pessoa_vinculada.nome_apelido_em_uso|slice:"1" }}. {{ u.pessoa_vinculada.apelido_em_uso|default:'' }}{% endif %}</td>
+                                <td class="abono-centro">{{ ident.numero_ordem|default:'' }}</td>
+                                <td>{{ registo.dias }}</td>
+                            </tr>
+                        {% endwith %}
+                    {% endwith %}
+                {% empty %}
+                    <tr><td colspan="5" class="abono-vazio">Sem abonos de diária neste mês.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% endfor %}
+    </div>
+{% endblock %}

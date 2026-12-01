@@ -1,12 +1,24 @@
-{% extends 'base.html' %}
+{% extends 'infoboard/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 
 {% block content %}
 
     <style>
-        .row-feriado-fds {
-            background: rgba(237, 85, 101, 0.2) !important;
+        .infoboard-ementa {
+            --ementa-feriado-bg: rgba(237, 85, 101, 0.2);
+        }
+
+        .infoboard-ementa .row-feriado-fds > td,
+        .infoboard-ementa-legenda-cor {
+            background-color: var(--ementa-feriado-bg);
+        }
+
+        .infoboard-ementa-legenda-cor {
+            width: .875rem;
+            height: .875rem;
+            flex: none;
+            border: 1px solid rgba(237, 85, 101, 0.3);
         }
 
         table.tabela_ementa {
@@ -15,173 +27,86 @@
             font-size: 11px;
         }
 
-        table.tabela_ementa th,
+        table.tabela_ementa thead th {
+            padding: .65rem .5rem;
+            vertical-align: middle;
+            font-size: .8125rem;
+            font-weight: 600;
+        }
+
         table.tabela_ementa td {
             border: 1px solid rgba(0, 0, 0, 0.12);
             padding: 6px 6px;
             vertical-align: middle;
         }
 
-        table.tabela_ementa thead th {
-            background: #1ab394;
-            color: #fff;
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: .3px;
-            border-color: rgba(0, 0, 0, 0.18);
-        }
-
-        table.tabela_ementa tbody tr:hover {
+        table.tabela_ementa tbody tr:not(.row-feriado-fds):hover {
             background: rgba(200, 200, 200, 0.5);
         }
 
-        .select2-container .select2-selection--multiple,
-        .select2-container .select2-selection--single,
-        .select2-container .select2-dropdown,
-        .select2-container--default .select2-results > .select2-results__options {
-            font-size: 10px !important;
-        }
-
-        .filtro-select2 {
-            font-size: 10px;
+        .infoboard-ementa-ano {
+            flex: 0 0 9.5rem;
+            width: 9.5rem;
         }
     </style>
 
-    <div id="wrapper">
+    <div class="wrapper infoboard-layout unidade-layout unidade-acoes-coerentes">
         {% include 'infoboard/administracao/ementa/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
+            {% include 'titulo_pagina.html' with titulo_pagina='Ementa' %}
 
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
-
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>INÍCIO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/infoboard/">Infoboard</a></li>
-                        <li class="breadcrumb-item"><a href="/infoboard/administracao/">Administração</a></li>
-                        <li class="breadcrumb-item active"><strong>Ementa</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2">
-                </div>
-            </div>
-
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>EMENTA
-                            <small class="m-l-sm">Lista de ementas apresentadas no InfoBoard</small>
-
-                            {% if messages %}
-                                {% for message in messages %}
-                                    <span class="text-navy float-right"><i
-                                            class="fas fa-check"></i> {{ message }}</span>
-                                {% endfor %}
-                            {% endif %}
-
-                        </h4>
-                    </div>
-                    <div class="ibox-content" style="">
-                        <div class="row">
-                            <div class="col-sm-12">
-                                <div class="d-flex justify-content-between align-items-center">
-
-                                    <button title="Adicionar Ementa" class="btn btn-danger" type="button"
-                                            onclick="location.href = '/infoboard/administracao/ementa/adicionar/';">
-                                        <i class="fas fa-plus"></i> Adicionar Ementa
-                                    </button>
-
-                                    <div class="d-flex align-items-center">
-
-                                        <form method="get" class="m-0">
-                                            <select name="ano"
-                                                    class="form-control form-control-sm"
-                                                    onchange="this.form.submit();"
-                                                    style="width: 120px; display: inline-block;">
-
-                                                {% for ano in anos %}
-                                                    <option value="{{ ano }}"
-                                                            {% if ano == ano_selecionado %}selected{% endif %}>
-                                                        {{ ano }}
-                                                    </option>
-                                                {% endfor %}
-
-                                            </select>
-                                        </form>
-                                        <span class="ml-3"><i class="fa fa-square" style="color: rgba(237, 85, 101, 0.2); font-size: 18px;"></i> Feriados ou Fins de Semana</span>
-                                    </div>
-                                </div>
-
+            <div class="container-fluid">
+                {% for message in messages %}
+                    <div class="alert alert-info py-2" role="status">{{ message }}</div>
+                {% endfor %}
+                <div id="ementa-aviso" class="alert d-none" role="status"></div>
+                <div class="card infoboard-ementa">
+                    <div class="card-body py-3">
+                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2" data-infoboard-pesquisa="infoboard_ementa">
+                            <form method="get" class="input-group input-group-sm infoboard-ementa-ano">
+                                <label class="input-group-text" for="infoboard-ano">Ano</label>
+                                <select id="infoboard-ano" name="ano" class="form-select form-select-sm" onchange="this.form.submit()">
+                                    {% for ano in anos %}
+                                        <option value="{{ ano }}"{% if ano == ano_selecionado %} selected{% endif %}>{{ ano }}</option>
+                                    {% endfor %}
+                                </select>
+                            </form>
+                            {% include 'infoboard/_pesquisa_controlos.html' %}
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                                <span class="small text-body-secondary d-inline-flex align-items-center gap-2">
+                                    <span class="infoboard-ementa-legenda-cor" aria-hidden="true"></span>Feriados ou fins de semana
+                                </span>
+                                <a class="btn btn-primary btn-sm" data-ementa-modal href="{% url 'administracao_ementa_adicionar' %}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar ementa</a>
                             </div>
                         </div>
-                        <hr>
-                        <br>
-                        <div class="table-responsive">
-                            <table class="tabela_ementa">
-                                <thead>
-                                <tr>
-                                    <th style="vertical-align: middle;">Data</th>
-                                    <th style="vertical-align: middle; width: 30%">Pequeno Almoço</th>
-                                    <th style="vertical-align: middle; width: 30%">Almoço</th>
-                                    <th style="vertical-align: middle; width: 30%">Jantar</th>
-                                    <th style="vertical-align: middle;"></th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                {% for ementa in ementa %}
-                                    {% with d=ementa.data|date:"Y-m-d" dow=ementa.data|date:"w" %}
-                                        <tr class="{% if d in feriados_str_set or dow == '0' or dow == '6' %}row-feriado-fds{% endif %}">
-                                            <td style="padding-left: 5px; padding-right: 5px; width: 1%; white-space: nowrap; text-align: center; vertical-align: middle">
-                                                {% if ementa.data %}
-                                                    <b>{{ ementa.data|date:'d/m/Y' }}</b><br>{{ ementa.data|date:'l' }}
-                                                {% endif %}
-                                            </td>
-
-                                            <td style="vertical-align: middle">
-                                                {% if ementa.pequeno_almoco %}
-                                                    {{ ementa.pequeno_almoco }}
-                                                {% endif %}
-                                            </td>
-
-                                            <td style="vertical-align: middle">
-                                                {% if ementa.sopa_almoco %}<b>Sopa:</b> {{ ementa.sopa_almoco }}<br>{% endif %}
-                                                {% if ementa.prato_almoco %}<b>Prato:</b> {{ ementa.prato_almoco }}<br>{% endif %}
-                                                {% if ementa.vegetariano_almoco %}<b>Vegetariano:</b> {{ ementa.vegetariano_almoco }}<br>{% endif %}
-                                                {% if ementa.sobremesa_almoco %}<b>Sobremesa:</b> {{ ementa.sobremesa_almoco }}{% endif %}
-                                            </td>
-
-                                            <td style="vertical-align: middle">
-                                                {% if ementa.sopa_jantar %}<b>Sopa:</b> {{ ementa.sopa_jantar }}<br>{% endif %}
-                                                {% if ementa.prato_jantar %}<b>Prato:</b> {{ ementa.prato_jantar }}<br>{% endif %}
-                                                {% if ementa.vegetariano_jantar %}<b>Vegetariano:</b> {{ ementa.vegetariano_jantar }}<br>{% endif %}
-                                                {% if ementa.sobremesa_jantar %}<b>Sobremesa:</b> {{ ementa.sobremesa_jantar }}{% endif %}
-                                            </td>
-
-                                            <td style="padding-left: 5px; padding-right: 5px; width: 1%; white-space: nowrap; text-align: center; vertical-align: middle">
-                                                <a title="Editar" class="btn btn-primary btn-xs"
-                                                   href="/infoboard/administracao/ementa/{{ ementa.id }}/editar/">
-                                                    <span class="fa fa-pen"></span>
-                                                </a>
-
-                                                <a title="Apagar"
-                                                   onclick="return confirm('Deseja apagar esta ementa?');"
-                                                   class="btn btn-danger btn-xs"
-                                                   href="/infoboard/administracao/ementa/{{ ementa.id }}/apagar/">
-                                                    <i class="fa fa-times"></i>
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    {% endwith %}
-                                {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table id="infoboard_ementa" class="table table-sm table-hover tabela_ementa">
+                            <thead class="table-light">
+                            <tr>
+                                <th scope="col">Data</th>
+                                <th scope="col" style="width: 30%">Pequeno-almoço</th>
+                                <th scope="col" style="width: 30%">Almoço</th>
+                                <th scope="col" style="width: 30%">Jantar</th>
+                                <th class="unidade-col-acoes align-middle" scope="col">Ações</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% include 'infoboard/administracao/ementa/_linhas.html' %}
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
             {% include 'footer.html' %}
         </div>
     </div>
+    <div class="modal fade unidade-modelo-modal qop-modal" id="ementa-modal" tabindex="-1" aria-labelledby="ementa-modal-titulo" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content"></div>
+        </div>
+    </div>
+    <script src="{% static 'infoboard/js/ementa.js' %}" defer></script>
 {% endblock content %}

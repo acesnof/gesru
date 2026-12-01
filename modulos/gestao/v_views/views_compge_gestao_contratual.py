@@ -1,10 +1,14 @@
 from django.contrib import messages
 from django.http import HttpResponseRedirect
+from modulos.gestao.templates_secretarias import render_secretaria
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import (
+    admin_compge_secretaria,
+    admin_em_secpes_pessoal,
+)
 from django.db.models import Q, Count, F, Max
 from django.db.models import Sum
 from datetime import timedelta
@@ -71,7 +75,7 @@ def compge_gestao_contratual_lista(request):
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
     }
 
-    return render(request, 'gestao/compge/secretaria/gestao_efetivos/gestao_contratual/lista.html', context)
+    return render_secretaria(request, 'gestao/comum/gestao_efetivos/gestao_contratual/lista.html', context, area="compge")
 
 
 @login_required(login_url="/login/")
@@ -99,7 +103,7 @@ def compge_gestao_contratual_imprimir(request):
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
     }
 
-    return render(request, 'gestao/compge/secretaria/gestao_efetivos/gestao_contratual/imprimir.html', context)
+    return render(request, 'gestao/comum/gestao_efetivos/gestao_contratual/imprimir.html', context)
 
 
 @login_required(login_url="/login/")
@@ -123,9 +127,9 @@ def compge_gestao_contratual_individual_editar(request, pk=None):
         "form": form,
     }
 
-    return render(request,
-                  'gestao/compge/secretaria/gestao_efetivos/gestao_contratual/editar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/gestao_efetivos/gestao_contratual/editar.html',
+                  context, area="compge")
 
 
 @login_required(login_url="/login/")
@@ -143,7 +147,7 @@ def compge_gestao_contratual_individual_modelo_16(request, pk=None):
         "check_funcao": check_funcao,
     }
 
-    return render(request, 'gestao/compge/secretaria/gestao_efetivos/gestao_contratual/modelo_16.html', context)
+    return render(request, 'gestao/comum/gestao_efetivos/gestao_contratual/modelo_16.html', context)
 
 
 @login_required(login_url="/login/")
@@ -157,7 +161,7 @@ def compge_gestao_contratual_individual_requerimento(request, pk=None):
         "pessoa_vinculada": pessoa_vinculada,
     }
 
-    return render(request, 'gestao/compge/secretaria/gestao_efetivos/gestao_contratual/requerimento.html', context)
+    return render_secretaria(request, 'gestao/comum/gestao_efetivos/gestao_contratual/requerimento.html', context, area="compge")
 
 
 ### GESTÃO CONTRATUAL (NOVO - CompGE) ###
@@ -275,7 +279,7 @@ def compge_gestao_contratual(request, pk=None):
         'gestao_contratual_base_url': gestao_contratual_base_url,
         'gestao_contratual_titulo_modulo': 'COMPANHIA DE GUERRA ELETRÓNICA',
         'gestao_contratual_breadcrumb_modulo': 'CompGE',
-        'gestao_contratual_breadcrumb_modulo_url': '/gestao/compge/',
+        'gestao_contratual_breadcrumb_modulo_url': '/gestao/compge/secretaria/',
         'gestao_contratual_breadcrumb_secretaria': 'Secretaria',
         'gestao_contratual_breadcrumb_secretaria_url': '/gestao/compge/secretaria/',
         'gestao_contratual_breadcrumb_gestao_efetivos_url': '/gestao/compge/secretaria/gestao_efetivos/',
@@ -471,7 +475,7 @@ def compge_gestao_contratual_individual(request, pk=None):
         'gestao_contratual_base_url': gestao_contratual_base_url,
         'gestao_contratual_titulo_modulo': 'COMPANHIA DE GUERRA ELETRÓNICA',
         'gestao_contratual_breadcrumb_modulo': 'CompGE',
-        'gestao_contratual_breadcrumb_modulo_url': '/gestao/compge/',
+        'gestao_contratual_breadcrumb_modulo_url': '/gestao/compge/secretaria/',
         'gestao_contratual_breadcrumb_secretaria': 'Secretaria',
         'gestao_contratual_breadcrumb_secretaria_url': '/gestao/compge/secretaria/',
         'gestao_contratual_breadcrumb_gestao_efetivos_url': '/gestao/compge/secretaria/gestao_efetivos/',

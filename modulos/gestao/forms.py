@@ -180,25 +180,35 @@ class UserEditForm(UserChangeForm):
 
 
 class ChangePasswordForm(forms.ModelForm):
-    password = forms.CharField(max_length=20, widget=forms.PasswordInput, label='Nova Password')
+    password = forms.CharField(max_length=20, widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}), label='Nova Password')
 
     class Meta:
         model = User
         fields = ['password']
 
     def save(self):
-        password = self.cleaned_data.pop('password')
-        u = super().save()
-
-        u.set_password(password)
-        u.save()
+        u = super().save(commit=False)
+        u.set_password(self.cleaned_data['password'])
+        u.save(update_fields=['password'])
         return u
 
 
 class AlterarPasswordForm(PasswordChangeForm):
-    old_password = forms.CharField(max_length=20, widget=forms.PasswordInput, label='Password antiga')
-    new_password1 = forms.CharField(max_length=20, widget=forms.PasswordInput, label='Nova Password')
-    new_password2 = forms.CharField(max_length=20, widget=forms.PasswordInput, label='Confirmar')
+    old_password = forms.CharField(
+        max_length=20,
+        widget=forms.PasswordInput(attrs={'autocomplete': 'current-password'}),
+        label='Password atual',
+    )
+    new_password1 = forms.CharField(
+        max_length=20,
+        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
+        label='Nova password',
+    )
+    new_password2 = forms.CharField(
+        max_length=20,
+        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
+        label='Confirmar nova password',
+    )
 
     class Meta:
         model = User
@@ -240,11 +250,16 @@ class PessoaVinculadaSFForm(forms.ModelForm):
 
 
 class PessoaVinculadaIdentificacaoForm(forms.ModelForm):
-    data_inicio_situacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Início da Situação Atual')
-    data_fim_situacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Fim da Situação Atual')
-    data_posto_categoria_civil = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Antiguidade')
+    data_inicio_situacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Início da Situação Atual')
+    data_fim_situacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Fim da Situação Atual')
+    data_posto_categoria_civil = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Antiguidade')
     numero_ordem = forms.IntegerField(required=False, widget=forms.NumberInput(attrs={'class': 'form-control', 'readonly': 'readonly'}), label="Nº de Ordem")
     observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label='Observações')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['situacao_atual'].disabled = True
+        self.fields['data_inicio_situacao'].disabled = True
 
     class Meta:
         model = PessoaVinculadaIdentificacao
@@ -271,9 +286,9 @@ class PessoaVinculadaIdentificacaoForm(forms.ModelForm):
 
 
 class PessoaVinculadaIdentificacaoSecPesForm(forms.ModelForm):
-    data_inicio_situacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Início da Situação Atual')
-    data_fim_situacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Fim da Situação Atual')
-    data_posto_categoria_civil = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Antiguidade')
+    data_inicio_situacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Início da Situação Atual')
+    data_fim_situacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Fim da Situação Atual')
+    data_posto_categoria_civil = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Antiguidade')
     numero_ordem = forms.IntegerField(required=False, widget=forms.NumberInput(attrs={'class': 'form-control'}), label="Nº de Ordem")
     observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label='Observações')
 
@@ -302,9 +317,9 @@ class PessoaVinculadaIdentificacaoSecPesForm(forms.ModelForm):
 
 
 class PessoaVinculadaIdentificacaoSFForm(forms.ModelForm):
-    data_inicio_situacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Início da Situação Atual')
-    data_fim_situacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Fim da Situação Atual')
-    data_posto_categoria_civil = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Antiguidade')
+    data_inicio_situacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Início da Situação Atual')
+    data_fim_situacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Fim da Situação Atual')
+    data_posto_categoria_civil = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Antiguidade')
     numero_ordem = forms.IntegerField(required=False, widget=forms.NumberInput(attrs={'class': 'form-control'}), label="Nº de Ordem")
     situacao_atual = forms.ModelChoiceField(queryset=SituacoesAtuais.objects.filter(situacao_atual="Adido"), initial={'situacao_atual': 'Adido'})
     observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label='Observações')
@@ -344,8 +359,8 @@ class PessoaVinculadaFotoForm(forms.ModelForm):
 
 
 class PessoaVinculadaFiliacaoForm(forms.ModelForm):
-    data_nascimento_pai = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Nascimento do Pai')
-    data_nascimento_mae = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Nascimento da Mãe')
+    data_nascimento_pai = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Nascimento do Pai')
+    data_nascimento_mae = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Nascimento da Mãe')
 
     class Meta:
         model = PessoaVinculadaFiliacao
@@ -359,7 +374,15 @@ class PessoaVinculadaFiliacaoForm(forms.ModelForm):
 
 
 class PessoaVinculadaNaturalidadeForm(forms.ModelForm):
-    data_nascimento = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Nascimento')
+    data_nascimento = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Nascimento')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.is_bound and not self.initial.get('pais'):
+            self.initial['pais'] = (
+                self.fields['pais'].queryset.filter(nome_pais__iexact='Portugal')
+                .values_list('pk', flat=True).first()
+            )
 
     class Meta:
         model = PessoaVinculadaNaturalidade
@@ -375,7 +398,7 @@ class PessoaVinculadaNaturalidadeForm(forms.ModelForm):
 
 
 class PessoaVinculadaEstadoCivilForm(forms.ModelForm):
-    data_inicio = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Início')
+    data_inicio = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Início')
 
     class Meta:
         model = PessoaVinculadaEstadoCivil
@@ -388,8 +411,8 @@ class PessoaVinculadaEstadoCivilForm(forms.ModelForm):
 
 
 class PessoaVinculadaDescendentesForm(forms.ModelForm):
-    data_nascimento = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Nascimento')
-    data_obito = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Óbito')
+    data_nascimento = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Nascimento')
+    data_obito = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Óbito')
 
     class Meta:
         model = PessoaVinculadaDescendentes
@@ -433,12 +456,12 @@ class PessoaVinculadaContactosForm(forms.ModelForm):
 
 
 class PessoaVinculadaOutrosDadosForm(forms.ModelForm):
-    data_validade_cartao_cidadao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label=False)
-    data_validade_bim = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label=False)
-    data_validade_cim = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label=False)
-    data_validade_cartao_adm = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label=False)
-    data_validade_carta_conducao_civil = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label=False)
-    data_validade_carta_conducao_militar = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label=False)
+    data_validade_cartao_cidadao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label=False)
+    data_validade_bim = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label=False)
+    data_validade_cim = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label=False)
+    data_validade_cartao_adm = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label=False)
+    data_validade_carta_conducao_civil = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label=False)
+    data_validade_carta_conducao_militar = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label=False)
     numero_cartao_cidadao = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label=False)
     numero_identificacao_fiscal = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label=False)
     numero_seguranca_social = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label=False)
@@ -512,9 +535,9 @@ class PessoaVinculadaFormacaoAcademicaForm(forms.ModelForm):
 
 
 class PessoaVinculadaColocacaoGeralForm(forms.ModelForm):
-    data_colocacao_unidade_estabelecimento_orgao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
-    data_colocacao_btm = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data colocação no BTm (se aplicável)')
-    data_colocacao_subunidade = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
+    data_colocacao_unidade_estabelecimento_orgao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data')
+    data_colocacao_btm = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data colocação no BTm (se aplicável)')
+    data_colocacao_subunidade = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data')
     ordem_servico_colocacao_unidade_estabelecimento_orgao = forms.CharField(required=False, label='Nº da OS')
     ordem_servico_colocacao_btm = forms.CharField(required=False, label='Nº da OS')
     ordem_servico_colocacao_subunidade = forms.CharField(required=False, label='Nº da OS')
@@ -543,13 +566,13 @@ class PessoaVinculadaColocacaoGeralForm(forms.ModelForm):
 
 
 class PessoaVinculadaColocacaoGeralSFForm(forms.ModelForm):
-    data_colocacao_unidade_estabelecimento_orgao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
-    data_colocacao_subunidade = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de apresentação')
+    data_colocacao_unidade_estabelecimento_orgao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data')
+    data_colocacao_subunidade = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de apresentação')
     ordem_servico_colocacao_unidade_estabelecimento_orgao = forms.CharField(required=False, label='Nº da OS')
     ordem_servico_colocacao_subunidade = forms.CharField(required=False, label='Nº da OS')
     unidade_estabelecimento_orgao = forms.ModelChoiceField(queryset=UnidadesEstabelecimentosOrgaos.objects.filter(extenso="Regimento de Transmissões"), initial={'extenso': 'Regimento de Transmissões'})
     ordem_servico_colocacao_btm = forms.CharField(required=False, label='Nº da OS')
-    data_colocacao_btm = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data colocação no BTm (se aplicável)')
+    data_colocacao_btm = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data colocação no BTm (se aplicável)')
 
     class Meta:
         model = PessoaVinculadaColocacaoGeral
@@ -575,7 +598,7 @@ class PessoaVinculadaColocacaoGeralSFForm(forms.ModelForm):
 
 
 class PessoaVinculadaCarreiraGeralForm(forms.ModelForm):
-    data_incorporacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de incorporação')
+    data_incorporacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de incorporação')
 
     class Meta:
         model = PessoaVinculadaCarreiraGeral
@@ -603,8 +626,14 @@ class PessoaVinculadaCarreiraQualificacaoForm(forms.ModelForm):
 
 
 class PessoaVinculadaCarreiraCursosForm(forms.ModelForm):
-    data_inicio = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Início')
-    data_fim = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Fim')
+    data_inicio = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Início')
+    data_fim = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Fim')
+    data_ordem_servico = forms.DateField(
+        required=False,
+        input_formats=settings.DATE_INPUT_FORMATS,
+        widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}),
+        label='Data de publicação em Ordem Serviço',
+    )
     observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label='Local')
 
     class Meta:
@@ -622,8 +651,8 @@ class PessoaVinculadaCarreiraCursosForm(forms.ModelForm):
 
 class PessoaVinculadaCarreiraCertificacoesForm(forms.ModelForm):
     certificacao = forms.ModelChoiceField(required=True, queryset=Certificacoes.objects.filter(Q(estado=True)), widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'escolha_carreira_certificacao'}), label="Certificação")
-    data = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data da Certificação')
-    validade = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Validade')
+    data = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data da Certificação')
+    validade = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Validade')
     observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label='Observações')
 
     class Meta:
@@ -721,44 +750,6 @@ class SituacaoDiariaServicoInternoForm(forms.ModelForm):
 
 
 # LICENÇAS
-
-class SituacaoDiariaLicencasForm(forms.ModelForm):
-    situacao_diaria = forms.ModelChoiceField(
-        queryset=SituacoesDiarias.objects.filter(id__in=[1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13]))
-    observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label='Observações')
-    alteracao_referencias = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label='Refêrencia(s)')
-    lancamento_os_inicio_nr_os = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label=False)
-    lancamento_os_apresentacao_nr_os = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label=False)
-    data_hora_inicio = forms.DateTimeField(input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={'autocomplete': 'off'}), label='Data/Hora Início')
-    data_hora_fim = forms.DateTimeField(input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={'autocomplete': 'off'}), label='Data/Hora Fim')
-
-    class Meta:
-        model = PessoaVinculadaSituacaoDiariaIndividual
-        fields = [
-            'user',
-            'situacao_diaria',
-            'data_hora_inicio',
-            'data_hora_fim',
-            'artigo',
-            'numero_dias',
-            'observacoes',
-            'autorizacao',
-            'verificacao',
-            'lancamento_os_inicio',
-            'lancamento_os_inicio_nr_os',
-            'lancamento_os_apresentacao',
-            'lancamento_os_apresentacao_nr_os',
-            'alteracao',
-            'alteracao_referencias',
-            'continuacao_licenca',
-            'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo', 'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
-        ]
-
-        widgets = {
-            'data_hora_inicio': forms.DateTimeInput(attrs={'autocomplete': 'off'}),
-            'data_hora_fim': forms.DateTimeInput(attrs={'autocomplete': 'off'}),
-        }
-
 
 class SituacaoDiariaLicencaParaFeriasForm(forms.ModelForm):
     situacao_diaria = forms.ModelChoiceField(queryset=SituacoesDiarias.objects.filter(id=1), initial={'id': '1'})
@@ -2268,6 +2259,12 @@ class PessoaVinculadaGestaoDiasMeritoForm(forms.ModelForm):
         ]
 
 
+class FecharRegistoMeritoDispensaForm(forms.ModelForm):
+    class Meta:
+        model = PessoaVinculadaGestaoDiasMerito
+        fields = ["fechado"]
+
+
 class SituacaoDiariaGestaoDiaMeritoForm(forms.ModelForm):
     situacao_diaria = forms.ModelChoiceField(queryset=SituacoesDiarias.objects.filter(id=3), initial={'id': '3'})
     artigo = forms.ModelChoiceField(queryset=ArtigosPassaportes.objects.filter(id__in=[18]), initial={'id': '18'})
@@ -2417,6 +2414,46 @@ class PessoaVinculadaSituacaoDiariaIndividualForm(forms.ModelForm):
         }
 
 
+class EditarSituacaoDiariaForm(PessoaVinculadaSituacaoDiariaIndividualForm):
+    formularios_por_tipo = {
+        2: SituacaoDiariaLicencaPorMeritoComDispensaServicosForm,
+        3: SituacaoDiariaLicencaPorMeritoSemDispensaServicosForm,
+        4: SituacaoDiariaLicencaPorJuntaMedicaForm,
+        5: SituacaoDiariaLicencaFalecimentoFamiliarForm,
+        6: SituacaoDiariaLicencaCasamentoForm,
+        7: SituacaoDiariaLicencaRegistadaForm,
+        8: SituacaoDiariaLicencaProtecaoParentalidadeForm,
+        9: SituacaoDiariaLicencaMotivoTransferenciaForm,
+        10: SituacaoDiariaLicencaParaEstudosForm,
+        11: SituacaoDiariaLicencaEspecialForm,
+        12: SituacaoDiariaLicencaIlimitadaForm,
+        13: SituacaoDiariaLicencaOutrasForm,
+        14: SituacaoDiariaDispensaComDispensaServicosForm,
+        15: SituacaoDiariaDispensaSemDispensaServicosForm,
+        18: SituacaoDiariaConvalescencaDomicilioForm,
+        40: SituacaoDiariaBaixaHospitalarForm,
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        situacao = self.instance
+        tipo = situacao.situacao_diaria_id
+        formulario = self.formularios_por_tipo.get(tipo)
+        if tipo in (1, 27):
+            identificacao = getattr(situacao.user, "pessoa_vinculada_identificacao", None)
+            situacao_geral = getattr(identificacao, "situacao_geral", None)
+            civil = getattr(situacao_geral, "situacao_geral", None) == "Civil"
+            if tipo == 1:
+                formulario = SituacaoDiariaLicencaParaFeriasCivisForm if civil else SituacaoDiariaLicencaParaFeriasForm
+            else:
+                formulario = SituacaoDiariaCITCivisForm if civil else SituacaoDiariaCITForm
+
+        opcoes = formulario.base_fields["artigo"].queryset if formulario else ArtigosPassaportes.objects.none()
+        if situacao.artigo_id:
+            opcoes = opcoes | ArtigosPassaportes.objects.filter(pk=situacao.artigo_id)
+        self.fields["artigo"].queryset = opcoes
+
+
 class PessoaVinculadaSituacaoDiariaIndividualLicencaParaFeriasForm(forms.ModelForm):
     artigo = forms.ModelChoiceField(queryset=ArtigosPassaportes.objects.filter(ordenacao_site="Licença - Para férias"))
     situacao_diaria = forms.ModelChoiceField(queryset=SituacoesDiarias.objects.order_by('situacao'))
@@ -2473,278 +2510,6 @@ class PessoaVinculadaGestaoLicencaParaFeriasDiasAnuaisForm(forms.ModelForm):
             'dias_ferias_ano_corrente',
             'dias_ferias_tempo_servico',
             'dias_ferias_outros',
-        ]
-
-
-# ALIMENTAÇÃO
-
-# SEMANAS
-
-class AlimentacaoSemanasForm(forms.ModelForm):
-    data_inicio = forms.DateField(input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
-    data_inicio_mais_um = forms.DateField(input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
-    data_inicio_mais_dois = forms.DateField(input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
-    data_inicio_mais_tres = forms.DateField(input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
-    data_inicio_mais_quatro = forms.DateField(input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
-    data_inicio_mais_cinco = forms.DateField(input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
-    data_fim = forms.DateField(input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
-
-    class Meta:
-        model = AlimentacaoSemanas
-        fields = [
-            'data_inicio',
-            'primeira_refeicao_data_inicio',
-            'segunda_refeicao_sopa_data_inicio',
-            'segunda_refeicao_prato_data_inicio',
-            'terceira_refeicao_sopa_data_inicio',
-            'terceira_refeicao_prato_data_inicio',
-
-            'data_inicio_mais_um',
-            'primeira_refeicao_data_inicio_mais_um',
-            'segunda_refeicao_sopa_data_inicio_mais_um',
-            'segunda_refeicao_prato_data_inicio_mais_um',
-            'terceira_refeicao_sopa_data_inicio_mais_um',
-            'terceira_refeicao_prato_data_inicio_mais_um',
-
-            'data_inicio_mais_dois',
-            'primeira_refeicao_data_inicio_mais_dois',
-            'segunda_refeicao_sopa_data_inicio_mais_dois',
-            'segunda_refeicao_prato_data_inicio_mais_dois',
-            'terceira_refeicao_sopa_data_inicio_mais_dois',
-            'terceira_refeicao_prato_data_inicio_mais_dois',
-
-            'data_inicio_mais_tres',
-            'primeira_refeicao_data_inicio_mais_tres',
-            'segunda_refeicao_sopa_data_inicio_mais_tres',
-            'segunda_refeicao_prato_data_inicio_mais_tres',
-            'terceira_refeicao_sopa_data_inicio_mais_tres',
-            'terceira_refeicao_prato_data_inicio_mais_tres',
-
-            'data_inicio_mais_quatro',
-            'primeira_refeicao_data_inicio_mais_quatro',
-            'segunda_refeicao_sopa_data_inicio_mais_quatro',
-            'segunda_refeicao_prato_data_inicio_mais_quatro',
-            'terceira_refeicao_sopa_data_inicio_mais_quatro',
-            'terceira_refeicao_prato_data_inicio_mais_quatro',
-
-            'data_inicio_mais_cinco',
-            'primeira_refeicao_data_inicio_mais_cinco',
-            'segunda_refeicao_sopa_data_inicio_mais_cinco',
-            'segunda_refeicao_prato_data_inicio_mais_cinco',
-            'terceira_refeicao_sopa_data_inicio_mais_cinco',
-            'terceira_refeicao_prato_data_inicio_mais_cinco',
-
-            'data_fim',
-            'primeira_refeicao_data_fim',
-            'segunda_refeicao_sopa_data_fim',
-            'segunda_refeicao_prato_data_fim',
-            'terceira_refeicao_sopa_data_fim',
-            'terceira_refeicao_prato_data_fim',
-
-            'ativa',
-            'validacao',
-        ]
-
-
-class AlimentacaoMarcacoesSemanaisForm(forms.ModelForm):
-    data_inicio_primeira_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'primeira option-input checkbox'}),
-        label=False)
-    data_inicio_segunda_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'segunda option-input checkbox'}),
-        label=False)
-    data_inicio_terceira_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'terceira option-input checkbox'}),
-        label=False)
-    data_inicio_mais_um_primeira_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'primeira option-input checkbox'}),
-        label=False)
-    data_inicio_mais_um_segunda_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'segunda option-input checkbox'}),
-        label=False)
-    data_inicio_mais_um_terceira_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'terceira option-input checkbox'}),
-        label=False)
-    data_inicio_mais_dois_primeira_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'primeira option-input checkbox'}),
-        label=False)
-    data_inicio_mais_dois_segunda_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'segunda option-input checkbox'}),
-        label=False)
-    data_inicio_mais_dois_terceira_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'terceira option-input checkbox'}),
-        label=False)
-    data_inicio_mais_tres_primeira_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'primeira option-input checkbox'}),
-        label=False)
-    data_inicio_mais_tres_segunda_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'segunda option-input checkbox'}),
-        label=False)
-    data_inicio_mais_tres_terceira_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'terceira option-input checkbox'}),
-        label=False)
-    data_inicio_mais_quatro_primeira_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'primeira option-input checkbox'}),
-        label=False)
-    data_inicio_mais_quatro_segunda_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'segunda option-input checkbox'}),
-        label=False)
-    data_inicio_mais_quatro_terceira_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'terceira option-input checkbox'}),
-        label=False)
-    data_inicio_mais_cinco_primeira_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'primeira option-input checkbox'}),
-        label=False)
-    data_inicio_mais_cinco_segunda_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'segunda option-input checkbox'}),
-        label=False)
-    data_inicio_mais_cinco_terceira_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'terceira option-input checkbox'}),
-        label=False)
-    data_fim_primeira_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'primeira option-input checkbox'}),
-        label=False)
-    data_fim_segunda_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'segunda option-input checkbox'}),
-        label=False)
-    data_fim_terceira_refeicao = forms.BooleanField(
-        required=False, widget=forms.CheckboxInput(attrs={'class': 'terceira option-input checkbox'}),
-        label=False)
-
-    class Meta:
-        model = AlimentacaoMarcacoesSemanais
-        fields = [
-            'user',
-            'semana',
-            'data_inicio_primeira_refeicao',
-            'data_inicio_segunda_refeicao',
-            'data_inicio_terceira_refeicao',
-            'data_inicio_mais_um_primeira_refeicao',
-            'data_inicio_mais_um_segunda_refeicao',
-            'data_inicio_mais_um_terceira_refeicao',
-            'data_inicio_mais_dois_primeira_refeicao',
-            'data_inicio_mais_dois_segunda_refeicao',
-            'data_inicio_mais_dois_terceira_refeicao',
-            'data_inicio_mais_tres_primeira_refeicao',
-            'data_inicio_mais_tres_segunda_refeicao',
-            'data_inicio_mais_tres_terceira_refeicao',
-            'data_inicio_mais_quatro_primeira_refeicao',
-            'data_inicio_mais_quatro_segunda_refeicao',
-            'data_inicio_mais_quatro_terceira_refeicao',
-            'data_inicio_mais_cinco_primeira_refeicao',
-            'data_inicio_mais_cinco_segunda_refeicao',
-            'data_inicio_mais_cinco_terceira_refeicao',
-            'data_fim_primeira_refeicao',
-            'data_fim_segunda_refeicao',
-            'data_fim_terceira_refeicao',
-            'observacoes',
-        ]
-
-
-class AlimentacaoMarcacoesSemanaisColetivasForm(forms.ModelForm):
-    data_inicio_primeira_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(
-        attrs={'class': 'form-control', 'style': 'text-align=center'}), label=False)
-    data_inicio_segunda_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(attrs={'class': 'form-control'}), label=False)
-    data_inicio_terceira_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(attrs={'class': 'form-control'}), label=False)
-    data_inicio_observacoes = forms.CharField(required=False, widget=forms.TextInput(
-        attrs={'class': 'form-control', 'autocomplete': 'off'}), label=False)
-
-    data_inicio_mais_um_primeira_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(
-        attrs={'class': 'form-control', 'style': 'text-align=center'}), label=False)
-    data_inicio_mais_um_segunda_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(attrs={'class': 'form-control'}), label=False)
-    data_inicio_mais_um_terceira_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(
-        attrs={'class': 'form-control'}), label=False)
-    data_inicio_mais_um_observacoes = forms.CharField(required=False, widget=forms.TextInput(
-        attrs={'class': 'form-control', 'autocomplete': 'off'}), label=False)
-
-    data_inicio_mais_dois_primeira_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(
-        attrs={'class': 'form-control', 'style': 'text-align=center'}), label=False)
-    data_inicio_mais_dois_segunda_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(
-        attrs={'class': 'form-control'}), label=False)
-    data_inicio_mais_dois_terceira_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(
-        attrs={'class': 'form-control'}), label=False)
-    data_inicio_mais_dois_observacoes = forms.CharField(required=False, widget=forms.TextInput(
-        attrs={'class': 'form-control', 'autocomplete': 'off'}), label=False)
-
-    data_inicio_mais_tres_primeira_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(
-        attrs={'class': 'form-control', 'style': 'text-align=center'}), label=False)
-    data_inicio_mais_tres_segunda_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(
-        attrs={'class': 'form-control'}), label=False)
-    data_inicio_mais_tres_terceira_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(
-        attrs={'class': 'form-control'}), label=False)
-    data_inicio_mais_tres_observacoes = forms.CharField(required=False, widget=forms.TextInput(
-        attrs={'class': 'form-control', 'autocomplete': 'off'}), label=False)
-
-    data_inicio_mais_quatro_primeira_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(attrs={'class': 'form-control', 'style': 'text-align=center'}), label=False)
-    data_inicio_mais_quatro_segunda_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(
-        attrs={'class': 'form-control'}), label=False)
-    data_inicio_mais_quatro_terceira_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(attrs={'class': 'form-control'}), label=False)
-    data_inicio_mais_quatro_observacoes = forms.CharField(required=False, widget=forms.TextInput(
-        attrs={'class': 'form-control', 'autocomplete': 'off'}), label=False)
-
-    data_inicio_mais_cinco_primeira_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(
-        attrs={'class': 'form-control', 'style': 'text-align=center'}), label=False)
-    data_inicio_mais_cinco_segunda_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(
-        attrs={'class': 'form-control'}), label=False)
-    data_inicio_mais_cinco_terceira_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(
-        attrs={'class': 'form-control'}), label=False)
-    data_inicio_mais_cinco_observacoes = forms.CharField(required=False, widget=forms.TextInput(
-        attrs={'class': 'form-control', 'autocomplete': 'off'}), label=False)
-
-    data_fim_primeira_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(
-        attrs={'class': 'form-control', 'style': 'text-align=center'}), label=False)
-    data_fim_segunda_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(attrs={'class': 'form-control'}), label=False)
-    data_fim_terceira_refeicao = forms.IntegerField(required=False, initial="0", widget=forms.NumberInput(attrs={'class': 'form-control'}), label=False)
-    data_fim_observacoes = forms.CharField(required=False, widget=forms.TextInput(
-        attrs={'class': 'form-control', 'autocomplete': 'off'}), label=False)
-
-    class Meta:
-        model = AlimentacaoMarcacoesSemanaisColetivas
-        fields = [
-            'user',
-            'semana',
-            'data_inicio_primeira_refeicao',
-            'data_inicio_segunda_refeicao',
-            'data_inicio_terceira_refeicao',
-            'data_inicio_observacoes',
-            'data_inicio_mais_um_primeira_refeicao',
-            'data_inicio_mais_um_segunda_refeicao',
-            'data_inicio_mais_um_terceira_refeicao',
-            'data_inicio_mais_um_observacoes',
-            'data_inicio_mais_dois_primeira_refeicao',
-            'data_inicio_mais_dois_segunda_refeicao',
-            'data_inicio_mais_dois_terceira_refeicao',
-            'data_inicio_mais_dois_observacoes',
-            'data_inicio_mais_tres_primeira_refeicao',
-            'data_inicio_mais_tres_segunda_refeicao',
-            'data_inicio_mais_tres_terceira_refeicao',
-            'data_inicio_mais_tres_observacoes',
-            'data_inicio_mais_quatro_primeira_refeicao',
-            'data_inicio_mais_quatro_segunda_refeicao',
-            'data_inicio_mais_quatro_terceira_refeicao',
-            'data_inicio_mais_quatro_observacoes',
-            'data_inicio_mais_cinco_primeira_refeicao',
-            'data_inicio_mais_cinco_segunda_refeicao',
-            'data_inicio_mais_cinco_terceira_refeicao',
-            'data_inicio_mais_cinco_observacoes',
-            'data_fim_primeira_refeicao',
-            'data_fim_segunda_refeicao',
-            'data_fim_terceira_refeicao',
-            'data_fim_observacoes',
-        ]
-
-
-class PessoaVinculadaAlimentacaoDinheiroForm(forms.ModelForm):
-    data = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
-
-    class Meta:
-        model = PessoaVinculadaAlimentacaoDinheiro
-        fields = [
-            'user',
-            'estado',
-            'data',
-            'ordem_servico',
-            'observacoes',
         ]
 
 
@@ -2906,69 +2671,9 @@ class IndicacoesParaMarcarFeriasCCSForm(forms.ModelForm):
 
 # INDICAÇÕES PARA MARCAR FÉRIAS - CompGE
 
-class IndicacoesParaMarcarFeriasCompGEForm(forms.ModelForm):
-    subunidade = forms.ModelChoiceField(queryset=Subunidades.objects.filter(id=3), initial={'subunidade_id': '3'})
-
-    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data / Início')
-
-    data_fim = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Fim')
-
-    indicacao = forms.CharField(required=False, widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}))
-
-    class Meta:
-        model = IndicacoesParaMarcarFerias
-        fields = [
-            'subunidade',
-            'autorizacao',
-            'data_inicio',
-            'data_fim',
-            'indicacao',
-        ]
-
-
 # INDICAÇÕES PARA MARCAR FÉRIAS - BTm/CTm
 
-class IndicacoesParaMarcarFeriasBTmCCSForm(forms.ModelForm):
-    subunidade = forms.ModelChoiceField(queryset=Subunidades.objects.filter(id=4), initial={'subunidade_id': '4'})
-
-    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data / Início')
-
-    data_fim = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Fim')
-
-    indicacao = forms.CharField(required=False, widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}))
-
-    class Meta:
-        model = IndicacoesParaMarcarFerias
-        fields = [
-            'subunidade',
-            'autorizacao',
-            'data_inicio',
-            'data_fim',
-            'indicacao',
-        ]
-
-
 # INDICAÇÕES PARA MARCAR FÉRIAS - BTm/CTm
-
-class IndicacoesParaMarcarFeriasBTmCTmForm(forms.ModelForm):
-    subunidade = forms.ModelChoiceField(queryset=Subunidades.objects.filter(id=5), initial={'subunidade_id': '5'})
-
-    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data / Início')
-
-    data_fim = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Fim')
-
-    indicacao = forms.CharField(required=False, widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}))
-
-    class Meta:
-        model = IndicacoesParaMarcarFerias
-        fields = [
-            'subunidade',
-            'autorizacao',
-            'data_inicio',
-            'data_fim',
-            'indicacao',
-        ]
-
 
 # INDICAÇÕES PARA MARCAR FÉRIAS - BTm/CTmAp
 
@@ -3049,42 +2754,36 @@ class PessoaVinculadaGestaoContratualForm(forms.ModelForm):
         }
 
 
-class PessoaVinculadaLembretesForm(forms.ModelForm):
-    primeiro_lembrete = forms.CharField(required=False, widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}), max_length=70)
-    segundo_lembrete = forms.CharField(required=False, widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}), max_length=70)
-    terceiro_lembrete = forms.CharField(required=False, widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}), max_length=70)
-    quarto_lembrete = forms.CharField(required=False, widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}), max_length=70)
-    quinto_lembrete = forms.CharField(required=False, widget=forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}), max_length=70)
-
-    class Meta:
-        model = PessoaVinculadaLembretes
-        fields = [
-            'user',
-            'primeiro_lembrete',
-            'segundo_lembrete',
-            'terceiro_lembrete',
-            'quarto_lembrete',
-            'quinto_lembrete',
-        ]
-
-
 # IMPEDIMENTO / FUNÇÃO NÃO ORGÂNICA
 
 
 class PessoaVinculadaImpedimentoFuncaoCargoForm(forms.ModelForm):
-    funcao = forms.ModelChoiceField(required=True, queryset=ImpedimentoFuncaoCargo.objects.all().order_by('ordem'))
-    data_inicio = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Início')
-    data_fim = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Fim')
+    """Atribuição de um Impedimento/Função/Cargo a uma pessoa (a pessoa vem do URL)."""
+    funcao = forms.ModelChoiceField(
+        required=True, label='Impedimento/Função/Cargo',
+        queryset=ImpedimentoFuncaoCargo.objects.select_related('dependencia').order_by('ordem'),
+        widget=forms.Select(attrs={'class': 'form-select js-select2', 'data-placeholder': 'Pesquisar por dependência ou nome...'}),
+    )
+    data_inicio = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'class': 'form-control campo-data-impedimento'}), label='Data de início de funções')
+    data_fim = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'class': 'form-control campo-data-impedimento'}), label='Data de fim de funções')
 
     class Meta:
         model = PessoaVinculadaImpedimentoFuncaoCargo
         fields = [
-            'user',
             'funcao',
             'data_inicio',
             'ordem_servico',
             'data_fim',
         ]
+        widgets = {
+            'ordem_servico': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['funcao'].label_from_instance = lambda f: (
+            f'{f.dependencia.nome} — {f.nome}' if f.dependencia else (f.nome or '')
+        )
 
 
 # THRESHOLD PLANEAMENTO DAS FÉRIAS
@@ -3121,6 +2820,24 @@ pessoas = PessoaVinculada.objects.filter(
 ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')
 
 ano_atual = timezone.now().year
+
+
+def anos_formulario():
+    """Anos para as listas dos formulários: de 2020 até ao ano atual + 10, por ordem crescente."""
+    return [(str(a), str(a)) for a in range(2020, timezone.now().year + 11)]
+
+
+
+def limitar_formadores_ativos(form, campo, atual_id):
+    """Só formadores ativos na lista; ao editar, mantém o que já estava escolhido mesmo que entretanto inativado."""
+    from django.db.models import Q as _Q
+    qs = form.fields[campo].queryset
+    form.fields[campo].queryset = qs.filter(_Q(ativo=True) | _Q(pk=atual_id)) if atual_id else qs.filter(ativo=True)
+
+def manter_ano_gravado(form, campo, valor):
+    """Se o registo já tem um ano fora do intervalo, acrescenta-o à lista para não se perder ao editar."""
+    if valor and str(valor) not in {v for v, _ in form.fields[campo].choices}:
+        form.fields[campo].choices = sorted(list(form.fields[campo].choices) + [(str(valor), str(valor))])
 
 guias_marcha = GuiasMarcha.objects.filter(ano=ano_atual).order_by('-ano', '-numero')
 
@@ -4536,7 +4253,39 @@ class GuiasMarchaImprimirForm(forms.ModelForm):
         ]
 
 
-class GuiasMarchaPedidoVAPForm(forms.ModelForm):
+class _GuiaMarchaUnicaMixin:
+    """O campo «guia_marcha» só pode ter a guia do próprio pedido.
+
+    Sem isto o <select> (escondido nos templates) carregava todas as guias de marcha
+    e gerava milhares de consultas, tornando as páginas de VP muito lentas.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Os campos de pessoa (transporta_1..6) geram o rótulo a partir de várias relações:
+        # carregá-las de uma vez evita ~7 consultas por opção.
+        for outro in self.fields.values():
+            if isinstance(outro, PessoaVinculadaChoiceField):
+                outro.queryset = outro.queryset.select_related(
+                    'user',
+                    'user__pessoa_vinculada_identificacao__posto_categoria_civil',
+                    'user__pessoa_vinculada_identificacao__forma_prestacao_servico',
+                    'user__pessoa_vinculada_carreira_qualificacao__arma_servico',
+                    'user__pessoa_vinculada_colocacao__subunidade',
+                )
+        campo = self.fields.get('guia_marcha')
+        if campo is None:
+            return
+        guia_id = (
+            (self.data.get(self.add_prefix('guia_marcha')) if self.is_bound else None)
+            or self.initial.get('guia_marcha')
+            or getattr(self.instance, 'guia_marcha_id', None)
+        )
+        guia_id = getattr(guia_id, 'pk', guia_id)
+        campo.queryset = campo.queryset.filter(pk=guia_id) if str(guia_id or '').isdigit() else campo.queryset.none()
+
+
+class GuiasMarchaPedidoVAPForm(_GuiaMarchaUnicaMixin, forms.ModelForm):
     despacho = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label=False)
     matricula = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label=False)
     transporta_1 = PessoaVinculadaChoiceField(required=False, queryset=PessoaVinculada.objects.filter(
@@ -4659,7 +4408,7 @@ class GuiasMarchaPedidoVAPForm(forms.ModelForm):
         return guia_marcha
 
 
-class GuiasMarchaPedidoVAPEstadoForm(forms.ModelForm):
+class GuiasMarchaPedidoVAPEstadoForm(_GuiaMarchaUnicaMixin, forms.ModelForm):
     estado = forms.ChoiceField(required=False, choices=ESTADO_ATUAL_VAP, widget=forms.Select(attrs={'class': 'form-control'}), label="Estado")
     observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Observações")
     transporta_1 = PessoaVinculadaChoiceField(required=False, queryset=PessoaVinculada.objects.filter(
@@ -4759,7 +4508,18 @@ class GuiasMarchaPedidoVAPEstadoForm(forms.ModelForm):
         ]
 
 
-class GuiasMarchaPedidoVAPContaCorrenteForm(forms.ModelForm):
+class GuiasMarchaPedidoVAPEstadoModalForm(forms.ModelForm):
+    """Modal de alteração do estado do pedido VAP: só estado, data e observações."""
+    estado = forms.ChoiceField(required=False, choices=ESTADO_ATUAL_VAP, widget=forms.Select(attrs={'class': 'form-select'}), label="Estado")
+    data_estado = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'class': 'form-control js-data'}), label="Data")
+    observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Observações")
+
+    class Meta:
+        model = GuiasMarchaPedidoVAP
+        fields = ['estado', 'data_estado', 'observacoes']
+
+
+class GuiasMarchaPedidoVAPContaCorrenteForm(_GuiaMarchaUnicaMixin, forms.ModelForm):
     conta_corrente = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label="Conta Corrente")
     data_regresso_gm = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'class': 'form-control2'}), label="Data de Regresso")
     distancia_manual = forms.IntegerField(required=False, widget=forms.TextInput(attrs={'style': 'font-size:12px; width:100%;'}), label="Distância (manual)")
@@ -4914,121 +4674,6 @@ class GuiasMarchaRequisicaoTransporteForm(forms.ModelForm):
     funcao_quem_assina = forms.ChoiceField(choices=FUNCAO_DE_QUEM_ASSINA_2, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'escolha_funcao_requisicao_transporte'}), label=False)
     nome_quem_assina = forms.ChoiceField(required=False, choices=ENTIDADE_QUE_ASSINA, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'escolha_nome_requisicao_transporte'}), label=False)
     posto_quem_assina = forms.ChoiceField(required=False, choices=POSTO_DE_QUEM_ASSINA, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'escolha_posto_requisicao_transporte'}), label=False)
-
-    class Meta:
-        model = GuiasMarchaRequisicaoTransporte
-        fields = [
-            'exemplar_nr',
-            'requisicao_nr_1',
-            'requisicao_nr_2',
-            'requisicao_nr_3',
-            'requisita_se_a',
-            'via_ferea_c1',
-            'via_ferea_c2',
-            'via_ferea_c3',
-            'via_ferea_c4',
-            'via_ferea_c5',
-            'via_ferea_c6',
-            'via_ferea_c7',
-            'via_ferea_c8',
-            'via_ferea_c9',
-            'via_rodoviaria_c1',
-            'via_rodoviaria_c2',
-            'via_rodoviaria_c3',
-            'via_rodoviaria_c4',
-            'via_rodoviaria_c5',
-            'via_rodoviaria_c6',
-            'via_rodoviaria_c7',
-            'via_rodoviaria_c8',
-            'via_rodoviaria_c9',
-            'via_rodoviaria_c10',
-            'via_rodoviaria_c11',
-            'via_rodoviaria_c12',
-            'via_rodoviaria_c13',
-            'via_rodoviaria_c14',
-            'via_rodoviaria_c15',
-            'via_rodoviaria_c16',
-            'via_rodoviaria_c17',
-            'via_fluvial_maritima_c1',
-            'via_fluvial_maritima_c2',
-            'via_fluvial_maritima_c3',
-            'via_fluvial_maritima_c4',
-            'via_fluvial_maritima_c5',
-            'via_fluvial_maritima_c6',
-            'via_fluvial_maritima_c7',
-            'via_fluvial_maritima_c8',
-            'via_fluvial_maritima_c9',
-            'utente_1',
-            'utente_2',
-            'utente_3',
-            'motivo',
-            'pessoal',
-            'familiar',
-            'quadro',
-            'obrigatorio',
-            'despacho_que_autoriza',
-            'data',
-            'delegacao',
-            'funcao_quem_assina',
-            'nome_quem_assina',
-            'posto_quem_assina',
-        ]
-
-
-class GuiasMarchaRequisicaoTransporteEditarForm(forms.ModelForm):
-    exemplar_nr = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    requisicao_nr_1 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False, max_length=1)
-    requisicao_nr_2 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False, max_length=1)
-    requisicao_nr_3 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;;'}), label=False, max_length=1)
-    requisita_se_a = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'style': 'text-align: center;'}), label=False)
-    via_ferea_c1 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_ferea_c2 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_ferea_c3 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_ferea_c4 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_ferea_c5 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_ferea_c6 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_ferea_c7 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_ferea_c8 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_ferea_c9 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c1 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c2 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c3 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c4 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c5 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c6 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c7 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c8 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c9 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c10 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c11 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c12 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c13 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c14 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c15 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c16 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_rodoviaria_c17 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_fluvial_maritima_c1 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_fluvial_maritima_c2 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_fluvial_maritima_c3 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_fluvial_maritima_c4 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_fluvial_maritima_c5 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_fluvial_maritima_c6 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_fluvial_maritima_c7 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_fluvial_maritima_c8 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    via_fluvial_maritima_c9 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: center;'}), label=False)
-    utente_1 = forms.ChoiceField(required=False, choices=INDIVIDUAL, widget=forms.Select(attrs={'class': 'escolha_editar_militar_utente_1_requisicao_transporte', 'style': 'text-align: left'}), label=False)
-    utente_2 = forms.ChoiceField(required=False, choices=INDIVIDUAL, widget=forms.Select(attrs={'class': 'escolha_editar_militar_utente_2_requisicao_transporte', 'style': 'text-align: left'}), label=False)
-    utente_3 = forms.ChoiceField(required=False, choices=INDIVIDUAL, widget=forms.Select(attrs={'class': 'escolha_editar_militar_utente_3_requisicao_transporte', 'style': 'text-align: left'}), label=False)
-    motivo = forms.ChoiceField(required=False, choices=MOTIVO, widget=forms.Select(attrs={'class': 'escolha_editar_militar_motivo_requisicao_transporte', 'style': 'text-align: left; padding-left: 5px;'}), label=False)
-    pessoal = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off', 'class': 'checkbox pessoal'}), label=False)
-    familiar = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off', 'class': 'checkbox pessoal'}), label=False)
-    quadro = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off', 'class': 'checkbox quadro'}), label=False)
-    obrigatorio = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off', 'class': 'checkbox quadro'}), label=False)
-    despacho_que_autoriza = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'size': '7', 'style': 'text-align: left; padding-left: 5px;'}), label=False)
-    delegacao = forms.ChoiceField(choices=DELEGACAO, required=False, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'escolha_editar_militar_delegacao_requisicao_transporte'}), label=False)
-    funcao_quem_assina = forms.ChoiceField(choices=FUNCAO_DE_QUEM_ASSINA_2, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'escolha_editar_funcao_requisicao_transporte'}), label=False)
-    nome_quem_assina = forms.ChoiceField(required=False, choices=ENTIDADE_QUE_ASSINA, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'escolha_editar_nome_requisicao_transporte'}), label=False)
-    posto_quem_assina = forms.ChoiceField(required=False, choices=POSTO_DE_QUEM_ASSINA, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'escolha_editar_posto_requisicao_transporte'}), label=False)
 
     class Meta:
         model = GuiasMarchaRequisicaoTransporte
@@ -5807,7 +5452,9 @@ class FormadoresInternosForm(forms.ModelForm):
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))
     ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem'), widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'escolha_pessoa_formador_interno'}), label="Formador")
     tipo = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Designação")
-    gabinete = forms.ModelMultipleChoiceField(required=False, queryset=OfertaFormativaGabinetes.objects.all(), widget=forms.SelectMultiple(attrs={'autocomplete': 'off', 'class': 'escolha_formadores_gabinetes', 'multiple': 'multiple'}), label="Gabinete")
+    gabinete = forms.ModelMultipleChoiceField(required=False, queryset=SecFormGabinete.objects.all(), widget=forms.SelectMultiple(attrs={'autocomplete': 'off', 'class': 'escolha_formadores_gabinetes', 'multiple': 'multiple'}), label="Gabinete")
+    ativo = forms.BooleanField(required=False, initial=True, label="Formador ativo")
+    data_inativacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label="Data de inativação")
 
     class Meta:
         model = FormadoresInternos
@@ -5815,7 +5462,25 @@ class FormadoresInternosForm(forms.ModelForm):
             'formador',
             'tipo',
             'gabinete',
+            'ativo',
+            'data_inativacao',
         ]
+
+    def clean(self):
+        dados = super().clean()
+        pessoa = dados.get('formador')
+        if dados.get('ativo') and pessoa:
+            ident = getattr(pessoa.user, 'pessoa_vinculada_identificacao', None)
+            situacao = getattr(getattr(ident, 'situacao_atual', None), 'situacao_atual', None)
+            if situacao not in FormadoresInternos.SITUACOES_ATIVAS:
+                # Fora de Ativo/Adido o formador interno fica sempre inativo
+                dados['ativo'] = False
+                self.instance.ativo = False
+        if dados.get('ativo'):
+            dados['data_inativacao'] = None
+        elif not dados.get('data_inativacao'):
+            dados['data_inativacao'] = timezone.localdate()
+        return dados
 
 
 class FormadoresExternosForm(forms.ModelForm):
@@ -5826,6 +5491,8 @@ class FormadoresExternosForm(forms.ModelForm):
     telefone = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Telefone")
     email = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'type': 'email'}), label="Email")
     formacao = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Formação")
+    ativo = forms.BooleanField(required=False, initial=True, label="Formador ativo")
+    data_inativacao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label="Data de inativação")
 
     class Meta:
         model = FormadoresExternos
@@ -5838,7 +5505,17 @@ class FormadoresExternosForm(forms.ModelForm):
             'telefone',
             'email',
             'formacao',
+            'ativo',
+            'data_inativacao',
         ]
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get('ativo'):
+            dados['data_inativacao'] = None
+        elif not dados.get('data_inativacao'):
+            dados['data_inativacao'] = timezone.localdate()
+        return dados
 
 
 class OfertaFormativaForm(forms.ModelForm):
@@ -5848,7 +5525,7 @@ class OfertaFormativaForm(forms.ModelForm):
     )
 
     tipo = forms.ModelChoiceField(required=True, queryset=OfertaFormativaTipo.objects.all(), widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Tipo")
-    gabinete = forms.ModelChoiceField(required=True, queryset=OfertaFormativaGabinetes.objects.all(), widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Gabinete")
+    gabinete = forms.ModelChoiceField(required=True, queryset=SecFormGabinete.objects.all(), widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Gabinete")
     designacao = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Designação")
     designacao_abreviada = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Designação abreviada")
     finalidade = forms.CharField(required=False, widget=forms.Textarea(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Finalidade")
@@ -5914,7 +5591,7 @@ class OfertaFormativaModulosForm(forms.ModelForm):
 
 
 class PFAForm(forms.ModelForm):
-    ano = forms.IntegerField(required=True, initial="0", widget=forms.NumberInput(attrs={'class': 'form-control'}), label="Ano")
+    ano = forms.TypedChoiceField(required=True, choices=anos_formulario, coerce=int, initial=ano_atual, widget=forms.Select(), label="Ano")
     oferta_formativa = forms.ModelChoiceField(required=False, queryset=OfertaFormativa.objects.all(), widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'escolha_oferta_formativa'}), label="Designação do Curso")
     data_inicio = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Data de aprovação")
     data_os = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Data da OS")
@@ -5932,6 +5609,10 @@ class PFAForm(forms.ModelForm):
             'ordem_servico',
             'observacoes',
         ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        manter_ano_gravado(self, 'ano', getattr(self.instance, 'ano', None))
 
 
 class PFACursosForm(forms.ModelForm):
@@ -6010,38 +5691,6 @@ class FormacaoEmCursoPFAForm(forms.ModelForm):
         ("VC", "VC - Rec/Inst Repetentes"),
     )
 
-    ANO = (
-        ("2021", "2021"),
-        ("2022", "2022"),
-        ("2023", "2023"),
-        ("2024", "2024"),
-        ("2025", "2025"),
-        ("2026", "2026"),
-        ("2027", "2027"),
-        ("2028", "2028"),
-        ("2029", "2029"),
-        ("2030", "2030"),
-        ("2031", "2031"),
-        ("2032", "2032"),
-        ("2033", "2033"),
-        ("2034", "2034"),
-        ("2035", "2035"),
-        ("2036", "2036"),
-        ("2037", "2037"),
-        ("2038", "2038"),
-        ("2039", "2039"),
-        ("2040", "2040"),
-        ("2041", "2041"),
-        ("2042", "2042"),
-        ("2043", "2043"),
-        ("2044", "2044"),
-        ("2045", "2045"),
-        ("2046", "2046"),
-        ("2047", "2047"),
-        ("2048", "2048"),
-        ("2049", "2049"),
-        ("2050", "2050"),
-    )
 
     ano_get = timezone.now().year
     ano_atual = str(ano_get)
@@ -6093,7 +5742,7 @@ class FormacaoEmCursoPFAForm(forms.ModelForm):
     p10_observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label=False)
     proveniencia_aumentos = forms.ChoiceField(required=True, choices=PROVENIENCIA_AUMENTOS, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Proveniência")
     numero_ordem_mci1 = forms.IntegerField(required=True, initial="0", widget=forms.NumberInput(attrs={'class': 'form-control', 'style': 'height: 30px;'}), label=False)
-    numero_ordem_mci1_ano = forms.ChoiceField(choices=ANO, initial=ano_atual, required=True, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'form-control', 'style': 'height: 30px;'}), label=False)
+    numero_ordem_mci1_ano = forms.TypedChoiceField(choices=anos_formulario, coerce=int, initial=ano_atual, required=True, widget=forms.Select(attrs={'autocomplete': 'off'}), label=False)
     diretor_curso = forms.ModelChoiceField(required=False, queryset=FormadoresInternos.objects.all().order_by('formador__user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa'), widget=forms.Select(attrs={'class': 'form-control escolha_carreira_certificacao'}), label="Diretor de Curso")
     objetivos_aprendizagem = forms.ChoiceField(required=False, choices=OBJETIVOS_RELATORIO, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'form-control'}), label=False)
     objetivos_finais = forms.ChoiceField(required=False, choices=OBJETIVOS_RELATORIO, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'form-control'}), label=False)
@@ -6156,47 +5805,20 @@ class FormacaoEmCursoPFAForm(forms.ModelForm):
             'proposta_sugestoes',
         ]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        manter_ano_gravado(self, 'numero_ordem_mci1_ano', getattr(self.instance, 'numero_ordem_mci1_ano', None))
+        limitar_formadores_ativos(self, 'diretor_curso', getattr(self.instance, 'diretor_curso_id', None))
+
 
 class FormacaoEmCursoFormadoresForm(forms.ModelForm):
-    ANO = (
-        ("2021", "2021"),
-        ("2022", "2022"),
-        ("2023", "2023"),
-        ("2024", "2024"),
-        ("2025", "2025"),
-        ("2026", "2026"),
-        ("2027", "2027"),
-        ("2028", "2028"),
-        ("2029", "2029"),
-        ("2030", "2030"),
-        ("2031", "2031"),
-        ("2032", "2032"),
-        ("2033", "2033"),
-        ("2034", "2034"),
-        ("2035", "2035"),
-        ("2036", "2036"),
-        ("2037", "2037"),
-        ("2038", "2038"),
-        ("2039", "2039"),
-        ("2040", "2040"),
-        ("2041", "2041"),
-        ("2042", "2042"),
-        ("2043", "2043"),
-        ("2044", "2044"),
-        ("2045", "2045"),
-        ("2046", "2046"),
-        ("2047", "2047"),
-        ("2048", "2048"),
-        ("2049", "2049"),
-        ("2050", "2050"),
-    )
 
     ano_get = timezone.now().year
     ano_atual = str(ano_get)
 
     formador_interno = forms.ModelChoiceField(required=False, queryset=FormadoresInternos.objects.all().order_by('formador__user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa'), widget=forms.Select(attrs={'class': 'form-control escolha_carreira_certificacao'}), label="Formador Interno")
     formador_externo = forms.ModelChoiceField(required=False, queryset=FormadoresExternos.objects.all(), widget=forms.Select(attrs={'class': 'form-control escolha_carreira_certificacao'}), label="Formador Externo")
-    ano = forms.ChoiceField(choices=ANO, initial=ano_atual, required=True, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'form-control'}), label=False)
+    ano = forms.ChoiceField(choices=anos_formulario, initial=ano_atual, required=True, widget=forms.Select(attrs={'autocomplete': 'off'}), label=False)
     data = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'class': 'form-control'}), label='Data da OS')
 
     class Meta:
@@ -6210,6 +5832,12 @@ class FormacaoEmCursoFormadoresForm(forms.ModelForm):
             'data',
             'ordem_servico',
         ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        manter_ano_gravado(self, 'ano', getattr(self.instance, 'ano', None))
+        limitar_formadores_ativos(self, 'formador_interno', getattr(self.instance, 'formador_interno_id', None))
+        limitar_formadores_ativos(self, 'formador_externo', getattr(self.instance, 'formador_externo_id', None))
 
 
 # forms.py
@@ -6471,8 +6099,8 @@ class FeriasEscolaresForm(forms.ModelForm):
 
 
 class IntrevaloParaMarcarFeriasForm(forms.ModelForm):
-    data_hora_inicio = forms.DateTimeField(input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={'autocomplete': 'off'}), label='Data/Hora Início')
-    data_hora_fim = forms.DateTimeField(input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={'autocomplete': 'off'}), label='Data/Hora Fim')
+    data_hora_inicio = forms.DateTimeField(input_formats=['%Y-%m-%dT%H:%M', *settings.DATETIME_INPUT_FORMATS], widget=forms.DateTimeInput(format='%Y-%m-%dT%H:%M', attrs={'type': 'datetime-local', 'class': 'form-control'}), label='Data/hora de início')
+    data_hora_fim = forms.DateTimeField(input_formats=['%Y-%m-%dT%H:%M', *settings.DATETIME_INPUT_FORMATS], widget=forms.DateTimeInput(format='%Y-%m-%dT%H:%M', attrs={'type': 'datetime-local', 'class': 'form-control'}), label='Data/hora de fim')
 
     class Meta:
         model = IntrevaloParaMarcarFerias
@@ -6585,6 +6213,26 @@ class PessoaVinculadaRequerimentosForm(forms.ModelForm):
     data_requerimento = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data do Requerimento')
     data_entrada = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Entrada')
     data_saida = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Saída')
+    data_inicio_curso = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data do início do Curso')
+    data_fim_curso = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data do fim do Curso')
+
+    def __init__(self, *args, utilizadores=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        campo_user = self.fields['user']
+        campo_user.label = 'Militar/Civil'
+        if utilizadores is not None:
+            campo_user.queryset = utilizadores
+        campo_user.label_from_instance = lambda u: (
+            u.pessoa_vinculada.nim_posto_forma_arma_nome_completo
+            if hasattr(u, 'pessoa_vinculada') else u.username
+        )
+        for nome, campo in self.fields.items():
+            if isinstance(campo.widget, forms.CheckboxInput):
+                campo.widget.attrs['class'] = 'form-check-input'
+            elif isinstance(campo.widget, forms.DateInput):
+                campo.widget.attrs['class'] = 'form-control campo-data-requerimento'
+            else:
+                campo.widget.attrs['class'] = 'form-control'
 
     class Meta:
         model = PessoaVinculadaRequerimentos
@@ -6607,10 +6255,17 @@ class PessoaVinculadaRequerimentosForm(forms.ModelForm):
 
 
 class ControloCursosFormacoesForm(forms.ModelForm):
-    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de início')
-    data_fim = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de fim')
-    pre_requisitos = forms.CharField(required=False, widget=forms.Textarea(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Pré-requisitos")
-    aprovado = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'class': 'checkbox'}), label="Aprovado para divulgação?")
+    data_inicio = forms.DateField(required=True, input_formats=['%Y-%m-%d', *settings.DATE_INPUT_FORMATS], widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'), label='Data de início')
+    data_fim = forms.DateField(required=False, input_formats=['%Y-%m-%d', *settings.DATE_INPUT_FORMATS], widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'), label='Data de fim')
+    pre_requisitos = forms.CharField(required=False, max_length=1000, widget=forms.Textarea(attrs={'autocomplete': 'off', 'rows': 4}), label="Pré-requisitos")
+    aprovado = forms.BooleanField(required=False, label="Aprovado para divulgação?")
+
+    def clean(self):
+        dados = super().clean()
+        inicio, fim = dados.get('data_inicio'), dados.get('data_fim')
+        if inicio and fim and fim < inicio:
+            self.add_error('data_fim', 'A data de fim não pode ser anterior à data de início.')
+        return dados
 
     class Meta:
         model = ControloCursosFormacoes
@@ -6818,16 +6473,6 @@ class PessoaVinculadaOferecimentoCursosFormacoesCTmApForm(forms.ModelForm):
             'despacho',
             'prioridade',
             'observacoes',
-        ]
-
-
-class VerificacaoLouvorForm(forms.ModelForm):
-    texto = forms.CharField(required=False, widget=forms.Textarea(attrs={'autocomplete': 'off', 'class': 'textarea form-control', 'cols': '40', 'rows': '20', 'style': 'text-align: justify;'}), label=False)
-
-    class Meta:
-        model = VerificacaoLouvor
-        fields = [
-            'texto',
         ]
 
 
@@ -7045,6 +6690,25 @@ class EntidadeRequisitanteForm(forms.ModelForm):
             'ativa',
             'dependencia',
         ]
+
+
+class RequisicoesValidacaoForm(forms.ModelForm):
+    """Modal de validação (SecLog): só Levantamento, Conclusão e Cancelamento; o resto da requisição não é tocado."""
+    para_levantamento = RequisicoesForm.base_fields['para_levantamento']
+    data_para_levantamento = RequisicoesForm.base_fields['data_para_levantamento']
+    levantamento_observacoes = RequisicoesForm.base_fields['levantamento_observacoes']
+    concluida = RequisicoesForm.base_fields['concluida']
+    data_concluida = RequisicoesForm.base_fields['data_concluida']
+    concluida_observacoes = RequisicoesForm.base_fields['concluida_observacoes']
+    cancelada = RequisicoesForm.base_fields['cancelada']
+    data_cancelada = RequisicoesForm.base_fields['data_cancelada']
+    cancelada_observacoes = RequisicoesForm.base_fields['cancelada_observacoes']
+
+    class Meta:
+        model = Requisicao
+        fields = ['para_levantamento', 'data_para_levantamento', 'levantamento_observacoes',
+                  'concluida', 'data_concluida', 'concluida_observacoes',
+                  'cancelada', 'data_cancelada', 'cancelada_observacoes']
 
 
 class AcessosRequisitanteForm(forms.ModelForm):
@@ -7422,14 +7086,33 @@ class DepositosEntidadesRequisitantesSaidasForm(forms.ModelForm):
         ]
 
 
+class TipoMaterialRequisicaoForm(forms.ModelForm):
+    nome = forms.CharField(required=True, max_length=100, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label='Nome')
+    ordem = forms.IntegerField(required=False, min_value=0, widget=forms.NumberInput(attrs={'class': 'form-control'}), label='Ordem')
+
+    class Meta:
+        model = TipoMaterialRequisicao
+        fields = ['nome', 'ordem']
+
+    def clean_nome(self):
+        nome = (self.cleaned_data.get('nome') or '').strip()
+        if TipoMaterialRequisicao.objects.filter(nome__iexact=nome).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError('Já existe um tipo com este nome.')
+        return nome
+
+    def clean_ordem(self):
+        return self.cleaned_data.get('ordem') or 0
+
+
 class SecLogMaterialRequisicaoForm(forms.ModelForm):
-    TIPO_MATERIAL_REQUISICAO = (
-        ("Escritório", "Escritório"),
-        ("Cave", "Cave"),
-        ("Limpeza", "Limpeza"),
-        ("Diversos", "Diversos"),
-    )
-    tipo = forms.ChoiceField(choices=TIPO_MATERIAL_REQUISICAO, required=True, widget=forms.Select(attrs={'autocomplete': 'off'}), label='Tipo')
+    tipo = forms.ChoiceField(choices=lambda: [(n, n) for n in TipoMaterialRequisicao.nomes()], required=True, widget=forms.Select(attrs={'autocomplete': 'off'}), label='Tipo')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # ao editar, mantém um tipo antigo que já não exista na lista
+        atual = self.instance.tipo if self.instance and self.instance.pk else None
+        if atual and atual not in dict(self.fields['tipo'].choices):
+            self.fields['tipo'].choices = list(self.fields['tipo'].choices) + [(atual, atual)]
     designacao = forms.CharField(required=True, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Designação")
     aviso_minimo = forms.IntegerField(required=True, widget=forms.NumberInput(attrs={'class': 'form-control'}), label="Aviso mínimo")
     vpo = forms.IntegerField(required=False, widget=forms.NumberInput(attrs={'class': 'form-control'}), label="VPO (Deixar em branco se não aplicável)")
@@ -7624,23 +7307,6 @@ class PessoaVinculadaEscalasServicoLivrosEscalaForm(forms.ModelForm):
         self.fields['livro_escala'].widget = forms.HiddenInput()
 
 
-class PessoaVinculadaGestaoContratualPedidoAvaliacaoForm(forms.ModelForm):
-    data = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
-    pedir_fav = forms.BooleanField(required=False, initial=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off'}), label="Pedir FAv")
-    fav_criada = forms.BooleanField(required=False, initial=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off'}), label="FAv Criada")
-    motivo = forms.CharField(required=True, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Motivo")
-
-    class Meta:
-        model = PessoaVinculadaGestaoContratualPedidoAvaliacao
-        fields = [
-            'user',
-            'pedir_fav',
-            'motivo',
-            'fav_criada',
-            'data',
-        ]
-
-
 class AtribuirEstatutoForm(forms.ModelForm):
     class Meta:
         model = PessoaVinculadaFormacaoAcademica
@@ -7706,7 +7372,7 @@ class EstatutoDiaForm(forms.ModelForm):
 class NomeacaoPessoaTipoForm(forms.ModelForm):
     class Meta:
         model = NomeacaoPessoaTipo
-        fields = ["tipo", "observacoes"]
+        fields = ["tipo", "observacoes", "fnd_end_cargos_estrangeiro", "desativado"]
         widgets = {
             "tipo": forms.TextInput(attrs={"autocomplete": "off"}),
             "observacoes": forms.Textarea(attrs={"rows": 3}),
@@ -7714,49 +7380,129 @@ class NomeacaoPessoaTipoForm(forms.ModelForm):
 
 
 class NomeacaoPessoaDesignacaoForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["data_chegada_to"].widget = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+        self.fields["data_chegada_to"].help_text = ""
+        self.fields["categoria_estrangeiro"].choices = [("", "— Escolha —")] + list(NomeacaoPessoaDesignacao.CATEGORIAS_ESTRANGEIRO)
+        self.fields["categoria_estrangeiro"].help_text = ""
+        unidade = self.fields["unidade_aprontadora"]
+        unidade.help_text = ""
+        unidade.queryset = FormandosUEOOrigem.objects.exclude(nome__isnull=True).exclude(nome="").order_by("nome")
+        unidade.label_from_instance = lambda u: f"{u.nome} ({u.abreviatura})" if u.abreviatura else u.nome
+        unidade.empty_label = "— Escolha a unidade —"
+        unidade.widget.attrs.update({"class": "form-select select2", "data-placeholder": "— Escolha a unidade —", "style": "width: 100%;"})
+        self.fields["pais"].choices = [("", "— Escolha o país —")] + [c for c in self.fields["pais"].choices if c[0]]
+        # Tipos FND/END/Cargos no Estrangeiro (o campo País só aparece para estes)
+        self.tipos_estrangeiro = list(
+            NomeacaoPessoaTipo.objects.filter(fnd_end_cargos_estrangeiro=True).values_list("pk", flat=True)
+        )
+
+    def clean(self):
+        dados = super().clean()
+        tipo = dados.get("tipo")
+        if not (tipo and tipo.fnd_end_cargos_estrangeiro):
+            dados["pais"] = ""
+            dados["categoria_estrangeiro"] = ""
+        # Data de chegada ao TO: FND, END e Cargo Internacional. Unidade aprontadora: só FND.
+        if not dados.get("categoria_estrangeiro"):
+            dados["data_chegada_to"] = None
+        if dados.get("categoria_estrangeiro") != NomeacaoPessoaDesignacao.CATEGORIA_FND:
+            dados["unidade_aprontadora"] = None
+        return dados
+
     class Meta:
         model = NomeacaoPessoaDesignacao
-        fields = ["tipo", "designacao", "observacoes", "nr_elementos"]
+        fields = ["tipo", "categoria_estrangeiro", "designacao", "pais", "nr_elementos", "unidade_aprontadora", "data_chegada_to", "observacoes", "desativado"]
         widgets = {
             "designacao": forms.TextInput(attrs={"autocomplete": "off"}),
             "observacoes": forms.Textarea(attrs={"rows": 3}),
         }
 
 
+# Relações usadas no nome da pessoa (PessoaVinculada.__str__), para não fazer consultas por opção.
+NOMEACAO_PESSOA_RELACOES = (
+    "user",
+    "user__pessoa_vinculada_identificacao__situacao_atual",
+    "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+    "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+    "user__pessoa_vinculada_colocacao__subunidade",
+    "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+)
+
+
+def nomeacao_pessoas_ativas():
+    """Elementos ativos da Unidade (os únicos escolhíveis sem «Ignorar Situação Atual»)."""
+    return PessoaVinculada.objects.filter(
+        conta_administrativa=False,
+        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
+        user__pessoa_vinculada_identificacao__em_formacao=False,
+        user__pessoa_vinculada_colocacao__subunidade__isnull=False,
+    )
+
+
 class NomeacaoPessoaAtribuicaoForm(forms.ModelForm):
     class Meta:
         model = NomeacaoPessoaAtribuicao
-        fields = ["pessoa", "data", "ordem_servico", "observacoes"]
+        fields = ["pessoa", "ignorar_situacao_atual", "data", "data_fim", "data_chegada_pais", "ordem_servico", "observacoes"]
         widgets = {
-            "data": forms.DateInput(attrs={"type": "date"}),
+            "data": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "data_chegada_pais": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "data_fim": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "ordem_servico": forms.TextInput(attrs={"autocomplete": "off"}),
             "observacoes": forms.Textarea(attrs={"rows": 3}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, designacao=None, **kwargs):
         super().__init__(*args, **kwargs)
-
-        self.fields["pessoa"].queryset = (
-            PessoaVinculada.objects
-            .select_related(
-                "user",
-                "user__pessoa_vinculada_identificacao",
-                "user__pessoa_vinculada_identificacao__situacao_atual",
-            )
-            .filter(
-                user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
-                user__pessoa_vinculada_identificacao__em_formacao=False,
-                user__pessoa_vinculada_colocacao__subunidade__isnull=False,
-                conta_administrativa=False,
-            )
-            .order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+        designacao = designacao or getattr(self.instance, "designacao", None)
+        # «Data de chegada ao País» só para END e Cargos Internacionais
+        self.com_chegada_pais = bool(
+            designacao and designacao.tipo_id and designacao.tipo.fnd_end_cargos_estrangeiro
+            and designacao.categoria_estrangeiro in (NomeacaoPessoaDesignacao.CATEGORIA_END, NomeacaoPessoaDesignacao.CATEGORIA_CARGO)
         )
+        if not self.com_chegada_pais:
+            del self.fields["data_chegada_pais"]
+        else:
+            self.fields["data_chegada_pais"].help_text = ""
+        self.pessoas_ativas = frozenset(nomeacao_pessoas_ativas().values_list("pk", flat=True))
 
-        self.fields["pessoa"].widget.attrs.update({
+        campo = self.fields["pessoa"]
+        # Validação: qualquer pessoa (a regra dos ativos é verificada em clean()).
+        campo.queryset = PessoaVinculada.objects.filter(
+            Q(conta_administrativa=False) | Q(pk=self.instance.pessoa_id or 0)
+        )
+        # Lista mostrada: só os ativos, a pessoa já nomeada e a escolhida num envio com erros.
+        # As restantes pesquisam-se no servidor quando se liga «Ignorar Situação Atual».
+        visiveis = set(self.pessoas_ativas)
+        if self.instance.pessoa_id:
+            visiveis.add(self.instance.pessoa_id)
+        escolhida = self.data.get(self.add_prefix("pessoa")) if self.is_bound else None
+        if escolhida and str(escolhida).isdigit():
+            visiveis.add(int(escolhida))
+        pessoas = (
+            PessoaVinculada.objects.filter(pk__in=visiveis)
+            .select_related(*NOMEACAO_PESSOA_RELACOES)
+            .order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa", "user__username")
+        )
+        campo.widget.choices = [("", "---------")] + [(p.pk, str(p)) for p in pessoas]
+        campo.widget.attrs.update({
             "class": "form-control select2",
             "data-placeholder": "Escreve para pesquisar…",
             "style": "width: 100%;",
         })
+
+    def clean(self):
+        dados = super().clean()
+        inicio, fim = dados.get("data"), dados.get("data_fim")
+        if inicio and fim and fim < inicio:
+            self.add_error("data_fim", "A data de fim não pode ser anterior à data de início.")
+        pessoa = dados.get("pessoa")
+        if (pessoa and not dados.get("ignorar_situacao_atual")
+                and pessoa.pk not in self.pessoas_ativas and pessoa.pk != self.instance.pessoa_id):
+            self.add_error("pessoa", "Esta pessoa não é um elemento ativo da Unidade. "
+                                     "Marque «Ignorar Situação Atual» se a nomeação for válida.")
+        return dados
 
 
 from django import forms
@@ -7764,25 +7510,26 @@ from .models import PessoaVinculadaControloAtavioApresentacao
 
 
 class PessoaVinculadaControloAtavioApresentacaoForm(forms.ModelForm):
+    data = forms.DateField(
+        required=False, input_formats=settings.DATE_INPUT_FORMATS, label='Data',
+        widget=forms.DateInput(format='%d/%m/%Y', attrs={'class': 'form-control campo-data-atavio', 'autocomplete': 'off'}),
+    )
+
     class Meta:
         model = PessoaVinculadaControloAtavioApresentacao
         fields = ["data", "infracao", "observacoes"]
         widgets = {
-            "data": forms.DateInput(attrs={"type": "date", "class": "form-control form-control-sm"}),
-            "infracao": forms.TextInput(attrs={"class": "form-control form-control-sm", "maxlength": "255"}),
-            "observacoes": forms.TextInput(attrs={"class": "form-control form-control-sm", "maxlength": "255"}),
+            "infracao": forms.TextInput(attrs={"class": "form-control", "maxlength": "255", "autocomplete": "off"}),
+            "observacoes": forms.TextInput(attrs={"class": "form-control", "maxlength": "255", "autocomplete": "off"}),
         }
 
 
-class PessoaVinculadaControloAtavioApresentacaoEditForm(forms.ModelForm):
-    class Meta:
-        model = PessoaVinculadaControloAtavioApresentacao
+class PessoaVinculadaControloAtavioApresentacaoEditForm(PessoaVinculadaControloAtavioApresentacaoForm):
+    class Meta(PessoaVinculadaControloAtavioApresentacaoForm.Meta):
         fields = ["data", "infracao", "observacoes", "arquivada"]
         widgets = {
-            "data": forms.DateInput(attrs={"type": "date", "class": "form-control form-control-sm"}),
-            "infracao": forms.TextInput(attrs={"class": "form-control form-control-sm", "maxlength": "255"}),
-            "observacoes": forms.TextInput(attrs={"class": "form-control form-control-sm", "maxlength": "255"}),
-            "arquivada": forms.CheckboxInput(attrs={"class": "i-checks"}),
+            **PessoaVinculadaControloAtavioApresentacaoForm.Meta.widgets,
+            "arquivada": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
 
 
@@ -7828,7 +7575,7 @@ class PessoaVinculadaAlteracoesIndividuaisForm(ModelForm):
         ]
         widgets = {
             "tipo": forms.Select(attrs={"class": "form-control"}),
-            "data": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
+            "data": forms.DateInput(attrs={"class": "form-control", "type": "date"}, format="%Y-%m-%d"),
 
             # fallback (no template substituímos por select2)
             "identificacao": forms.TextInput(attrs={"class": "form-control"}),
@@ -7841,6 +7588,17 @@ class PessoaVinculadaAlteracoesIndividuaisForm(ModelForm):
             "ordem_servico": forms.TextInput(attrs={"class": "form-control"}),
             "referencias": forms.TextInput(attrs={"class": "form-control"}),
             "observacoes": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
+        }
+        labels = {
+            "tipo": "Tipo",
+            "data": "Data",
+            "subunidade": "Subunidade",
+            "gesdoc_externa": "GesDoc Entrada",
+            "gesdoc_interno": "GesDoc SecPes",
+            "motivo": "Motivo",
+            "ordem_servico": "O.S.",
+            "referencias": "Referências",
+            "observacoes": "Observações",
         }
 
 
@@ -8249,3 +8007,91 @@ class SubunidadePedidoAutorizacaoForm(PessoaVinculadaPedidoAutorizacaoForm):
     def save(self, commit=True):
         self.instance.quem_pede_autorizacao = self.cleaned_data['militar'].user
         return super().save(commit=commit)
+
+
+from modulos.administracao.models import ModeloPropostaRequerimento  # noqa: E402
+
+
+class ModeloPropostaRequerimentoForm(forms.ModelForm):
+    class Meta:
+        model = ModeloPropostaRequerimento
+        fields = ['titulo', 'texto', 'ordem']
+        widgets = {
+            'titulo': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
+            'texto': forms.Textarea(attrs={'class': 'form-control', 'rows': 8}),
+            'ordem': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
+        }
+
+    def clean_texto(self):
+        from modulos.gestao.requerimentos_pdf import CAMPOS_PROPOSTA, texto_cabe
+        texto = (self.cleaned_data.get('texto') or '').strip()
+        if not texto_cabe(texto, CAMPOS_PROPOSTA):
+            raise forms.ValidationError(
+                f'O texto não cabe nas {len(CAMPOS_PROPOSTA)} linhas da proposta do Modelo D5. Encurte-o.'
+            )
+        return texto
+
+
+from modulos.administracao.models import AssinaturaRequerimento  # noqa: E402
+
+
+def utilizadores_assinatura(atual=None):
+    """Pessoas da lista de Pessoas Vinculadas com situação atual «Ativo» (mais a atual, ao editar)."""
+    from django.contrib.auth.models import User
+    from django.db.models import Q
+    filtro = Q(
+        pessoa_vinculada__conta_administrativa=False,
+        pessoa_vinculada_identificacao__situacao_atual__situacao_atual='Ativo',
+    ) & (
+        Q(pessoa_vinculada_colocacao__subunidade__abreviatura__in=['CCS', 'CompGE', 'BTm/CCS', 'BTm/CTm', 'BTm/CTmAp'])
+        | Q(pessoa_vinculada_colocacao__subunidade__isnull=True)
+    )
+    if atual:
+        filtro |= Q(pk=atual)
+    return (
+        User.objects.filter(filtro).distinct()
+        .select_related(
+            'pessoa_vinculada',
+            'pessoa_vinculada_identificacao__posto_categoria_civil',
+            'pessoa_vinculada_identificacao__forma_prestacao_servico',
+            'pessoa_vinculada_carreira_qualificacao__arma_servico',
+        )
+        .order_by('pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'username')
+    )
+
+
+class AssinaturaRequerimentoForm(forms.ModelForm):
+    class Meta:
+        model = AssinaturaRequerimento
+        fields = ['funcao', 'user', 'ordem']
+        widgets = {
+            'funcao': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off',
+                                             'placeholder': 'Ex.: O Comandante, em suplência'}),
+            'user': forms.Select(attrs={'class': 'form-select'}),
+            'ordem': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        campo = self.fields['user']
+        campo.queryset = utilizadores_assinatura(self.instance.user_id)
+        campo.empty_label = '— Sem pessoa atribuída —'
+        campo.label_from_instance = lambda u: (
+            u.pessoa_vinculada.nim_posto_forma_arma_nome_completo
+            if hasattr(u, 'pessoa_vinculada') else u.username
+        )
+
+# SECFORM - GABINETES
+
+class SecFormGabineteForm(forms.ModelForm):
+    nome = forms.CharField(required=True, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Gabinete")
+    area = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Área")
+    ordem = forms.IntegerField(required=False, min_value=0, widget=forms.NumberInput(attrs={'class': 'form-control'}), label="Ordem")
+    descricao = forms.CharField(required=False, widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 2}), label="Descrição")
+
+    class Meta:
+        model = SecFormGabinete
+        fields = ['nome', 'area', 'ordem', 'descricao']
+
+    def clean_ordem(self):
+        return self.cleaned_data.get('ordem') or 0

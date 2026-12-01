@@ -1,242 +1,137 @@
-{% extends 'base.html' %}
+{% extends 'unidade/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 
 {% block content %}
-    <div id="wrapper">
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes">
         {% include 'unidade/plano_geral_manutencao_unidade/planeamento/barra_lateral.html' %}
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
+        {% include 'cabecalho_principal.html' %}
 
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+        <div id="page-wrapper" class="content-page">
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>UNIDADE</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
-                        <li class="breadcrumb-item"><a href="/unidade/pgmun/">Plano Geral de Manutenção</a></li>
-                        <li class="breadcrumb-item active"><strong>Planeamento</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2"></div>
-            </div>
+            <div class="unidade-conteudo wrapper-content container-fluid">
+                {% include 'titulo_pagina.html' with titulo_pagina='Planeamento' %}
+                {% include 'unidade/plano_geral_manutencao_unidade/_navegacao.html' with secao_pgmun="planeamento" titulo_pgmun="Planeamento" %}
+                <style>
+                    #modal-pgmun-planeamento .modal-dialog:has(.pgmun-apagar-ano) {
+                        --ins-modal-width: 42rem;
+                        max-width: min(42rem, calc(100% - 1rem));
+                    }
 
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="row">
-                    <div class="col-lg-12">
-                        <div class="ibox">
-                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                                <h4>
-                                    PLANEAMENTO
-                                    <small>Planeamento anual de manutenção da unidade.</small>
-                                </h4>
+                    .pgmun-planeamento-ano {
+                        width: 9.5rem;
+                        flex: 0 0 auto;
+                    }
+
+                    .tabela-pgmun-planeamento thead th {
+                        vertical-align: middle;
+                    }
+
+                    .tabela-pgmun-planeamento .btn-icon {
+                        width: 26px;
+                        height: 26px;
+                        padding: 0;
+                    }
+
+                    .filtro-pgmun-planeamento {
+                        width: 100%;
+                        font-size: 10px;
+                    }
+
+                    .filtro-pgmun-planeamento + .select2-container {
+                        width: 100% !important;
+                    }
+
+                    .filtro-pgmun-planeamento + .select2-container .select2-selection--single {
+                        height: 32px !important;
+                        min-height: 32px !important;
+                        border-radius: 3px !important;
+                        border: 1px solid #e5e6e7 !important;
+                        display: flex !important;
+                        align-items: center !important;
+                    }
+
+                    .filtro-pgmun-planeamento + .select2-container .select2-selection__rendered {
+                        font-size: 10px !important;
+                        line-height: 30px !important;
+                        padding-left: 6px !important;
+                        padding-right: 20px !important;
+                        color: #333 !important;
+                    }
+
+                    .filtro-pgmun-planeamento + .select2-container .select2-selection__placeholder {
+                        color: #7e8282 !important;
+                        opacity: 1 !important;
+                    }
+
+                    .filtro-pgmun-planeamento + .select2-container .select2-selection__clear {
+                        font-size: 14px !important;
+                        margin-right: 6px !important;
+                        color: #999 !important;
+                    }
+
+                    .filtro-pgmun-planeamento + .select2-container .select2-selection__arrow {
+                        height: 30px !important;
+                    }
+
+
+                </style>
+
+                <div class="card">
+                    <div class="card-body py-3">
+                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                            <div class="input-group input-group-sm pgmun-planeamento-ano">
+                                <label class="input-group-text" for="pgmun-planeamento-ano">Ano</label>
+                                <select id="pgmun-planeamento-ano"
+                                        class="form-select form-select-sm">
+                                    {% for ano in anos_planeamento %}
+                                        <option value="{{ ano }}" {% if ano == ano_atual %}selected{% endif %}>
+                                            {{ ano }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
                             </div>
+                            <div class="unidade-controlos-pesquisa d-flex flex-wrap align-items-center gap-2">
+                                {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id="pgmun-planeamento-pesquisa" only %}
+                                <button type="button" id="btn-limpar-filtros-planeamento-reload" class="btn btn-light btn-sm">
+                                    <i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar filtros
+                                </button>
+                                <span class="badge bg-light text-body fs-sm fw-normal text-nowrap gap-1" role="status">
+                                    <strong id="pgmun-planeamento-total">0</strong><span>registos</span>
+                                </span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                            {% if is_admin_pgmun %}
+                                <button type="button"
+                                        id="btn-gerar-planeamento"
+                                        class="btn btn-primary btn-sm"
+                                        style="display: none;">
+                                    <i class="ti ti-wand me-1"></i> Gerar Planeamento
+                                </button>
+                            {% endif %}
 
-                            <div class="ibox-content">
+                            {% if pode_gerir_planeamento %}
+                                <button type="button"
+                                        id="btn-adicionar-planeamento"
+                                        class="btn btn-primary btn-sm"
+                                        {% if not is_admin_pgmun %}style="display: none;"{% endif %}>
+                                    <i class="ti ti-plus me-1"></i> Adicionar
+                                </button>
+                            {% endif %}
 
-                                <style>
-                                    .pgmun-planeamento-top-bar {
-                                        display: flex;
-                                        justify-content: space-between;
-                                        align-items: center;
-                                        gap: 10px;
-                                        margin-bottom: 12px;
-                                    }
-
-                                    .pgmun-planeamento-top-left,
-                                    .pgmun-planeamento-top-right {
-                                        display: flex;
-                                        align-items: center;
-                                        gap: 8px;
-                                    }
-
-                                    .pgmun-planeamento-pesquisa {
-                                        width: 320px;
-                                        height: 30px;
-                                        font-size: 11px;
-                                    }
-
-                                    .pgmun-planeamento-ano {
-                                        width: 105px;
-                                        height: 30px;
-                                        font-size: 11px;
-                                    }
-
-                                    table.tabela-pgmun-planeamento {
-                                        width: 100%;
-                                        border-collapse: collapse;
-                                        font-size: 11px;
-                                    }
-
-                                    table.tabela-pgmun-planeamento th,
-                                    table.tabela-pgmun-planeamento td {
-                                        border: 1px solid rgba(0, 0, 0, 0.16);
-                                        padding: 5px 5px;
-                                        vertical-align: middle;
-                                        line-height: 1.2;
-                                    }
-
-                                    table.tabela-pgmun-planeamento thead th {
-                                        background: #1c84c6;
-                                        color: #ffffff;
-                                        font-size: 11px;
-                                        text-transform: uppercase;
-                                        letter-spacing: .3px;
-                                        text-align: center;
-                                        border-color: rgba(0, 0, 0, 0.25);
-                                        padding: 6px 5px;
-                                        line-height: 1.15;
-                                    }
-
-                                    table.tabela-pgmun-planeamento thead tr.pgmun-planeamento-filtros th {
-                                        background: #e9eef6;
-                                        color: #222;
-                                        padding: 3px;
-                                    }
-
-                                    table.tabela-pgmun-planeamento tbody tr:hover {
-                                        background: rgba(200, 200, 200, 0.35);
-                                    }
-
-                                    .pgmun-planeamento-acoes a {
-                                        font-size: 18px;
-                                        margin: 0 2px;
-                                    }
-
-                                    /*
-                                     * Filtros por coluna do Planeamento.
-                                     * Iguais aos filtros por coluna da tabela Execução:
-                                     * - escolha única;
-                                     * - Select2 single;
-                                     * - placeholder "Filtro...";
-                                     * - allowClear;
-                                     * - 32px de altura;
-                                     * - fonte pequena.
-                                     */
-                                    .filtro-pgmun-planeamento {
-                                        width: 100%;
-                                        font-size: 10px;
-                                    }
-
-                                    .filtro-pgmun-planeamento + .select2-container {
-                                        width: 100% !important;
-                                    }
-
-                                    .filtro-pgmun-planeamento + .select2-container .select2-selection--single {
-                                        height: 32px !important;
-                                        min-height: 32px !important;
-                                        border-radius: 3px !important;
-                                        border: 1px solid #e5e6e7 !important;
-                                        display: flex !important;
-                                        align-items: center !important;
-                                    }
-
-                                    .filtro-pgmun-planeamento + .select2-container .select2-selection__rendered {
-                                        font-size: 10px !important;
-                                        line-height: 30px !important;
-                                        padding-left: 6px !important;
-                                        padding-right: 20px !important;
-                                        color: #333 !important;
-                                    }
-
-                                    .filtro-pgmun-planeamento + .select2-container .select2-selection__placeholder {
-                                        color: #7e8282 !important;
-                                        opacity: 1 !important;
-                                    }
-
-                                    .filtro-pgmun-planeamento + .select2-container .select2-selection__clear {
-                                        font-size: 14px !important;
-                                        margin-right: 6px !important;
-                                        color: #999 !important;
-                                    }
-
-                                    .filtro-pgmun-planeamento + .select2-container .select2-selection__arrow {
-                                        height: 30px !important;
-                                    }
-
-                                    /*
-                                     * Dropdown do Select2 dos filtros.
-                                     */
-                                    .select2-container .select2-dropdown,
-                                    .select2-container--default .select2-results > .select2-results__options {
-                                        font-size: 10px !important;
-                                    }
-
-                                    /*
-                                     * Largura dos modais do Planeamento.
-                                     * Esta era a largura larga usada antes.
-                                     * Em Bootstrap 3, é necessário definir width no .modal-dialog;
-                                     * só max-width não chega porque o Bootstrap mantém o modal estreito.
-                                     */
-                                    .modal-pgmun-xl {
-                                        width: 96% !important;
-                                        max-width: 1280px !important;
-                                    }
-
-                                </style>
-
-                                <div class="pgmun-planeamento-top-bar">
-                                    <div class="pgmun-planeamento-top-left">
-                                        <select id="pgmun-planeamento-ano"
-                                                class="form-control pgmun-planeamento-ano">
-                                            {% for ano in anos_planeamento %}
-                                                <option value="{{ ano }}" {% if ano == ano_atual %}selected{% endif %}>
-                                                    {{ ano }}
-                                                </option>
-                                            {% endfor %}
-                                        </select>
-
-                                        {% if is_admin_pgmun %}
-                                            <button type="button"
-                                                    id="btn-gerar-planeamento"
-                                                    class="btn btn-success btn-sm"
-                                                    style="display: none;">
-                                                <i class="fa fa-magic"></i> Gerar Planeamento
-                                            </button>
-                                        {% endif %}
-
-                                        {% if pode_gerir_planeamento %}
-                                            <button type="button"
-                                                    id="btn-adicionar-planeamento"
-                                                    class="btn btn-info btn-outline btn-sm"
-                                                    {% if not is_admin_pgmun %}style="display: none;"{% endif %}>
-                                                <i class="fa fa-plus"></i> Adicionar
-                                            </button>
-                                        {% endif %}
-
-                                        {% if is_admin_pgmun %}
-                                            <button type="button"
-                                                    id="btn-apagar-planeamento-ano"
-                                                    class="btn btn-danger btn-outline btn-sm"
-                                                    style="display: none;">
-                                                <i class="fa fa-trash"></i> Apagar Planeamento Anual
-                                            </button>
-                                        {% endif %}
-                                    </div>
-
-                                    <div class="pgmun-planeamento-top-right">
-                                        <input type="text"
-                                               id="pgmun-planeamento-pesquisa"
-                                               class="form-control pgmun-planeamento-pesquisa"
-                                               placeholder="Pesquisa rápida...">
-
-                                        <button type="button"
-                                                id="btn-limpar-filtros-planeamento-reload"
-                                                class="btn btn-default btn-sm">
-                                            <i class="fa fa-refresh"></i> Limpar filtros
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <div id="pgmun-planeamento-tabela-wrapper">
-                                    <!-- Tabela vem por AJAX -->
-                                </div>
-
+                            {% if is_admin_pgmun %}
+                                <button type="button"
+                                        id="btn-apagar-planeamento-ano"
+                                        class="btn btn-soft-danger btn-sm"
+                                        style="display: none;">
+                                    <i class="ti ti-trash me-1"></i> Apagar Planeamento Anual
+                                </button>
+                            {% endif %}
                             </div>
                         </div>
                     </div>
+                    <div id="pgmun-planeamento-tabela-wrapper"></div>
                 </div>
             </div>
 
@@ -245,7 +140,7 @@
     </div>
 
     <div class="modal fade" id="modal-pgmun-planeamento" tabindex="-1" role="dialog" aria-hidden="true">
-        <div class="modal-dialog modal-pgmun-xl" role="document">
+        <div class="modal-dialog modal-xl" role="document">
             <div class="modal-content" id="modal-pgmun-planeamento-content"></div>
         </div>
     </div>
@@ -329,17 +224,23 @@
                 aReporFiltrosPlaneamento = false;
             }
 
+            function atualizarFormularioPlaneamento(html) {
+                const modal = $("#modal-pgmun-planeamento");
+                modal.find("select.select2-hidden-accessible").select2("destroy");
+                $("#modal-pgmun-planeamento-content").html(html);
+                modal.find("select.select2").select2({
+                    width: "100%",
+                    dropdownParent: modal,
+                    placeholder: "Pesquisar e selecionar um plano"
+                });
+            }
+
             function abrirModalPorGET(url, dados) {
                 $.get(url, dados || {}, function (resp) {
-                    $("#modal-pgmun-planeamento-content").html(resp.html_form);
+                    atualizarFormularioPlaneamento(resp.html_form);
                     $("#modal-pgmun-planeamento").modal("show");
 
-                    if ($("#modal-pgmun-planeamento .select2").length) {
-                        $("#modal-pgmun-planeamento .select2").select2({
-                            width: "100%",
-                            dropdownParent: $("#modal-pgmun-planeamento")
-                        });
-                    }
+
                 }).fail(function () {
                     alert("Ocorreu um erro ao abrir o formulário.");
                 });
@@ -519,7 +420,8 @@
             function aplicarFiltrosPlaneamento() {
                 const filtros = Array.from(document.querySelectorAll(".filtro-pgmun-planeamento"));
 
-                document.querySelectorAll("table.tabela-pgmun-planeamento tbody tr").forEach(function (row) {
+                let total = 0;
+                document.querySelectorAll("table.tabela-pgmun-planeamento tbody tr[data-equipamento]").forEach(function (row) {
                     const passa = filtros.every(function (select) {
                         const campo = select.dataset.campo;
                         const selecionado = $(select).val() || "";
@@ -534,7 +436,9 @@
                     });
 
                     row.style.display = passa ? "" : "none";
+                    if (passa) total++;
                 });
+                $("#pgmun-planeamento-total").text(total);
             }
 
             function abrirInfoNecessidade(titulo, conteudo) {
@@ -546,7 +450,7 @@
                         '   <h4 class="modal-title">' +
                         '       <i class="fa-solid fa-circle-info text-success"></i> ' + titulo +
                         '   </h4>' +
-                        '   <button type="button" class="close" data-dismiss="modal" aria-label="Fechar">' +
+                        '   <button type="button" class="close" data-bs-dismiss="modal" aria-label="Fechar">' +
                         '       <span aria-hidden="true">&times;</span>' +
                         '   </button>' +
                         '</div>' +
@@ -554,7 +458,7 @@
                         '   <div class="pgmun-info-necessidade-conteudo">' + conteudo + '</div>' +
                         '</div>' +
                         '<div class="modal-footer">' +
-                        '   <button type="button" class="btn btn-white btn-sm" data-dismiss="modal">Fechar</button>' +
+                        '   <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Fechar</button>' +
                         '</div>';
                 } else {
                     html =
@@ -562,7 +466,7 @@
                         '   <h4 class="modal-title">' +
                         '       <i class="fa-solid fa-circle-info text-success"></i> ' + titulo +
                         '   </h4>' +
-                        '   <button type="button" class="close" data-dismiss="modal" aria-label="Fechar">' +
+                        '   <button type="button" class="close" data-bs-dismiss="modal" aria-label="Fechar">' +
                         '       <span aria-hidden="true">&times;</span>' +
                         '   </button>' +
                         '</div>' +
@@ -570,7 +474,7 @@
                         '   <div class="pgmun-info-necessidade-vazio">Sem informação registada.</div>' +
                         '</div>' +
                         '<div class="modal-footer">' +
-                        '   <button type="button" class="btn btn-white btn-sm" data-dismiss="modal">Fechar</button>' +
+                        '   <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Fechar</button>' +
                         '</div>';
                 }
 
@@ -594,14 +498,9 @@
                             $("#modal-pgmun-planeamento").modal("hide");
                             carregarTabelaPlaneamento();
                         } else if (resp.html_form) {
-                            $("#modal-pgmun-planeamento-content").html(resp.html_form);
+                            atualizarFormularioPlaneamento(resp.html_form);
 
-                            if ($("#modal-pgmun-planeamento .select2").length) {
-                                $("#modal-pgmun-planeamento .select2").select2({
-                                    width: "100%",
-                                    dropdownParent: $("#modal-pgmun-planeamento")
-                                });
-                            }
+
                         } else if (resp.erro) {
                             alert(resp.erro);
                         }

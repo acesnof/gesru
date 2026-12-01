@@ -1,0 +1,174 @@
+{% load crispy_forms_tags admin_tags %}
+<form method="post" action="{{ request.path }}" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger py-2">{% for erro in form.non_field_errors %}<div>{{ erro }}</div>{% endfor %}</div>{% endif %}
+    <div class="d-none">{{ form.user }}{{ form.barcode }}</div>
+
+    <div class="identificacao-layout">
+        <fieldset class="identificacao-grupo">
+            <legend>
+                Enquadramento
+            </legend>
+            <div class="row g-3">
+                <div class="col-md-4 col-sm-6">
+                    {{ form.ramo|as_crispy_field }}
+                </div>
+                <div class="col-md-4 col-sm-6">
+                    {{ form.situacao_geral|as_crispy_field }}
+                </div>
+                <div class="col-md-4 col-sm-6">
+                    {{ form.forma_prestacao_servico|as_crispy_field }}
+                </div>
+            </div>
+        </fieldset>
+        <fieldset class="identificacao-grupo">
+            <legend>
+                Situação atual
+            </legend>
+            <div class="row g-3">
+                <div class="col-md-3 col-sm-6">
+                    <div class="form-group">
+                        <label for="id_situacao_atual">Situação Atual</label>
+                        <div>
+                            <input class="form-control" id="id_situacao_atual" type="text" readonly
+                                   value="{{ pessoa_vinculada_identificacao.situacao_atual|default_if_none:'' }}"
+                                   title="A Situação Atual só pode ser alterada pela Secção de Pessoal."
+                                   aria-describedby="situacao-atual-aviso">
+                            <small class="form-text" id="situacao-atual-aviso">Alteração reservada à Secção de Pessoal.</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div class="form-group">
+                        <label for="id_data_inicio_situacao">Data de Início da Situação Atual</label>
+                        <div>
+                            <input class="form-control" id="id_data_inicio_situacao" type="text" readonly
+                                   value="{{ pessoa_vinculada_identificacao.data_inicio_situacao|date:'d/m/Y' }}"
+                                   title="A data de início só pode ser alterada pela Secção de Pessoal."
+                                   aria-describedby="situacao-atual-aviso">
+                        </div>
+                    </div>
+                </div>
+                <div class="d-none">
+                    {{ form.data_fim_situacao.as_hidden }}
+                </div>
+                <div class="col-md-3 col-sm-6" data-em-formacao="" hidden="">
+                    {{ form.em_formacao|as_crispy_field }}
+                </div>
+            </div>
+        </fieldset>
+        <fieldset class="identificacao-grupo">
+            <legend>
+                Posto e categoria
+            </legend>
+            <div class="row g-3">
+                <div class="col-md-3 col-sm-6">
+                    <div>
+                        Posto
+                    </div>
+                    <div style="padding-top: 6px;">
+                        <input class="form-control" readonly="" value="{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_abreviatura }}"/>
+                    </div>
+                    <span class="d-none">
+                        {{ form.posto_categoria_civil|as_crispy_field }}
+                    </span>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div>
+                        Data de Antiguidade
+                    </div>
+                    <div style="padding-top: 6px;">
+                        <input class="form-control" readonly="" value="{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.data_posto_categoria_civil|date:'d/m/Y' }}"/>
+                    </div>
+                    <span class="d-none">
+                        {{ form.data_posto_categoria_civil|as_crispy_field }}
+                    </span>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    {{ form.numero_ordem_servico_posto_categoria_civil|as_crispy_field }}
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <div>
+                        Classificação
+                    </div>
+                    <div style="padding-top: 6px;">
+                        <input class="form-control" readonly="" value="{% if pessoa_vinculada.user.pessoa_vinculada_identificacao.classificacao %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.classificacao }}{% endif %}"/>
+                    </div>
+                    <span class="d-none">
+                        {{ form.classificacao|as_crispy_field }}
+                    </span>
+                    <small class="form-text text-muted classificacao-ajuda">
+                        <strong>
+                            Oficiais/Sargentos:
+                        </strong>
+                        Curso de Formação;
+                        <br/>
+                        <strong>
+                            Praças:
+                        </strong>
+                        Formação Geral ou Curso Promoção a Cabo.
+                    </small>
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-4 col-sm-6">
+                    {{ form.extensao_posto|as_crispy_field }}
+                </div>
+                <div class="col-md-4 col-sm-6">
+                    {{ form.categoria_militar|as_crispy_field }}
+                </div>
+                <div class="col-md-4 col-sm-6">
+                    {{ form.subcategoria_militar|as_crispy_field }}
+                </div>
+            </div>
+        </fieldset>
+        <fieldset class="identificacao-grupo">
+            <legend>
+                Ordenação e antiguidade
+            </legend>
+            <div class="row g-3">
+                <div class="col-md-5 col-sm-6">
+                    {{ form.numero_ordem|as_crispy_field }}
+                    <div class="d-none">
+                        <i class="ti ti-info-circle text-success">
+                        </i>
+                        Nº de Ordem mais alto em uso:
+                        <b class="text-navy" style="font-size: 16px;">
+                            {{ numero_ordem_mais_alto.numero_ordem__max }}
+                        </b>
+                        <br/>
+                        <button class="btn btn-soft-success btn-sm" data-bs-target="#numeros_ordem" data-bs-toggle="modal" type="button">
+                            Lista
+                        </button>
+                    </div>
+                </div>
+                <div class="d-none">
+                    {{ form.codigo_antiguidade_relativa|as_crispy_field }}
+                    <small class="form-text text-danger"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Deve atribuir um código de antiguidade ao militar!</small>
+                    <div class="d-none">
+                        <button class="btn btn-soft-danger rounded-pill btn-sm" data-bs-target="#antiguidade" data-bs-toggle="modal" type="button">
+                            <i class="ti ti-arrow-up">
+                            </i>
+                            Lista de Antiguidades
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </fieldset>
+        <fieldset class="identificacao-grupo">
+            <legend>
+                Observações
+            </legend>
+            <div class="row g-3">
+                <div class="col-md-12 col-sm-6">
+                    {{ form.observacoes|as_crispy_field }}
+                </div>
+            </div>
+        </fieldset>
+    </div>
+    <div class="d-flex justify-content-end gap-2 mt-3" data-perfil-acoes>
+        <button class="btn btn-primary btn-sm" type="submit"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
+    </div>
+</form>
+
+{% include "gestao/comum/identificacao/estilo_formulario.html" %}

@@ -157,6 +157,26 @@ def identidade_exportador(user):
     return ' · '.join(valor for valor in (user.get_full_name().strip(), user.username) if valor)
 
 
+DIAS_SEMANA = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
+MESES_EXTENSO = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto',
+                 'setembro', 'outubro', 'novembro', 'dezembro']
+
+
+def autor_rodape(user):
+    """Quem gerou/imprimiu, na forma curta (NIM, posto, forma/arma, primeiro e último nome)."""
+    pessoa = getattr(user, 'pessoa_vinculada', None)
+    if pessoa:
+        return pessoa.nim_posto_forma_arma_primeiro_e_ultimo_nome
+    return identidade_exportador(user)
+
+
+def texto_rodape(emitido_em, exportador):
+    """Rodapé: data por extenso e quem gerou/imprimiu a ficha."""
+    data = (f'{DIAS_SEMANA[emitido_em.weekday()]}, {emitido_em.day} de {MESES_EXTENSO[emitido_em.month - 1]} '
+            f'de {emitido_em.year}, às {emitido_em:%H:%M}')
+    return f'Gerado em {data} por {exportador}'
+
+
 def contexto_ficha(pessoa, exportador, incluir_internos=False):
     secoes = []
     for titulo, blocos in SECOES:
@@ -201,6 +221,11 @@ def contexto_ficha(pessoa, exportador, incluir_internos=False):
         'pessoa': pessoa, 'identificacao': pessoa.nim_posto_forma_arma_nome_completo,
         'secoes': secoes, 'fotos': fotos, 'colocacao': colocacao,
         'emitido_em': timezone.localtime(), 'exportador': identidade_exportador(exportador),
+        # Declaração final: a pessoa assina a atestar que a informação está correta
+        'assinatura_nome': pessoa.nome or '',
+        'assinatura_posto': ' '.join(pessoa.nim_posto_forma_arma.split()[1:]),
+        'rodape': texto_rodape(timezone.localtime(), autor_rodape(exportador)),
+        'rodape_css': texto_rodape(timezone.localtime(), autor_rodape(exportador)).replace(chr(92), '').replace('"', ''),
         'timezone_impressao': timezone.get_current_timezone_name(),
     }
 
@@ -219,6 +244,45 @@ def documento_word(contexto):
     sec.page_width, sec.page_height = Mm(210), Mm(297)
     sec.top_margin = sec.left_margin = sec.right_margin = Mm(15)
     sec.bottom_margin = Mm(24)
+    sec.footer_distance = Mm(10)
+    # Rodapé: data por extenso e quem gerou (esquerda) · número da página (direita), com linha por cima
+    from docx.enum.text import WD_TAB_ALIGNMENT
+    rodape = sec.footer.paragraphs[0]
+    rodape.text = ''
+    rodape.paragraph_format.tab_stops.add_tab_stop(sec.page_width - sec.left_margin - sec.right_margin, WD_TAB_ALIGNMENT.RIGHT)
+    bordas = OxmlElement('w:pBdr')
+    linha = OxmlElement('w:top')
+    for atributo, valor in (('w:val', 'single'), ('w:sz', '4'), ('w:space', '4'), ('w:color', '999999')):
+        linha.set(qn(atributo), valor)
+    bordas.append(linha)
+    rodape._p.get_or_add_pPr().append(bordas)
+
+    def campo(paragrafo, instrucao):
+        for tipo, texto in (('begin', None), (None, instrucao), ('separate', None), (None, '1'), ('end', None)):
+            run = paragrafo.add_run()
+            run.font.size = Pt(7)
+            run.font.name = 'Arial'
+            if tipo:
+                elemento = OxmlElement('w:fldChar')
+                elemento.set(qn('w:fldCharType'), tipo)
+                run._r.append(elemento)
+            elif texto == instrucao:
+                elemento = OxmlElement('w:instrText')
+                elemento.set(qn('xml:space'), 'preserve')
+                elemento.text = f' {instrucao} '
+                run._r.append(elemento)
+            else:
+                run.text = texto
+
+    for texto in (contexto['rodape'], '	Página '):
+        run = rodape.add_run(texto)
+        run.font.size = Pt(7)
+        run.font.name = 'Arial'
+    campo(rodape, 'PAGE')
+    run = rodape.add_run(' de ')
+    run.font.size = Pt(7)
+    run.font.name = 'Arial'
+    campo(rodape, 'NUMPAGES')
     for nome in ('Normal', 'Title', 'Heading 1', 'Heading 2', 'Heading 3'):
         style = doc.styles[nome]
         style.font.name = 'Arial'
@@ -384,6 +448,41 @@ def documento_word(contexto):
                             for run in p.runs:
                                 run.font.size = Pt(8)
                 doc.add_paragraph().paragraph_format.space_after = Pt(0)
+
+    # Declaração final (a pessoa atesta que a informação está correta)
+    hoje = contexto['emitido_em']
+    meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto',
+             'setembro', 'outubro', 'novembro', 'dezembro']
+    # Bloco inteiro na mesma página (se não couber, passa para a seguinte), precedido de linha separadora
+    linhas_declaracao = [
+        ('Declaro que a informação constante desta ficha individual está correta.', 14, WD_ALIGN_PARAGRAPH.LEFT),
+        (f'Quartel em Porto, {hoje.day} de {meses[hoje.month - 1]} de {hoje.year}', 12, WD_ALIGN_PARAGRAPH.CENTER),
+        ('O Declarante,', 10, WD_ALIGN_PARAGRAPH.CENTER),
+        ('___________________________', 28, WD_ALIGN_PARAGRAPH.CENTER),
+        ('________', 14, WD_ALIGN_PARAGRAPH.CENTER),
+        (contexto['assinatura_nome'], 4, WD_ALIGN_PARAGRAPH.CENTER),
+        (contexto['assinatura_posto'], 0, WD_ALIGN_PARAGRAPH.CENTER),
+    ]
+    for indice, (texto, espaco, alinhamento) in enumerate(linhas_declaracao):
+        p = doc.add_paragraph()
+        run = p.add_run(texto)
+        run.font.name = 'Arial'
+        run.font.size = Pt(9)
+        p.alignment = alinhamento
+        formato = p.paragraph_format
+        formato.space_before = Pt(espaco)
+        formato.space_after = Pt(0)
+        formato.keep_together = True
+        formato.keep_with_next = indice < len(linhas_declaracao) - 1
+        if indice == 0:
+            # linha separadora por cima da declaração
+            formato.space_before = Pt(24)
+            bordas = OxmlElement('w:pBdr')
+            topo = OxmlElement('w:top')
+            for atributo, valor in (('w:val', 'single'), ('w:sz', '6'), ('w:space', '10'), ('w:color', '294F68')):
+                topo.set(qn(atributo), valor)
+            bordas.append(topo)
+            p._p.get_or_add_pPr().append(bordas)
 
     output = BytesIO()
     doc.save(output)

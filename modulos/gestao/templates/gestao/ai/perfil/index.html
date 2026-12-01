@@ -1,91 +1,77 @@
-{% extends 'base.html' %}
+{% extends 'gestao/ai/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
 
-{% block content %}
-    <div id="wrapper">
-        {% include 'gestao/ai/perfil/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
-            </div>
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>ÁREA INDIVIDUAL</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/area_individual/">Área Individual</a></li>
-                        <li class="breadcrumb-item active"><strong>Perfil</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2">
-                </div>
-            </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="row m-b-lg m-t-lg">
-                    <div class="col-md-6">
-                        <div class="profile-image">
-                            {% if request.user.pessoa_vinculada_foto.foto %}
-                                <img src="/mediafiles/{{ request.user.pessoa_vinculada_foto.foto }}"
-                                     class="rounded-circle circle-border m-b-md" width="128px" height="128px"
-                                     alt="Utilizador">
-                            {% else %}
-                                <img src="{% static "img/fotos/user.png" %}"
-                                     class="rounded-circle circle-border m-b-md" width="128px" height="128px"
-                                     alt="Utilizador">
-                            {% endif %}
-                        </div>
-                        <div class="profile-info">
-                            {% if request.user.pessoa_vinculada.nome %}
-                                <h2 class="no-margins text-primary">{{ request.user.pessoa_vinculada.nome|upper }}</h2>
-                                <h4 class="text-muted">
-                                    {% if request.user.pessoa_vinculada_identificacao.posto_categoria_civil.extenso %}
-                                        {{ request.user.pessoa_vinculada_identificacao.posto_extenso }}
-                                    {% endif %}
-                                </h4>
-                                <h4 class="text-success">
-                                    {{ request.user.username }}
-                                </h4>
-                            {% else %}
-                                <h2 class="no-margins text-primary">{{ request.user.username }}</h2>
-                            {% endif %}
-                            {% if request.user.pessoa_vinculada_colocacao.subunidade %}
-                                <h6>
-                                        <span class="breadcrumb-item">{% if user.pessoa_vinculada_colocacao.unidade_estabelecimento_orgao %}
-                                            <strong>{{ request.user.pessoa_vinculada_colocacao.unidade_estabelecimento_orgao|upper }}</strong>
-                                        {% endif %}</span>
-                                    <span class="breadcrumb-item">{% if request.user.pessoa_vinculada_colocacao.subunidade %}
-                                        {{ request.user.pessoa_vinculada_colocacao.subunidade.extenso|upper }}{% endif %}
-                                </h6>
-                            {% endif %}
-                        </div>
+{% block ai_titulo %}
+    {% include 'titulo_pagina.html' with titulo_pagina='Perfil' %}
+{% endblock ai_titulo %}
+
+{% block ai_conteudo %}
+    <link rel="stylesheet" href="{% static 'gestao/dashboard/pessoal.css' %}?v=18">
+    <div class="card mb-3">
+        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+            {% if request.user.pessoa_vinculada_foto.foto %}
+                <img src="{{ request.user.pessoa_vinculada_foto.foto.url }}"
+                     class="avatar-xl rounded-circle object-fit-cover" alt="Fotografia do utilizador">
+            {% else %}
+                <img src="{% static 'img/fotos/user.png' %}"
+                     class="avatar-xl rounded-circle object-fit-cover" alt="Sem fotografia">
+            {% endif %}
+            <div>
+                <h2 class="h4 mb-1">{{ request.user.pessoa_vinculada.nome|default:request.user.username }}</h2>
+                {% if request.user.pessoa_vinculada.nome %}
+                    <div class="text-body-secondary">
+                        {{ request.user.pessoa_vinculada_identificacao.posto_extenso }}
+                        {% if request.user.pessoa_vinculada_identificacao.posto_extenso %} · {% endif %}
+                        NIM {{ request.user.username }}
                     </div>
-                </div>
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>PERFIL
-                            <small class="m-l-sm">Acessos</small>
-                        </h4>
-                    </div>
-                    <div class="ibox-content" style="">
-                        {% if messages %}
-                            <div class="alert alert-success alert-dismissable">
-                                <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
-                                </button>
-                                {% for message in messages %}
-                                    <i class="fas fa-check"></i> {{ message }}
-                                {% endfor %}
-                            </div>
-                        {% endif %}
-                        <button class="btn btn-primary btn-sm" type="button"
-                                onclick="location.href = '/gestao/area_individual/perfil/alterar_password';"><i
-                                class="fa fa-key"></i> Alterar Password
-                        </button>
-                    </div>
-                </div>
+                {% endif %}
+                {% with colocacao=request.user.pessoa_vinculada_colocacao %}
+                    {% if colocacao.subunidade %}
+                        <p class="small text-body-secondary mt-2 mb-0">
+                            {% if colocacao.unidade_estabelecimento_orgao %}
+                                {{ colocacao.unidade_estabelecimento_orgao }} ·
+                            {% endif %}
+                            {{ colocacao.subunidade.extenso }}
+                        </p>
+                    {% endif %}
+                {% endwith %}
             </div>
-            {% include 'footer.html' %}
         </div>
     </div>
-{% endblock content %}
+    <div class="dashboard-pessoal">
+        <div class="row">
+            <div class="col-xl-6">
+                <div class="card dashboard-card dashboard-acessos">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0"><i class="ti ti-apps dashboard-card-icon" aria-hidden="true"></i>Acessos</h4>
+                        {% include 'gestao/comum/dashboard/includes/_acoes_cartao.html' with fechado=False fechar=False %}
+                    </div>
+                    <div class="card-body">
+                        {% for message in messages %}<div class="badge badge-soft-success fs-xs mb-2"><i class="ti ti-check me-1" aria-hidden="true"></i>{{ message }}</div>{% endfor %}
+                        <div class="dashboard-acessos-grupos">
+                            <section class="dashboard-acessos-grupo dashboard-acessos-gestao" aria-labelledby="ai-acessos-gestao">
+                                <h5 class="dashboard-acessos-titulo" id="ai-acessos-gestao">Gestão individual</h5>
+                                <div class="dashboard-acessos-colunas">
+                                    <div class="dashboard-acessos-coluna">
+                                        <a class="dashboard-acesso-link" href="{% url 'area_individual_gestao_ferias' %}"><span class="dashboard-acesso-icon" aria-hidden="true"><i class="ti ti-calendar"></i></span><span>Planeamento das Férias</span></a>
+                                        <a class="dashboard-acesso-link" href="{% url 'area_individual_gestao_merito_dispensa_individual' %}"><span class="dashboard-acesso-icon" aria-hidden="true"><i class="ti ti-award"></i></span><span>Dias de Mérito/Dispensa</span></a>
+                                    </div>
+                                    <div class="dashboard-acessos-coluna">
+                                        <a class="dashboard-acesso-link" href="{% url 'area_individual_gestao_guias_marcha' %}"><span class="dashboard-acesso-icon" aria-hidden="true"><i class="ti ti-file-text"></i></span><span>Guias de Marcha</span></a>
+                                        <a class="dashboard-acesso-link" href="{% url 'area_individual_gestao_pedidos_autorizacao' %}"><span class="dashboard-acesso-icon" aria-hidden="true"><i class="ti ti-shield-check"></i></span><span>Pedidos de Autorização</span></a>
+                                    </div>
+                                </div>
+                            </section>
+                        </div>
+                        <div class="dashboard-acessos-rodape justify-content-start">
+                            <a class="dashboard-acesso-link" href="{% url 'area_individual_perfil_alterar_password' %}"><span class="dashboard-acesso-icon" aria-hidden="true"><i class="ti ti-key"></i></span><span>Alterar Password</span></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% include 'gestao/comum/dashboard/includes/_scripts.html' %}
+{% endblock ai_conteudo %}

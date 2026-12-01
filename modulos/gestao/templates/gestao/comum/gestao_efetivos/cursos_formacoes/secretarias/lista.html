@@ -1,0 +1,212 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+
+{% block content %}
+    <style>
+        .cursos-barra :is(.form-control, .form-select, .btn, .badge[role="status"]) { min-height: 32px; }
+        .cursos-barra .cursos-ano { width: auto; min-width: 6.5rem; font-size: .75rem; }
+        #tabelaCursos td { font-size: .75rem; }
+        .cursos-prazo { display: inline-block; min-width: 4.25rem; padding: .3rem .5rem; border-radius: var(--ins-border-radius, .375rem); font-weight: 700; text-align: center; white-space: nowrap; }
+        .cursos-prazo-ok { background: var(--ins-success-bg-subtle); color: var(--ins-success-text-emphasis, #0b5a3e); }
+        .cursos-prazo-hoje { background: var(--ins-warning-bg-subtle); color: var(--ins-warning-text-emphasis, #7a4b00); }
+        .cursos-prazo-fora { background: var(--ins-danger-bg-subtle); color: var(--ins-danger-text-emphasis, #8a1f2a); }
+        .cursos-ordenar { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: .25rem; white-space: nowrap; }
+        .cursos-ordenar:focus-visible { outline: 2px solid var(--ins-primary); outline-offset: 2px; border-radius: .25rem; }
+        .cursos-ordenar i { opacity: .35; }
+        .cursos-ordenar.ativo i { opacity: 1; color: var(--ins-primary); }
+        .cursos-prazos { font-size: .8rem; }
+        .cursos-prazos img { max-height: 120px; width: auto; max-width: 100%; border-radius: var(--ins-border-radius, .375rem); }
+    </style>
+
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">{{ secretaria.titulo }}</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    {% include "gestao/comum/pessoas_vinculadas/_percurso_secretaria.html" %}
+                    <li class="breadcrumb-item"><a href="{{ secretaria.url }}gestao_efetivos/">Gestão de Efetivos</a></li>
+                    <li class="breadcrumb-item active"><strong>Cursos/Formações</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title h5 mb-0">Cursos/Formações</h2>
+                        <small class="text-muted">Cursos/formações divulgados na unidade · limite SIG-Form em {{ ano }}</small>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="row g-3 align-items-center mb-3 cursos-prazos">
+                            <div class="col-lg-7">
+                                <div class="fw-semibold text-danger mb-1">{% now 'l' %}, {% now 'd' %} de <span class="text-lowercase">{% now 'F' %}</span> de {% now 'Y' %}</div>
+                                <div class="mb-1"><span class="badge badge-soft-danger me-1">D - 61</span>Limite para indigitar militares/civis em cursos na plataforma SIG-Form (data de início do curso).</div>
+                                <div><span class="badge badge-soft-danger me-1">2/3 dias úteis</span>As subunidades devem fazer chegar à Secção de Pessoal os oferecimentos no máximo <strong class="text-danger">2/3 dias úteis</strong> antes de D - 61.</div>
+                            </div>
+                            <div class="col-lg-5 text-lg-end">
+                                <img src="{% static 'img/secpes/prazos_sig_form.png' %}" alt="Prazos SIG-Form">
+                            </div>
+                        </div>
+
+                        <form method="get" class="cursos-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3" id="cursosFiltros">
+                            <select name="ano" id="cursosAno" class="form-select form-select-sm cursos-ano" aria-label="Ano do limite SIG-Form"
+                                    title="Ano do limite SIG-Form (no ano atual inclui também os cursos ainda no prazo ou até D + 15)">
+                                {% for a in anos %}<option value="{{ a }}"{% if a == ano %} selected{% endif %}>{{ a }}</option>{% endfor %}
+                            </select>
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='cursosPesquisa' pesquisa_placeholder='Pesquisar por curso, edição ou local...' %}
+                            <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" id="cursosLimpar">
+                                <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
+                            </button>
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" id="cursosTotal" role="status"></span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <a class="btn btn-soft-info btn-sm" href="{% url cfg.urls.oferecimentos %}" target="_blank" rel="noopener">
+                                    <i class="ti ti-users me-1" aria-hidden="true"></i>Lista de oferecimentos
+                                </a>
+                            </div>
+                        </form>
+
+                        <div class="table-responsive">
+                            <table id="tabelaCursos" class="table table-sm table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                <tr>
+                                    <th class="text-nowrap" aria-sort="none"><button type="button" class="cursos-ordenar" data-ordem="limite">Limite SIG-Form <i class="ti ti-arrows-sort" aria-hidden="true"></i></button></th>
+                                    <th class="text-center" aria-sort="ascending"><button type="button" class="cursos-ordenar ativo" data-ordem="prazo">Prazo <i class="ti ti-sort-ascending" aria-hidden="true"></i></button></th>
+                                    <th class="text-nowrap">Início</th>
+                                    <th class="text-nowrap">Fim</th>
+                                    <th>Edição</th>
+                                    <th>Curso/Formação</th>
+                                    <th>Local</th>
+                                    <th class="text-center text-nowrap">Pré-requisitos</th>
+                                    <th class="text-end" style="width: 1%;"><span class="visually-hidden">Ações</span></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for curso in cursos_formacoes %}
+                                    <tr class="cursos-linha" data-prazo="{{ curso.prazo|default_if_none:'' }}" data-limite="{% if curso.data_inicio %}{{ curso.data_limite_sig_form|date:'Y-m-d' }}{% endif %}">
+                                        <td class="text-nowrap">
+                                            {% if curso.data_inicio %}{{ curso.data_limite_sig_form|date:'d/m/Y' }}<div class="small text-muted">{{ curso.data_limite_sig_form|date:'l' }}</div>{% else %}—{% endif %}
+                                        </td>
+                                        <td class="text-center">
+                                            {% if curso.prazo is not None %}
+                                                {% with p=curso.prazo %}
+                                                    {% if p < 0 %}
+                                                        <span class="cursos-prazo cursos-prazo-ok" title="Faltam dias para o limite SIG-Form">D - {{ p|stringformat:'d'|slice:'1:' }}</span>
+                                                    {% elif p == 0 %}
+                                                        <span class="cursos-prazo cursos-prazo-hoje" title="Hoje é o limite SIG-Form">D</span>
+                                                    {% else %}
+                                                        <span class="cursos-prazo cursos-prazo-fora" title="Limite SIG-Form ultrapassado">D + {{ p }}</span>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-nowrap">{{ curso.data_inicio|date:'d/m/Y'|default:'—' }}</td>
+                                        <td class="text-nowrap">{{ curso.data_fim|date:'d/m/Y'|default:'—' }}</td>
+                                        <td>{{ curso.edicao|default:'—' }}</td>
+                                        <td>
+                                            {{ curso.curso|default:'—' }}
+                                            {% if curso.total_oferecimentos %}
+                                                <a class="badge badge-soft-danger ms-1 text-decoration-none" title="Ver os oferecimentos" target="_blank" rel="noopener"
+                                                   href="{% url cfg.urls.oferecimentos %}?curso={{ curso.id }}"><i class="ti ti-users me-1" aria-hidden="true"></i>{{ curso.total_oferecimentos }} oferecimento{{ curso.total_oferecimentos|pluralize }}</a>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ curso.local|default:'—' }}</td>
+                                        <td class="text-center">
+                                            {% if curso.pre_requisitos %}
+                                                <button type="button" class="btn btn-soft-success btn-icon btn-sm js-curso-modal" title="Ver pré-requisitos" aria-label="Ver pré-requisitos"
+                                                        data-url="{% url cfg.urls.pre_requisitos curso.id %}">
+                                                    <i class="ti ti-file-search" aria-hidden="true"></i>
+                                                </button>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <button type="button" class="btn btn-soft-primary btn-icon btn-sm js-curso-modal" title="Adicionar oferecimento" aria-label="Adicionar oferecimento"
+                                                    data-url="{% url cfg.urls.oferecimento curso.id %}">
+                                                <i class="ti ti-user-plus" aria-hidden="true"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr><td colspan="9" class="text-center text-muted py-3">Sem cursos/formações com limite SIG-Form em {{ ano }}.</td></tr>
+                                {% endfor %}
+                                <tr id="cursosSemResultados" hidden><td colspan="9" class="text-center text-muted py-3">Nenhum curso corresponde à pesquisa.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    {% include 'gestao/comum/gestao_efetivos/cursos_formacoes/secretarias/_modal_js.html' with tabela_id='tabelaCursos' %}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const pesquisa = document.getElementById('cursosPesquisa');
+            const ano = document.getElementById('cursosAno');
+            const normalizar = texto => (texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+            function filtrar() {
+                const termo = normalizar(pesquisa.value);
+                const linhas = document.querySelectorAll('#tabelaCursos tr.cursos-linha');
+                let visiveis = 0;
+                linhas.forEach(linha => {
+                    const mostrar = !termo || normalizar(linha.textContent).includes(termo);
+                    linha.hidden = !mostrar;
+                    if (mostrar) visiveis++;
+                });
+                document.getElementById('cursosSemResultados').hidden = !linhas.length || visiveis > 0;
+                document.getElementById('cursosTotal').textContent = visiveis + (visiveis === 1 ? ' curso' : ' cursos');
+            }
+
+            // Ordenação: Prazo (D - n … D … D + n) ou Limite SIG-Form; clicar de novo inverte
+            let ordem = {campo: 'prazo', sentido: 1};
+            function ordenar() {
+                const corpo = document.querySelector('#tabelaCursos tbody');
+                const linhas = Array.from(corpo.querySelectorAll('tr.cursos-linha'));
+                const valor = linha => {
+                    const v = linha.dataset[ordem.campo];
+                    if (v === '' || v === undefined) return null;
+                    return ordem.campo === 'prazo' ? Number(v) : v;
+                };
+                linhas.sort((a, b) => {
+                    const va = valor(a), vb = valor(b);
+                    if (va === null || vb === null) return (va === null) - (vb === null);
+                    return (va < vb ? -1 : va > vb ? 1 : 0) * ordem.sentido;
+                });
+                const fim = corpo.querySelector('tr:not(.cursos-linha)');
+                linhas.forEach(linha => corpo.insertBefore(linha, fim));
+                document.querySelectorAll('.cursos-ordenar').forEach(botao => {
+                    const ativo = botao.dataset.ordem === ordem.campo;
+                    botao.classList.toggle('ativo', ativo);
+                    botao.querySelector('i').className = 'ti ' + (!ativo ? 'ti-arrows-sort' : ordem.sentido === 1 ? 'ti-sort-ascending' : 'ti-sort-descending');
+                    botao.closest('th').setAttribute('aria-sort', !ativo ? 'none' : ordem.sentido === 1 ? 'ascending' : 'descending');
+                });
+            }
+            document.querySelector('#tabelaCursos thead').addEventListener('click', evento => {
+                const botao = evento.target.closest('.cursos-ordenar');
+                if (!botao) return;
+                ordem = botao.dataset.ordem === ordem.campo ? {campo: ordem.campo, sentido: -ordem.sentido} : {campo: botao.dataset.ordem, sentido: 1};
+                ordenar();
+            });
+
+            pesquisa.addEventListener('input', filtrar);
+            ano.addEventListener('change', () => document.getElementById('cursosFiltros').submit());
+            document.getElementById('cursosLimpar').addEventListener('click', () => {
+                if (Number(ano.value) !== new Date().getFullYear()) {
+                    window.location.href = window.location.pathname;
+                    return;
+                }
+                pesquisa.value = '';
+                filtrar();
+            });
+            document.addEventListener('tabela-atualizada', () => { ordenar(); filtrar(); });
+            filtrar();
+        });
+    </script>
+{% endblock content %}

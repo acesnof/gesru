@@ -1,0 +1,119 @@
+{% extends situacao_layout %}
+{% load static admin_tags crispy_forms_tags perfil_secretaria %}
+
+{% block situacao_conteudo %}
+<div class="{% if not situacao_modal %}card-body{% endif %}">
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger alert-dismissable">
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+            {% for error in form.non_field_errors %}
+                <i class="fas fa-exclamation-triangle"></i> {{ error }}
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="post" action="{{ request.path }}" data-situacao-submissao enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="row">
+            <div class="d-none">
+                {{ form.user }}
+            </div>
+            <div class="d-none">
+                {{ form.gestao_dia_merito }}
+            </div>
+        </div>
+        <div class="row">
+            <div class="d-none">
+                {{ form.situacao_diaria|as_crispy_field }}
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-sm-12">
+                <h3 class="h4 border-bottom pb-3 mb-3">Por Motivo de Transferência</h3>
+            </div>
+        </div>
+        {% if mostrar_artigo %}
+            {{ form.artigo|as_crispy_field }}
+        {% endif %}
+
+        {% if user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral == "Civil" %}
+
+            <div class="row gx-3 mb-3">
+                <div class="col-sm-12">
+                    <div class="row">
+                        <div class="col-sm-12">
+                            {{ form.artigo_faltas_civis|as_crispy_field }}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-12">
+                            <button type="button" class="btn btn-light btn-sm"
+                                    onclick="const painel = document.getElementById('situacoes_faltas_civis'); painel.open = true; painel.scrollIntoView({block: 'nearest'});"><i
+                                    class="fa fa-info-circle"></i> Lista Descritiva
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        {% endif %}
+
+        
+
+        <div class="row gx-3 align-items-end">
+            <div class="col-12 col-sm-6 col-lg-3">
+                {{ form.data_hora_inicio|as_crispy_field }}
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                {{ form.data_hora_fim|as_crispy_field }}
+            </div>
+            </div>
+            <div class="d-none">{{ form.numero_dias|as_crispy_field }}</div><div class="d-none"><span class="text-success fa fa-info-circle float-end" title="Aplica-se nos casos em que a licença deveria começar no dia útil anterior mas começa no mesmo dia por ser uma continuação."></span></div><div class="d-none">{{ form.continuacao_licenca|as_crispy_field }}
+        </div>
+
+        <div class="row">
+            <div class="col-sm-12">
+                {{ form.observacoes|as_crispy_field }}
+            </div>
+            <div class="d-none">
+                {{ form.autorizacao|as_crispy_field }}
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 mt-3" data-situacao-botoes>
+            <button class="btn btn-primary btn-sm" type="submit"><i
+                    class="fa fa fa-save"></i>
+                Gravar
+            </button>
+            <button class="btn btn-light btn-sm" type="button"
+                    onclick="location.href = '/gestao/em/secpes/pessoal/{{ user.id }}/situacoes_diarias/individual/lista/';">
+                <i
+                        class="fa fa-undo-alt"></i> Cancelar
+            </button>
+        </div>
+    </form>
+    {% if user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral == "Civil" %}
+    <details class="border-top pt-3 mt-3" id="situacoes_faltas_civis">
+        <summary class="fw-semibold">Tipos de faltas dos civis</summary>
+        <div class="table-responsive mt-2">
+<table class="table table-sm mb-0">
+<tr>
+    <th class="tit text-danger">Tipo de Situação</th>
+    <th class="tit text-danger">Descrição</th>
+    <th class="tit text-danger">Suspensão de Remuneração</th>
+    <th class="tit text-danger">Desconto na Antiguidade</th>
+</tr>
+{% for situacao in situacoes_faltas_civis %}
+    <tr class="lin">
+        <td class="bb1">{{ situacao.situacao }}</td>
+        <td class="bb1">{{ situacao.artigo }}</td>
+        <td class="bb1 cent">{{ situacao.suspensao_remuneracao }}</td>
+        <td class="bb1 cent">{{ situacao.desconto_antiguidade }}</td>
+    </tr>
+{% endfor %}
+                        </table>
+        </div>
+    </details>
+    {% endif %}
+</div>
+{% endblock %}

@@ -6,93 +6,50 @@
 >
     {% csrf_token %}
 
-    <div class="cred-modal-header">
-        <div class="cred-modal-icon">
-            <i class="fa-solid fa-user-shield"></i>
-        </div>
-
-        <div class="cred-modal-title">
-            <h4>
-                {% if credenciacao %}
-                    Editar credenciação
-                {% else %}
-                    Adicionar credenciação
-                {% endif %}
-            </h4>
-            <small>
-                {{ pessoa.user.username }}
-                ·
-                {% firstof pessoa.nome pessoa.user.pessoa_vinculada.nome %}
-            </small>
-        </div>
-
-        <div class="cred-modal-head-actions">
-            <button
-                type="button"
-                class="cred-modal-close"
-                data-dismiss="modal"
-                aria-label="Fechar"
-            >
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        </div>
+    <div class="modal-header">
+        <h4 class="modal-title">{% if credenciacao %}Editar credenciação{% else %}Adicionar credenciação{% endif %}</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
     </div>
 
-    <div class="cred-modal-body">
-        {% if form.non_field_errors %}
-            <div class="cred-errors">
-                {{ form.non_field_errors }}
-            </div>
-        {% endif %}
+    <div class="modal-body cred-modal-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger py-2">{% for erro in form.non_field_errors %}<div>{{ erro }}</div>{% endfor %}</div>{% endif %}
 
-        <div class="row">
-            {% for field in form.visible_fields %}
-                <div class="{% if field.name == 'alteracoes_obs' or field.name == 'despacho' %}col-md-12{% else %}col-md-6{% endif %}">
-                    <div class="form-group">
-                        <label for="{{ field.id_for_label }}">
-                            {{ field.label }}
-                            {% if field.field.required %}*{% endif %}
-                        </label>
+        {# Pessoa (como nas situações diárias): linha discreta; o campo user fica oculto #}
+        <p class="small text-muted mb-1">{% firstof pessoa.nim_posto_forma_arma_nome_completo pessoa.user.username %}</p>
+        <h5 class="mb-3">{% if credenciacao %}Credenciação{% if credenciacao.grau %} {{ credenciacao.grau }}{% endif %}{% else %}Nova credenciação{% endif %}</h5>
+        <div class="d-none">{{ form.user }}{% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}</div>
+        {% for erro in form.user.errors %}<div class="alert alert-danger py-2">{{ erro }}</div>{% endfor %}
 
-                        {{ field }}
+        <div class="row g-3">
+            {% include 'gestao/em/sois/_campo.html' with campo=form.funcao classe='col-lg-6' %}
+            {% include 'gestao/em/sois/_campo.html' with campo=form.data_inicio_funcao classe='col-sm-6 col-lg-3' %}
+            <div class="col-sm-6 col-lg-3 d-flex align-items-end pb-2">{% include 'gestao/em/sois/_opcao.html' with campo=form.aguardar_despacho %}</div>
+        </div>
 
-                        {% if field.help_text %}
-                            <small class="form-text text-muted">
-                                {{ field.help_text }}
-                            </small>
-                        {% endif %}
-
-                        {% if field.errors %}
-                            <div class="cred-errors">
-                                {{ field.errors }}
-                            </div>
-                        {% endif %}
-                    </div>
+        <div class="border-top mt-3 pt-3">
+            <div class="bg-primary-subtle rounded px-3 py-2" role="group" aria-labelledby="credGrauTitulo">
+                <p id="credGrauTitulo" class="fw-semibold mb-2">Credenciação</p>
+                <div class="row g-3 pb-1">
+                    {% include 'gestao/em/sois/_campo.html' with campo=form.grau tipo='select' classe='col-lg-6' %}
+                    {% include 'gestao/em/sois/_campo.html' with campo=form.nr_certificado classe='col-sm-6 col-lg-3' %}
+                    <div class="col-sm-6 col-lg-3 d-flex align-items-end pb-2">{% include 'gestao/em/sois/_opcao.html' with campo=form.abaixamento %}</div>
+                    {% include 'gestao/em/sois/_campo.html' with campo=form.data_inicio_processo classe='col-sm-4' %}
+                    {% include 'gestao/em/sois/_campo.html' with campo=form.data_inicio classe='col-sm-4' %}
+                    {% include 'gestao/em/sois/_campo.html' with campo=form.data_fim classe='col-sm-4' %}
                 </div>
-            {% endfor %}
+            </div>
         </div>
 
-        {% for hidden in form.hidden_fields %}
-            {{ hidden }}
-        {% endfor %}
+        <div class="row g-3 mt-0">
+            {% include 'gestao/em/sois/_campo.html' with campo=form.data_despacho classe='col-sm-4 col-lg-3' %}
+            {% include 'gestao/em/sois/_campo.html' with campo=form.despacho classe='col-sm-8 col-lg-9' %}
+            {% include 'gestao/em/sois/_campo.html' with campo=form.alteracoes_obs classe='col-lg-6' %}
+            {% include 'gestao/em/sois/_campo.html' with campo=form.observacoes classe='col-lg-6' %}
+        </div>
     </div>
 
-    <div class="modal-footer cred-modal-footer">
-        <button
-            type="button"
-            class="btn btn-white"
-            data-dismiss="modal"
-        >
-            <i class="fa-solid fa-xmark"></i>
-            Cancelar
-        </button>
-
-        <button
-            type="submit"
-            class="btn btn-primary"
-        >
-            <i class="fa-solid fa-floppy-disk"></i>
-            Guardar
-        </button>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
     </div>
 </form>

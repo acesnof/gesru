@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'unidade/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load relatorio_extras %}
@@ -250,118 +250,91 @@
             color: #444;
         }
 
-        #modalAtividade .modal-content,
-        #modalAtualizacao .modal-content,
-        #modalApagarAtividade .modal-content,
-        #modalApagarAtualizacao .modal-content {
-            border-radius: 0 !important;
-        }
 
-        #modalAtividade .form-group,
-        #modalAtualizacao .form-group {
-            margin-bottom: 12px;
-        }
     </style>
 
-    <div id="wrapper">
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes">
         {% include 'unidade/atividades_pendentes/barra_lateral.html' %}
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
+        {% include 'cabecalho_principal.html' %}
 
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+        <div id="page-wrapper" class="content-page">
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>INFORMAÇÃO DA UNIDADE</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
-                        <li class="breadcrumb-item active"><strong>Atividades Pendentes</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2"></div>
-            </div>
-
-            <div class="wrapper wrapper-content animated fadeInRight">
+            <div class="unidade-conteudo wrapper-content container-fluid">
+                {% include 'titulo_pagina.html' with titulo_pagina='Atividades Pendentes' %}
                 <div class="row">
                     <div class="col-lg-12">
-                        <div class="ibox">
-                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                        <div class="card ibox">
+                            <div class="card-header ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
                                 <h4>
                                     ATIVIDADES PENDENTES
                                     <small>Lista das atividades pendentes da unidade.</small>
                                 </h4>
                             </div>
 
-                            <div class="ibox-content">
+                            <div class="card-body ibox-content">
 
-                                <div class="row mb-3">
+                                <div class="row g-2 align-items-start mb-3">
 
-                                    <div class="col-md-6">
+                                    <div class="col-md-6 unidade-grupo-acoes">
                                         {% if admin_atividades %}
-                                            <button class="btn btn-primary" onclick="abrirModalAtividade()">
-                                                <i class="fa-solid fa-plus"></i> Adicionar Atividade
+                                            <button class="btn btn-primary btn-sm" onclick="abrirModalAtividade()">
+                                                <i class="ti ti-plus"></i> Adicionar Atividade
                                             </button>
                                         {% endif %}
 
-                                        <select id="filtroAnoAtividades"
-                                                class="form-control"
-                                                style="width: 110px; display: inline-block; margin-left: 8px; margin-right: 8px;">
-                                            {% for ano in anos_filtro %}
-                                                <option value="{{ ano }}" {% if ano == ano_selecionado %}selected{% endif %}>
-                                                    {{ ano }}
-                                                </option>
-                                            {% endfor %}
-                                        </select>
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <select id="filtroAnoAtividades" class="form-select form-select-sm flex-shrink-0" style="width: 5.25rem;" aria-label="Ano">
+                                                {% for ano in anos_filtro %}
+                                                    <option value="{{ ano }}" {% if ano == ano_selecionado %}selected{% endif %}>
+                                                        {{ ano }}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
 
-                                        {% if mostrar == 'todas' %}
-                                            <a href="?mostrar=abertas&ano={{ ano_selecionado }}" class="btn btn-default">
-                                                Ver Não Concluídas
-                                            </a>
-                                        {% else %}
-                                            <a href="?mostrar=todas&ano={{ ano_selecionado }}" class="btn btn-default">
-                                                Lista Completa
-                                            </a>
-                                        {% endif %}
+                                            {% if mostrar == 'todas' %}
+                                                <a href="?mostrar=abertas&ano={{ ano_selecionado }}" class="btn btn-light btn-sm">
+                                                    Ver Não Concluídas
+                                                </a>
+                                            {% else %}
+                                                <a href="?mostrar=todas&ano={{ ano_selecionado }}" class="btn btn-light btn-sm">
+                                                    Lista Completa
+                                                </a>
+                                            {% endif %}
 
-                                        <a href="{% url 'unidade_atividades_pendentes' %}" class="btn btn-default" title="Repor filtros">
-                                            X
-                                        </a>
+                                            <a href="{% url 'unidade_atividades_pendentes' %}" class="btn btn-light btn-sm btn-icon" title="Repor filtros" aria-label="Repor filtros"><i class="ti ti-refresh" aria-hidden="true"></i></a>
+                                        </div>
                                     </div>
 
-                                    <div class="col-md-6 text-right">
+                                    <div class="col-md-6 unidade-grupo-acoes justify-content-md-end">
 
                                         <button id="btnGerarRelatorio"
                                                 type="button"
-                                                class="btn btn-default btn-relatorio-disabled"
+                                                class="btn btn-light btn-sm btn-relatorio-disabled"
                                                 disabled
                                                 onclick="submeterRelatorioAtividades()">
-                                            <i class="fa-solid fa-file-word"></i> Gerar Relatório
+                                            <i class="ti ti-file-word"></i> Gerar Relatório
                                         </button>
 
-                                        <a title="Mostra todas as Atividade não concluidas, independentemente do ano." href="?mostrar=global_abertas" class="btn btn-success btn-outline">
+                                        <a title="Mostra todas as Atividade não concluidas, independentemente do ano." href="?mostrar=global_abertas" class="btn btn-soft-primary btn-sm">
                                             Não Concluídas Global
                                         </a>
 
                                         {% if request.user|has_group:"UNIDADE - Atividades Pendentes - Administração" %}
-                                            <a href="/unidade/reuniao_comando/administracao/" class="btn btn-danger btn-outline">
-                                                <i class="fa-solid fa-user-gear"></i> Administração Grupos/Pessoas
+                                            <a href="/unidade/reuniao_comando/administracao/" class="btn btn-light btn-sm">
+                                                <i class="ti ti-users-group"></i> Administração Grupos/Pessoas
                                             </a>
                                         {% endif %}
-                                        <small><br>* Os Grupos são os mesmos em uso nas Reuniões do Comando.</small>
+                                        <small class="text-body-secondary text-end w-100">Os grupos são os mesmos em uso nas Reuniões do Comando.</small>
                                     </div>
 
                                 </div>
 
                                 <div class="row" style="margin-bottom: 10px;">
                                     <div class="col-sm-3">
-                                        <input type="text"
-                                               id="filtro-global"
-                                               class="form-control"
-                                               placeholder="Pesquisa rápida...">
+                                        {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id="filtro-global" only %}
                                     </div>
-                                    <div class="col-sm-5"></div>
-                                    <div class="col-sm-4 text-right small">
+                                    <div class="col-sm d-flex align-items-center justify-content-end small">
                                         <div class="prioridade-badges">
                                             <b>Prioridades:</b>
                                             <span class="label prioridade-1-ativo">1</span> Imediato
@@ -429,7 +402,7 @@
                                                 </td>
 
                                                 <td class="justo" style="text-align: center; vertical-align: middle;">
-                                                    {{ atividade.origem }}
+                                                    {{ atividade.origem|default_if_none:"" }}
                                                 </td>
 
                                                 <td style="text-align: center; white-space: nowrap; vertical-align: middle;">
@@ -442,7 +415,7 @@
 
                                                 <td style="vertical-align: middle;">
                                                     <b>{{ atividade.designacao }}</b>
-                                                    {% if atividade.intensao_do_cmdt %}
+                                                    {% if atividade.intensao_do_cmdt and atividade.intensao_do_cmdt|lower != "none" %}
                                                         <br>
                                                         <div class="texto-muted-italic" style="border: 1px solid rgba(237, 85, 101, 0.2); border-radius: 3px; background-color: rgba(237, 85, 101, 0.05); padding: 3px;">
                                                             <b class="text-danger">Intenção do Comandante:</b> {{ atividade.intensao_do_cmdt }}
@@ -473,9 +446,9 @@
 
                                                 <td style="vertical-align: middle;">
                                                     {% if permissoes_atualizacoes|get_item:atividade.id %}
-                                                        <button class="btn btn-xs btn-success"
+                                                        <button class="btn btn-sm btn-primary"
                                                                 onclick="abrirModalAtualizacao({{ atividade.id }}); event.stopPropagation();">
-                                                            + Adicionar
+                                                            <i class="ti ti-plus" aria-hidden="true"></i> Adicionar
                                                         </button>
                                                     {% endif %}
 
@@ -514,19 +487,9 @@
 
                                                                 {% if permissoes_atualizacoes|get_item:atividade.id %}
                                                                     <td style="text-align: center; vertical-align: middle; white-space: nowrap; width: 1%; padding-right: 3px; padding-left: 3px; ">
-                                                                        <a href="#"
-                                                                           style="font-size: 18px;"
-                                                                           title="Editar atualização"
-                                                                           onclick="abrirModalAtualizacao({{ atividade.id }}, {{ a.id }}); event.stopPropagation(); return false;">
-                                                                            <i class="fa-solid fa-square-pen text-navy"></i>
-                                                                        </a>
+                                                                        <button type="button" class="btn btn-soft-primary btn-sm btn-icon" title="Editar atualização" aria-label="Editar atualização" onclick="abrirModalAtualizacao({{ atividade.id }}, {{ a.id }}); event.stopPropagation();"><i class="ti ti-edit fs-5" aria-hidden="true"></i></button>
 
-                                                                        <a href="#"
-                                                                           style="font-size: 18px;"
-                                                                           title="Apagar atualização"
-                                                                           onclick="abrirModalApagarAtualizacao({{ atividade.id }}, {{ a.id }}); event.stopPropagation(); return false;">
-                                                                            <i class="fa-solid fa-square-xmark text-danger"></i>
-                                                                        </a>
+                                                                        <button type="button" class="btn btn-soft-danger btn-sm btn-icon" title="Apagar atualização" aria-label="Apagar atualização" onclick="abrirModalApagarAtualizacao({{ atividade.id }}, {{ a.id }}); event.stopPropagation();"><i class="ti ti-trash fs-5" aria-hidden="true"></i></button>
                                                                     </td>
                                                                 {% endif %}
                                                             </tr>
@@ -554,22 +517,16 @@
                                                 </td>
 
                                                 <td style="text-align: center; white-space: nowrap; vertical-align: middle;">
-                                                    {% if atividade.observacoes %}
-                                                        <i title="{{ atividade.observacoes }}" class="fa fa-circle-info text-success" style="font-size: 20px;"></i>
+                                                    {% if atividade.observacoes and atividade.observacoes|lower != "none" %}
+                                                        <i title="{{ atividade.observacoes }}" class="fa fa-circle-info text-info" style="font-size: 20px;"></i>
                                                     {% endif %}
                                                 </td>
 
                                                 {% if admin_atividades %}
                                                     <td style="text-align: center; white-space: nowrap; vertical-align: middle;">
-                                                        <a href="#" style="font-size: 22px;"
-                                                           onclick="abrirModalAtividade({{ atividade.id }}); event.stopPropagation(); return false;">
-                                                            <i class="fa-solid fa-square-pen text-navy"></i>
-                                                        </a>
+                                                        <button type="button" class="btn btn-soft-primary btn-sm btn-icon" title="Editar atividade" aria-label="Editar atividade" onclick="abrirModalAtividade({{ atividade.id }}); event.stopPropagation();"><i class="ti ti-edit fs-5" aria-hidden="true"></i></button>
 
-                                                        <a href="#" style="font-size: 22px;"
-                                                           onclick="abrirModalApagarAtividade({{ atividade.id }}); event.stopPropagation(); return false;">
-                                                            <i class="fa-solid fa-square-xmark text-danger"></i>
-                                                        </a>
+                                                        <button type="button" class="btn btn-soft-danger btn-sm btn-icon" title="Apagar atividade" aria-label="Apagar atividade" onclick="abrirModalApagarAtividade({{ atividade.id }}); event.stopPropagation();"><i class="ti ti-trash fs-5" aria-hidden="true"></i></button>
                                                     </td>
                                                 {% endif %}
                                             </tr>
@@ -594,31 +551,31 @@
         </div>
     </div>
 
-    <div class="modal fade" id="modalAtividade" tabindex="-1" role="dialog" aria-hidden="true">
-        <div class="modal-dialog modal-xl" role="document">
+    <div class="modal fade pa-modal qop-modal ai-pedido-modal" id="modalAtividade" tabindex="-1" aria-labelledby="modalAtividadeTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
             <div class="modal-content"></div>
         </div>
     </div>
 
-    <div class="modal fade" id="modalApagarAtividade" tabindex="-1" role="dialog" aria-hidden="true">
-        <div class="modal-dialog" role="document">
+    <div class="modal fade pa-modal pa-confirm-modal ai-pedido-modal" id="modalApagarAtividade" tabindex="-1" aria-labelledby="modalApagarAtividadeTitulo" aria-hidden="true">
+        <div class="modal-dialog">
             <div class="modal-content"></div>
         </div>
     </div>
 
-    <div class="modal fade" id="modalAtualizacao" tabindex="-1" role="dialog" aria-hidden="true">
-        <div class="modal-dialog modal-xl" role="document">
+    <div class="modal fade pa-modal qop-modal ai-pedido-modal" id="modalAtualizacao" tabindex="-1" aria-labelledby="modalAtualizacaoTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
             <div class="modal-content"></div>
         </div>
     </div>
 
-    <div class="modal fade" id="modalApagarAtualizacao" tabindex="-1" role="dialog" aria-hidden="true">
-        <div class="modal-dialog" role="document">
+    <div class="modal fade pa-modal pa-confirm-modal ai-pedido-modal" id="modalApagarAtualizacao" tabindex="-1" aria-labelledby="modalApagarAtualizacaoTitulo" aria-hidden="true">
+        <div class="modal-dialog">
             <div class="modal-content"></div>
         </div>
     </div>
 
-    <script src="{% static 'templates/inspinia/js/plugins/select2/select2.full.min.js' %}"></script>
+    <script src="{% static 'templates/inspinia_410/assets/plugins/select2/select2.min.js' %}"></script>
 
     <script>
         const atividadesSelecionadasRelatorio = new Set();
@@ -693,7 +650,6 @@
         function initSelect2AtividadeModal() {
             if ($("#id_pessoa_atribuicao").length) {
                 $("#id_pessoa_atribuicao").select2({
-                    theme: "bootstrap4",
                     width: "100%",
                     placeholder: "Selecione...",
                     allowClear: true,
@@ -703,7 +659,6 @@
 
             if ($("#id_grupo_atribuicao").length) {
                 $("#id_grupo_atribuicao").select2({
-                    theme: "bootstrap4",
                     width: "100%",
                     placeholder: "Selecionar grupo(s)...",
                     dropdownParent: $("#modalAtividade")

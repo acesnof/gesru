@@ -1,0 +1,207 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+
+{% load perfil_secretaria %}
+
+{% block content %}
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                    <h4 class="fs-sm fw-bold mb-0 me-auto">{{ secretaria.titulo }}</h4>
+                    <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        {% if secretaria.subunidade_btm %}<li class="breadcrumb-item"><a href="{{ secretaria.url_superior }}">BTm</a></li>{% endif %}<li class="breadcrumb-item"><a href="{{ secretaria.url_superior }}">{{ secretaria.sigla }}</a></li>
+                        <li class="breadcrumb-item"><a href="{{ secretaria.url }}">Secretaria</a></li>
+                        <li class="breadcrumb-item"><a href="{{ secretaria.url }}situacoes_diarias/lista/">Situações Diárias</a></li>
+                        <li class="breadcrumb-item"><a href="{{ secretaria.url }}situacoes_diarias/gestao/merito_dispensa/">Gestão Mérito/Dispensas</a></li>
+                        <li class="breadcrumb-item active"><strong>Lista</strong></li>
+                    </ol></nav>
+            </div>
+            <div class="container-fluid">
+                {% card_perfil_secretaria user %}
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="card">
+                            <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <h4 class="card-title mb-0">Dias concedidos</h4>
+                            </div>
+
+                            <div class="card-body p-0">
+
+                                {% if messages %}
+                                    <div class="alert alert-success alert-dismissible m-3">
+                                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                                        {% for message in messages %}
+                                            <i class="fas fa-check"></i> {{ message }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+
+                                <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 px-3 py-3">
+                                    {% include 'gestao/comum/situacoes_diarias/gestao/coletivo/dias_merito_dispensa/_pesquisa.html' %}
+                                    <div class="ms-lg-auto">
+                                        <a class="btn btn-soft-secondary btn-sm" href="{{ secretaria.url }}situacoes_diarias/gestao/merito_dispensa/global/"><i class="ti ti-list me-1" aria-hidden="true"></i>Lista Global</a>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table id="lista_situacoes_diarias_gestao_dias_merito"
+                                           class="table table-hover align-middle gestao-comum-tabela mb-0">
+                                        <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 2%"></th>
+                                            <th style="width: 21%;">Identificação</th>
+                                            <th style="width: 8%;">Tipo</th>
+                                            <th style="width: 8%;">N.º de Dias</th>
+                                            <th style="width: 8%;">Data</th>
+                                            <th style="width: 10%;">Publicação</th>
+                                            <th style="width: 25%;">Observações</th>
+                                            <th style="width: 10%; text-align: center">Dias até expirar</th>
+                                            <th style="width: 10%;"></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for merito_dispensas in pessoas_vinculadas_filter.qs %}
+
+                                            {% if merito_dispensas.fechado == False %}
+
+                                                <tr class='merito-dispensa-row' data-href='{{ secretaria.url }}{{ merito_dispensas.user.id }}/situacoes_diarias/individual/gestao/{{ merito_dispensas.id }}/{% if merito_dispensas.tipo == "Mérito" %}merito{% elif merito_dispensas.tipo == "Mérito - FND" or merito_dispensas.tipo == "Férias - FND" %}merito_fnd{% else %}dispensa{% endif %}/'>
+
+                                                <td style="vertical-align: middle; ">
+                                                    {% if merito_dispensas.user.pessoa_vinculada_foto.foto %}
+                                                        <img style="border-radius: 5px"
+                                                             src="/mediafiles/{{ merito_dispensas.user.pessoa_vinculada_foto.foto }}"
+                                                             class="" width="40px" height="40px"
+                                                             alt="Utilizador">
+                                                    {% else %}
+                                                        <img style="border-radius: 5px"
+                                                             src="{% static "img/fotos/user.png" %}"
+                                                             class="" width="40px" height="40px"
+                                                             alt="Utilizador">
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle; ">
+                                                    {{ merito_dispensas.user.pessoa_vinculada.nim_posto_forma_arma_nome_completo|default:merito_dispensas.user.username }}
+                                                </td>
+
+                                                    <td style="vertical-align: middle">{% if merito_dispensas.tipo %}
+                                                        {{ merito_dispensas.tipo }}{% endif %}
+                                                    </td>
+                                                    <td style="vertical-align: middle">{% if merito_dispensas.numero_dias %}
+                                                        {{ merito_dispensas.numero_dias }}{% endif %}
+                                                    </td>
+                                                    <td style="vertical-align: middle">{% if merito_dispensas.data %}
+                                                        {{ merito_dispensas.data|date:'d/m/Y' }}{% endif %}
+                                                    </td>
+                                                    <td style="vertical-align: middle">{% if merito_dispensas.ordem_servico %}
+                                                        {{ merito_dispensas.ordem_servico }}{% endif %}
+                                                    </td>
+                                                    <td style="vertical-align: middle">{% if merito_dispensas.observacoes %}
+                                                        {{ merito_dispensas.observacoes }}{% endif %}
+                                                    </td>
+
+                                                    <td class="text-center text-nowrap">{% include "gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/_prazo.html" with registo=merito_dispensas only %}</td>
+
+                                                    <td class="text-end text-nowrap">
+                                                        <a title="Verificação"
+                                                           class="btn btn-soft-success btn-icon btn-sm"
+                                                           href='{{ secretaria.url }}{{ merito_dispensas.user.id }}/situacoes_diarias/individual/gestao/{{ merito_dispensas.id }}/{% if merito_dispensas.tipo == "Mérito" %}merito{% elif merito_dispensas.tipo == "Mérito - FND" or merito_dispensas.tipo == "Férias - FND" %}merito_fnd{% else %}dispensa{% endif %}/'><span
+                                                                class="fa fa-check"></span></a>
+
+                                                        <a title="Editar"
+                                                           class="btn btn-soft-primary btn-icon btn-sm"
+                                                           data-situacao-modal="editar" href='{{ secretaria.url }}situacoes_diarias/gestao/{{ merito_dispensas.id }}/merito_dispensa/editar/'><span
+                                                                class="fa fa-edit"></span></a>
+
+                                                        <a title="Apagar"
+                                                           class="btn btn-soft-danger btn-icon btn-sm"
+                                                           data-situacao-modal="apagar" href='{{ secretaria.url }}situacoes_diarias/gestao/{{ merito_dispensas.id }}/merito_dispensa/apagar/'><span
+                                                                class="fa fa-times"></span></a>
+                                                    </td>
+                                                </tr>
+
+                                            {% else %}
+
+                                                <tr class='merito-dispensa-row'
+                                                    data-href='{{ secretaria.url }}{{ merito_dispensas.user.id }}/situacoes_diarias/individual/gestao/{{ merito_dispensas.id }}/{% if merito_dispensas.tipo == "Mérito" %}merito{% elif merito_dispensas.tipo == "Mérito - FND" or merito_dispensas.tipo == "Férias - FND" %}merito_fnd{% else %}dispensa{% endif %}/'>
+
+                                                <td style="vertical-align: middle; ">
+                                                    {% if merito_dispensas.user.pessoa_vinculada_foto.foto %}
+                                                        <img style="border-radius: 5px"
+                                                             src="/mediafiles/{{ merito_dispensas.user.pessoa_vinculada_foto.foto }}"
+                                                             class="" width="40px" height="40px"
+                                                             alt="Utilizador">
+                                                    {% else %}
+                                                        <img style="border-radius: 5px"
+                                                             src="{% static "img/fotos/user.png" %}"
+                                                             class="" width="40px" height="40px"
+                                                             alt="Utilizador">
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle; ">
+                                                    {{ merito_dispensas.user.pessoa_vinculada.nim_posto_forma_arma_nome_completo|default:merito_dispensas.user.username }}
+                                                </td>
+
+                                                    <td style="vertical-align: middle">{% if merito_dispensas.tipo %}
+                                                        {{ merito_dispensas.tipo }}{% endif %}
+                                                    </td>
+                                                    <td style="vertical-align: middle">{% if merito_dispensas.numero_dias %}
+                                                        {{ merito_dispensas.numero_dias }}{% endif %}
+                                                    </td>
+                                                    <td style="vertical-align: middle">{% if merito_dispensas.data %}
+                                                        {{ merito_dispensas.data|date:'d/m/Y' }}{% endif %}
+                                                    </td>
+                                                    <td style="vertical-align: middle">{% if merito_dispensas.ordem_servico %}
+                                                        {{ merito_dispensas.ordem_servico }}{% endif %}
+                                                    </td>
+                                                    <td style="vertical-align: middle">{% if merito_dispensas.observacoes %}
+                                                        {{ merito_dispensas.observacoes }}{% endif %}
+                                                    </td>
+
+                                                    <td class="text-center text-nowrap">{% include "gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/_prazo.html" with registo=merito_dispensas only %}</td>
+
+                                                    <td class="text-end text-nowrap">
+                                                        <a title="Verificação"
+                                                           class="btn btn-soft-success btn-icon btn-sm"
+                                                           href='{{ secretaria.url }}{{ merito_dispensas.user.id }}/situacoes_diarias/individual/gestao/{{ merito_dispensas.id }}/{% if merito_dispensas.tipo == "Mérito" %}merito{% elif merito_dispensas.tipo == "Mérito - FND" or merito_dispensas.tipo == "Férias - FND" %}merito_fnd{% else %}dispensa{% endif %}/'><span
+                                                                class="fa fa-check"></span></a>
+
+                                                        <a title="Editar"
+                                                           class="btn btn-soft-primary btn-icon btn-sm"
+                                                           data-situacao-modal="editar" href='{{ secretaria.url }}situacoes_diarias/gestao/{{ merito_dispensas.id }}/merito_dispensa/editar/'><span
+                                                                class="fa fa-edit"></span></a>
+
+                                                        <a title="Apagar"
+                                                           class="btn btn-soft-danger btn-icon btn-sm"
+                                                           data-situacao-modal="apagar" href='{{ secretaria.url }}situacoes_diarias/gestao/{{ merito_dispensas.id }}/merito_dispensa/apagar/'><span
+                                                                class="fa fa-times"></span></a>
+                                                    </td>
+                                                </tr>
+
+                                            {% endif %}
+                                        {% empty %}
+                                            <tr><td colspan="9" class="text-center text-muted py-3">Sem registos para apresentar.</td></tr>
+                                        {% endfor %}
+                                        <tr id="merito-dispensa-sem-resultados" hidden>
+                                            <td colspan="9" class="text-center text-muted py-3">Sem resultados para a pesquisa.</td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% include 'gestao/comum/situacoes_diarias/gestao/coletivo/dias_merito_dispensa/_acoes_tabela.html' %}
+{% include 'gestao/comum/situacoes_diarias/acoes/_dialogo.html' %}
+{% endblock content %}

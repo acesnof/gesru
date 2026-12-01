@@ -1,24 +1,8 @@
 from django.urls import path
-
-from modulos.unidade.v_views import (
-    views_unidade,
-    views_unidade_atividades_pendentes,
-    views_unidade_cadeia_comando,
-    views_unidade_gestao_alojamentos,
-    views_unidade_gestao_eventos_tarefas,
-    views_unidade_gestao_parque_informatico as v,
-    views_unidade_passar,
-    views_unidade_passar_expediente,
-    views_unidade_passar_gastos,
-    views_unidade_passar_limpezas,
-    views_unidade_pgmun,
-    views_unidade_requisicoes,
-    views_unidade_reuniao_comando,
-    views_unidade_servico_diario,
-)
+from modulos.unidade.v_views import views_unidade_atividades_pendentes, views_unidade_cadeia_comando, views_unidade_gestao_alojamentos, views_unidade_gestao_eventos_tarefas, views_unidade_gestao_parque_informatico as v, views_unidade_passar, views_unidade_passar_expediente, views_unidade_passar_gastos, views_unidade_passar_limpezas, views_unidade_pgmun, views_unidade_requisicoes, views_unidade_reuniao_comando, views_unidade_servico_diario, views_unidade_lista_telefonica
 
 urlpatterns = [
-    path('', views_unidade.unidade, name='unidade'),
+
     path('ajax/ot/<int:dependencia_id>/', views_unidade_gestao_alojamentos.ajax_ordem_trabalho_form, name='ajax_ordem_trabalho_form'),
     path('ajax/ot/<int:dependencia_id>/<int:ot_id>/', views_unidade_gestao_alojamentos.ajax_ordem_trabalho_edit, name='ajax_ordem_trabalho_edit'),
     path('ajax/ot/delete/<int:ot_id>/', views_unidade_gestao_alojamentos.ajax_ordem_trabalho_delete, name='ajax_ordem_trabalho_delete'),
@@ -36,7 +20,6 @@ urlpatterns = [
     path('atividades_pendentes/relatorio/word/', views_unidade_atividades_pendentes.unidade_atividades_pendentes_relatorio_word, name='unidade_atividades_pendentes_relatorio_word'),
     path('cadeia_comando/', views_unidade_cadeia_comando.unidade_cadeia_comando, name='unidade_cadeia_comando'),
     path('cadeia_comando/imprimir/', views_unidade_cadeia_comando.unidade_cadeia_comando_imprimir, name='unidade_cadeia_comando_imprimir'),
-    path('gestao_alojamento/', views_unidade_gestao_alojamentos.unidade_gestao_alojamentos, name='unidade_gestao_alojamentos'),
     path('gestao_alojamento/administracao/', views_unidade_gestao_alojamentos.unidade_gestao_alojamento_administracao, name='unidade_gestao_alojamento_administracao'),
     path('gestao_alojamento/administracao/privilegios/create/', views_unidade_gestao_alojamentos.ajax_privilegio_create, name='ajax_privilegio_create'),
     path('gestao_alojamento/administracao/privilegios/delete/<int:id>/', views_unidade_gestao_alojamentos.ajax_privilegio_delete, name='ajax_privilegio_delete'),
@@ -61,13 +44,8 @@ urlpatterns = [
     path('gestao_alojamento/atribuicao/delete/<int:atrib_id>/', views_unidade_gestao_alojamentos.ajax_atribuicao_delete, name='ajax_atribuicao_delete'),
     path('gestao_alojamento/atribuicao/form/<int:recurso_id>/', views_unidade_gestao_alojamentos.ajax_atribuicao_form, name='ajax_atribuicao_form'),
     path('gestao_alojamento/atribuicao/form/<int:recurso_id>/<int:atrib_id>/', views_unidade_gestao_alojamentos.ajax_atribuicao_form, name='ajax_atribuicao_edit'),
-    path('gestao_alojamento/casernas/', views_unidade_gestao_alojamentos.unidade_gestao_alojamentos_casernas, name='unidade_gestao_alojamentos_casernas'),
     path('gestao_alojamento/consulta/', views_unidade_gestao_alojamentos.unidade_gestao_alojamento_consulta, name='unidade_gestao_alojamento_consulta'),
     path('gestao_alojamento/informacoes_ordens_trabalho/', views_unidade_gestao_alojamentos.unidade_gestao_alojamento_informacoes_ordens_trabalho, name='unidade_gestao_alojamento_informacoes_ordens_trabalho'),
-    path('gestao_alojamento/messes/', views_unidade_gestao_alojamentos.unidade_gestao_alojamentos_messes, name='unidade_gestao_alojamentos_messes'),
-    path('gestao_alojamento/ocupacao/', views_unidade_gestao_alojamentos.unidade_gestao_alojamentos_lista_alojamento, name='unidade_gestao_alojamentos_lista_alojamento'),
-    path('gestao_alojamento/ocupacao/global/', views_unidade_gestao_alojamentos.unidade_gestao_alojamentos_lista_alojamento_global, name='unidade_gestao_alojamentos_lista_alojamento_global'),
-    path('gestao_alojamento/ocupacao/imprimir/', views_unidade_gestao_alojamentos.unidade_gestao_alojamentos_lista_alojamento_imprimir, name='unidade_gestao_alojamentos_lista_alojamento_imprimir'),
     path('gestao_alojamento/relatorio/', views_unidade_gestao_alojamentos.unidade_gestao_alojamento_relatorio, name='unidade_gestao_alojamento_relatorio'),
     path('gestao_eventos_tarefas/', views_unidade_gestao_eventos_tarefas.unidade_gestao_eventos_tarefas, name='unidade_gestao_eventos_tarefas'),
     path('gestao_eventos_tarefas/administracao/', views_unidade_gestao_eventos_tarefas.unidade_gestao_eventos_tarefas_administracao, name='unidade_gestao_eventos_tarefas_administracao'),
@@ -95,7 +73,6 @@ urlpatterns = [
     path('gestao_parque_informatico/distribuicao/<int:material_id>/atribuir/modal/', v.parque_informatico_atribuir_modal, name='parque_informatico_atribuir_modal'),
     path('gestao_parque_informatico/distribuicao/atribuir_varios/', v.parque_informatico_atribuir_varios, name='parque_informatico_atribuir_varios'),
     path('gestao_parque_informatico/distribuicao/atribuir_varios/modal/', v.parque_informatico_atribuir_varios_modal, name='parque_informatico_atribuir_varios_modal'),
-    path('gestao_parque_informatico/distribuicao/tabela/', v.parque_informatico_distribuicao_tabela, name='parque_informatico_distribuicao_tabela'),
     path('gestao_parque_informatico/distribuicao/tabela/', v.parque_informatico_distribuicao_tabela, name='parque_informatico_distribuicao_tabela'),
     path('gestao_parque_informatico/guia_entrega/<int:guia_id>/imprimir/', v.parque_informatico_guia_entrega_imprimir, name='parque_informatico_guia_entrega_imprimir'),
     path('gestao_parque_informatico/guia_entrega/gerar/', v.parque_informatico_guia_entrega_gerar, name='parque_informatico_guia_entrega_gerar'),
@@ -135,6 +112,7 @@ urlpatterns = [
     path('passar/limpezas/exportar/', views_unidade_passar_limpezas.exportar_limpezas_excel, name='exportar_limpezas_excel'),
     path('passar/limpezas/importar/', views_unidade_passar_limpezas.importar_json_limpezas, name='importar_json_limpezas'),
     path('passar/situacao/escalas_servico/', views_unidade_passar.unidade_passar_situacao_escalas_servico, name='unidade_passar_situacao_escalas_servico'),
+    path('passar/situacao/lista_telefonica/', views_unidade_lista_telefonica.unidade_lista_telefonica_administracao, name='unidade_lista_telefonica_administracao'),
     path('pgmun/', views_unidade_pgmun.unidade_pgmun_dashboard, name='unidade_pgmun_dashboard'),
     path('pgmun/administracao/', views_unidade_pgmun.unidade_pgmun_administracao, name='unidade_pgmun_administracao'),
     path('pgmun/administracao/componentes/<str:tipo>/<int:pk>/apagar/', views_unidade_pgmun.unidade_pgmun_componente_apagar, name='unidade_pgmun_componente_apagar'),
@@ -248,7 +226,9 @@ urlpatterns = [
     path('unidade/gestao_parque_informatico/locais/adicionar/', v.parque_informatico_local_adicionar, name='parque_informatico_local_adicionar'),
     path('unidade/gestao_parque_informatico/locais/adicionar/modal/', v.parque_informatico_local_adicionar_modal, name='parque_informatico_local_adicionar_modal'),
     path('unidade/gestao_parque_informatico/locais/tabela/', v.parque_informatico_locais_tabela, name='parque_informatico_locais_tabela'),
+    path('unidade/passar/situacao/lista_telefonica/', views_unidade_lista_telefonica.unidade_lista_telefonica_administracao),
     path('unidade/requisicoes/entidades_requisitantes/<int:entidade_requisitante_id>/depositos/saidas/material/<int:material_id>/adicionar/', views_unidade_requisicoes.unidade_requisicoes_depositos_saidas_material_adicionar, name='unidade_requisicoes_depositos_saidas_material_adicionar'),
     path('unidade/requisicoes/entidades_requisitantes/depositos/saidas/material/<int:saida_id>/apagar/', views_unidade_requisicoes.unidade_requisicoes_depositos_saidas_material_apagar, name='unidade_requisicoes_depositos_saidas_material_apagar'),
     path('unidade/requisicoes/entidades_requisitantes/depositos/saidas/material/<int:saida_id>/editar/', views_unidade_requisicoes.unidade_requisicoes_depositos_saidas_material_editar, name='unidade_requisicoes_depositos_saidas_material_editar'),
+
 ]

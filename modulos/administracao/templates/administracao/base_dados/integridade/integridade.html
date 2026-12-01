@@ -1,9 +1,8 @@
-{% extends 'base.html' %}
+{% extends 'administracao/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 
-{% block content %}
-
+{% block administracao_estilos %}
     <style>
         .integridade-page {
             --theme-green: #2eb395;
@@ -458,308 +457,117 @@
             }
         }
     </style>
+    <style>
+        .integ-modelo .integ-tabela td { vertical-align: middle; }
+        .integ-modelo .integridade-error-row { display: none; }
+        .integ-modelo .integridade-error-row.is-open { display: table-row; }
+        .integ-modelo .integridade-error-row > td { background: rgba(var(--ins-danger-rgb), .04); }
+        .integ-modelo .integ-ajuda { background: var(--ins-tertiary-bg, #f6f7fb); border: 1px solid var(--ins-border-color); border-radius: .5rem; padding: .75rem 1rem; font-size: .8125rem; }
+    </style>
+{% endblock administracao_estilos %}
 
-    <div id="wrapper" class="integridade-page">
-        {% include 'administracao/base_dados/integridade/barra_lateral.html' %}
+{% block administracao_classes %}integridade-page{% endblock %}
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
+{% block administracao_titulo %}
+    {% include 'titulo_pagina.html' with titulo_pagina='Integridade' %}
+{% endblock administracao_titulo %}
+
+{% block administracao_conteudo %}
+    <div class="card integ-modelo">
+        <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <div class="me-auto">
+                <h2 class="card-title h5 mb-0">Integridade da base de dados</h2>
+                <small class="text-muted">Compara o campo id com o campo user_id nas tabelas ligadas (OneToOne) a auth_user</small>
             </div>
-
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>ADMINISTRAÇÃO</h2>
-
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item">
-                            <a href="/inicio/">Início</a>
-                        </li>
-
-                        <li class="breadcrumb-item">
-                            Administração
-                        </li>
-
-                        <li class="breadcrumb-item">
-                            Base de Dados
-                        </li>
-
-                        <li class="breadcrumb-item active">
-                            <strong>Integridade</strong>
-                        </li>
-                    </ol>
+            <span class="badge bg-light text-body fs-xs"><i class="ti ti-table me-1" aria-hidden="true"></i>{{ total_tabelas }} tabelas</span>
+            <span class="badge bg-light text-body fs-xs"><i class="ti ti-user me-1" aria-hidden="true"></i>Último ID auth_user: {{ user_last_id }}</span>
+            {% if total_erros %}
+                <span class="badge badge-soft-danger fs-xs"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>{{ total_erros }} erro{{ total_erros|pluralize }}</span>
+            {% else %}
+                <span class="badge badge-soft-success fs-xs"><i class="ti ti-shield-check me-1" aria-hidden="true"></i>Sem erros</span>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                <div class="input-group input-group-sm unidade-campo-pesquisa" style="flex: 1 1 18rem; max-width: 30rem;">
+                    <span class="input-group-text"><i class="ti ti-search" aria-hidden="true"></i></span>
+                    <input type="text" id="pesquisaIntegridade" class="form-control form-control-sm" placeholder="Pesquisar tabela/model (ex.: identificação, colocação...)" autocomplete="off" aria-label="Pesquisar tabela ou model">
+                </div>
+                <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" onclick="limparPesquisaIntegridade();"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" style="min-height: 32px;" role="status">{{ verificacoes|length }} registos</span>
+                <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-toggle="collapse" data-bs-target="#integ-ajuda" aria-expanded="false"><i class="ti ti-info-circle me-1" aria-hidden="true"></i>Regras de verificação</button>
+                    {% if total_erros %}
+                        <button type="button" class="btn btn-soft-danger btn-sm" onclick="abrirTodasLinhasErro();"><i class="ti ti-folder-open me-1" aria-hidden="true"></i>Abrir erros</button>
+                        <button type="button" class="btn btn-light btn-sm" onclick="fecharTodasLinhasErro();"><i class="ti ti-folder me-1" aria-hidden="true"></i>Fechar erros</button>
+                    {% endif %}
                 </div>
             </div>
-
-            <div class="wrapper wrapper-content animated fadeInRight">
-
-                <div class="integridade-header">
-                    <h1>
-                        <i class="fa fa-database"></i> Integridade da Base de Dados
-                    </h1>
-                    <p>
-                        Verificação da integridade das tabelas OneToOne ligadas à tabela auth_user.
-                    </p>
+            <div class="collapse" id="integ-ajuda">
+                <div class="integ-ajuda mb-3">
+                    A tabela <strong>auth_user</strong> tem ligações <strong>OneToOne</strong> com várias tabelas da aplicação. Para garantir a integridade dos dados:
+                    <ul class="mb-0 mt-1 ps-3">
+                        <li>O campo <strong>id</strong> deve ser igual ao campo <strong>user_id</strong>.</li>
+                        <li>As tabelas com erro podem ser expandidas no botão da última coluna.</li>
+                        <li>Se existirem erros, deve ser analisado o restauro/reparação da base de dados antes de continuar alterações críticas.</li>
+                    </ul>
                 </div>
-
-                <div class="integridade-stats-row">
-                    <div class="integridade-stat">
-                        <div>
-                            <span class="integridade-stat-label">Tabelas OneToOne</span>
-                            <span class="integridade-stat-value">{{ total_tabelas }}</span>
-                        </div>
-                        <div class="integridade-stat-icon">
-                            <i class="fa fa-table"></i>
-                        </div>
-                    </div>
-
-                    <div class="integridade-stat">
-                        <div>
-                            <span class="integridade-stat-label">Último ID auth_user</span>
-                            <span class="integridade-stat-value">{{ user_last_id }}</span>
-                        </div>
-                        <div class="integridade-stat-icon">
-                            <i class="fa fa-user"></i>
-                        </div>
-                    </div>
-
-                    <div class="integridade-stat">
-                        <div>
-                            <span class="integridade-stat-label">Total de erros</span>
-                            <span class="integridade-stat-value {% if total_erros %}danger{% endif %}">
-                                {{ total_erros }}
-                            </span>
-                        </div>
-                        <div class="integridade-stat-icon {% if total_erros %}danger{% endif %}">
-                            {% if total_erros %}
-                                <i class="fa fa-times-circle"></i>
-                            {% else %}
-                                <i class="fa fa-check-circle"></i>
-                            {% endif %}
-                        </div>
-                    </div>
-
-                    <div class="integridade-stat">
-                        <div>
-                            <span class="integridade-stat-label">Estado</span>
-                            {% if total_erros %}
-                                <span class="integridade-stat-value danger">ERRO</span>
-                            {% else %}
-                                <span class="integridade-stat-value">OK</span>
-                            {% endif %}
-                        </div>
-                        <div class="integridade-stat-icon {% if total_erros %}danger{% endif %}">
-                            {% if total_erros %}
-                                <i class="fa fa-exclamation-triangle"></i>
-                            {% else %}
-                                <i class="fa fa-shield"></i>
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
-
-                <div class="integridade-card">
-                    <div class="integridade-card-header">
-                        <div>
-                            <h3 class="integridade-card-title">
-                                <i class="fa fa-info-circle"></i> Regras de verificação
-                            </h3>
-                            <div class="integridade-card-subtitle">
-                                A análise compara o campo id com o campo user_id em cada tabela.
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="integridade-card-body">
-                        <div class="integridade-info">
-                            A tabela <strong>auth_user</strong> possui ligações <strong>OneToOne</strong> com diversas tabelas da aplicação.
-                            Para garantir a integridade dos dados:
-                            <ul>
-                                <li>O campo <strong>id</strong> deve ser igual ao campo <strong>user_id</strong>.</li>
-                                <li>As tabelas com erro podem ser expandidas no botão da última coluna.</li>
-                                <li>Se existirem erros, deve ser analisado o restore/reparação da base de dados antes de continuar alterações críticas.</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="integridade-search">
-                    <div class="integridade-search-grid">
-                        <div>
-                            <div class="integridade-label">Pesquisar tabela/model</div>
-                            <input type="text"
-                                   id="pesquisaIntegridade"
-                                   placeholder="Ex.: identificação, colocação, reserva..."
-                                   autocomplete="off">
-                        </div>
-
-                        <div class="integridade-actions">
-                            <button type="button" class="integridade-btn integridade-btn-light" onclick="limparPesquisaIntegridade();">
-                                <i class="fa fa-times"></i> Limpar
-                            </button>
-
-                            <button type="button" class="integridade-btn integridade-btn-green" onclick="abrirTodasLinhasErro();">
-                                <i class="fa fa-folder-open"></i> Abrir erros
-                            </button>
-
-                            <button type="button" class="integridade-btn integridade-btn-light" onclick="fecharTodasLinhasErro();">
-                                <i class="fa fa-folder"></i> Fechar erros
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="integridade-card">
-                    <div class="integridade-card-header">
-                        <div>
-                            <h3 class="integridade-card-title">
-                                <i class="fa fa-list"></i> Resultado da verificação
-                            </h3>
-                            <div class="integridade-card-subtitle">
-                                Apenas os detalhes de erro aparecem quando se expande uma linha.
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="integridade-card-body">
-                        <div class="integridade-table-wrap">
-                            <table class="integridade-table" id="tabelaIntegridade">
-                                <thead>
-                                <tr>
-                                    <th>Model</th>
-                                    <th>Tabela</th>
-                                    <th class="text-center" style="width: 9%;">Registos</th>
-                                    <th class="text-center" style="width: 9%;">Erros</th>
-                                    <th class="text-center" style="width: 9%;">Estado</th>
-                                    <th class="text-center" style="width: 80px;">Detalhe</th>
-                                </tr>
-                                </thead>
-
-                                <tbody>
-                                {% for v in verificacoes %}
-                                    <tr class="js-integridade-row"
-                                        data-search="{{ v.titulo|lower }} {{ v.tabela|lower }}">
-                                        <td>
-                                            <strong>{{ v.titulo }}</strong>
-                                        </td>
-
-                                        <td>
-                                            <code>{{ v.tabela }}</code>
-                                        </td>
-
-                                        <td class="text-center">
-                                            <span class="badge-neutral">{{ v.total }}</span>
-                                        </td>
-
-                                        <td class="text-center">
-                                            {% if v.erros_total %}
-                                                <span class="badge-error">
-                                                    <i class="fa fa-exclamation-circle"></i> {{ v.erros_total }}
-                                                </span>
-                                            {% else %}
-                                                <span class="badge-ok">
-                                                    <i class="fa fa-check"></i> 0
-                                                </span>
-                                            {% endif %}
-                                        </td>
-
-                                        <td class="text-center">
-                                            {% if v.estado %}
-                                                <span class="badge-ok">
-                                                    <i class="fa fa-check-circle"></i> OK
-                                                </span>
-                                            {% else %}
-                                                <span class="badge-error">
-                                                    <i class="fa fa-times-circle"></i> ERRO
-                                                </span>
-                                            {% endif %}
-                                        </td>
-
-                                        <td class="text-center">
-                                            {% if v.erros_total %}
-                                                <button type="button"
-                                                        class="integridade-details-btn"
-                                                        title="Ver erros desta tabela"
-                                                        onclick="toggleIntegridadeErro('erro_integridade_{{ forloop.counter }}', this);">
-                                                    <i class="fa fa-chevron-down"></i>
-                                                </button>
-                                            {% else %}
-                                                <span class="badge-ok">
-                                                    <i class="fa fa-check"></i>
-                                                </span>
-                                            {% endif %}
-                                        </td>
-                                    </tr>
-
-                                    {% if v.erros_total %}
-                                        <tr class="integridade-error-row js-integridade-error-row"
-                                            id="erro_integridade_{{ forloop.counter }}"
-                                            data-parent-search="{{ v.titulo|lower }} {{ v.tabela|lower }}">
-                                            <td colspan="6">
-                                                <div class="integridade-error-panel">
-                                                    <div class="integridade-error-title">
-                                                        <i class="fa fa-exclamation-triangle"></i>
-                                                        Registos com id diferente de user_id — {{ v.titulo }}
-                                                    </div>
-
-                                                    <table class="integridade-errors-table">
-                                                        <thead>
-                                                        <tr>
-                                                            <th style="width: 15%;">ID</th>
-                                                            <th style="width: 15%;">USER_ID</th>
-                                                            <th>NIM</th>
-                                                        </tr>
-                                                        </thead>
-
-                                                        <tbody>
-                                                        {% for erro in v.erros %}
-                                                            <tr>
-                                                                <td>
-                                                                    <strong>{{ erro.id }}</strong>
-                                                                </td>
-
-                                                                <td>
-                                                                    <strong>{{ erro.user_id }}</strong>
-                                                                </td>
-
-                                                                <td>
-                                                                    {{ erro.user__username }}
-                                                                </td>
-                                                            </tr>
-                                                        {% endfor %}
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    {% endif %}
-                                {% empty %}
-                                    <tr>
-                                        <td colspan="6">
-                                            <div class="empty-state">
-                                                <i class="fa fa-search"></i>
-                                                Não existem verificações para apresentar.
-                                            </div>
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <div class="empty-state" id="semResultadosIntegridade" style="display: none;">
-                            <i class="fa fa-search"></i>
-                            Não foram encontradas tabelas para a pesquisa efetuada.
-                        </div>
-                    </div>
-                </div>
-
             </div>
-
-            {% include 'footer.html' %}
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0 integ-tabela" id="tabelaIntegridade">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Model</th>
+                        <th>Tabela</th>
+                        <th class="text-center" style="width: 8rem;">Registos</th>
+                        <th class="text-center" style="width: 8rem;">Erros</th>
+                        <th class="text-center" style="width: 8rem;">Estado</th>
+                        <th class="text-end" style="width: 1%;">Detalhe</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for v in verificacoes %}
+                        <tr class="js-integridade-row" data-search="{{ v.titulo|lower }} {{ v.tabela|lower }}">
+                            <td class="fw-semibold">{{ v.titulo }}</td>
+                            <td><code>{{ v.tabela }}</code></td>
+                            <td class="text-center">{{ v.total }}</td>
+                            <td class="text-center">{% if v.erros_total %}<span class="badge badge-soft-danger">{{ v.erros_total }}</span>{% else %}<span class="text-muted">0</span>{% endif %}</td>
+                            <td class="text-center">{% if v.estado %}<span class="badge badge-soft-success">OK</span>{% else %}<span class="badge badge-soft-danger">Erro</span>{% endif %}</td>
+                            <td class="text-end">
+                                {% if v.erros_total %}
+                                    <button type="button" class="btn btn-soft-danger btn-icon btn-sm integridade-details-btn" title="Ver erros desta tabela" aria-label="Ver erros desta tabela" onclick="toggleIntegridadeErro('erro_integridade_{{ forloop.counter }}', this);"><i class="ti ti-chevron-down" aria-hidden="true"></i></button>
+                                {% else %}
+                                    <span class="text-success" title="Sem erros"><i class="ti ti-circle-check" aria-hidden="true"></i></span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% if v.erros_total %}
+                            <tr class="integridade-error-row js-integridade-error-row" id="erro_integridade_{{ forloop.counter }}" data-parent-search="{{ v.titulo|lower }} {{ v.tabela|lower }}">
+                                <td colspan="6">
+                                    <div class="small fw-semibold text-danger mb-2"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>Registos com id diferente de user_id — {{ v.titulo }}</div>
+                                    <table class="table table-sm table-bordered mb-0 bg-body">
+                                        <thead class="table-light"><tr><th style="width: 15%;">ID</th><th style="width: 15%;">USER_ID</th><th>NIM</th></tr></thead>
+                                        <tbody>
+                                        {% for erro in v.erros %}
+                                            <tr><td class="fw-semibold">{{ erro.id }}</td><td class="fw-semibold">{{ erro.user_id }}</td><td>{{ erro.user__username }}</td></tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    {% empty %}
+                        <tr><td colspan="6" class="text-center text-muted py-4 small">Não existem verificações para apresentar.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="text-center text-muted py-4 small" id="semResultadosIntegridade" style="display: none;">Não foram encontradas tabelas para a pesquisa efetuada.</div>
         </div>
     </div>
+{% endblock administracao_conteudo %}
 
+{% block administracao_extras %}
     <script>
         function toggleIntegridadeErro(rowId, button) {
             const row = document.getElementById(rowId);
@@ -775,15 +583,15 @@
                 row.classList.remove('is-open');
 
                 if (icon) {
-                    icon.classList.remove('fa-chevron-up');
-                    icon.classList.add('fa-chevron-down');
+                    icon.classList.remove('ti-chevron-up');
+                    icon.classList.add('ti-chevron-down');
                 }
             } else {
                 row.classList.add('is-open');
 
                 if (icon) {
-                    icon.classList.remove('fa-chevron-down');
-                    icon.classList.add('fa-chevron-up');
+                    icon.classList.remove('ti-chevron-down');
+                    icon.classList.add('ti-chevron-up');
                 }
             }
         }
@@ -794,8 +602,8 @@
             });
 
             document.querySelectorAll('.integridade-details-btn i').forEach(function (icon) {
-                icon.classList.remove('fa-chevron-down');
-                icon.classList.add('fa-chevron-up');
+                icon.classList.remove('ti-chevron-down');
+                icon.classList.add('ti-chevron-up');
             });
         }
 
@@ -805,8 +613,8 @@
             });
 
             document.querySelectorAll('.integridade-details-btn i').forEach(function (icon) {
-                icon.classList.remove('fa-chevron-up');
-                icon.classList.add('fa-chevron-down');
+                icon.classList.remove('ti-chevron-up');
+                icon.classList.add('ti-chevron-down');
             });
         }
 
@@ -867,5 +675,4 @@
             }
         });
     </script>
-
-{% endblock content %}
+{% endblock administracao_extras %}

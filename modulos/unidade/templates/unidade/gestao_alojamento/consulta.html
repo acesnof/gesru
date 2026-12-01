@@ -1,492 +1,192 @@
+{% extends 'unidade/layout.html' %}
 {% load static %}
-{% load admin_tags %}
-{% load crispy_forms_tags %}
-{% load custom_filters %}
 
-<!DOCTYPE html>
-<html lang="pt">
-
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GesRU</title>
-    <link rel="shortcut icon" href="{% static 'img/icones/favicon.ico' %}">
-
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/bootstrap.min.css" %}">
-    <link rel="stylesheet" href="{% static "assets/font-awesome-pro/css/all.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/iCheck/custom.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/select2/select2.min.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/select2/select2-bootstrap4.min.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/animate.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/style.css" %}">
-
+{% block estilos_adicionais %}
+    {{ block.super }}
     <style>
-        .aloj-tree {
-            list-style: none;
-            padding-left: 0;
+        .consulta-alojamento .select2-selection--multiple {
+            min-height: 32px;
+            border-color: var(--ins-border-color);
+            background-color: var(--ins-secondary-bg);
         }
 
-        .aloj-tree ul {
-            list-style: none;
-            padding-left: 25px;
-            margin-bottom: 0;
+        .consulta-alojamento .select2-selection__choice {
+            background-color: var(--ins-tertiary-bg);
+            border-color: var(--ins-border-color);
         }
 
-        .tree-node {
-            padding: 4px 0;
-            display: flex;
-            align-items: center;
+        .consulta-alojamento .select2-search__field {
+            color: var(--ins-body-color);
         }
 
-        .tree-toggle {
-            width: 18px;
-            text-align: center;
-            cursor: pointer;
-            margin-right: 5px;
-        }
-
-        .tree-icon {
-            margin-right: 6px;
-        }
-
-        .tree-label {
-            flex: 1;
-        }
-
-        .tree-actions button {
-            margin-left: 4px;
-        }
-
-        .tree-children {
-            display: none; /* começa colapsado */
-        }
-
-        .icon-rotate {
-            transition: transform .2s ease-in-out;
-        }
-
-        .icon-rotate.rotated {
-            transform: rotate(90deg);
-        }
-
-        .tree-node:hover {
-            background: rgba(240, 240, 240, 0.6);
+        .consulta-alojamento .linha-filtros td:has(select) {
+            min-width: 7rem;
         }
     </style>
+{% endblock %}
 
-    <style>
-        /* Ajustar visual select2 para combinar com inputs bootstrap */
-        .select2-container .select2-selection--single {
-            height: 36px !important;
-            border: 1px solid #e5e6e7 !important;
-            border-radius: 0px !important;
-            padding: 6px 12px !important;
-        }
+{% block content %}
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
+        {% include 'unidade/gestao_alojamento/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
 
-        .select2-container .select2-selection__rendered {
-            line-height: 24px !important; /* centra o texto */
-            padding-left: 0 !important;
-        }
+        <main class="content-page">
+            <div class="container-fluid">
+                {% include 'titulo_pagina.html' with titulo_pagina='Consulta de Alojamento' %}
 
-        .select2-container .select2-selection__arrow {
-            height: 36px !important; /* seta alinhada */
-            top: 0px !important; /* corrige a posição Y */
-            right: 8px !important; /* pequena margem */
-        }
-
-        /* Input de pesquisa */
-        #filtroTabela {
-            margin-bottom: 12px;
-            width: 300px;
-        }
-    </style>
-
-</head>
-
-<body class="md-skin fixed-nav fixed-nav-basic fixed-sidebar">
-
-<div class="modal fade" id="modalAlojamento">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header"><h4>Atribuição</h4></div>
-            <div class="modal-body" id="modalBody"></div>
-        </div>
-    </div>
-</div>
-
-<div id="wrapper">
-    {% include 'unidade/gestao_alojamento/barra_lateral.html' %}
-    <div id="page-wrapper" class="gray-bg dashbard-1">
-        <div class="row border-bottom">
-            {% include 'cabecalho_principal.html' %}
-        </div>
-        <div class="row wrapper border-bottom white-bg page-heading">
-            <div class="col-lg-10">
-                <h2>UNIDADE</h2>
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                    <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
-                    <li class="breadcrumb-item"><a href="/unidade/gestao_alojamento/">Gestão Alojamento</a></li>
-                    <li class="breadcrumb-item active"><strong>Consulta</strong></li>
-                </ol>
-            </div>
-            <div class="col-lg-2"></div>
-        </div>
-
-        <div class="wrapper wrapper-content animated fadeInRight">
-
-            <div class="ibox">
-                <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
-                    <h4>
-                        CONSULTA
-                        <small class="m-l-sm">Consulta da atribuição do alojamento na unidade.</small>
-                    </h4>
-                </div>
-                <div class="ibox-content">
-                    <div class="row">
-                        <div class="col-sm-6">
-                            <h4 style="font-weight:bold;">TOTAL: <span id="total-linhas">{{ tabela_recursos|length }}</span></h4>
-                        </div>
-                        <div class="col-sm-6 text-right">
-                            <button style="margin-bottom: 10px;" onclick="exportTabelaWord()" class="btn btn-success btn-sm">
-                                <i class="fa fa-file-word"></i> Exportar Word
-                            </button>
-                            <button style="margin-bottom: 10px;" onclick="exportTabelaExcel()" class="btn btn-primary btn-sm">
-                                <i class="fa fa-file-excel"></i> Exportar Excel
-                            </button>
+                <div class="card consulta-alojamento">
+                    <div class="card-body py-3">
+                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                            <div class="unidade-controlos-pesquisa d-flex flex-wrap align-items-center gap-2">
+                                {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id="filtroTabela" pesquisa_placeholder="Pesquisar recursos, pessoas ou observações" only %}
+                                <button type="button" id="limpar-filtros-alojamento" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1"><i class="ti ti-eraser" aria-hidden="true"></i><span>Limpar filtros</span></button>
+                                <span class="badge bg-light text-body fs-sm fw-normal text-nowrap gap-1" role="status"><strong id="total-linhas"> {{ tabela_recursos|length }}</strong><span>recursos</span></span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                                <button type="button" class="btn btn-soft-primary btn-sm d-inline-flex align-items-center gap-1" onclick="exportTabelaWord()">
+                                    <i class="ti ti-file-word" aria-hidden="true"></i><span>Exportar Word</span>
+                                </button>
+                                <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1" onclick="exportTabelaExcel()">
+                                    <i class="ti ti-file-spreadsheet" aria-hidden="true"></i><span>Exportar Excel</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
-                    <style>
-                        .filtro-select2 {
-                            font-size: 10px !important;
-                            height: 24px !important;
-                            padding: 0 !important;
-                        }
 
-                        .select2-selection__rendered {
-                            font-size: 10px !important;
-                        }
-
-                        .select2-selection--multiple {
-                            min-height: 24px !important;
-                            padding: 2px !important;
-                        }
-
-                        .select2-results__option {
-                            font-size: 10px !important;
-                            padding: 3px 6px !important;
-                        }
-
-                        .select2-container .select2-selection__rendered {
-                            font-size: 10px !important;
-                        }
-
-                        table#tabela-alojamento {
-                            width: 100%;
-                            border-collapse: collapse;
-                            border: 2px solid #3db294;
-                            font-size: 12px;
-                        }
-
-                        table#tabela-alojamento th,
-                        table#tabela-alojamento td {
-                            border: 1px solid #3db294;
-                            padding: 4px;
-                            text-align: left !important;
-                            padding-left: 6px;
-                            vertical-align: middle;
-                        }
-
-                        table#tabela-alojamento th {
-                            background: rgba(61, 178, 148, 0.3);
-                            font-weight: bold;
-                            text-align: left !important;
-                            padding-left: 6px;
-                        }
-
-                        .text-danger {
-                            color: #ed5565 !important;
-                        }
-
-                        .text-navy {
-                            color: #1ab394 !important;
-                        }
-                    </style>
-
-                    <style>
-                        table#tabela-alojamento {
-                            width: 100%;
-                            border-collapse: collapse;
-                            border: 2px solid #3db294;
-                            font-size: 12px;
-                        }
-
-                        table#tabela-alojamento th,
-                        table#tabela-alojamento td {
-                            border: 1px solid #3db294;
-                            padding: 4px;
-                            text-align: left !important;
-                            padding-left: 6px;
-                            vertical-align: middle;
-                        }
-
-                        table#tabela-alojamento th {
-                            background: rgba(61, 178, 148, 0.3);
-                            font-weight: bold;
-                            text-align: left !important;
-                            padding-left: 6px;
-
-                        }
-
-                        .filtro-select2 {
-                            font-size: 11px !important;
-                            height: 28px;
-                        }
-                    </style>
-
-                    <input type="text" id="filtroTabela" class="form-control" placeholder="Pesquisar..." onkeyup="filtrarTabela()">
-
-                    <table id="tabela-alojamento">
-                        <thead>
-                        <tr>
-                            <th>Edifício</th>
-                            <th>Piso</th>
-                            <th>Dependência</th>
-                            <th>Recurso</th>
-                            <th>Estado Atual</th>
-                            <th>Tipo</th>
-                            <th>Início</th>
-                            <th>Fim</th>
-                            <th>Identificação</th>
-                            <th>Observações</th>
-                        </tr>
-                        <tr class="linha-filtros">
-                            <!-- 0: Edifício -->
-                            <th><select class="form-control filtro-select2" multiple></select></th>
-                            <!-- 1: Piso -->
-                            <th><select class="form-control filtro-select2" multiple></select></th>
-                            <!-- 2: Dependência -->
-                            <th><select class="form-control filtro-select2" multiple></select></th>
-                            <!-- 3: Recurso (Cama / Armário / Outro) -->
-                            <th><select class="form-control filtro-select2" multiple></select></th>
-                            <!-- 4: Estado (fixo) -->
-                            <th>
-                                <select class="form-control filtro-select2" multiple data-fixed="1">
-                                    <option value="Livre">Livre</option>
-                                    <option value="Ocupado">Ocupado</option>
-                                </select>
-                            </th>
-                            <!-- 5: Tipo (fixo) -->
-                            <th>
-                                <select class="form-control filtro-select2" multiple data-fixed="1">
-                                    <option value="P">Permanente</option>
-                                    <option value="">Temporário</option>
-                                </select>
-                            </th>
-                            <!-- 6: Início (sem filtro) -->
-                            <th></th>
-                            <!-- 7: Fim (sem filtro) -->
-                            <th></th>
-                            <!-- 8: Identificação -->
-                            <th><!--<select class="form-control filtro-select2" multiple></select>--></th>
-                            <!-- 9: Observações (sem filtro) -->
-                            <th></th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        {% for linha in tabela_recursos %}
-                            <tr>
-                                <td>{{ linha.edificio }}</td>
-                                <td>{{ linha.piso }}</td>
-                                <td>{{ linha.dependencia }}</td>
-                                <td>{{ linha.recurso }}</td>
-
-                                <td class="{% if linha.estado == 'Ocupado' %}text-danger{% else %}text-navy{% endif %}">
-                                    {{ linha.estado }}
-                                </td>
-
-                                <td>{{ linha.tipo }}</td>
-
-                                {# Início / Fim / Identificação com várias linhas (inclui futuras) #}
-                                <td>{{ linha.data_inicio|safe }}</td>
-                                <td>{{ linha.data_fim|safe }}</td>
-                                <td>{{ linha.identificacao|safe }}</td>
-
-                                {# Observações: atual + futuras (se existirem) #}
-                                <td>{{ linha.observacoes|safe }}</td>
-                            </tr>
-                        {% endfor %}
-                        </tbody>
-
-                    </table>
-
+                    <div class="table-responsive">
+                        <table id="tabela-alojamento" class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col" class="text-nowrap">Edifício</th>
+                                    <th scope="col">Piso</th>
+                                    <th scope="col">Dependência</th>
+                                    <th scope="col">Recurso</th>
+                                    <th scope="col" class="text-nowrap">Estado atual</th>
+                                    <th scope="col">Tipo</th>
+                                    <th scope="col">Início</th>
+                                    <th scope="col">Fim</th>
+                                    <th scope="col">Identificação</th>
+                                    <th scope="col">Observações</th>
+                                </tr>
+                                <tr class="linha-filtros">
+                                    <td><select id="aloj-edificio" class="filtro-select2" data-column="0" aria-label="Filtrar por edifício" multiple></select></td>
+                                    <td><select id="aloj-piso" class="filtro-select2" data-column="1" aria-label="Filtrar por piso" multiple></select></td>
+                                    <td><select id="aloj-dependencia" class="filtro-select2" data-column="2" aria-label="Filtrar por dependência" multiple></select></td>
+                                    <td><select id="aloj-recurso" class="filtro-select2" data-column="3" aria-label="Filtrar por recurso" multiple></select></td>
+                                    <td><select id="aloj-estado" class="filtro-select2" data-column="4" aria-label="Filtrar por estado atual" multiple></select></td>
+                                    <td><select id="aloj-tipo" class="filtro-select2" data-column="5" aria-label="Filtrar por tipo" multiple></select></td>
+                                    <td colspan="4"></td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for linha in tabela_recursos %}
+                                    <tr>
+                                        <td>{{ linha.edificio }}</td>
+                                        <td>{{ linha.piso }}</td>
+                                        <td>{{ linha.dependencia }}</td>
+                                        <td>{{ linha.recurso }}</td>
+                                        <td>
+                                            <span class="badge {% if linha.estado == 'Ocupado' %}text-warning bg-warning-subtle{% else %}text-success bg-success-subtle{% endif %}">{{ linha.estado }}</span>
+                                        </td>
+                                        <td>{{ linha.tipo }}</td>
+                                        <td class="text-nowrap">{{ linha.data_inicio|safe }}</td>
+                                        <td class="text-nowrap">{{ linha.data_fim|safe }}</td>
+                                        <td>{{ linha.identificacao|safe }}</td>
+                                        <td class="text-break">{{ linha.observacoes|safe }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p id="aloj-sem-resultados" class="text-center text-body-secondary p-3 mb-0" {% if tabela_recursos %}hidden{% endif %}>
+                        Não existem recursos para mostrar.
+                    </p>
                 </div>
             </div>
-
-        </div>
-        {% include 'footer.html' %}
+            {% include 'footer.html' %}
+        </main>
     </div>
-</div>
 
-<!-- Mainly scripts -->
-<script src="{% static "templates/inspinia/js/jquery-3.1.1.min.js" %}"></script>
-<script src="{% static "templates/inspinia/js/popper.min.js" %}"></script>
-<script src="{% static "templates/inspinia/js/bootstrap.js" %}"></script>
-<script src="{% static "templates/inspinia/js/plugins/metisMenu/jquery.metisMenu.js" %}"></script>
-<script src="{% static "templates/inspinia/js/plugins/slimscroll/jquery.slimscroll.min.js" %}"></script>
+    <script src="{% static 'assets/xlsx.full.min.js' %}"></script>
+    <script>
+        $(function () {
+            const pesquisa = document.getElementById('filtroTabela');
+            const total = document.getElementById('total-linhas');
+            const mensagem = document.getElementById('aloj-sem-resultados');
+            const filtros = $('.consulta-alojamento .filtro-select2');
+            const linhas = [...document.querySelectorAll('#tabela-alojamento tbody tr')].map(elemento => ({
+                elemento,
+                valores: [...elemento.cells].map(celula => celula.textContent.trim()),
+                texto: normalizar(elemento.innerText)
+            }));
 
-<!-- Custom and plugin javascript -->
-<script src="{% static "templates/inspinia/js/inspinia.js" %}"></script>
-<script src="{% static "templates/inspinia/js/plugins/pace/pace.min.js" %}"></script>
-<script src="{% static "templates/inspinia/js/plugins/select2/select2.full.min.js" %}"></script>
-<script src="{% static "assets/xlsx.full.min.js" %}"></script>
+            function normalizar(valor) {
+                return valor.toLocaleLowerCase('pt').normalize('NFD').replace(/\p{Diacritic}/gu, '');
+            }
 
-<script>
-    $(document).ready(function () {
+            function valorFiltro(linha, coluna) {
+                const valor = linha.valores[coluna];
+                if (coluna === 5 && valor === '') return 'temporario';
+                if (coluna !== 3 || !valor) return valor;
+                if (valor.startsWith('Cama')) return 'Cama';
+                if (valor.startsWith('Armário')) return 'Armário';
+                return 'Outro';
+            }
 
-        $(".select2").select2({theme: "bootstrap4", width: "100%"});
-
-        function filtrarTabela() {
-            let fEd = $("#filtroEdificio").val().toLowerCase();
-            let fPi = $("#filtroPiso").val().toLowerCase();
-            let fDep = $("#filtroDep").val().toLowerCase();
-            let fTipo = $("#filtroTipo").val().toLowerCase();
-
-            $("#tabelaAtribuicoes tbody tr").each(function () {
-                let colEd = $(this).find(".col-ed").text().toLowerCase();
-                let colPi = $(this).find(".col-piso").text().toLowerCase();
-                let colDep = $(this).find(".col-dep").text().toLowerCase();
-                let colTipo = $(this).find(".col-tipo").text().toLowerCase();
-
-                let show = true;
-
-                if (fEd && !colEd.includes(fEd)) show = false;
-                if (fPi && !colPi.includes(fPi)) show = false;
-                if (fDep && !colDep.includes(fDep)) show = false;
-                if (fTipo && colTipo !== fTipo && colTipo !== "") show = false;
-
-                $(this).toggle(show);
+            const tipos = {P: 'Permanente', temporario: 'Temporário'};
+            filtros.select2({
+                width: '100%',
+                placeholder: 'Todos',
+                templateResult: opcao => opcao.element?.dataset.indisponivel ? null : opcao.text
             });
-        }
 
-        $("#filtroEdificio, #filtroPiso, #filtroDep, #filtroTipo").on("change", filtrarTabela);
-    });
-</script>
+            function filtrarTabela() {
+                const termo = normalizar(pesquisa.value.trim());
+                const ativos = Array.from(filtros, filtro => ({
+                    filtro,
+                    coluna: Number(filtro.dataset.column),
+                    valores: $(filtro).val()
+                }));
 
-<script>
-    $(document).ready(function () {
+                const candidatas = linhas.filter(linha => linha.texto.includes(termo));
+                const corresponde = (linha, {coluna, valores}) =>
+                    !valores.length || valores.includes(valorFiltro(linha, coluna));
 
-        // Ativar Select2 nas caixas de filtro
-        $('.filtro-select2').select2({
-            width: '100%',
-            placeholder: 'Filtro...',
-            allowClear: true,
-            minimumResultsForSearch: 10
-        });
-
-        // Mapa de filtros → índice da coluna na tabela
-        // 0: Edifício, 1: Piso, 2: Dependência, 3: Recurso,
-        // 4: Estado,   5: Tipo, 8: Identificação
-        const colMap = [0, 1, 2, 3, 4, 5, 8];
-
-        // ------------------------------------------
-        // Carregar valores únicos nos filtros dinâmicos
-        // ------------------------------------------
-        function carregarFiltros() {
-
-            $(".linha-filtros select").each(function (fIndex) {
-
-                const col = colMap[fIndex];
-                if (col === undefined) return;  // colunas sem filtro
-
-                // Se tiver data-fixed="1", não mexer (Estado / Tipo)
-                if ($(this).attr("data-fixed") === "1") {
-                    return;
+                for (const atual of ativos) {
+                    const outros = ativos.filter(filtro => filtro !== atual);
+                    const disponiveis = new Set(candidatas
+                        .filter(linha => outros.every(filtro => corresponde(linha, filtro)))
+                        .map(linha => valorFiltro(linha, atual.coluna))
+                        .filter(Boolean));
+                    const valores = [...new Set([...disponiveis, ...atual.valores])];
+                    atual.filtro.replaceChildren(...valores.sort((a, b) => a.localeCompare(b, 'pt')).map(valor => {
+                        const opcao = new Option(atual.coluna === 5 ? tipos[valor] : valor, valor, false, atual.valores.includes(valor));
+                        if (!disponiveis.has(valor)) opcao.dataset.indisponivel = '1';
+                        return opcao;
+                    }));
+                    $(atual.filtro).trigger('change.select2');
                 }
 
-                let valores = new Set();
+                let visiveis = 0;
+                for (const linha of linhas) {
+                    const mostrar = linha.texto.includes(termo) && ativos.every(filtro => corresponde(linha, filtro));
+                    linha.elemento.style.display = mostrar ? '' : 'none';
+                    if (mostrar) visiveis++;
+                }
+                total.textContent = visiveis;
+                mensagem.hidden = visiveis !== 0;
+            }
 
-                $("#tabela-alojamento tbody tr").each(function () {
-                    let txt = $(this).find("td").eq(col).text().trim();
-
-                    // Regra especial: Recurso → converter para Cama / Armário / Outro
-                    if (col === 3 && txt) {
-                        if (txt.startsWith("Cama")) txt = "Cama";
-                        else if (txt.startsWith("Armário")) txt = "Armário";
-                        else txt = "Outro";
-                    }
-
-                    if (txt) valores.add(txt);
-                });
-
-                $(this).empty();
-                Array.from(valores).sort().forEach(v => {
-                    $(this).append(`<option value="${v}">${v}</option>`);
-                });
+            filtros.on('change', filtrarTabela);
+            pesquisa.addEventListener('input', filtrarTabela);
+            document.getElementById('limpar-filtros-alojamento').addEventListener('click', () => {
+                pesquisa.value = '';
+                filtros.val(null).trigger('change.select2');
+                filtrarTabela();
             });
-        }
-
-        carregarFiltros();
-
-        // ------------------------------------------
-        // Filtrar tabela com base nos filtros
-        // ------------------------------------------
-        function filtrarTabela() {
-
-            let filtros = $(".linha-filtros select");
-            let total = 0;
-
-            $("#tabela-alojamento tbody tr").each(function () {
-
-                let linha = $(this);
-                let mostrar = true;
-
-                filtros.each(function (fIndex) {
-
-                    const col = colMap[fIndex];
-                    if (col === undefined) return; // col sem filtro
-
-                    let valores = $(this).val();
-                    if (!valores || valores.length === 0) return; // filtro vazio
-
-                    let valorCelula = linha.find("td").eq(col).text().trim();
-                    let corresponde = false;
-
-                    valores.forEach(function (v) {
-
-                        if (col === 3) {
-                            // RECURSO → Cama / Armário / Outro
-                            let tipoRecurso;
-                            if (valorCelula.startsWith("Cama")) tipoRecurso = "Cama";
-                            else if (valorCelula.startsWith("Armário")) tipoRecurso = "Armário";
-                            else tipoRecurso = "Outro";
-
-                            if (tipoRecurso === v) {
-                                corresponde = true;
-                            }
-                        } else {
-                            // Comparação normal
-                            if (valorCelula === v) {
-                                corresponde = true;
-                            }
-                        }
-                    });
-
-                    if (!corresponde) {
-                        mostrar = false;
-                    }
-                });
-
-                linha.toggle(mostrar);
-                if (mostrar) total++;
-            });
-
-            $("#total-linhas").text(total);
-        }
-
-        $(".filtro-select2").on("change", filtrarTabela);
-    });
-</script>
+            filtrarTabela();
+        });
+    </script>
 
 <script>
     function exportTabelaWord() {
@@ -497,9 +197,7 @@
 
         let tabelaOriginal = document.querySelector("#tabela-alojamento");
         let clone = tabelaOriginal.cloneNode(true);
-
-        // Remove linha dos filtros
-        clone.querySelectorAll(".linha-filtros").forEach(e => e.remove());
+        clone.querySelector('.linha-filtros').remove();
 
         // Criar nova tbody limpa
         let novoTbody = document.createElement("tbody");
@@ -678,34 +376,4 @@
     }
 </script>
 
-<script>
-    function filtrarTabela() {
-        const input = document.getElementById("filtroTabela");
-        const filtro = input.value.toLowerCase();
-
-        const tabela = document.getElementById("tabela-alojamento");
-        const linhas = tabela.getElementsByTagName("tr");
-
-        for (let i = 1; i < linhas.length; i++) {
-
-            // ignorar linhas expandidas (.row-expand)
-            if (linhas[i].classList.contains("row-expand")) continue;
-
-            const tds = linhas[i].getElementsByTagName("td");
-            let mostra = false;
-
-            for (let j = 0; j < tds.length; j++) {
-                if (tds[j].innerText.toLowerCase().indexOf(filtro) > -1) {
-                    mostra = true;
-                    break;
-                }
-            }
-
-            linhas[i].style.display = mostra ? "" : "none";
-        }
-    }
-</script>
-
-</body>
-</html>
-
+{% endblock content %}

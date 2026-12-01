@@ -707,7 +707,13 @@ def analisar_texto_louvor_jd(texto):
                 "texto": r["text"],
             })
 
+    criterios_por_medalha = {}
+    for item in resultado.values():
+        criterios_por_medalha.setdefault(item["medalha"], []).append(item["encontrado"])
     resultado["_ranges"] = _ranges_sem_sobreposicao_jd(ranges_gerais)
+    resultado["medalhas_elegiveis"] = [
+        medalha for medalha, criterios in criterios_por_medalha.items() if all(criterios)
+    ]
 
     return resultado
 

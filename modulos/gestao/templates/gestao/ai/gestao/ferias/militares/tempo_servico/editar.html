@@ -1,10 +1,9 @@
-{% extends 'base.html' %}
+{% extends 'gestao/ai/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
 
-{% block content %}
-
+{% block ai_estilos %}
     <style>
         /* ===================== CALENDÁRIO (ESTILO EXEMPLO) ===================== */
         .cal-year-wrap {
@@ -122,285 +121,260 @@
 
         /* Outros */
     </style>
+{% endblock ai_estilos %}
 
-    <div id="wrapper">
-        {% include 'gestao/ai/gestao/barra_lateral.html' %}
+{% block ai_titulo %}
+    {% include 'titulo_pagina.html' with titulo_pagina='Editar' %}
+{% endblock ai_titulo %}
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
-
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>ÁREA INDIVIDUAL</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/area_individual/">Área Individual</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/area_individual/gestao/">Gestão</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/area_individual/gestao/ferias/">Férias</a></li>
-                        <li class="breadcrumb-item active"><strong>Editar</strong></li>
-                    </ol>
+{% block ai_conteudo %}
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h5 class="card-title">FÉRIAS <small class="ms-2">Editar um período de férias</small></h5>
                 </div>
-                <div class="col-lg-2"></div>
-            </div>
 
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="row">
-                    <div class="col-lg-12">
-                        <div class="ibox">
-                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                                <h4>FÉRIAS <small class="m-l-sm">Editar um período de férias</small></h4>
-                            </div>
+                <div class="card-body">
 
-                            <div class="ibox-content">
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger alert-dismissible">
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                            {% for error in form.non_field_errors %}
+                                <i class="ti ti-alert-triangle"></i> {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
 
-                                {% if form.non_field_errors %}
-                                    <div class="alert alert-danger alert-dismissable">
-                                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>
-                                        {% for error in form.non_field_errors %}
-                                            <i class="fas fa-exclamation-triangle"></i> {{ error }}
-                                        {% endfor %}
-                                    </div>
-                                {% endif %}
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="cal-year-wrap">
+                                <h3 class="text-success" style="margin-top:0;">Calendário {{ calendario_ano.year }}</h3>
 
-                                <div class="row">
-                                    <div class="col-sm-6">
-                                        <div class="cal-year-wrap">
-                                            <h3 class="text-success" style="margin-top:0;">Calendário {{ calendario_ano.year }}</h3>
+                                <div class="row cal-grid">
+                                    {% for m in calendario_ano.months %}
+                                        <div class="col-lg-2 col-md-4 col-sm-6 cal-month-col">
+                                            <div class="cal-month">
+                                                <div class="cal-month-title">{{ m.name }}</div>
 
-                                            <div class="row cal-grid">
-                                                {% for m in calendario_ano.months %}
-                                                    <div class="col-lg-2 col-md-4 col-sm-6 cal-month-col">
-                                                        <div class="cal-month">
-                                                            <div class="cal-month-title">{{ m.name }}</div>
+                                                <table class="cal-table">
+                                                    <thead>
+                                                    <tr>
+                                                        {% for wd in calendario_ano.weekdays %}
+                                                            <th>{{ wd }}</th>
+                                                        {% endfor %}
+                                                    </tr>
+                                                    </thead>
 
-                                                            <table class="cal-table">
-                                                                <thead>
-                                                                <tr>
-                                                                    {% for wd in calendario_ano.weekdays %}
-                                                                        <th>{{ wd }}</th>
-                                                                    {% endfor %}
-                                                                </tr>
-                                                                </thead>
+                                                    <tbody>
+                                                    {% for w in m.weeks %}
+                                                        <tr>
+                                                            {% for d in w.days %}
+                                                                <td class="
+                                                            {% if not d.in_month %}
+                                                                cal-out
+                                                            {% else %}
+                                                                {% if d.is_holiday %}
+                                                                    cal-holiday
+                                                                {% else %}
+                                                                    {% if d.is_sat %}cal-sat{% endif %}
+                                                                    {% if d.is_sun %}cal-sun{% endif %}
 
-                                                                <tbody>
-                                                                {% for w in m.weeks %}
-                                                                    <tr>
-                                                                        {% for d in w.days %}
-                                                                            <td class="
-                                                                        {% if not d.in_month %}
-                                                                            cal-out
-                                                                        {% else %}
-                                                                            {% if d.is_holiday %}
-                                                                                cal-holiday
-                                                                            {% else %}
-                                                                                {% if d.is_sat %}cal-sat{% endif %}
-                                                                                {% if d.is_sun %}cal-sun{% endif %}
+                                                                    {# ✅ Férias: só pinta se for dia útil (não feriado, não sábado, não domingo) #}
+                                                                    {% if d.leave_type and not d.is_sat and not d.is_sun %}
+                                                                        cal-leave-{{ d.leave_type }}
+                                                                    {% endif %}
+                                                                {% endif %}
 
-                                                                                {# ✅ Férias: só pinta se for dia útil (não feriado, não sábado, não domingo) #}
-                                                                                {% if d.leave_type and not d.is_sat and not d.is_sun %}
-                                                                                    cal-leave-{{ d.leave_type }}
-                                                                                {% endif %}
-                                                                            {% endif %}
-
-                                                                            {% if d.is_today %} cal-today{% endif %}
+                                                                {% if d.is_today %} cal-today{% endif %}
+                                                            {% endif %}
+                                                        "
+                                                                        {% if d.is_holiday %}
+                                                                    title="{% for h in d.holidays %}{{ h.descricao }}{% if not forloop.last %} | {% endif %}{% endfor %}"
                                                                         {% endif %}
-                                                                    "
-                                                                                    {% if d.is_holiday %}
-                                                                                title="{% for h in d.holidays %}{{ h.descricao }}{% if not forloop.last %} | {% endif %}{% endfor %}"
-                                                                                    {% endif %}
-                                                                            >
-                                                                                {% if d.day %}{{ d.day }}{% else %}&nbsp;{% endif %}
-                                                                            </td>
-                                                                        {% endfor %}
-                                                                    </tr>
-                                                                {% endfor %}
-                                                                </tbody>
-                                                            </table>
-                                                        </div>
-                                                    </div>
-
-                                                    {% if forloop.counter == 6 %}
-                                                        <div class="clearfix visible-lg-block"></div>
-                                                    {% endif %}
-                                                {% endfor %}
+                                                                >
+                                                                    {% if d.day %}{{ d.day }}{% else %}&nbsp;{% endif %}
+                                                                </td>
+                                                            {% endfor %}
+                                                        </tr>
+                                                    {% endfor %}
+                                                    </tbody>
+                                                </table>
                                             </div>
                                         </div>
-                                        <hr>
 
-                                        <form method="post" action="" enctype="multipart/form-data">
-                                            <div class="row">
-                                                <div class="col-sm-12">
-                                                    <h2 class="text-success">Férias do Tempo de Serviço</h2>
-                                                    <h5>n.º 1 do Art.º 96.º do EMFAR, conjugado com o n.º 4 do Art.º
-                                                        126.º da Lei 35/2014 de 20Jun</h5>
+                                        {% if forloop.counter == 6 %}
+                                            <div class="clearfix visible-lg-block"></div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <hr>
 
-                                                    {% if user_ccs and nr_indicacoes_ccs > 0 %}
-                                                        <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#indicacoes">
-                                                            <i class="fa fa-info-circle"></i> Indicações da Subunidade
-                                                        </button>
-                                                    {% elif user_compge and nr_indicacoes_compge > 0 %}
-                                                        <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#indicacoes">
-                                                            <i class="fa fa-info-circle"></i> Indicações da Subunidade
-                                                        </button>
-                                                    {% elif user_btm_ccs and nr_indicacoes_btm_ccs > 0 %}
-                                                        <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#indicacoes">
-                                                            <i class="fa fa-info-circle"></i> Indicações da Subunidade
-                                                        </button>
-                                                    {% elif user_btm_ctm and nr_indicacoes_btm_ctm > 0 %}
-                                                        <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#indicacoes">
-                                                            <i class="fa fa-info-circle"></i> Indicações da Subunidade
-                                                        </button>
-                                                    {% elif user_btm_ctmap and nr_indicacoes_btm_ctmap > 0 %}
-                                                        <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#indicacoes">
-                                                            <i class="fa fa-info-circle"></i> Indicações da Subunidade
-                                                        </button>
-                                                    {% endif %}
-                                                </div>
-                                            </div>
+                            <form method="post" action="" enctype="multipart/form-data">
+                                <div class="row">
+                                    <div class="col-sm-12">
+                                        <h2 class="text-success">Férias do Tempo de Serviço</h2>
+                                        <h5>n.º 1 do Art.º 96.º do EMFAR, conjugado com o n.º 4 do Art.º
+                                            126.º da Lei 35/2014 de 20Jun</h5>
 
-                                            <hr>
-
-                                            <div class="row">
-                                                <div class="col-sm-12">
-                                                    {% csrf_token %}
-                                                    <div class="d-none">{{ form.user }}</div>
-                                                    <div class="d-none">{{ form.situacao_diaria }}</div>
-                                                    <div class="d-none">{{ form.artigo }}</div>
-                                                    <div class="d-none">{{ form.numero_dias }}</div>
-                                                    <div class="d-none">{{ form.observacoes }}</div>
-                                                    <div class="d-none">{{ form.alteracao }}</div>
-                                                    <div class="d-none">{{ form.alteracao_referencias }}</div>
-                                                    <div class="d-none">{{ form.autorizacao }}</div>
-                                                    <div class="d-none">{{ form.verificacao }}</div>
-                                                    <div class="d-none">{{ form.lancamento_os_inicio }}</div>
-                                                    <div class="d-none">{{ form.lancamento_os_apresentacao }}</div>
-                                                    <div class="d-none">{{ form.lancamento_os_inicio_nr_os }}</div>
-                                                    <div class="d-none">{{ form.lancamento_os_apresentacao_nr_os }}</div>
-
-                                                    <div class="row">
-                                                        <div class="col-sm-4">{{ form.data_hora_inicio|as_crispy_field }}</div>
-                                                        <div class="col-sm-4">{{ form.data_hora_fim|as_crispy_field }}</div>
-                                                    </div>
-
-                                                    <br>
-
-                                                    <div class="row">
-                                                        <div class="col-sm-12">
-                                                            {{ form.continuacao_licenca|as_crispy_field }}
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div class="col-sm-12">
-                                                    <div class="ibox-content" style="padding-left:0; padding-right:0;">
-                                                        <hr>
-                                                        <button class="btn btn-primary btn-sm" type="submit">
-                                                            <i class="fa fa-save"></i> Gravar
-                                                        </button>
-                                                        <button class="btn btn-outline btn-white btn-sm" type="button"
-                                                                onclick="location.href = '/gestao/area_individual/gestao/ferias/';">
-                                                            <i class="fa fa-undo-alt"></i> Cancelar
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </form>
-                                    </div>
-                                    <div class="col-sm-6" style="background: rgba(0, 0, 0, 0.05); padding-top: 10px; border-radius: 10px">
-                                        <p class="text-navy"><strong>INSTRUÇÕES:</strong></p>
-
-                                        <p>1º - As <strong class="text-danger">férias do ano anterior</strong> devem
-                                            <strong>sempre</strong> ser programadas em primeiro lugar. As <strong class="text-success">férias do tempo de serviço</strong> devem
-                                            <strong>sempre</strong> ser programadas em segundo lugar.</p>
-
-                                        <p>2º - A <strong>data de início</strong> da licença é referida ao toque de
-                                            ordem do dia útil anterior. A <strong>data de fim</strong> da licença é
-                                            exatamente o dia em que termina a licença às 08h30.</p>
-
-                                        <table>
-                                            <tr>
-                                                <td><h3 class="text-danger">Exemplo 1:</h3></td>
-                                                <td></td>
-                                            </tr>
-                                            <tr>
-                                                <td style="vertical-align: top">
-                                                    <img src="{% static "img/instrucoes/marcacao_ferias_1.png" %}">
-                                                </td>
-                                                <td style="width: 20px;"></td>
-                                                <td style="vertical-align: top">
-                                                    <h4 class="text-dark">Marcação de
-                                                        <button class="btn btn-primary btn-circle btn-outline" type="button">5</button>
-                                                        dias de férias, de 9 a 13 de Março de 2020:
-                                                    </h4>
-                                                    <br>
-                                                    <h5>PASSAPORTE:</h5>
-                                                    <b class="text-navy">Data/Hora de início:</b> 06 de Março ás 16h00.<br>
-                                                    <b class="text-danger">Data/Hora de fim:</b> 16 de Março ás 08h30.
-                                                </td>
-                                            </tr>
-                                        </table>
-
-                                        <br>
-
-                                        <p>3º - Se for necessário juntar licenças de artigos diferentes, a <strong>data
-                                            de início</strong> da segunda licença é exatamente o mesmo dia e hora da
-                                            <strong>data de fim</strong> da primeira licença.</p>
-
-                                        <table>
-                                            <tr>
-                                                <td><h3 class="text-danger">Exemplo 2:</h3></td>
-                                                <td></td>
-                                            </tr>
-                                            <tr>
-                                                <td style="vertical-align: top">
-                                                    <img src="{% static "img/instrucoes/marcacao_ferias_2.png" %}">
-                                                </td>
-                                                <td style="width: 20px;"></td>
-                                                <td style="vertical-align: top">
-                                                    <h4 class="text-dark">Marcação de
-                                                        <button class="btn btn-danger btn-circle btn-outline" type="button">3</button>
-                                                        dias de férias do ano anterior, de 23 a 25 de Março de 2020:
-                                                    </h4>
-                                                    <h4 class="text-dark">Marcação de
-                                                        <button class="btn btn-primary btn-circle btn-outline" type="button">2</button>
-                                                        dias de férias do ano corrente, de 26 a 27 de Março de 2020:
-                                                    </h4>
-                                                    <br>
-                                                    <h5>1º PASSAPORTE (Férias do ano anterior):</h5>
-                                                    <b class="text-navy">Data/Hora de início:</b> 20 de Março ás 16h00.<br>
-                                                    <b class="text-danger">Data/Hora de fim:</b> 26 de Março ás 08h30.
-                                                    <br><br>
-                                                    <h5>2º PASSAPORTE (Férias do ano corrente):</h5>
-                                                    <b class="text-navy">Data/Hora de início:</b> 26 de Março ás 08h30.<br>
-                                                    <b class="text-danger">Data/Hora de fim:</b> 25 de Março ás 08h30.<br>
-                                                    No 2º passaporte, colocar um "visto" em <b>Continuação de Licença:</b>
-                                                    <img src="{% static "img/instrucoes/marcacao_ferias_3.png" %}">
-                                                </td>
-                                            </tr>
-                                        </table>
+                                        {% if user_ccs and nr_indicacoes_ccs > 0 %}
+                                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#indicacoes">
+                                                <i class="ti ti-info-circle"></i> Indicações da Subunidade
+                                            </button>
+                                        {% elif user_compge and nr_indicacoes_compge > 0 %}
+                                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#indicacoes">
+                                                <i class="ti ti-info-circle"></i> Indicações da Subunidade
+                                            </button>
+                                        {% elif user_btm_ccs and nr_indicacoes_btm_ccs > 0 %}
+                                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#indicacoes">
+                                                <i class="ti ti-info-circle"></i> Indicações da Subunidade
+                                            </button>
+                                        {% elif user_btm_ctm and nr_indicacoes_btm_ctm > 0 %}
+                                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#indicacoes">
+                                                <i class="ti ti-info-circle"></i> Indicações da Subunidade
+                                            </button>
+                                        {% elif user_btm_ctmap and nr_indicacoes_btm_ctmap > 0 %}
+                                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#indicacoes">
+                                                <i class="ti ti-info-circle"></i> Indicações da Subunidade
+                                            </button>
+                                        {% endif %}
                                     </div>
                                 </div>
 
-                            </div>
+                                <hr>
+
+                                <div class="row">
+                                    <div class="col-sm-12">
+                                        {% csrf_token %}
+                                        <div class="d-none">{{ form.user }}</div>
+                                        <div class="d-none">{{ form.situacao_diaria }}</div>
+                                        <div class="d-none">{{ form.artigo }}</div>
+                                        <div class="d-none">{{ form.numero_dias }}</div>
+                                        <div class="d-none">{{ form.observacoes }}</div>
+                                        <div class="d-none">{{ form.alteracao }}</div>
+                                        <div class="d-none">{{ form.alteracao_referencias }}</div>
+                                        <div class="d-none">{{ form.autorizacao }}</div>
+                                        <div class="d-none">{{ form.verificacao }}</div>
+                                        <div class="d-none">{{ form.lancamento_os_inicio }}</div>
+                                        <div class="d-none">{{ form.lancamento_os_apresentacao }}</div>
+                                        <div class="d-none">{{ form.lancamento_os_inicio_nr_os }}</div>
+                                        <div class="d-none">{{ form.lancamento_os_apresentacao_nr_os }}</div>
+
+                                        <div class="row">
+                                            <div class="col-sm-4" data-ai-campo-data-hora>{{ form.data_hora_inicio|as_crispy_field }}</div>
+                                            <div class="col-sm-4" data-ai-campo-data-hora>{{ form.data_hora_fim|as_crispy_field }}</div>
+                                        </div>
+
+                                        <br>
+
+                                        <div class="row">
+                                            <div class="col-sm-12">
+                                                {{ form.continuacao_licenca|as_crispy_field }}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-sm-12">
+                                        {% url 'area_individual_gestao_ferias' as cancelar_url %}
+                                        {% include 'gestao/ai/_acoes_formulario.html' with cancelar_url=cancelar_url only %}
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="col-sm-6" style="background: rgba(0, 0, 0, 0.05); padding-top: 10px; border-radius: 10px">
+                            <p class="text-primary"><strong>INSTRUÇÕES:</strong></p>
+
+                            <p>1º - As <strong class="text-danger">férias do ano anterior</strong> devem
+                                <strong>sempre</strong> ser programadas em primeiro lugar. As <strong class="text-success">férias do tempo de serviço</strong> devem
+                                <strong>sempre</strong> ser programadas em segundo lugar.</p>
+
+                            <p>2º - A <strong>data de início</strong> da licença é referida ao toque de
+                                ordem do dia útil anterior. A <strong>data de fim</strong> da licença é
+                                exatamente o dia em que termina a licença às 08h30.</p>
+
+                            <table>
+                                <tr>
+                                    <td><h3 class="text-danger">Exemplo 1:</h3></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td style="vertical-align: top">
+                                        <img src="{% static "img/instrucoes/marcacao_ferias_1.png" %}">
+                                    </td>
+                                    <td style="width: 20px;"></td>
+                                    <td style="vertical-align: top">
+                                        <h4 class="text-dark">Marcação de
+                                            <button class="btn btn-soft-primary btn-sm btn-icon" type="button">5</button>
+                                            dias de férias, de 9 a 13 de Março de 2020:
+                                        </h4>
+                                        <br>
+                                        <h5>PASSAPORTE:</h5>
+                                        <b class="text-primary">Data/Hora de início:</b> 06 de Março ás 16h00.<br>
+                                        <b class="text-danger">Data/Hora de fim:</b> 16 de Março ás 08h30.
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <br>
+
+                            <p>3º - Se for necessário juntar licenças de artigos diferentes, a <strong>data
+                                de início</strong> da segunda licença é exatamente o mesmo dia e hora da
+                                <strong>data de fim</strong> da primeira licença.</p>
+
+                            <table>
+                                <tr>
+                                    <td><h3 class="text-danger">Exemplo 2:</h3></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td style="vertical-align: top">
+                                        <img src="{% static "img/instrucoes/marcacao_ferias_2.png" %}">
+                                    </td>
+                                    <td style="width: 20px;"></td>
+                                    <td style="vertical-align: top">
+                                        <h4 class="text-dark">Marcação de
+                                            <button class="btn btn-soft-danger btn-sm btn-icon" type="button">3</button>
+                                            dias de férias do ano anterior, de 23 a 25 de Março de 2020:
+                                        </h4>
+                                        <h4 class="text-dark">Marcação de
+                                            <button class="btn btn-soft-primary btn-sm btn-icon" type="button">2</button>
+                                            dias de férias do ano corrente, de 26 a 27 de Março de 2020:
+                                        </h4>
+                                        <br>
+                                        <h5>1º PASSAPORTE (Férias do ano anterior):</h5>
+                                        <b class="text-primary">Data/Hora de início:</b> 20 de Março ás 16h00.<br>
+                                        <b class="text-danger">Data/Hora de fim:</b> 26 de Março ás 08h30.
+                                        <br><br>
+                                        <h5>2º PASSAPORTE (Férias do ano corrente):</h5>
+                                        <b class="text-primary">Data/Hora de início:</b> 26 de Março ás 08h30.<br>
+                                        <b class="text-danger">Data/Hora de fim:</b> 25 de Março ás 08h30.<br>
+                                        No 2º passaporte, colocar um "visto" em <b>Continuação de Licença:</b>
+                                        <img src="{% static "img/instrucoes/marcacao_ferias_3.png" %}">
+                                    </td>
+                                </tr>
+                            </table>
                         </div>
                     </div>
+
                 </div>
             </div>
-
-            {% include 'footer.html' %}
         </div>
     </div>
+{% endblock ai_conteudo %}
 
+{% block ai_extras %}
     {# ===================== MODAL INDICAÇÕES ===================== #}
-    <div class="modal inmodal fade" id="indicacoes" tabindex="-1" role="dialog" aria-hidden="true" style="display: none;">
+    <div class="modal fade" id="indicacoes" tabindex="-1" role="dialog" aria-hidden="true" style="display: none;">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h4 class="modal-title"><i class="fa fa-info-circle text-success"></i> Indicações</h4>
-                    <small class="font-bold">Indicações dadas pela subunidade sobre o planeamento de férias.</small>
+                    <h4 class="modal-title"><i class="ti ti-info-circle text-success"></i> Indicações</h4>
+                    <small class="fw-bold">Indicações dadas pela subunidade sobre o planeamento de férias.</small>
                 </div>
                 <div class="modal-body">
-                    <table class="table table-hover">
+                    <div class="table-responsive">
+<table class="table table-hover">
                         <thead>
                         <tr>
                             <th style="width: 15%;"><b>INDICAÇÃO</b></th>
@@ -526,12 +500,12 @@
                             {% endfor %}
                         {% endif %}
                     </table>
+</div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-white" data-dismiss="modal">Fechar</button>
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Fechar</button>
                 </div>
             </div>
         </div>
     </div>
-
-{% endblock content %}
+{% endblock ai_extras %}

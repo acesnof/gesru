@@ -1,0 +1,25 @@
+{# Confirmação da edição em massa do Tipo (texto simples) #}
+<form method="post" action="{{ action_url }}">
+    {% csrf_token %}
+    {% for m in materiais %}<input type="hidden" name="ids" value="{{ m.pk }}">{% endfor %}
+    <input type="hidden" name="tipo" value="{{ tipo }}">
+    <input type="hidden" name="confirmado" value="1">
+    <div class="modal-header">
+        <h4 class="modal-title">Confirmar alteração de tipo</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body">
+        {% if a_mudar %}
+            <p class="mb-2">Vai alterar o tipo de <strong>{{ a_mudar|length }} material{{ a_mudar|length|pluralize:"is" }}</strong> para <strong>{{ tipo }}</strong>.</p>
+            {% if a_mudar|length < materiais|length %}<p class="mb-2 text-muted small">{{ materiais|length|add:"0" }} selecionados; os restantes já são do tipo {{ tipo }}.</p>{% endif %}
+            {% if a_mudar|length >= 20 %}<p class="mb-2 text-danger">Atenção: é uma alteração grande. Confirme que a seleção está correta.</p>{% endif %}
+            <p class="mb-0">Tem a certeza que pretende continuar?</p>
+        {% else %}
+            <p class="mb-0">Todos os materiais selecionados já são do tipo <strong>{{ tipo }}</strong>. Não há nada a alterar.</p>
+        {% endif %}
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        {% if a_mudar %}<button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-check me-1" aria-hidden="true"></i>Confirmar ({{ a_mudar|length }})</button>{% endif %}
+    </div>
+</form>

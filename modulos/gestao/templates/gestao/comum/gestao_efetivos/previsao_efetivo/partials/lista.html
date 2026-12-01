@@ -7,28 +7,27 @@
         width: 100%;
         border-collapse: collapse;
         table-layout: auto;
-        border: 2px solid #3db294;
+        border: 1px solid var(--ins-border-color);
     }
 
     table#tabela-pessoas th {
-        border: 1px solid #3db294;
+        border: 1px solid var(--ins-border-color);
         padding: 4px;
         font-size: 12px;
         vertical-align: middle;
         height: 25px;
         text-align: center;
-        font-weight: lighter;
-        text-transform: uppercase;
+        font-weight: 600;
     }
 
     table#tabela-pessoas td {
-        border: 1px solid #3db294;
+        border: 1px solid var(--ins-border-color);
         padding: 4px;
         font-size: 10px;
         vertical-align: middle;
         height: 25px;
         text-align: center;
-        color: #113129;
+        color: var(--ins-body-color);
     }
 
     .ajuste {
@@ -49,7 +48,7 @@
     }
 
     table#tabela-pessoas tbody tr:hover {
-        background-color: #f2f2f2;
+        background-color: rgba(var(--ins-primary-rgb), .06);
     }
 
     .select2-container .select2-selection--single,
@@ -61,15 +60,6 @@
 
     .filtro-select2 {
         font-size: 10px;
-    }
-
-    .ident_b {
-        background-color: #3db294;
-        color: white;
-    }
-
-    .ident {
-        background-color: #3db294;
     }
 
     .foto-coluna img {
@@ -95,41 +85,24 @@
     }
 </style>
 
-<div class="row">
-    <div class="col-sm-3">
-        <div style="margin-bottom: 10px;">
-            <input
-                    type="text"
-                    id="filtro-global"
-                    class="form-control"
-                    placeholder="Pesquisa rápida..."
-                    style="font-size: 12px; width: 100%; height: 31px;"
-            >
-        </div>
-    </div>
-
-    <div class="col-sm-6">
-        <div id="contador-situacoes" style="margin-bottom: 10px; font-weight: bold; font-size: 20px;">
-            TOTAL: <span id="total-situacoes" class="text-danger">0</span>
-            <small class="m-l-sm" style="font-size: 12px; font-weight: normal;">
-                em {{ data_hora_ref|date:'d/m/Y H:i' }}
-                {% if modo_previsao == 'nao_presentes' %}
-                    — Não Presentes
-                {% else %}
-                    — Presentes
-                {% endif %}
-            </small>
-        </div>
-    </div>
-
-    <div class="col-sm-3">
-        <button id="exportar-excel" class="btn btn-success btn-xs float-right" style="margin-bottom: 10px;">
-            <i class="fa fa-file-excel"></i> Exportar Excel
-        </button>
-    </div>
+<div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-2">
+    {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='filtro-global' %}
+    <button type="button" id="limpar-filtros-previsao" class="btn btn-light btn-sm">
+        <i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar filtros
+    </button>
+    <span id="contador-situacoes" class="badge bg-light text-body fw-normal" role="status">
+        <strong id="total-situacoes">0</strong> registos
+    </span>
+    <span class="small text-muted">
+        {{ data_hora_ref|date:'d/m/Y H:i' }} · {% if modo_previsao == 'nao_presentes' %}Não presentes{% else %}Presentes{% endif %}
+    </span>
+    <button type="button" id="exportar-excel" class="btn btn-soft-success btn-sm ms-lg-auto">
+        <i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i>Exportar Excel
+    </button>
 </div>
 
-<table id="tabela-pessoas">
+<div class="table-responsive">
+<table class="gestao-comum-tabela table table-sm align-middle mb-0" id="tabela-pessoas">
     <thead>
     <tr>
         <th class="ident_b"></th>
@@ -150,7 +123,8 @@
         <th class="ident"></th>
         {% for i in colunas_filtro %}
             <th class="ident">
-                <select class="form-control filtro-select2" multiple></select>
+                {# NIM e Nome (colunas 1 e 5) sem filtro por coluna: usa-se a pesquisa #}
+                {% if i != 0 and i != 4 %}<select class="form-control filtro-select2" multiple data-coluna="{{ i|add:1 }}"></select>{% endif %}
             </th>
         {% endfor %}
         <th class="ident"></th>
@@ -199,7 +173,7 @@
             <td>
                 {% if p.situacao_diaria %}
                     <span
-                            class="{% if p.situacao_diaria.situacao_diaria.situacao == 'Serviço' %}label label-warning{% else %}label label-danger{% endif %}"
+                            class="badge {% if p.situacao_diaria.situacao_diaria.situacao == 'Serviço' %}badge-soft-warning{% else %}badge-soft-danger{% endif %}"
                             title="De: {{ p.situacao_diaria.data_hora_inicio|date:'d/m/Y H:i' }} Até: {{ p.situacao_diaria.data_hora_fim|date:'d/m/Y H:i' }}{% if p.situacao_diaria.observacoes %} | {{ p.situacao_diaria.observacoes }}{% endif %}"
                     >
                         {{ p.situacao_diaria.situacao_diaria.situacao }}{% if p.situacao_diaria.situacao_diaria.tipo %} / {{ p.situacao_diaria.situacao_diaria.tipo }}{% endif %}
@@ -207,47 +181,56 @@
                 {% endif %}
             </td>
 
-            <td class="ajuste">
+            <td class="ajuste text-end">
                 <a
                         title="Detalhe"
+                        aria-label="Detalhe"
+                        class="btn btn-soft-secondary btn-icon btn-sm"
                         href="#"
                         onclick="window.open('{{ base_url_gestao }}/pessoas_vinculadas/{{ p.id }}/detalhe/', '_blank'); return false;"
                 >
-                    <i title="Detalhe" class="fa-solid fa-square-user fa-2x text-success"></i>
+                    <i class="ti ti-user" aria-hidden="true"></i>
                 </a>
 
                 <a
                         title="Situações Diárias"
+                        aria-label="Situações Diárias"
+                        class="btn btn-soft-success btn-icon btn-sm"
                         href="#"
                         onclick="window.open('{{ base_url_gestao }}/{{ p.id }}/situacoes_diarias/individual/lista/', '_blank'); return false;"
                 >
-                    <i title="Situações Diárias" class="fa-solid fa-square-s fa-2x text-navy"></i>
+                    <i class="ti ti-calendar-event" aria-hidden="true"></i>
                 </a>
 
                 <a
                         title="Gestão Dias Mérito"
+                        aria-label="Gestão Dias Mérito"
+                        class="btn btn-soft-warning btn-icon btn-sm"
                         href="#"
                         onclick="window.open('{{ base_url_gestao }}/{{ p.id }}/situacoes_diarias/individual/gestao/merito_dispensa/', '_blank'); return false;"
                 >
-                    <i title="Gestão Dias Mérito" class="fa-solid fa-square-m fa-2x text-info"></i>
+                    <i class="ti ti-award" aria-hidden="true"></i>
                 </a>
 
                 <a
                         title="Gestão Férias"
+                        aria-label="Gestão Férias"
+                        class="btn btn-soft-danger btn-icon btn-sm"
                         href="#"
                         onclick="window.open('{{ base_url_gestao }}/{{ p.id }}/situacoes_diarias/individual/gestao/licenca_para_ferias/', '_blank'); return false;"
                 >
-                    <i title="Gestão Férias" class="fa-solid fa-square-f fa-2x text-danger"></i>
+                    <i class="ti ti-beach" aria-hidden="true"></i>
                 </a>
 
                 {% if request.user|has_group:'ADMIN Administradores' or request.user|has_group:'CCS Adjunto do Comandante' or request.user|has_group:'CompGE Adjunto do Comandante' or request.user|has_group:'BTm Adjunto do Comandante' or request.user|has_group:'BTm CCS Adjunto do Comandante' or request.user|has_group:'BTm CTm Adjunto do Comandante' or request.user|has_group:'BTm CTmAp Adjunto do Comandante' or request.user|has_group:'EM SecPes Pessoal Sargento de Pessoal' %}
-                    &nbsp;
                     <a
                             title="Alterar Password"
+                            aria-label="Alterar Password"
+                            class="btn btn-light btn-icon btn-sm"
                             href="#"
                             onclick="window.open('{{ base_url_gestao }}/{{ p.id }}/situacoes_diarias/individual/gestao/licenca_para_ferias/', '_blank'); return false;"
                     >
-                        <i title="Alterar Password" class="fa-solid fa-unlock fa-2x" style="color: grey"></i>
+                        <i class="ti ti-lock" aria-hidden="true"></i>
                     </a>
                 {% endif %}
             </td>
@@ -259,6 +242,7 @@
     {% endfor %}
     </tbody>
 </table>
+</div>
 
 <script>
     window.inicializarPrevisaoEfetivoLista = function () {
@@ -266,6 +250,7 @@
         const filtroGlobal = document.getElementById("filtro-global");
         const totalElement = document.getElementById("total-situacoes");
         const botaoExportar = document.getElementById("exportar-excel");
+        const botaoLimpar = document.getElementById("limpar-filtros-previsao");
 
         if (!tabela || !filtroGlobal || !totalElement) {
             return;
@@ -277,13 +262,14 @@
 
         function getFiltrosSelecionados() {
             return Array.from(document.querySelectorAll('.filtro-select2')).map(function (sel) {
+                const coluna = Number(sel.dataset.coluna);
                 if (typeof $ !== 'undefined' && typeof $.fn.select2 === 'function') {
-                    return $(sel).val() || [];
+                    return {coluna: coluna, valores: $(sel).val() || []};
                 }
 
-                return Array.from(sel.selectedOptions).map(function (option) {
+                return {coluna: coluna, valores: Array.from(sel.selectedOptions).map(function (option) {
                     return option.value;
-                });
+                })};
             });
         }
 
@@ -317,8 +303,8 @@
                     valores[10]
                 ];
 
-                const passaColunas = filtros.every(function (filtro, i) {
-                    return filtro.length === 0 || filtro.includes(dadosFiltraveis[i]);
+                const passaColunas = filtros.every(function (filtro) {
+                    return filtro.valores.length === 0 || filtro.valores.includes(dadosFiltraveis[filtro.coluna - 1]);
                 });
 
                 const passaGlobal = !global || limparTexto(row.textContent).toLowerCase().includes(global);
@@ -405,7 +391,7 @@
             });
 
             for (let col = 1; col <= 10; col++) {
-                const select = filtros[col - 1];
+                const select = document.querySelector('.filtro-select2[data-coluna="' + col + '"]');
 
                 if (!select) {
                     continue;
@@ -512,6 +498,18 @@
             botaoExportar.removeEventListener('click', exportarExcel);
             botaoExportar.addEventListener('click', exportarExcel);
         }
+
+        botaoLimpar.onclick = function () {
+            filtroGlobal.value = '';
+            tabela.querySelectorAll('.filtro-select2').forEach(select => {
+                Array.from(select.options).forEach(option => { option.selected = false; });
+                if (typeof $ !== 'undefined' && typeof $.fn.select2 === 'function') {
+                    $(select).trigger('change.select2');
+                }
+            });
+            filtrarTabela();
+            filtroGlobal.focus();
+        };
 
         carregarFiltros();
     };

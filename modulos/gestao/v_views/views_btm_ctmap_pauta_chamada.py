@@ -1,7 +1,7 @@
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render
 
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_btm_ctmap_secretaria
 from modulos.gestao.utils import construir_contexto_pauta_chamada
 
 

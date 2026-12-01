@@ -1,20 +1,13 @@
+{% extends 'gestao/comum/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
 {% load custom_filters %}
-<!DOCTYPE html>
-<html lang="pt">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GesRU</title>
 
-    <link rel="shortcut icon" href="{% static 'img/icones/favicon.ico' %}">
-    <link rel="stylesheet" href="{% static 'templates/inspinia/css/bootstrap.min.css' %}">
-    <link rel="stylesheet" href="{% static 'assets/font-awesome-pro/css/all.css' %}">
-    <link rel="stylesheet" href="{% static 'templates/inspinia/css/animate.css' %}">
-    <link rel="stylesheet" href="{% static 'templates/inspinia/css/style.css' %}">
-    <style>
+{% load perfil_secretaria %}
+
+{% block content %}
+<style>
         .gc-topo-individual {
             display: flex;
             justify-content: space-between;
@@ -409,31 +402,28 @@
             margin: 0;
         }
     </style>
-</head>
-
-<body class="md-skin fixed-nav fixed-nav-basic fixed-sidebar">
-<div id="wrapper">
+<div class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
 
     {% if subun_ccs == 1 %}
-        {% include 'gestao/ccs/secretaria/barra_lateral.html' %}
+        {% include 'gestao/comum/barra_lateral.html' %}
     {% elif subun_compge == 1 %}
-        {% include 'gestao/compge/secretaria/barra_lateral.html' %}
+        {% include 'gestao/comum/barra_lateral.html' %}
     {% elif subun_btm == 1 %}
-        {% include 'gestao/btm/secretaria/barra_lateral.html' %}
+        {% include 'gestao/comum/barra_lateral.html' %}
     {% elif subun_btm_ccs == 1 %}
-        {% include 'gestao/btm/ccs/secretaria/barra_lateral.html' %}
+        {% include 'gestao/comum/barra_lateral.html' %}
     {% elif subun_btm_ctm == 1 %}
-        {% include 'gestao/btm/ctm/secretaria/barra_lateral.html' %}
+        {% include 'gestao/comum/barra_lateral.html' %}
     {% elif subun_btm_ctmap == 1 %}
-        {% include 'gestao/btm/ctmap/secretaria/barra_lateral.html' %}
+        {% include 'gestao/comum/barra_lateral.html' %}
     {% elif em_secpes_pessoal == 1 %}
-        {% include 'gestao/em/secpes/pessoal/barra_lateral.html' %}
+        {% include 'gestao/comum/barra_lateral.html' %}
     {% endif %}
 
-    <div id="page-wrapper" class="gray-bg dashbard-1">
-        <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+    {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
 
-        <div class="row wrapper border-bottom white-bg page-heading">
+        <div class="page-title-head gestao-comum-heading">
             <div class="col-lg-10">
                 <h2>{{ gestao_contratual_titulo_modulo|default:"SECÇÃO DE PESSOAL" }}</h2>
 
@@ -443,9 +433,11 @@
                     </li>
 
                     <li class="breadcrumb-item">
-                        <a href="{{ gestao_contratual_breadcrumb_modulo_url|default:'/gestao/em/' }}">
+                        {% if gestao_contratual_breadcrumb_modulo_url %}
+                            <a href="{{ gestao_contratual_breadcrumb_modulo_url }}">{{ gestao_contratual_breadcrumb_modulo|default:'Estado Maior' }}</a>
+                        {% else %}
                             {{ gestao_contratual_breadcrumb_modulo|default:'Estado Maior' }}
-                        </a>
+                        {% endif %}
                     </li>
 
                     {% if gestao_contratual_breadcrumb_modulo_inferior %}
@@ -462,11 +454,13 @@
                         </a>
                     </li>
 
-                    <li class="breadcrumb-item">
-                        <a href="{{ gestao_contratual_breadcrumb_gestao_efetivos_url|default:'/gestao/em/secpes/pessoal/gestao_efetivos/' }}">
-                            Gestão Efetivos
-                        </a>
-                    </li>
+                    {% if gestao_contratual_breadcrumb_gestao_efetivos_url %}
+                        <li class="breadcrumb-item">
+                            <a href="{{ gestao_contratual_breadcrumb_gestao_efetivos_url }}">
+                                Gestão Efetivos
+                            </a>
+                        </li>
+                    {% endif %}
 
                     <li class="breadcrumb-item">
                         <a href="{{ gestao_contratual_base_url|default:'/gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/' }}">
@@ -481,22 +475,21 @@
             </div>
         </div>
 
-        <div class="wrapper wrapper-content animated fadeInRight">
-            <div class="ibox">
-                <div class="ibox-title" style="border-bottom: 1px solid rgba(0,0,0,.2)">
-                    <h4>
+        <div class="container-fluid ">
+                {% card_perfil_secretaria user %}
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title mb-0">
                         GESTÃO CONTRATUAL
                         <small class="m-l-sm">Gestão individual da situação contratual.</small>
                     </h4>
                 </div>
 
-                <div class="ibox-content">
+                <div class="card-body">
 
                     {% if messages %}
                         <div class="alert alert-success alert-dismissable">
-                            <button aria-hidden="true" data-dismiss="alert" class="close"
-                                    type="button">×
-                            </button>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
                             {% for message in messages %}
                                 {{ message }}
                             {% endfor %}
@@ -800,14 +793,14 @@
                                         <div class="gc-intervalos">
                                             <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
                                                 <h5 style="margin:0; font-size:13px; font-weight:700;">Intervalos que não contam para o contrato</h5>
-                                                <button type="button" class="btn btn-outline btn-success btn-xs"
-                                                        data-toggle="modal"
-                                                        data-target="#modalIntervalo{{ contrato.id }}">
+                                                <button type="button" class="btn btn-soft-success btn-xs"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#modalIntervalo{{ contrato.id }}">
                                                     <i class="fas fa-plus"></i> Adicionar Intervalo
                                                 </button>
                                             </div>
 
-                                            <table class="gc-tabela-intervalos">
+                                            <table class="gestao-comum-tabela gc-tabela-intervalos">
                                                 <thead>
                                                 <tr>
                                                     <th style="width: 120px;">Início</th>
@@ -846,7 +839,7 @@
                                     </div>
                                 </div>
 
-                                <div class="modal fade" id="modalIntervalo{{ contrato.id }}" tabindex="-1" role="dialog" aria-hidden="true">
+                                <div class="modal fade unidade-modelo-modal qop-modal" id="modalIntervalo{{ contrato.id }}" tabindex="-1" role="dialog" aria-hidden="true">
                                     <div class="modal-dialog modal-lg" role="document">
                                         <div class="modal-content">
                                             <form method="post">
@@ -856,7 +849,7 @@
 
                                                 <div class="modal-header">
                                                     <h4 class="modal-title">Adicionar Intervalo — {{ contrato.designacao_curta }}</h4>
-                                                    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                                                 </div>
 
                                                 <div class="modal-body">
@@ -877,7 +870,7 @@
                                                 </div>
 
                                                 <div class="modal-footer">
-                                                    <button type="button" class="btn btn-white" data-dismiss="modal">Fechar</button>
+                                                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Fechar</button>
                                                     <button type="submit" class="btn btn-success">
                                                         <i class="fas fa-save"></i> Guardar Intervalo
                                                     </button>
@@ -902,13 +895,12 @@
     </div>
 </div>
 
-<script src="{% static 'templates/inspinia/js/jquery-3.1.1.min.js' %}"></script>
-<script src="{% static 'templates/inspinia/js/popper.min.js' %}"></script>
-<script src="{% static 'templates/inspinia/js/bootstrap.js' %}"></script>
-<script src="{% static 'templates/inspinia/js/plugins/metisMenu/jquery.metisMenu.js' %}"></script>
-<script src="{% static 'templates/inspinia/js/plugins/slimscroll/jquery.slimscroll.min.js' %}"></script>
-<script src="{% static 'templates/inspinia/js/inspinia.js' %}"></script>
-<script src="{% static 'templates/inspinia/js/plugins/pace/pace.min.js' %}"></script>
+
+
+
+
+
+
 
 <script>
     function toggleCamposGestaoContratual() {
@@ -1076,5 +1068,5 @@
     });
 </script>
 
-</body>
-</html>
+
+{% endblock content %}

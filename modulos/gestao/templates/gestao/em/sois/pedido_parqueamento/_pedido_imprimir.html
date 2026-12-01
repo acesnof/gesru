@@ -2,10 +2,13 @@
 <!DOCTYPE html>
 <html lang="pt">
 <head>
+    {% include "favicon.html" %}
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Requerimento de Estacionamento de Viatura Própria - {% if vinculado %}{{ pedido.user_interno.username }} {{ pedido.user_interno.pessoa_vinculada_identificacao.posto_abreviatura|upper }}{% else %}{{ pedido.user_externo.nim }} {{ pedido.user_externo.posto_categoria_civil.abreviatura|upper }}{% endif %} {{ nome_distico }}</title>
-    {% include 'css.html' %}
+    {% include 'componentes/recursos_paginas.html' %}
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/vendors.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/impressao-acoes.css' %}?v=4">
     <style>
         @page { size: A4 portrait; margin: 15mm; }
         * { box-sizing: border-box; }
@@ -85,6 +88,12 @@
         .print-btn-print { background: #2eb395; border-color: #24977d; }
         .print-btn-update { background: #1c84c6; border-color: #176fa7; }
         .print-btn-close { width: 34px; padding: 0; background: #ed5565; border-color: #d94452; }
+        .doc-cabecalho { display: grid; grid-template-columns: 26mm 1fr 26mm; align-items: center; margin-bottom: 8mm; }
+        .doc-cabecalho-brasao { width: 22mm; height: auto; }
+        .doc-cabecalho-entidades { text-align: center; font-size: 10.5pt; line-height: 1.45; }
+        .doc-cabecalho-sr { display: flex; align-items: center; justify-content: center; gap: 2mm; margin-bottom: 1.5mm; font-weight: 700; }
+        .doc-cabecalho-sr img { height: 10mm; width: auto; }
+        .doc-cabecalho-unidade { font-weight: 700; }
         .print-page {
             width: 210mm;
             height: 297mm;
@@ -210,61 +219,23 @@
     </style>
 </head>
 <body>
-<div class="print-toolbar">
-    <div class="print-toolbar-inner">
-        <div class="print-toolbar-title">
-            <span class="print-toolbar-icon"><i class="fa fa-car"></i></span>
-            <div>
-                <h2>Requerimento de Estacionamento de Viatura Própria</h2>
-                <small>Pré-visualização das duas páginas para impressão.</small>
-            </div>
-        </div>
-        <div class="print-toolbar-options">
-            <form method="post" action="" enctype="multipart/form-data" class="print-toolbar-form">
-                {% csrf_token %}
-                <div class="d-none">
-                    {{ form.user_interno }}{{ form.user_externo }}{{ form.data }}{{ form.numero }}
-                    {{ form.frequencia_curso }}{{ form.frequencia_curso_data_inicio }}{{ form.frequencia_curso_data_fim }}
-                    {{ form.colocacao_unidade }}{{ form.diligencia }}{{ form.diligencia_data_inicio }}{{ form.diligencia_data_fim }}
-                    {{ form.outra_situacao }}{{ form.outra_situacao_descricao }}
-                    {{ form.viatura_1_marca }}{{ form.viatura_1_matricula }}
-                    {{ form.viatura_2_marca }}{{ form.viatura_2_matricula }}
-                    {{ form.viatura_3_marca }}{{ form.viatura_3_matricula }}
-                    {{ form.viatura_4_marca }}{{ form.viatura_4_matricula }}
-                    {{ form.viatura_5_marca }}{{ form.viatura_5_matricula }}
-                    {{ form.dua_livrete }}
-                    {{ form.infracao_1_data }}{{ form.infracao_1_observacoes }}
-                    {{ form.infracao_2_data }}{{ form.infracao_2_observacoes }}
-                    {{ form.infracao_3_data }}{{ form.infracao_3_observacoes }}
-                    {{ form.infracao_4_data }}{{ form.infracao_4_observacoes }}
-                    {{ form.infracao_5_data }}{{ form.infracao_5_observacoes }}
-                    {{ form.bloqueado }}{{ form.bloqueado_data_inicio }}{{ form.bloqueado_data_fim }}{{ form.bloqueado_observacoes }}
-                </div>
-                <span class="print-toolbar-label">Matrículas:</span>
-                <div class="print-toolbar-checks">
-                    {% if pedido.viatura_1_matricula %}<label class="print-check">{{ form.imp_viatura_1_matricula }} {{ pedido.viatura_1_matricula|upper }}</label>{% endif %}
-                    {% if pedido.viatura_2_matricula %}<label class="print-check">{{ form.imp_viatura_2_matricula }} {{ pedido.viatura_2_matricula|upper }}</label>{% endif %}
-                    {% if pedido.viatura_3_matricula %}<label class="print-check">{{ form.imp_viatura_3_matricula }} {{ pedido.viatura_3_matricula|upper }}</label>{% endif %}
-                    {% if pedido.viatura_4_matricula %}<label class="print-check">{{ form.imp_viatura_4_matricula }} {{ pedido.viatura_4_matricula|upper }}</label>{% endif %}
-                    {% if pedido.viatura_5_matricula %}<label class="print-check">{{ form.imp_viatura_5_matricula }} {{ pedido.viatura_5_matricula|upper }}</label>{% endif %}
-                </div>
-                <button type="submit" class="print-btn print-btn-update"><i class="fa fa-refresh"></i> Atualizar</button>
-            </form>
-        </div>
-        <div class="print-toolbar-actions">
-            <button type="button" class="print-btn print-btn-print" onclick="window.print();">
-                <i class="fa fa-print"></i> Imprimir
-            </button>
-            <button type="button" class="print-btn print-btn-close" onclick="window.close();" title="Fechar" aria-label="Fechar">
-                <i class="fa fa-times"></i>
-            </button>
-        </div>
-    </div>
-</div>
+{% include 'impressao/_barra.html' with titulo='Requerimento de Estacionamento de Viatura Própria' subtitulo='Pré-visualização das duas páginas para impressão' filtros_template='gestao/em/sois/pedido_parqueamento/_barra_matriculas.html' %}
+{% include 'impressao/_compat_barra.html' %}
 
 <main>
     <section class="print-page request-page">
-        <p class="unit-heading">REGIMENTO DE TRANSMISSÕES</p>
+        {# Cabeçalho (como no Pedido de Cartão): brasão da unidade + S.R. e entidades #}
+        <header class="doc-cabecalho">
+            <img class="doc-cabecalho-brasao" src="{% static 'img/logos/brasao_rtm_sd.png' %}" alt="Brasão do Regimento de Transmissões">
+            <div class="doc-cabecalho-entidades">
+                <div class="doc-cabecalho-sr"><span>S.</span><img src="{% static 'img/icones/sr_cores.png' %}" alt="República Portuguesa"><span>R.</span></div>
+                <div>MINISTÉRIO DA DEFESA NACIONAL</div>
+                <div>EXÉRCITO PORTUGUÊS</div>
+                <div>COMANDO DAS FORÇAS TERRESTRES</div>
+                <div class="doc-cabecalho-unidade">REGIMENTO DE TRANSMISSÕES</div>
+            </div>
+            <span aria-hidden="true"></span>
+        </header>
         <h1 class="request-title">Requerimento de Estacionamento de Viatura Própria</h1>
 
         <p class="request-intro">
@@ -333,6 +304,6 @@
     </section>
 </main>
 
-{% include 'js.html' %}
+{% include 'componentes/comportamentos_aplicacao.html' %}
 </body>
 </html>

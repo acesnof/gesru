@@ -9,7 +9,7 @@ from django.db.models import F
 from modulos.pessoas.vinculadas.models import FormacaoEmCurso, FormandosFormacaoEmCurso, PessoaVinculadaIdentificacao
 from django.template.loader import render_to_string
 from django.views.decorators.http import require_http_methods
-from modulos.gestao.decorators import admin_em_secform_formacao
+from modulos.permissoes import admin_em_secform_formacao
 from modulos.gestao.services.documentos_curso import titulo_curso as _titulo_curso
 from modulos.gestao.services.importacao_formandos import (
     User, Generos, PostosCategoriasCivis, FormasPrestacaoServico, SituacoesAtuais,

@@ -1,0 +1,92 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <style>
+        .adm-ajuda { background: var(--ins-tertiary-bg, #f6f7fb); border: 1px solid var(--ins-border-color); border-radius: .5rem; padding: .75rem 1rem; font-size: .8125rem; }
+        .adm-tabela td { vertical-align: middle; }
+        .adm-tabela tr.adm-inativo td { color: var(--ins-secondary-color); background: rgba(var(--ins-danger-rgb), .04); }
+        .adm-acessos { display: flex; flex-direction: column; gap: .25rem; }
+        .adm-acesso { display: flex; align-items: center; gap: .5rem; padding: .2rem .25rem .2rem .6rem; border: 1px solid var(--ins-border-color); border-radius: .375rem; background: var(--ins-tertiary-bg, #f6f7fb); font-size: .8125rem; }
+        .adm-acesso .adm-acesso-nome { flex: 1 1 auto; min-width: 0; }
+        .adm-acesso .btn-icon { width: 26px; height: 26px; }
+    </style>
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
+        {% include 'gestao/em/seclog/reabastecimento/requisicoes/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">REABASTECIMENTO</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção Logística</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/">Reabastecimento</a></li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/requisicoes/">Requisições</a></li>
+                    <li class="breadcrumb-item">Administração</li>
+                    <li class="breadcrumb-item active"><strong>Tipos de Material</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                {% include 'gestao/em/seclog/reabastecimento/_navegacao.html' with pagina='tipos_material' %}
+
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Tipos de Material</h2>
+                            <small class="text-muted">Tipos usados para agrupar o material (filtros do Depósito, listas de requisição)</small>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3" data-sf-pesquisa="#tabela_tipos_material">
+                            <div style="flex: 1 1 18rem; max-width: 30rem;">{% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_placeholder='Pesquisar por tipo...' %}</div>
+                            <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" data-sf-limpar><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" style="min-height: 32px;" role="status" data-sf-contador></span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto"><button type="button" id="adm-adicionar" class="btn btn-soft-primary btn-sm" data-sf-modal="/gestao/em/seclog/reabastecimento/requisicoes/administracao/tipos_material/adicionar/"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar tipo</button></div>
+                        </div>
+                        <div class="table-responsive">
+                            <table id="tabela_tipos_material" class="table table-sm table-hover align-middle mb-0 adm-tabela">
+                                <thead class="table-light">
+                                <tr>
+                                    <th class="text-center" style="width: 5rem;">Ordem</th>
+                                    <th>Tipo</th>
+                                    <th class="text-center" style="width: 11rem;">Material (Requisição)</th>
+                                    <th class="text-center" style="width: 11rem;">Material (Depósito)</th>
+                                    <th class="text-end" style="width: 1%;">Ações</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for tipo in tipos %}
+                                    <tr>
+                                        <td class="text-center text-muted">{{ tipo.ordem }}</td>
+                                        <td class="fw-semibold">{{ tipo.nome }}</td>
+                                        <td class="text-center">{% if tipo.n_materiais %}<span class="badge badge-soft-success">{{ tipo.n_materiais }}</span>{% else %}<span class="text-muted">0</span>{% endif %}</td>
+                                        <td class="text-center">{% if tipo.n_deposito %}<span class="badge badge-soft-info">{{ tipo.n_deposito }}</span>{% else %}<span class="text-muted">0</span>{% endif %}</td>
+                                        <td class="text-end text-nowrap">
+                                            <button type="button" title="Editar" aria-label="Editar tipo" class="btn btn-soft-primary btn-icon btn-sm" data-sf-modal="/gestao/em/seclog/reabastecimento/requisicoes/administracao/tipos_material/{{ tipo.id }}/editar/"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                            <button type="button" title="{% if tipo.n_materiais %}Não pode ser apagado{% else %}Apagar{% endif %}" aria-label="Apagar tipo" class="btn {% if tipo.n_materiais %}btn-light{% else %}btn-soft-danger{% endif %} btn-icon btn-sm" data-sf-modal="/gestao/em/seclog/reabastecimento/requisicoes/administracao/tipos_material/{{ tipo.id }}/apagar/"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr><td colspan="5" class="text-center text-muted py-4 small">Sem tipos de material.</td></tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (new URLSearchParams(location.search).has('adicionar')) setTimeout(() => document.getElementById('adm-adicionar')?.click(), 300);
+        });
+    </script>
+    <script src="{% static 'gestao/js/secform.js' %}?v=4" defer></script>
+{% endblock content %}

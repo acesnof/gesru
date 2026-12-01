@@ -4,6 +4,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!root) return;
     const config = JSON.parse(document.getElementById('sf-config').textContent);
     const $ = window.jQuery;
+    // Bootstrap 5: abrir/fechar modais sem depender do plugin jQuery
+    const modalBs = (seletor, acao) => { const el = document.querySelector(seletor); if (el) bootstrap.Modal.getOrCreateInstance(el)[acao](); };
     const registos = document.getElementById('sf-registos');
     const fonte = document.getElementById('sf-fonte');
     const batchButton = document.getElementById('sf-guardar-todos');
@@ -41,7 +43,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('sf-curso-diploma').value = curso ? curso.diploma : '';
         if ($ && $.fn.select2) $('#sf-curso-escolha, #sf-curso-diploma').trigger('change.select2');
         document.getElementById('sf-curso-erros').textContent = '';
-        $('#sf-modal-curso').modal('show');
+        modalBs('#sf-modal-curso', 'show');
         refreshCoursePreview();
     }
     function coursePreviewKey() {
@@ -303,7 +305,7 @@ document.addEventListener('DOMContentLoaded', function () {
             delete row.dataset.saving; pending--; unlock(); counts();
         }
     }
-    function openImport() { if (!pending && !bulk && !analysing && !courseBusy) $('#sf-modal-importar').modal('show'); }
+    function openImport() { if (!pending && !bulk && !analysing && !courseBusy) modalBs('#sf-modal-importar', 'show'); }
     function prepareNimRow(row) {
         row.dataset.verificarNim = '1';
         row.querySelectorAll('input,select').forEach(input => {
@@ -346,7 +348,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('sf-verificar-curso-escolha').value = '';
         $('#sf-verificar-curso-escolha').trigger('change.select2');
         document.getElementById('sf-verificar-curso-erros').textContent = '';
-        $('#sf-modal-verificar-curso').modal('show');
+        modalBs('#sf-modal-verificar-curso', 'show');
     });
     async function loadCourse() {
         const select = document.getElementById('sf-verificar-curso-escolha');
@@ -365,7 +367,7 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('sf-resultados').hidden = false;
             filterRows();
             mensagem(result.total + ' formando(s) do curso carregados. Pode adicionar ou retirar formandos deste curso.');
-            $('#sf-modal-verificar-curso').modal('hide');
+            modalBs('#sf-modal-verificar-curso', 'hide');
         } catch (error) {
             document.getElementById('sf-verificar-curso-erros').textContent = error.message || 'Não foi possível carregar os formandos do curso.';
         } finally { unlock(); analysing = false; select.disabled = false; counts(); }
@@ -399,7 +401,7 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('sf-vazio').hidden = true;
             document.getElementById('sf-resultados').hidden = false;
             mensagem(result.total + ' militares identificados. ' + (result.avisos.join(' ') || 'Reveja os dados antes de inserir ou atualizar. Os Ativos são apenas de consulta.'), result.avisos.length > 0);
-            filterRows(); $('#sf-modal-importar').modal('hide');
+            filterRows(); modalBs('#sf-modal-importar', 'hide');
         } catch (error) { errors(fonte, error, document.getElementById('sf-fonte-erros')); }
         finally { unlock(); analysing = false; button.disabled = false; button.textContent = 'Analisar lista'; counts(); }
     });
@@ -565,7 +567,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
             applyCourse(result.curso);
-            $('#sf-modal-curso').modal('hide');
+            modalBs('#sf-modal-curso', 'hide');
             mensagem('Curso associado aos formandos.');
         } catch (error) { document.getElementById('sf-curso-erros').textContent = error.message || 'Não foi possível associar o curso.'; }
         finally { unlock(); unlockForm(); courseBusy = false; counts(); }

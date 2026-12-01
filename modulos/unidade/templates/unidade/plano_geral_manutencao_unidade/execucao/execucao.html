@@ -1,378 +1,237 @@
-{% extends 'base.html' %}
+{% extends 'unidade/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 
 {% block content %}
-    <div id="wrapper">
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes">
         {% include 'unidade/plano_geral_manutencao_unidade/execucao/barra_lateral.html' %}
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
+        {% include 'cabecalho_principal.html' %}
 
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+        <div id="page-wrapper" class="content-page">
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>UNIDADE</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
-                        <li class="breadcrumb-item"><a href="/unidade/pgmun/">Plano Geral de Manutenção</a></li>
-                        <li class="breadcrumb-item active"><strong>Execução</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2"></div>
-            </div>
+            <div class="unidade-conteudo wrapper-content container-fluid">
+                {% include 'titulo_pagina.html' with titulo_pagina='Execução' %}
+                {% include 'unidade/plano_geral_manutencao_unidade/_navegacao.html' with secao_pgmun="execucao" titulo_pgmun="Execução" %}
+                <style>
+                    #modal-pgmun-execucao .modal-dialog:has(.pgmun-confirmar-apagar) {
+                        max-width: min(36rem, calc(100% - 1rem));
+                    }
 
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="row">
-                    <div class="col-lg-12">
-                        <div class="ibox">
-                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                                <h4>
-                                    EXECUÇÃO
-                                    <small>Execução do Plano Geral de Manutenção da Unidade.</small>
-                                </h4>
+                    #modal-pgmun-execucao .flatpickr-wrapper {
+                        display: block;
+                    }
+
+                    .pgmun-execucao-ano {
+                        width: 9.5rem;
+                        flex: 0 0 auto;
+                    }
+
+                    .tabela-pgmun-execucao .btn-icon {
+                        width: 26px;
+                        height: 26px;
+                        padding: 0;
+                    }
+
+                    .pgmun-atualizacoes-mini-table .btn-icon {
+                        width: 22px;
+                        height: 22px;
+                    }
+
+                    .tabela-pgmun-execucao > tbody > tr.table-warning {
+                        --ins-table-bg: color-mix(in srgb, var(--ins-secondary-bg) 90%, var(--ins-warning));
+                    }
+
+                    .tabela-pgmun-execucao > tbody > tr {
+                        --ins-table-hover-bg: color-mix(in srgb, var(--ins-table-bg, transparent) 96%, var(--ins-body-color));
+                        --ins-table-hover-color: var(--ins-table-color);
+                    }
+
+                    .pgmun-th-grupo-planeamento,
+                    .pgmun-th-grupo-execucao {
+                        text-align: center;
+                        background: var(--ins-tertiary-bg);
+                    }
+
+                    .pgmun-th-sort {
+                        cursor: pointer;
+                        user-select: none;
+                    }
+
+                    .pgmun-th-sort i {
+                        margin-left: 4px;
+                        font-size: 10px;
+                    }
+
+                    .pgmun-form-section-title {
+                        font-weight: 700;
+                        font-size: 12px;
+                        color: #1c84c6;
+                        border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+                        margin-bottom: 10px;
+                        padding-bottom: 5px;
+                        text-transform: uppercase;
+                    }
+
+                    .pgmun-form-control {
+                        height: 34px !important;
+                        min-height: 34px !important;
+                        font-size: 12px !important;
+                        padding: 6px 10px !important;
+                        line-height: 1.42857143 !important;
+                        border-radius: 4px !important;
+                    }
+
+                    .pgmun-execucao-alerta-vazio {
+                        padding: 18px;
+                        text-align: center;
+                        color: #777;
+                        border: 1px dashed rgba(0, 0, 0, 0.25);
+                        background: #fafafa;
+                        font-size: 12px;
+                    }
+
+                    .pgmun-info-conteudo {
+                        font-size: 13px;
+                        line-height: 1.55;
+                        text-align: justify;
+                        white-space: pre-wrap;
+                    }
+
+                    .pgmun-efetivo-resumo {
+                        font-weight: 700;
+                        color: #1c84c6;
+                        font-size: 12px;
+                        letter-spacing: .4px;
+                        white-space: nowrap;
+                    }
+
+                    .pgmun-label-sim {
+                        font-weight: 700;
+                    }
+
+                    .pgmun-label-nao {
+                        color: #b5b5b5;
+                    }
+
+                    .pgmun-percentagem-wrapper {
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                    }
+
+                    .pgmun-percentagem-range {
+                        flex: 1;
+                    }
+
+                    .pgmun-percentagem-valor {
+                        width: 55px;
+                        font-weight: 700;
+                        color: #1c84c6;
+                        font-size: 13px;
+                        text-align: right;
+                    }
+
+                    .pgmun-atualizacoes-mini-table {
+                        min-width: 13rem;
+                        font-size: .75rem;
+                        border-color: var(--ins-border-color);
+                        background-color: rgb(0 0 0 / 2%);
+                    }
+
+                    .pgmun-atualizacoes-mini-table > thead {
+                        background-color: rgb(0 0 0 / 2%);
+                    }
+
+                    .pgmun-atualizacoes-mini-table > :not(caption) > * > * {
+                        padding-block: .25rem;
+                    }
+
+                    .pgmun-planeamento-info {
+                        background: rgba(28, 132, 198, 0.08);
+                        border: 1px solid rgba(28, 132, 198, 0.2);
+                        padding: 10px;
+                        border-radius: 4px;
+                        font-size: 12px;
+                        margin-bottom: 15px;
+                    }
+
+                    .filtro-pgmun-execucao {
+                        width: 100%;
+                        font-size: 10px;
+                    }
+
+                    .filtro-pgmun-execucao + .select2-container {
+                        width: 100% !important;
+                    }
+
+                    .filtro-pgmun-execucao + .select2-container .select2-selection--single {
+                        height: 32px !important;
+                        min-height: 32px !important;
+                        border-radius: 3px !important;
+                        border: 1px solid #e5e6e7 !important;
+                        display: flex !important;
+                        align-items: center !important;
+                    }
+
+                    .filtro-pgmun-execucao + .select2-container .select2-selection__rendered {
+                        font-size: 10px !important;
+                        line-height: 30px !important;
+                        padding-left: 6px !important;
+                        padding-right: 20px !important;
+                        color: #333 !important;
+                    }
+
+                    .filtro-pgmun-execucao + .select2-container .select2-selection__placeholder {
+                        color: #7e8282 !important;
+                        opacity: 1 !important;
+                    }
+
+                    .filtro-pgmun-execucao + .select2-container .select2-selection__clear {
+                        font-size: 14px !important;
+                        margin-right: 6px !important;
+                        color: #999 !important;
+                    }
+
+                    .filtro-pgmun-execucao + .select2-container .select2-selection__arrow {
+                        height: 30px !important;
+                    }
+                </style>
+
+                <div class="card">
+                    <div class="card-body py-3">
+                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                            <div class="input-group input-group-sm pgmun-execucao-ano">
+                                <label class="input-group-text" for="pgmun-execucao-ano">Ano</label>
+                                <select id="pgmun-execucao-ano" class="form-select form-select-sm">
+                                    {% for ano in anos_execucao %}
+                                        <option value="{{ ano }}" {% if ano == ano_atual %}selected{% endif %}>{{ ano }}</option>
+                                    {% endfor %}
+                                </select>
                             </div>
-
-                            <div class="ibox-content">
-
-                                <style>
-                                    .pgmun-execucao-top-bar {
-                                        display: flex;
-                                        justify-content: space-between;
-                                        align-items: center;
-                                        gap: 10px;
-                                        margin-bottom: 12px;
-                                    }
-
-                                    .pgmun-execucao-top-left,
-                                    .pgmun-execucao-top-right {
-                                        display: flex;
-                                        align-items: center;
-                                        gap: 8px;
-                                    }
-
-                                    .pgmun-execucao-pesquisa {
-                                        width: 320px;
-                                        height: 30px;
-                                        font-size: 11px;
-                                    }
-
-                                    .pgmun-execucao-ano {
-                                        width: 105px;
-                                        height: 30px;
-                                        font-size: 11px;
-                                    }
-
-                                    table.tabela-pgmun-execucao {
-                                        width: 100%;
-                                        border-collapse: collapse;
-                                        font-size: 11px;
-                                    }
-
-                                    table.tabela-pgmun-execucao th,
-                                    table.tabela-pgmun-execucao td {
-                                        border: 1px solid rgba(0, 0, 0, 0.16);
-                                        padding: 5px 5px;
-                                        vertical-align: middle;
-                                        line-height: 1.2;
-                                    }
-
-                                    table.tabela-pgmun-execucao thead th {
-                                        background: #1c84c6;
-                                        color: #ffffff;
-                                        font-size: 11px;
-                                        text-transform: uppercase;
-                                        letter-spacing: .3px;
-                                        text-align: center;
-                                        border-color: rgba(0, 0, 0, 0.25);
-                                        padding: 6px 5px;
-                                        line-height: 1.15;
-                                    }
-
-                                    table.tabela-pgmun-execucao thead tr.pgmun-execucao-filtros th {
-                                        background: #e9eef6;
-                                        color: #222;
-                                        padding: 3px;
-                                    }
-
-                                    table.tabela-pgmun-execucao tbody tr:hover {
-                                        background: rgba(200, 200, 200, 0.35);
-                                    }
-
-                                    .pgmun-th-grupo-planeamento {
-                                        background: #2b83c3 !important;
-                                        color: #ffffff !important;
-                                        text-align: center !important;
-                                        font-size: 11px !important;
-                                        letter-spacing: .6px !important;
-                                    }
-
-                                    .pgmun-th-grupo-execucao {
-                                        background: #f5ad61 !important;
-                                        color: #ffffff !important;
-                                        text-align: center !important;
-                                        font-size: 11px !important;
-                                        letter-spacing: .6px !important;
-                                    }
-
-                                    .pgmun-th-planeamento {
-                                        background: #69acde !important;
-                                        color: #ffffff !important;
-                                    }
-
-                                    .pgmun-th-execucao {
-                                        background: #f9cd9d !important;
-                                        color: #333333 !important;
-                                    }
-
-                                    .pgmun-th-sort {
-                                        cursor: pointer;
-                                        user-select: none;
-                                    }
-
-                                    .pgmun-th-sort i {
-                                        margin-left: 4px;
-                                        font-size: 10px;
-                                    }
-
-                                    .pgmun-execucao-acoes a,
-                                    .pgmun-atualizacao-acoes a {
-                                        font-size: 17px;
-                                        margin: 0 2px;
-                                    }
-
-                                    .modal-pgmun-xl {
-                                        max-width: 1280px;
-                                        width: 96%;
-                                    }
-
-                                    .pgmun-form-section-title {
-                                        font-weight: 700;
-                                        font-size: 12px;
-                                        color: #1c84c6;
-                                        border-bottom: 1px solid rgba(0, 0, 0, 0.12);
-                                        margin-bottom: 10px;
-                                        padding-bottom: 5px;
-                                        text-transform: uppercase;
-                                    }
-
-                                    .pgmun-form-control {
-                                        height: 34px !important;
-                                        min-height: 34px !important;
-                                        font-size: 12px !important;
-                                        padding: 6px 10px !important;
-                                        line-height: 1.42857143 !important;
-                                        border-radius: 4px !important;
-                                    }
-
-                                    .pgmun-execucao-alerta-vazio {
-                                        padding: 18px;
-                                        text-align: center;
-                                        color: #777;
-                                        border: 1px dashed rgba(0, 0, 0, 0.25);
-                                        background: #fafafa;
-                                        font-size: 12px;
-                                    }
-
-                                    .pgmun-info-conteudo {
-                                        font-size: 13px;
-                                        line-height: 1.55;
-                                        text-align: justify;
-                                        white-space: pre-wrap;
-                                    }
-
-                                    .pgmun-efetivo-resumo {
-                                        font-weight: 700;
-                                        color: #1c84c6;
-                                        font-size: 12px;
-                                        letter-spacing: .4px;
-                                        white-space: nowrap;
-                                    }
-
-                                    .pgmun-label-sim {
-                                        font-weight: 700;
-                                    }
-
-                                    .pgmun-label-nao {
-                                        color: #b5b5b5;
-                                    }
-
-                                    .pgmun-percentagem-wrapper {
-                                        display: flex;
-                                        align-items: center;
-                                        gap: 10px;
-                                    }
-
-                                    .pgmun-percentagem-range {
-                                        flex: 1;
-                                    }
-
-                                    .pgmun-percentagem-valor {
-                                        width: 55px;
-                                        font-weight: 700;
-                                        color: #1c84c6;
-                                        font-size: 13px;
-                                        text-align: right;
-                                    }
-
-                                    .pgmun-atualizacoes-mini-table {
-                                        width: 100%;
-                                        border-collapse: collapse;
-                                        font-size: 10px;
-                                        background: #fff;
-                                    }
-
-                                    .pgmun-atualizacoes-mini-table th,
-                                    .pgmun-atualizacoes-mini-table td {
-                                        border: 1px solid rgba(0, 0, 0, 0.12);
-                                        padding: 1px 3px !important;
-                                        line-height: 1.05 !important;
-                                        font-size: 9px !important;
-                                    }
-
-                                    .pgmun-atualizacoes-mini-table th {
-                                        background: #f3f3f4;
-                                        color: #333;
-                                        text-align: center;
-                                        height: 18px !important;
-                                    }
-
-                                    .pgmun-atualizacoes-mini-table td {
-                                        height: 17px !important;
-                                    }
-
-                                    .btn-atualizacao-mini {
-                                        padding: 1px 5px !important;
-                                        font-size: 9px !important;
-                                        line-height: 1.2 !important;
-                                    }
-
-                                    .pgmun-planeamento-info {
-                                        background: rgba(28, 132, 198, 0.08);
-                                        border: 1px solid rgba(28, 132, 198, 0.2);
-                                        padding: 10px;
-                                        border-radius: 4px;
-                                        font-size: 12px;
-                                        margin-bottom: 15px;
-                                    }
-
-                                    .pgmun-relatorio-acoes {
-                                        text-align: center;
-                                        white-space: nowrap;
-                                    }
-
-                                    .pgmun-relatorio-acoes a {
-                                        display: inline-block;
-                                        margin: 0 3px;
-                                    }
-
-                                    .pgmun-relatorio-icone-pdf {
-                                        font-size: 22px !important;
-                                        vertical-align: middle;
-                                    }
-
-                                    .pgmun-relatorio-icone-editar {
-                                        font-size: 21px !important;
-                                        vertical-align: middle;
-                                    }
-
-                                    .filtro-pgmun-execucao {
-                                        width: 100%;
-                                        font-size: 10px;
-                                    }
-
-                                    .filtro-pgmun-execucao + .select2-container {
-                                        width: 100% !important;
-                                    }
-
-                                    .filtro-pgmun-execucao + .select2-container .select2-selection--single {
-                                        height: 32px !important;
-                                        min-height: 32px !important;
-                                        border-radius: 3px !important;
-                                        border: 1px solid #e5e6e7 !important;
-                                        display: flex !important;
-                                        align-items: center !important;
-                                    }
-
-                                    .filtro-pgmun-execucao + .select2-container .select2-selection__rendered {
-                                        font-size: 10px !important;
-                                        line-height: 30px !important;
-                                        padding-left: 6px !important;
-                                        padding-right: 20px !important;
-                                        color: #333 !important;
-                                    }
-
-                                    .filtro-pgmun-execucao + .select2-container .select2-selection__placeholder {
-                                        color: #7e8282 !important;
-                                        opacity: 1 !important;
-                                    }
-
-                                    .filtro-pgmun-execucao + .select2-container .select2-selection__clear {
-                                        font-size: 14px !important;
-                                        margin-right: 6px !important;
-                                        color: #999 !important;
-                                    }
-
-                                    .filtro-pgmun-execucao + .select2-container .select2-selection__arrow {
-                                        height: 30px !important;
-                                    }
-                                </style>
-
-                                <div class="pgmun-execucao-top-bar">
-                                    <div class="pgmun-execucao-top-left">
-                                        <select id="pgmun-execucao-ano"
-                                                class="form-control pgmun-execucao-ano">
-                                            {% for ano in anos_execucao %}
-                                                <option value="{{ ano }}" {% if ano == ano_atual %}selected{% endif %}>
-                                                    {{ ano }}
-                                                </option>
-                                            {% endfor %}
-                                        </select>
-
-                                        <button type="button"
-                                                id="btn-filtrar-executados"
-                                                class="btn btn-primary btn-outline btn-sm"
-                                                data-ativo="0">
-                                            <i class="fa fa-check"></i> Executado
-                                        </button>
-
-                                        <button type="button"
-                                                id="btn-mostrar-todos-execucao"
-                                                class="btn btn-success btn-outline btn-sm"
-                                                data-mostrar-todos="0">
-                                            <i class="fa fa-list"></i> Mostrar todos
-                                        </button>
-
-                                        <button type="button"
-                                                id="btn-filtrar-entidades-externas"
-                                                class="btn btn-danger btn-outline btn-sm"
-                                                data-ativo="0">
-                                            <i class="fa fa-building"></i> Entidades Externas
-                                        </button>
-                                    </div>
-
-                                    <div class="pgmun-execucao-top-right">
-                                        <input type="text"
-                                               id="pgmun-execucao-pesquisa"
-                                               class="form-control pgmun-execucao-pesquisa"
-                                               placeholder="Pesquisa rápida...">
-
-                                        <button type="button"
-                                                id="btn-limpar-filtros-execucao-reload"
-                                                class="btn btn-default btn-sm">
-                                            <i class="fa fa-refresh"></i> Limpar filtros
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <div id="pgmun-execucao-tabela-wrapper">
-                                    <!-- Tabela vem por AJAX -->
-                                </div>
-
+                            <div class="unidade-controlos-pesquisa d-flex flex-wrap align-items-center gap-2">
+                                {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id="pgmun-execucao-pesquisa" only %}
+                                <button type="button" id="btn-limpar-filtros-execucao-reload" class="btn btn-light btn-sm">
+                                    <i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar filtros
+                                </button>
+                                <span class="badge bg-light text-body fs-sm fw-normal text-nowrap gap-1" role="status">
+                                    <strong id="pgmun-execucao-total">0</strong><span>registos</span>
+                                </span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                                <button type="button" id="btn-filtrar-executados" class="btn btn-outline-secondary btn-sm" data-ativo="0" aria-pressed="false">
+                                    <i class="ti ti-check me-1" aria-hidden="true"></i>Executado
+                                </button>
+                                <button type="button" id="btn-mostrar-todos-execucao" class="btn btn-outline-secondary btn-sm" data-mostrar-todos="0" aria-pressed="false">
+                                    <i class="ti ti-list me-1" aria-hidden="true"></i>Mostrar todos
+                                </button>
+                                <button type="button" id="btn-filtrar-entidades-externas" class="btn btn-outline-secondary btn-sm" data-ativo="0" aria-pressed="false">
+                                    <i class="ti ti-building me-1" aria-hidden="true"></i>Entidades externas
+                                </button>
                             </div>
                         </div>
                     </div>
+                    <div id="pgmun-execucao-tabela-wrapper"></div>
                 </div>
             </div>
 
@@ -381,7 +240,7 @@
     </div>
 
     <div class="modal fade" id="modal-pgmun-execucao" tabindex="-1" role="dialog" aria-hidden="true">
-        <div class="modal-dialog modal-pgmun-xl" role="document">
+        <div class="modal-dialog modal-xl" role="document">
             <div class="modal-content" id="modal-pgmun-execucao-content"></div>
         </div>
     </div>
@@ -391,15 +250,13 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h4 class="modal-title" id="modal-pgmun-info-execucao-titulo">Informação</h4>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Fechar">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
                 <div class="modal-body">
                     <div id="modal-pgmun-info-execucao-conteudo" class="pgmun-info-conteudo"></div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-white btn-sm" data-dismiss="modal">Fechar</button>
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Fechar</button>
                 </div>
             </div>
         </div>
@@ -535,7 +392,7 @@
             }
 
             function carregarOpcoesFiltrosExecucao() {
-                const linhas = document.querySelectorAll("table.tabela-pgmun-execucao tbody tr");
+                const linhas = document.querySelectorAll("table.tabela-pgmun-execucao > tbody > tr[data-atribuicao]");
                 const filtros = document.querySelectorAll(".filtro-pgmun-execucao");
 
                 filtros.forEach(function (select) {
@@ -621,7 +478,8 @@
             function aplicarFiltrosExecucao() {
                 const filtros = Array.from(document.querySelectorAll(".filtro-pgmun-execucao"));
 
-                document.querySelectorAll("table.tabela-pgmun-execucao tbody tr").forEach(function (row) {
+                let total = 0;
+                document.querySelectorAll("table.tabela-pgmun-execucao > tbody > tr[data-atribuicao]").forEach(function (row) {
                     let passa = filtros.every(function (select) {
                         const campo = select.dataset.campo;
                         const selecionado = $(select).val() || "";
@@ -650,8 +508,10 @@
                         passa = limparTexto(row.dataset.executado) === "SIM";
                     }
 
-                    row.style.display = passa ? "" : "none";
+                    row.hidden = !passa;
+                    if (passa) total++;
                 });
+                $("#pgmun-execucao-total").text(total);
             }
 
             function atualizarIconesOrdenacaoExecucao() {
@@ -694,12 +554,12 @@
                             $("#modal-pgmun-execucao-content").html(
                                 '<div class="modal-header">' +
                                 '<h4 class="modal-title text-danger"><i class="fa fa-warning"></i> Erro</h4>' +
-                                '<button type="button" class="close" data-dismiss="modal" aria-label="Fechar">' +
+                                '<button type="button" class="close" data-bs-dismiss="modal" aria-label="Fechar">' +
                                 '<span aria-hidden="true">&times;</span>' +
                                 '</button>' +
                                 '</div>' +
                                 '<div class="modal-body"><div class="alert alert-danger">' + resp.erro + '</div></div>' +
-                                '<div class="modal-footer"><button type="button" class="btn btn-white btn-sm" data-dismiss="modal">Fechar</button></div>'
+                                '<div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Fechar</button></div>'
                             );
                         } else {
                             mostrarErroModalUrlErrada(url);
@@ -715,7 +575,7 @@
                 $("#modal-pgmun-execucao-content").html(
                     '<div class="modal-header">' +
                     '<h4 class="modal-title text-danger"><i class="fa fa-warning"></i> Modal não encontrado</h4>' +
-                    '<button type="button" class="close" data-dismiss="modal" aria-label="Fechar">' +
+                    '<button type="button" class="close" data-bs-dismiss="modal" aria-label="Fechar">' +
                     '<span aria-hidden="true">&times;</span>' +
                     '</button>' +
                     '</div>' +
@@ -728,7 +588,7 @@
                     'E se essa rota aponta para <code>unidade_pgmun_execucao_modal</code>.' +
                     '</div>' +
                     '</div>' +
-                    '<div class="modal-footer"><button type="button" class="btn btn-white btn-sm" data-dismiss="modal">Fechar</button></div>'
+                    '<div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Fechar</button></div>'
                 );
             }
 
@@ -777,15 +637,13 @@
 
                 $("#btn-filtrar-entidades-externas")
                     .data("ativo", 0)
-                    .addClass("btn-outline")
-                    .addClass("btn-danger")
-                    .html('<i class="fa fa-building"></i> Entidades Externas');
+                    .removeClass("active").attr("aria-pressed", "false")
+                    .html('<i class="ti ti-building me-1" aria-hidden="true"></i> Entidades Externas');
 
                 $("#btn-filtrar-executados")
                     .data("ativo", 0)
-                    .addClass("btn-outline")
-                    .addClass("btn-navy")
-                    .html('<i class="fa fa-check"></i> Executado');
+                    .removeClass("active").attr("aria-pressed", "false")
+                    .html('<i class="ti ti-check me-1" aria-hidden="true"></i> Executado');
 
                 carregarTabelaExecucao();
             });
@@ -809,25 +667,21 @@
 
                     $("#btn-filtrar-entidades-externas")
                         .data("ativo", 0)
-                        .addClass("btn-outline")
-                        .addClass("btn-danger")
-                        .html('<i class="fa fa-building"></i> Entidades Externas');
+                        .removeClass("active").attr("aria-pressed", "false")
+                        .html('<i class="ti ti-building me-1" aria-hidden="true"></i> Entidades Externas');
 
                     $("#btn-mostrar-todos-execucao")
                         .data("mostrar-todos", 0)
-                        .addClass("btn-outline")
-                        .addClass("btn-success")
-                        .html('<i class="fa fa-list"></i> Mostrar todos');
+                        .removeClass("active").attr("aria-pressed", "false")
+                        .html('<i class="ti ti-list me-1" aria-hidden="true"></i> Mostrar todos');
 
                     $(this)
-                        .removeClass("btn-outline")
-                        .addClass("btn-navy")
-                        .html('<i class="fa fa-check"></i> Executado');
+                        .addClass("active").attr("aria-pressed", "true")
+                        .html('<i class="ti ti-check me-1" aria-hidden="true"></i> Executado');
                 } else {
                     $(this)
-                        .addClass("btn-outline")
-                        .addClass("btn-navy")
-                        .html('<i class="fa fa-check"></i> Executado');
+                        .removeClass("active").attr("aria-pressed", "false")
+                        .html('<i class="ti ti-check me-1" aria-hidden="true"></i> Executado');
                 }
 
                 carregarTabelaExecucao();
@@ -840,9 +694,8 @@
 
                 $("#btn-filtrar-executados")
                     .data("ativo", 0)
-                    .addClass("btn-outline")
-                    .addClass("btn-navy")
-                    .html('<i class="fa fa-check"></i> Executado');
+                    .removeClass("active").attr("aria-pressed", "false")
+                    .html('<i class="ti ti-check me-1" aria-hidden="true"></i> Executado');
 
                 const atual = $(this).data("mostrar-todos") === 1;
                 const novoValor = atual ? 0 : 1;
@@ -851,14 +704,12 @@
 
                 if (novoValor === 1) {
                     $(this)
-                        .removeClass("btn-outline")
-                        .addClass("btn-success")
-                        .html('<i class="fa fa-filter"></i> Mostrar pendentes');
+                        .addClass("active").attr("aria-pressed", "true")
+                        .html('<i class="ti ti-filter me-1" aria-hidden="true"></i> Mostrar pendentes');
                 } else {
                     $(this)
-                        .addClass("btn-outline")
-                        .addClass("btn-success")
-                        .html('<i class="fa fa-list"></i> Mostrar todos');
+                        .removeClass("active").attr("aria-pressed", "false")
+                        .html('<i class="ti ti-list me-1" aria-hidden="true"></i> Mostrar todos');
                 }
 
                 carregarTabelaExecucao();
@@ -871,23 +722,20 @@
 
                 $("#btn-filtrar-executados")
                     .data("ativo", 0)
-                    .addClass("btn-outline")
-                    .addClass("btn-navy")
-                    .html('<i class="fa fa-check"></i> Executado');
+                    .removeClass("active").attr("aria-pressed", "false")
+                    .html('<i class="ti ti-check me-1" aria-hidden="true"></i> Executado');
 
                 filtrarEntidadesExternas = !filtrarEntidadesExternas;
                 $(this).data("ativo", filtrarEntidadesExternas ? 1 : 0);
 
                 if (filtrarEntidadesExternas) {
                     $(this)
-                        .removeClass("btn-outline")
-                        .addClass("btn-danger")
-                        .html('<i class="fa fa-building"></i> Entidades Externas');
+                        .addClass("active").attr("aria-pressed", "true")
+                        .html('<i class="ti ti-building me-1" aria-hidden="true"></i> Entidades Externas');
                 } else {
                     $(this)
-                        .addClass("btn-outline")
-                        .addClass("btn-danger")
-                        .html('<i class="fa fa-building"></i> Entidades Externas');
+                        .removeClass("active").attr("aria-pressed", "false")
+                        .html('<i class="ti ti-building me-1" aria-hidden="true"></i> Entidades Externas');
                 }
 
                 aplicarFiltrosExecucao();

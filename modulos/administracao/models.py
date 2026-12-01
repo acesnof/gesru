@@ -1091,7 +1091,6 @@ class EscalaServicoExternoFuncoes(models.Model):
         ('Lira - Praças', 'Lira - Praças'),
         ('Faunos - Chefe Patrulha', 'Faunos - Chefe Patrulha'),
         ('Faunos - Condutor', 'Faunos - Condutor'),
-        ('Trace CoViD-19 - Operador', 'Trace CoViD-19 - Operador'),
     )
 
     class Meta:
@@ -1154,6 +1153,54 @@ class NomeEntidadeGuiasMarcha(models.Model):
 
 
 auditlog.register(NomeEntidadeGuiasMarcha)
+
+
+class ModeloPropostaRequerimento(models.Model):
+    """Textos de proposta reutilizáveis no Modelo D5 (Informação de Requerimento)."""
+
+    class Meta:
+        ordering = ['ordem', 'titulo']
+        verbose_name = 'Requerimento - Modelo de Proposta (D5)'
+        verbose_name_plural = 'Requerimentos - Modelos de Proposta (D5)'
+
+    titulo = models.CharField(max_length=150, verbose_name='Título')
+    texto = models.TextField(
+        verbose_name='Texto da proposta',
+        help_text='Cada parágrafo começa numa nova linha da proposta.',
+    )
+    ordem = models.PositiveIntegerField(default=0, verbose_name='Ordem')
+
+    def __str__(self):
+        return self.titulo
+
+
+auditlog.register(ModeloPropostaRequerimento)
+
+
+class AssinaturaRequerimento(models.Model):
+    """Quem assina o Modelo D5: função («O Comandante») e a pessoa que a exerce."""
+
+    class Meta:
+        ordering = ['ordem', 'funcao']
+        verbose_name = 'Requerimento - Assinatura (D5)'
+        verbose_name_plural = 'Requerimentos - Assinaturas (D5)'
+
+    funcao = models.CharField(max_length=150, verbose_name='Função')
+    user = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='assinaturas_requerimento', verbose_name='Pessoa',
+    )
+    posto = models.CharField(
+        max_length=100, blank=True, verbose_name='Posto (opcional)',
+        help_text='Deixe vazio para usar o posto da pessoa (ex.: «Cor Tm»).',
+    )
+    ordem = models.PositiveIntegerField(default=0, verbose_name='Ordem')
+
+    def __str__(self):
+        return self.funcao
+
+
+auditlog.register(AssinaturaRequerimento)
 
 
 class ValorKmVAP(models.Model):

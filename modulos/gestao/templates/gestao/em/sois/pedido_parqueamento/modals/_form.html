@@ -7,280 +7,119 @@
 
     {% csrf_token %}
 
-    <div class="parqueamento-modal-header parqueamento-modal-success">
-
-        <div class="parqueamento-modal-icon">
-            <i class="fa-solid fa-square-parking"></i>
-        </div>
-
-        <div class="parqueamento-modal-title">
-            <h4>
-                {% if pedido %}
-                    EDITAR PEDIDO DE PARQUEAMENTO
-                {% else %}
-                    ADICIONAR PEDIDO DE PARQUEAMENTO
-                {% endif %}
-            </h4>
-
-            <small>Dados do pedido, viaturas, infrações e bloqueio.</small>
-        </div>
-
-        <div class="parqueamento-modal-header-actions">
-            <button type="button" class="parqueamento-modal-close" data-dismiss="modal">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        </div>
-
+    <div class="modal-header">
+        <h4 class="modal-title">{% if pedido %}Editar pedido de parqueamento{% else %}Adicionar pedido de parqueamento{% endif %}</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
     </div>
 
     <div class="modal-body parqueamento-modal-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger py-2">{% for erro in form.non_field_errors %}<div>{{ erro }}</div>{% endfor %}</div>{% endif %}
 
-        {% if form.non_field_errors %}
-            <div class="alert alert-danger">
-                {{ form.non_field_errors }}
-            </div>
-        {% endif %}
-
-        <div class="alert alert-info">
-            <i class="fa-solid fa-user"></i>
-
-            {% if pessoa_vinculada %}
-                <strong>{{ pessoa_vinculada.nim_posto_forma_arma_nome_completo }}</strong>
-            {% else %}
-                <strong>
-                    {{ pessoa_nao_vinculada.nim|default:"" }}
-                    {{ pessoa_nao_vinculada.nome|default:"" }}
-                </strong>
-            {% endif %}
-        </div>
+        {# Pessoa (como nas situações diárias): linha discreta por cima #}
+        <p class="small text-muted mb-1">
+            {% if pessoa_vinculada %}{{ pessoa_vinculada.nim_posto_forma_arma_nome_completo }}{% else %}{{ pessoa_nao_vinculada.nim|default:"" }} {{ pessoa_nao_vinculada.nome|default:"" }}{% endif %}
+        </p>
+        <h5 class="mb-3">{% if pedido %}Parqueamento n.º {{ pedido.numero_formatado|default:pedido.numero }}{% else %}Novo pedido de parqueamento{% endif %}</h5>
 
         <div class="d-none">
-            {{ form.user_interno }}
-            {{ form.user_externo }}
-            {{ form.imp_viatura_1_matricula }}
-            {{ form.imp_viatura_2_matricula }}
-            {{ form.imp_viatura_3_matricula }}
-            {{ form.imp_viatura_4_matricula }}
-            {{ form.imp_viatura_5_matricula }}
+            {{ form.user_interno }}{{ form.user_externo }}
+            {{ form.imp_viatura_1_matricula }}{{ form.imp_viatura_2_matricula }}{{ form.imp_viatura_3_matricula }}{{ form.imp_viatura_4_matricula }}{{ form.imp_viatura_5_matricula }}
         </div>
 
-        <div class="row">
-
-            <div class="col-lg-3">
-                <div class="form-group">
-                    <label>Data do pedido</label>
-                    {{ form.data }}
-                    {{ form.data.errors }}
-                </div>
-            </div>
-
-            <div class="col-lg-3">
-                <div class="form-group">
-                    <label>N.º do parqueamento</label>
-                    {{ form.numero }}
-                    {{ form.numero.errors }}
-                </div>
-            </div>
-
-            <div class="col-lg-6">
-                <div class="form-group">
-                    <label>Documento Único Automóvel/Livrete</label>
-                    {{ form.dua_livrete }}
-                    {{ form.dua_livrete.errors }}
-                </div>
-            </div>
-
+        <div class="row g-3">
+            {% include 'gestao/em/sois/_campo.html' with campo=form.data rotulo='Data do pedido' classe='col-sm-6 col-lg-3' %}
+            {% include 'gestao/em/sois/_campo.html' with campo=form.numero rotulo='N.º do parqueamento' classe='col-sm-6 col-lg-3' %}
+            {% include 'gestao/em/sois/_campo.html' with campo=form.dua_livrete rotulo='Documento Único Automóvel/Livrete (PDF)' classe='col-lg-6' %}
         </div>
 
-        <hr>
-
-        <div class="row">
-
-            <div class="col-lg-6">
-
-                <h4><strong>MOTIVO</strong></h4>
-
-                <label class="parqueamento-check-label">
-                    {{ form.frequencia_curso }}
-                    Frequência de Curso
-                </label>
-
-                <div class="row">
+        <div class="border-top mt-3 pt-3">
+            <div class="bg-primary-subtle rounded px-3 py-2" role="group" aria-labelledby="parqMotivoTitulo">
+                <p id="parqMotivoTitulo" class="fw-semibold mb-2">Motivo do pedido</p>
+                <div class="row g-3">
                     <div class="col-lg-6">
-                        <div class="form-group">
-                            <label>Data de início</label>
-                            {{ form.frequencia_curso_data_inicio }}
+                        {% include 'gestao/em/sois/_opcao.html' with campo=form.frequencia_curso rotulo='Frequência de curso' classe='mb-2' %}
+                        <div class="row g-2">
+                            {% include 'gestao/em/sois/_campo.html' with campo=form.frequencia_curso_data_inicio rotulo='Data de início' classe='col-6' %}
+                            {% include 'gestao/em/sois/_campo.html' with campo=form.frequencia_curso_data_fim rotulo='Data de fim' classe='col-6' %}
                         </div>
                     </div>
-
                     <div class="col-lg-6">
-                        <div class="form-group">
-                            <label>Data de fim</label>
-                            {{ form.frequencia_curso_data_fim }}
+                        {% include 'gestao/em/sois/_opcao.html' with campo=form.diligencia rotulo='Diligência' classe='mb-2' %}
+                        <div class="row g-2">
+                            {% include 'gestao/em/sois/_campo.html' with campo=form.diligencia_data_inicio rotulo='Data de início' classe='col-6' %}
+                            {% include 'gestao/em/sois/_campo.html' with campo=form.diligencia_data_fim rotulo='Data de fim' classe='col-6' %}
                         </div>
+                    </div>
+                    <div class="col-lg-6">{% include 'gestao/em/sois/_opcao.html' with campo=form.colocacao_unidade rotulo='Colocação na unidade' %}</div>
+                    <div class="col-lg-6">
+                        {% include 'gestao/em/sois/_opcao.html' with campo=form.outra_situacao rotulo='Outra situação' classe='mb-2' %}
+                        {% include 'gestao/em/sois/_campo.html' with campo=form.outra_situacao_descricao rotulo='Descrição' %}
                     </div>
                 </div>
-
-                <label class="parqueamento-check-label">
-                    {{ form.colocacao_unidade }}
-                    Colocação na Unidade
-                </label>
-
-                <label class="parqueamento-check-label">
-                    {{ form.diligencia }}
-                    Diligência
-                </label>
-
-                <div class="row">
-                    <div class="col-lg-6">
-                        <div class="form-group">
-                            <label>Data de início</label>
-                            {{ form.diligencia_data_inicio }}
-                        </div>
-                    </div>
-
-                    <div class="col-lg-6">
-                        <div class="form-group">
-                            <label>Data de fim</label>
-                            {{ form.diligencia_data_fim }}
-                        </div>
-                    </div>
-                </div>
-
-                <label class="parqueamento-check-label">
-                    {{ form.outra_situacao }}
-                    Outra situação
-                </label>
-
-                <div class="form-group">
-                    <label>Descrição</label>
-                    {{ form.outra_situacao_descricao }}
-                </div>
-
             </div>
-
-            <div class="col-lg-6">
-
-                <h4><strong>VIATURAS</strong></h4>
-
-                {% for numero in "12345" %}
-
-                    <div class="row">
-
-                        <div class="col-lg-6">
-                            <div class="form-group">
-                                <label>Viatura {{ numero }} — Marca</label>
-
-                                {% if numero == "1" %}{{ form.viatura_1_marca }}{% endif %}
-                                {% if numero == "2" %}{{ form.viatura_2_marca }}{% endif %}
-                                {% if numero == "3" %}{{ form.viatura_3_marca }}{% endif %}
-                                {% if numero == "4" %}{{ form.viatura_4_marca }}{% endif %}
-                                {% if numero == "5" %}{{ form.viatura_5_marca }}{% endif %}
-                            </div>
-                        </div>
-
-                        <div class="col-lg-6">
-                            <div class="form-group">
-                                <label>Viatura {{ numero }} — Matrícula</label>
-
-                                {% if numero == "1" %}{{ form.viatura_1_matricula }}{% endif %}
-                                {% if numero == "2" %}{{ form.viatura_2_matricula }}{% endif %}
-                                {% if numero == "3" %}{{ form.viatura_3_matricula }}{% endif %}
-                                {% if numero == "4" %}{{ form.viatura_4_matricula }}{% endif %}
-                                {% if numero == "5" %}{{ form.viatura_5_matricula }}{% endif %}
-                            </div>
-                        </div>
-
-                    </div>
-
-                {% endfor %}
-
-            </div>
-
         </div>
 
-        <hr>
-
-        <h4><strong>INFRAÇÕES</strong></h4>
-
-        {% for numero in "12345" %}
-
-            <div class="row">
-
-                <div class="col-lg-3">
-                    <div class="form-group">
-                        <label>Infração {{ numero }} — Data</label>
-
-                        {% if numero == "1" %}{{ form.infracao_1_data }}{% endif %}
-                        {% if numero == "2" %}{{ form.infracao_2_data }}{% endif %}
-                        {% if numero == "3" %}{{ form.infracao_3_data }}{% endif %}
-                        {% if numero == "4" %}{{ form.infracao_4_data }}{% endif %}
-                        {% if numero == "5" %}{{ form.infracao_5_data }}{% endif %}
-                    </div>
-                </div>
-
-                <div class="col-lg-9">
-                    <div class="form-group">
-                        <label>Infração {{ numero }} — Observações</label>
-
-                        {% if numero == "1" %}{{ form.infracao_1_observacoes }}{% endif %}
-                        {% if numero == "2" %}{{ form.infracao_2_observacoes }}{% endif %}
-                        {% if numero == "3" %}{{ form.infracao_3_observacoes }}{% endif %}
-                        {% if numero == "4" %}{{ form.infracao_4_observacoes }}{% endif %}
-                        {% if numero == "5" %}{{ form.infracao_5_observacoes }}{% endif %}
-                    </div>
-                </div>
-
-            </div>
-
-        {% endfor %}
-
-        <hr>
-
-        <h4><strong>BLOQUEIO</strong></h4>
-
-        <label class="parqueamento-check-label">
-            {{ form.bloqueado }}
-            Parqueamento bloqueado
-        </label>
-
-        <div class="row">
-
-            <div class="col-lg-3">
-                <div class="form-group">
-                    <label>Data de início</label>
-                    {{ form.bloqueado_data_inicio }}
-                </div>
-            </div>
-
-            <div class="col-lg-3">
-                <div class="form-group">
-                    <label>Data de fim</label>
-                    {{ form.bloqueado_data_fim }}
-                </div>
-            </div>
-
+        <div class="row g-4 mt-0">
             <div class="col-lg-6">
-                <div class="form-group">
-                    <label>Observações</label>
-                    {{ form.bloqueado_observacoes }}
+                <p class="fw-semibold mb-2">Viaturas</p>
+                <div class="row g-2 align-items-center">
+                    <div class="col-1"></div><div class="col-6 col-lg-5"><label class="form-label mb-0">Marca</label></div><div class="col-5 col-lg-6"><label class="form-label mb-0">Matrícula</label></div>
+                <div class="col-1 small fw-semibold text-muted">1</div>
+                <div class="col-6 col-lg-5">{{ form.viatura_1_marca }}</div>
+                <div class="col-5 col-lg-6">{{ form.viatura_1_matricula }}</div>
+                <div class="col-1 small fw-semibold text-muted">2</div>
+                <div class="col-6 col-lg-5">{{ form.viatura_2_marca }}</div>
+                <div class="col-5 col-lg-6">{{ form.viatura_2_matricula }}</div>
+                <div class="col-1 small fw-semibold text-muted">3</div>
+                <div class="col-6 col-lg-5">{{ form.viatura_3_marca }}</div>
+                <div class="col-5 col-lg-6">{{ form.viatura_3_matricula }}</div>
+                <div class="col-1 small fw-semibold text-muted">4</div>
+                <div class="col-6 col-lg-5">{{ form.viatura_4_marca }}</div>
+                <div class="col-5 col-lg-6">{{ form.viatura_4_matricula }}</div>
+                <div class="col-1 small fw-semibold text-muted">5</div>
+                <div class="col-6 col-lg-5">{{ form.viatura_5_marca }}</div>
+                <div class="col-5 col-lg-6">{{ form.viatura_5_matricula }}</div>
                 </div>
             </div>
-
+            <div class="col-lg-6">
+                <p class="fw-semibold mb-2">Infrações</p>
+                <div class="row g-2 align-items-center">
+                    <div class="col-1"></div><div class="col-5 col-lg-3"><label class="form-label mb-0">Data</label></div><div class="col-6 col-lg-8"><label class="form-label mb-0">Observações</label></div>
+                <div class="col-1 small fw-semibold text-muted">1</div>
+                <div class="col-5 col-lg-3">{{ form.infracao_1_data }}</div>
+                <div class="col-6 col-lg-8">{{ form.infracao_1_observacoes }}</div>
+                <div class="col-1 small fw-semibold text-muted">2</div>
+                <div class="col-5 col-lg-3">{{ form.infracao_2_data }}</div>
+                <div class="col-6 col-lg-8">{{ form.infracao_2_observacoes }}</div>
+                <div class="col-1 small fw-semibold text-muted">3</div>
+                <div class="col-5 col-lg-3">{{ form.infracao_3_data }}</div>
+                <div class="col-6 col-lg-8">{{ form.infracao_3_observacoes }}</div>
+                <div class="col-1 small fw-semibold text-muted">4</div>
+                <div class="col-5 col-lg-3">{{ form.infracao_4_data }}</div>
+                <div class="col-6 col-lg-8">{{ form.infracao_4_observacoes }}</div>
+                <div class="col-1 small fw-semibold text-muted">5</div>
+                <div class="col-5 col-lg-3">{{ form.infracao_5_data }}</div>
+                <div class="col-6 col-lg-8">{{ form.infracao_5_observacoes }}</div>
+                </div>
+            </div>
         </div>
 
+        <div class="border-top mt-3 pt-3">
+            <div class="bg-danger-subtle rounded px-3 py-2" role="group" aria-labelledby="parqBloqueioTitulo">
+                <p id="parqBloqueioTitulo" class="fw-semibold mb-2">Bloqueio</p>
+                {% include 'gestao/em/sois/_opcao.html' with campo=form.bloqueado rotulo='Bloqueado' classe='mb-2' %}
+                <div class="row g-2">
+                    {% include 'gestao/em/sois/_campo.html' with campo=form.bloqueado_data_inicio rotulo='Data de início' classe='col-sm-6 col-lg-3' %}
+                    {% include 'gestao/em/sois/_campo.html' with campo=form.bloqueado_data_fim rotulo='Data de fim' classe='col-sm-6 col-lg-3' %}
+                    {% include 'gestao/em/sois/_campo.html' with campo=form.bloqueado_observacoes rotulo='Observações' classe='col-lg-6' %}
+                </div>
+            </div>
+        </div>
     </div>
 
-    <div class="modal-footer parqueamento-modal-footer">
-        <button type="button" class="btn btn-white" data-dismiss="modal">
-            <i class="fa-solid fa-xmark"></i>
-            Fechar
-        </button>
-
-        <button type="submit" class="btn btn-primary">
-            <i class="fa-solid fa-floppy-disk"></i>
-            Gravar
-        </button>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
     </div>
 
 </form>

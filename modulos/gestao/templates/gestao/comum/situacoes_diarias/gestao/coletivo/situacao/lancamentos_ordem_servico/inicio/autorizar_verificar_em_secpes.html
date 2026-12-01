@@ -1,0 +1,763 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+
+{% load perfil_secretaria %}
+
+{% block content %}
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+<div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                    <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE PESSOAL</h4>
+                    <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li><li class="breadcrumb-item">Estado Maior</li>
+                        <li class="breadcrumb-item">Secção de Pessoal</li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/situacoes_diarias/lista/">Situações Diárias</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/situacoes_diarias/licencas/lancamento_os/inicio/lista/">Lançamento em OS</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/situacoes_diarias/licencas/lancamento_os/inicio/lista/">Início</a></li>
+                        <li class="breadcrumb-item active"><strong>Verificação</strong></li>
+                    </ol></nav>
+            </div>
+            <div class="container-fluid">
+                {% card_perfil_secretaria user %}
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="card">
+                            <div class="card-header border-dashed">
+                                <h4>
+                                    {% if situacao.user.pessoa_vinculada_foto.foto %}
+                                        <img style="border-radius: 5px"
+                                             src="/mediafiles/{{ situacao.user.pessoa_vinculada_foto.foto }}"
+                                             class="rounded-circle" width="40px" height="40px"
+                                             alt="Utilizador">
+                                    {% else %}
+                                        <img style="border-radius: 5px"
+                                             src="{% static "img/fotos/user.png" %}"
+                                             class="rounded-circle" width="40px" height="40px"
+                                             alt="Utilizador">
+                                    {% endif %}
+                                    {{ situacao.user.pessoa_vinculada.nome_apelido_em_uso|upper }}
+                                    <small class="m-l-sm">{{ situacao.user.pessoa_vinculada_identificacao.posto_extenso }}</small>
+
+
+                                    <button title="Dados da Pessoa"
+                                            class="btn btn-soft-success  dim float-end" type="button"
+                                            onclick="location.href = '/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ situacao.user.id }}/detalhe/';">
+                                        <i class="fas fa-user"></i>
+                                    </button>
+                                </h4>
+                            </div>
+
+                            {% if situacao.situacao_diaria.situacao == "Licença" or situacao.situacao_diaria.situacao == "Dispensa" or situacao.situacao_diaria.codigo_situacao == "CIT1" or situacao.situacao_diaria.codigo_situacao == "CO02" or situacao.situacao_diaria.codigo_situacao == "BH01" %}
+                                <div class="card-body">
+
+                                    {% if form.non_field_errors %}
+                                        <div class="alert alert-danger alert-dismissable">
+                                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                                            {% for error in form.non_field_errors %}
+                                                <i class="fas fa-exclamation-triangle"></i> {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+
+                                    <div class="row">
+                                        <div class="col-sm-6">
+                                            <div class="card border-primary-subtle">
+                                                <div class="card-header bg-primary-subtle">
+                                                    {% if situacao.situacao_diaria.situacao %}
+                                                        <b>{{ situacao.situacao_diaria.situacao|upper }}</b>{% endif %}
+                                                    {% if situacao.situacao_diaria.tipo %}
+                                                        <small> {{ situacao.situacao_diaria.tipo }}</small>{% endif %}
+                                                    {% if situacao.situacao_diaria.observacoes %}
+                                                        <small class="float-end"> {{ situacao.situacao_diaria.observacoes|upper }}</small>{% endif %}
+                                                </div>
+                                                <div class="card-body">
+                                                    <div class="row">
+
+                                                    </div>
+                                                    <div class="row">
+                                                        <div class="col-sm-2"
+                                                             style="color: rgba(0,153,255,0.7)">
+                                                            <h4>
+                                                                <b>INÍCIO</b>
+                                                            </h4>
+                                                        </div>
+                                                        <div class="col-sm-2"
+                                                             style="color: rgba(0,153,255,0.7)">
+                                                            <h4>
+                                                                <b>FIM</b>
+                                                            </h4>
+                                                        </div>
+                                                        <div class="col-sm-2"
+                                                             style="color: rgba(0,153,255,0.7)">
+                                                            <h4>
+                                                                <b>TOTAL DIAS</b>
+                                                            </h4>
+                                                        </div>
+                                                        <div class="col-sm-4"></div>
+                                                        <div class="col-sm-2">
+                                                            <h4 class="text-danger float-end">
+                                                                # {{ situacao.id }}</h4>
+                                                        </div>
+                                                    </div>
+                                                    <div class="row">
+                                                        <div class="col-sm-2">
+                                                            <h5>
+                                                            <span><i
+                                                                    class="fa fa-clock"></i></span> {{ situacao.data_hora_inicio|date:'H:i' }}<br>
+                                                                <span><i
+                                                                        class="fa fa-calendar-check"></i></span> {{ situacao.data_hora_inicio|date:'d/m/Y' }}
+                                                            </h5>
+                                                        </div>
+                                                        <div class="col-sm-2">
+                                                            <h5>
+                                                            <span><i
+                                                                    class="fa fa-clock"></i></span> {{ situacao.data_hora_fim|date:'H:i' }}<br>
+                                                                <span><i
+                                                                        class="fa fa-calendar-check"></i></span> {{ situacao.data_hora_fim|date:'d/m/Y' }}
+                                                            </h5>
+                                                        </div>
+                                                        <div class="col-sm-2">
+                                                            <h5>
+                                                                {% if situacao.numero_dias %}
+                                                                    {{ situacao.numero_dias }}{% if situacao.numero_dias_extenso %} ({{ situacao.numero_dias_extenso }}) {% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}
+                                                                {% else %}
+                                                                    {% if dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == False %}
+                                                                        {{ situacao.dias_uteis_comeca_dia_anterior }}
+                                                                    {% elif dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == True %}
+                                                                        {{ situacao.dias_uteis_comeca_proprio_dia }}
+                                                                    {% elif dias_uteis_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                                                                        {{ situacao.dias_uteis_comeca_proprio_dia }}
+                                                                    {% elif dias_corridos_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                                                                        {{ situacao.dias_corridos_comeca_proprio_dia }}
+                                                                    {% endif %}
+                                                                {% endif %}
+                                                            </h5>
+                                                        </div>
+                                                    </div>
+                                                    <br>
+                                                    {% if situacao.artigo %}
+                                                        <div class="row">
+                                                            <div class="col-sm-12">
+                                                                <h5>
+                                                                    {% if situacao.situacao_diaria.situacao == "Licença" %}
+                                                                        {% if situacao.artigo.codigo_artigo == "FAAM" or situacao.artigo.codigo_artigo == "FAAC" %}
+                                                                            <span class="text-danger">Férias do ano anterior</span>
+                                                                        {% elif situacao.artigo.codigo_artigo == "FACM" or situacao.artigo.codigo_artigo == "FACC" %}
+                                                                            <span class="text-navy">Férias do ano corrente</span>
+                                                                        {% elif situacao.artigo.codigo_artigo == "FTSM" or situacao.artigo.codigo_artigo == "FTSC" %}
+                                                                            <span class="text-success">Férias de tempo de serviço</span>
+                                                                        {% endif %}
+                                                                        <br>
+                                                                    {% endif %}
+                                                                    <b>Artigo:</b> {{ situacao.artigo.artigo }}
+                                                                </h5>
+                                                            </div>
+                                                        </div>
+                                                        <br>
+                                                    {% endif %}
+                                                    {% if situacao.observacoes %}
+                                                        <div class="row">
+                                                            <div class="col-sm-12">
+                                                                <h5>
+                                                                    <b>Observações:</b> {{ situacao.observacoes }}
+                                                                </h5>
+                                                            </div>
+                                                        </div>
+                                                        <br>
+                                                    {% else %}
+                                                        {% if situacao.gestao_dia_merito.observacoes %}
+                                                            <div class="row">
+                                                                <div class="col-sm-12">
+                                                                    <h5>
+                                                                        <b>Observações:</b> {{ situacao.gestao_dia_merito.observacoes }}
+                                                                    </h5>
+                                                                </div>
+                                                            </div>
+                                                            <br>
+                                                        {% endif %}
+                                                    {% endif %}
+                                                    {% if situacao.situacao_diaria.situacao == "Licença" or situacao.situacao_diaria.situacao == "Dispensa" or situacao.situacao_diaria.codigo_situacao == "CIT1" or situacao.situacao_diaria.codigo_situacao == "CO02" %}
+                                                        <button class="btn btn-success btn-sm" type="button"
+                                                                onclick="window.open('/gestao/em/secpes/pessoal/{{ situacao.user_id }}/situacoes_diarias/{{ situacao.id }}/autorizar_verificar/passaporte_licenca/','_blank' );">
+                                                            <i
+                                                                    class="fa fa-search"></i> Passaporte
+                                                        </button>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+
+                                            <form method="post" action="" enctype="multipart/form-data">
+                                                {% csrf_token %}
+                                                <div class="row">
+                                                    <div class="d-none">
+                                                        {{ form.user }}
+                                                    </div>
+                                                    <div class="d-none">
+                                                        {{ form.gestao_dia_merito }}
+                                                    </div>
+                                                    <div class="d-none">
+                                                        {{ form.situacao_diaria }}
+                                                    </div>
+                                                    <div class="d-none">
+                                                        {{ form.artigo }}
+                                                    </div>
+                                                    <div class="d-none">
+                                                        {{ form.data_hora_inicio }}
+                                                    </div>
+                                                    <div class="d-none">
+                                                        {{ form.data_hora_fim }}
+                                                    </div>
+                                                    <div class="d-none">
+                                                        {{ form.numero_dias }}
+                                                    </div>
+                                                    <div class="d-none">
+                                                        {{ form.observacoes }}
+                                                    </div>
+                                                    <div class="d-none">
+                                                        {{ form.alteracao }}
+                                                    </div>
+                                                    <div class="d-none">
+                                                        {{ form.alteracao_referencias }}
+                                                    </div>
+                                                    <div class="d-none">
+                                                        {{ form.continuacao_licenca }}
+                                                    </div>
+                                                </div>
+
+
+                                                <div class="row">
+                                                    <div class="col-lg-12">
+                                                        <div class="card border-success-subtle"
+                                                             style="background-color: rgba(0, 0, 255, 0.03)">
+                                                            <div class="card-body">
+                                                                <div class="row">
+                                                                    <div class="col-sm-4">
+                                                                        {% if situacao.situacao_diaria.situacao == "Licença" or situacao.situacao_diaria.situacao == "Dispensa" or situacao.situacao_diaria.codigo_situacao == "CIT1" or situacao.situacao_diaria.codigo_situacao == "CO02" %}
+                                                                            <h4 class="text-danger">
+                                                                                Planeamento/Passaporte:</h4>{% endif %}
+                                                                    </div>
+                                                                    <div class="col-sm-4"><h4 class="text-navy">Lançado
+                                                                        em OS:</h4></div>
+                                                                    <div class="col-sm-4"><h4 class="text-navy">Nº
+                                                                        OS:</h4></div>
+                                                                </div>
+                                                                <div class="row">
+                                                                    <div class="col-sm-4">
+                                                                        {% if situacao.situacao_diaria.situacao == "Licença" or situacao.situacao_diaria.situacao == "Dispensa" %}
+                                                                            {{ form.autorizacao|as_crispy_field }}{% endif %}
+                                                                    </div>
+                                                                    <div class="col-sm-4">{{ form.lancamento_os_inicio|as_crispy_field }}</div>
+                                                                    <div class="col-sm-4">{{ form.lancamento_os_inicio_nr_os|as_crispy_field }}</div>
+                                                                </div>
+                                                                <div class="row">
+                                                                    <div class="col-sm-4">
+                                                                        {% if situacao.situacao_diaria.situacao == "Licença" or situacao.situacao_diaria.situacao == "Dispensa" or situacao.situacao_diaria.codigo_situacao == "CIT1" or situacao.situacao_diaria.codigo_situacao == "CO02" %}
+                                                                            {{ form.verificacao|as_crispy_field }}{% endif %}
+                                                                    </div>
+                                                                    <div class="col-sm-4">{{ form.lancamento_os_apresentacao|as_crispy_field }}</div>
+                                                                    <div class="col-sm-4">{{ form.lancamento_os_apresentacao_nr_os|as_crispy_field }}</div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+
+                                                {% if situacao.situacao_diaria.codigo_situacao == "L001" %}
+                                                    <div class="row">
+                                                        <div class="col-lg-6">
+                                                            <div class="card border-danger-subtle" style="background-color: rgba(255, 0, 0, 0.03)">
+                                                                <div class="card-body">
+                                                                    <div class="row">
+                                                                        <div class="col-sm-12">{{ form.anulado|as_crispy_field }}</div>
+                                                                    </div>
+                                                                    <div class="row">
+                                                                        <div class="col-sm-12">{{ form.anulado_motivo|as_crispy_field }}</div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-lg-6">
+                                                            <div class="card border-danger-subtle" style="background-color: rgba(255, 0, 0, 0.03)">
+                                                                <div class="card-body">
+                                                                    <div class="row">
+                                                                        <div class="col-sm-12">{{ form.transitar|as_crispy_field }}</div>
+                                                                    </div>
+                                                                    <div class="row">
+                                                                        <div class="col-sm-12">{{ form.transitar_motivo|as_crispy_field }}</div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                {% endif %}
+
+                                                <div class="card-body">
+                                                    <button class="btn btn-primary btn-sm" type="submit"><i
+                                                            class="fa fa fa-save"></i>
+                                                        Gravar
+                                                    </button>
+                                                    <button class="btn btn-light btn-sm" type="button"
+                                                            onclick="location.href = '/gestao/em/secpes/pessoal/situacoes_diarias/licencas/lancamento_os/inicio/lista/';">
+                                                        <i
+                                                                class="fa fa-undo-alt"></i> Voltar
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+
+                                        {% if situacao.situacao_diaria.situacao == "Licença" %}
+                                            <div style="text-align: justify-all" class="col-sm-6">
+                                                <h4 class="text-navy">Lançamento em OS:</h4>
+                                                <br>
+                                                <span class="text-danger"><b>Início</b></span>
+                                                <div class="code-bg" id="divInicio">
+                                                    <b>- {{ situacao.user.username }} -
+                                                        {{ situacao.user.pessoa_vinculada_identificacao.posto_abreviatura }}
+                                                        {% if situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}RV {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}RC {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }} {% endif %}{% endif %}{% if situacao.user.pessoa_vinculada.nome %}{{ situacao.user.pessoa_vinculada.nome }}{% endif %}/BTm
+                                                    </b>
+                                                    <br>
+                                                    Em
+                                                    {% if situacao.inicio_mes_dezembro %}{{ situacao.ferias_militares_comeca_contar|date:'d' }}Dec{{ situacao.ferias_militares_comeca_contar|date:'y' }}{% else %}{{ situacao.ferias_militares_comeca_contar|date:'dMy' }}{% endif %}
+                                                    entrou de licença por
+                                                    {% if situacao.numero_dias %}
+                                                        {{ situacao.numero_dias }}{% if situacao.numero_dias_extenso %} ({{ situacao.numero_dias_extenso }}) {% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}
+                                                    {% else %}
+                                                        {% if dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == True %}
+                                                            {{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_uteis_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_corridos_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% endif %}
+                                                    {% endif %}
+                                                    nos termos do
+                                                    {{ situacao.artigo.artigo }}.<br>
+                                                    <span style="color: transparent">______________________________________________________________</span><br>
+                                                </div>
+                                                <button class="btn btn-soft-primary btn-xs"
+                                                        onclick="copyClipboardInicio()"><i class="fa fa-copy"></i>
+                                                    Copiar
+                                                </button>
+                                                <br><br><br>
+                                                <span
+                                                        class="text-danger"><b>Apresentação</b></span>
+                                                <div class="code-bg" id="divApresentacao">
+                                                    <b>- {{ situacao.user.username }} -
+                                                        {{ situacao.user.pessoa_vinculada_identificacao.posto_abreviatura }}
+                                                        {% if situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}RV {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}RC {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }} {% endif %}{% endif %}{% if situacao.user.pessoa_vinculada.nome %}{{ situacao.user.pessoa_vinculada.nome }}{% endif %}/Secção de Pessoal</b>
+                                                    <br>
+                                                    Em
+                                                    {% if situacao.fim_mes_dezembro %}{{ situacao.data_hora_fim|date:'d' }}Dec{{ situacao.data_hora_fim|date:'y' }}{% else %}{{ situacao.data_hora_fim|date:'dMy' }}{% endif %}
+                                                    presente de licença nos termos do
+                                                    {{ situacao.artigo.artigo }}.<br>
+                                                    <span style="color: transparent">______________________________________________________________</span><br>
+                                                </div>
+                                                <button class="btn btn-soft-primary btn-xs"
+                                                        onclick="copyClipboardApresentacao()"><i class="fa fa-copy"></i>
+                                                    Copiar
+                                                </button>
+                                                <br><br><br>
+                                                <span class="text-danger"><b>Início e Apresentação</b></span>
+                                                <div class="code-bg" id="divInicioApresentacao">
+                                                    <b>- {{ situacao.user.username }} -
+                                                        {{ situacao.user.pessoa_vinculada_identificacao.posto_abreviatura }}
+                                                        {% if situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}RV {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}RC {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }} {% endif %}{% endif %}{% if situacao.user.pessoa_vinculada.nome %}{{ situacao.user.pessoa_vinculada.nome }}{% endif %}/Secção de Pessoal</b>
+                                                    <br>
+                                                    Em
+                                                    {% if situacao.inicio_mes_dezembro %}{{ situacao.ferias_militares_comeca_contar|date:'d' }}Dec{{ situacao.ferias_militares_comeca_contar|date:'y' }}{% else %}{{ situacao.ferias_militares_comeca_contar|date:'dMy' }}{% endif %}
+                                                    entrou de licença por
+                                                    {% if situacao.numero_dias %}
+                                                        {{ situacao.numero_dias }}{% if situacao.numero_dias_extenso %} ({{ situacao.numero_dias_extenso }}) {% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}
+                                                    {% else %}
+                                                        {% if dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == True %}
+                                                            {{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_uteis_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_corridos_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% endif %}
+                                                    {% endif %}
+                                                    nos termos do
+                                                    {{ situacao.artigo.artigo }}.
+                                                    Presente em
+                                                    {% if situacao.fim_mes_dezembro %}{{ situacao.data_hora_fim|date:'d' }}Dec{{ situacao.data_hora_fim|date:'y' }}{% else %}{{ situacao.data_hora_fim|date:'dMy' }}{% endif %}.<br>
+                                                    <span style="color: transparent">______________________________________________________________</span><br>
+                                                </div>
+                                                <button class="btn btn-soft-primary btn-xs"
+                                                        onclick="copyClipboardInicioApresentacao()"><i
+                                                        class="fa fa-copy"></i> Copiar
+                                                </button>
+                                            </div>
+                                        {% endif %}
+
+
+                                        {% if situacao.situacao_diaria.codigo_situacao == "CIT1" %}
+                                            <div style="text-align: justify-all" class="col-sm-6">
+                                                <h4 class="text-navy">Lançamento em OS:</h4>
+                                                <br>
+                                                <span class="text-danger"><b>Início</b></span>
+                                                <div class="code-bg" id="divInicio">
+                                                    <b>- {{ situacao.user.username }} -
+                                                        {{ situacao.user.pessoa_vinculada_identificacao.posto_abreviatura }}
+                                                        {% if situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}RV {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}RC {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }} {% endif %}{% endif %}{% if situacao.user.pessoa_vinculada.nome %}{{ situacao.user.pessoa_vinculada.nome }}{% endif %}/Secção de Pessoal</b>
+                                                    <br>
+                                                    Desde {% if situacao.inicio_mes_dezembro %}{{ situacao.data_hora_inicio|date:'d' }}Dec{{ situacao.data_hora_inicio|date:'y' }}{% else %}{{ situacao.data_hora_inicio|date:'dMy' }}{% endif %} encontra-se de
+                                                    Certificado de Incapacidade Temporária para o Trabalho por um
+                                                    período de
+                                                    {% if situacao.numero_dias %}
+                                                        {{ situacao.numero_dias }}{% if situacao.numero_dias_extenso %} ({{ situacao.numero_dias_extenso }}) {% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}
+                                                    {% else %}
+                                                        {% if dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == True %}
+                                                            {{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_uteis_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_corridos_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% endif %}
+                                                    {% endif %}
+                                                    nos termos
+                                                    do {{ situacao.artigo.artigo }}.<br>
+                                                    <span style="color: transparent">______________________________________________________________</span><br>
+                                                </div>
+                                                <button class="btn btn-soft-primary btn-xs"
+                                                        onclick="copyClipboardInicio()"><i class="fa fa-copy"></i>
+                                                    Copiar
+                                                </button>
+                                                <br><br><br>
+                                                <span
+                                                        class="text-danger"><b>Apresentação</b></span>
+                                                <div class="code-bg" id="divApresentacao">
+                                                    <b>- {{ situacao.user.username }} -
+                                                        {{ situacao.user.pessoa_vinculada_identificacao.posto_abreviatura }}
+                                                        {% if situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}RV {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}RC {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }} {% endif %}{% endif %}{% if situacao.user.pessoa_vinculada.nome %}{{ situacao.user.pessoa_vinculada.nome }}{% endif %}/Secção de Pessoal</b>
+                                                    <br>
+                                                    Em
+                                                    {% if situacao.fim_mes_dezembro %}{{ situacao.data_hora_fim|date:'d' }}Dec{{ situacao.data_hora_fim|date:'y' }}{% else %}{{ situacao.data_hora_fim|date:'dMy' }}{% endif %}
+                                                    apresentou-se da situação de Certificado de Incapacidade para o
+                                                    Trabalho nos termos do
+                                                    {{ situacao.artigo.artigo }}
+                                                    perfazendo assim um total de
+                                                    {% if situacao.numero_dias %}
+                                                        {{ situacao.numero_dias }}{% if situacao.numero_dias_extenso %} ({{ situacao.numero_dias_extenso }}) {% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}
+                                                    {% else %}
+                                                        {% if dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == True %}
+                                                            {{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_uteis_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_corridos_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% endif %}
+                                                    {% endif %}
+                                                    gozado(s).<br>
+                                                    <span style="color: transparent">______________________________________________________________</span><br>
+                                                </div>
+                                                <button class="btn btn-soft-primary btn-xs"
+                                                        onclick="copyClipboardApresentacao()"><i class="fa fa-copy"></i>
+                                                    Copiar
+                                                </button>
+                                                <br><br><br>
+                                                <span
+                                                        class="text-danger"><b>Interrupção</b></span>
+                                                <div class="code-bg" id="divInterrupcao">
+                                                    <b>- {{ situacao.user.username }} -
+                                                        {{ situacao.user.pessoa_vinculada_identificacao.posto_abreviatura }}
+                                                        {% if situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}RV {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}RC {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }} {% endif %}{% endif %}{% if situacao.user.pessoa_vinculada.nome %}{{ situacao.user.pessoa_vinculada.nome }}{% endif %}/Secção de Pessoal</b>
+                                                    <br>
+                                                    Em
+                                                    {% if situacao.inicio_mes_dezembro %}{{ situacao.data_hora_fim|date:'d' }}Dec{{ situacao.data_hora_fim|date:'y' }}{% else %}{{ situacao.data_hora_fim|date:'dMy' }}{% endif %},
+                                                    por interrupção, apresentou-se da situação de Certificado de
+                                                    Incapacidade para o Trabalho nos termos do
+                                                    {{ situacao.artigo.artigo }}
+                                                    perfazendo assim um total de
+                                                    {% if situacao.numero_dias %}
+                                                        {{ situacao.numero_dias }}{% if situacao.numero_dias_extenso %} ({{ situacao.numero_dias_extenso }}) {% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}
+                                                    {% else %}
+                                                        {% if dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == True %}
+                                                            {{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_uteis_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_corridos_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% endif %}
+                                                    {% endif %}
+                                                    gozado(s).<br>
+                                                    <span style="color: transparent">______________________________________________________________</span><br>
+                                                </div>
+                                                <button class="btn btn-soft-primary btn-xs"
+                                                        onclick="copyClipboardInterrupcao()"><i class="fa fa-copy"></i>
+                                                    Copiar
+                                                </button>
+                                                <br><br><br>
+                                                <span class="text-danger"><b>Início e Apresentação</b></span>
+                                                <div class="code-bg" id="divInicioApresentacao">
+                                                    <b>- {{ situacao.user.username }} -
+                                                        {{ situacao.user.pessoa_vinculada_identificacao.posto_abreviatura }}
+                                                        {% if situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}RV {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}RC {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }} {% endif %}{% endif %}{% if situacao.user.pessoa_vinculada.nome %}{{ situacao.user.pessoa_vinculada.nome }}{% endif %}/Secção de Pessoal</b>
+                                                    <br>
+                                                    Em {% if situacao.inicio_mes_dezembro %}{{ situacao.data_hora_inicio|date:'d' }}Dec{{ situacao.data_hora_inicio|date:'y' }}{% else %}{{ situacao.data_hora_inicio|date:'dMy' }}{% endif %} entrou na situação de
+                                                    Certificado de Incapacidade Temporária para o Trabalho por um
+                                                    período de
+                                                    {% if situacao.numero_dias %}
+                                                        {{ situacao.numero_dias }}{% if situacao.numero_dias_extenso %} ({{ situacao.numero_dias_extenso }}) {% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}
+                                                    {% else %}
+                                                        {% if dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == True %}
+                                                            {{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_uteis_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% elif dias_corridos_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                                                            {{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}
+                                                        {% endif %}
+                                                    {% endif %}
+                                                    nos termos
+                                                    do {{ situacao.artigo.artigo }}. Presente
+                                                    em {% if situacao.fim_mes_dezembro %}{{ situacao.data_hora_fim|date:'d' }}Dec{{ situacao.data_hora_fim|date:'y' }}{% else %}{{ situacao.data_hora_fim|date:'dMy' }}{% endif %}.
+                                                    <span style="color: transparent">______________________________________________________________</span><br>
+                                                </div>
+                                                <button class="btn btn-soft-primary btn-xs"
+                                                        onclick="copyClipboardInicioApresentacao()"><i
+                                                        class="fa fa-copy"></i> Copiar
+                                                </button>
+                                            </div>
+                                        {% endif %}
+
+
+                                        {% if situacao.situacao_diaria.codigo_situacao == "BH01" %}
+                                            <div style="text-align: justify-all" class="col-sm-6">
+                                                <h4 class="text-navy">Lançamento em OS:</h4>
+                                                <br>
+                                                <span class="text-danger"><b>Início e Apresentação</b></span>
+                                                <div class="code-bg" id="divInicioApresentacao">
+                                                    <b>- {{ situacao.user.username }} -
+                                                        {{ situacao.user.pessoa_vinculada_identificacao.posto_abreviatura }}
+                                                        {% if situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}RV {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}RC {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }} {% endif %}{% endif %}{% if situacao.user.pessoa_vinculada.nome %}{{ situacao.user.pessoa_vinculada.nome }}{% endif %}/Secção de Pessoal</b>
+                                                    <br>
+                                                    Em
+                                                    {% if situacao.inicio_mes_dezembro %}{{ situacao.ferias_militares_comeca_contar|date:'d' }}Dec{{ situacao.ferias_militares_comeca_contar|date:'y' }}{% else %}{{ situacao.ferias_militares_comeca_contar|date:'dMy' }}{% endif %}
+                                                    baixou ao Hospital das Forças Armadas - Polo do Porto.
+                                                    Teve alta em
+                                                    {% if situacao.fim_mes_dezembro %}{{ situacao.data_hora_fim|date:'d' }}Dec{{ situacao.data_hora_fim|date:'y' }}{% else %}{{ situacao.data_hora_fim|date:'dMy' }}{% endif %}.<br>
+                                                    <span style="color: transparent">______________________________________________________________</span><br>
+                                                </div>
+                                                <button class="btn btn-soft-primary btn-xs"
+                                                        onclick="copyClipboardInicioApresentacao()"><i
+                                                        class="fa fa-copy"></i> Copiar
+                                                </button>
+                                            </div>
+                                        {% endif %}
+
+
+                                    </div>
+                                </div>
+                            {% else %}
+                                <div class="card-body">
+
+                                    <div class="row">
+                                        <div class="col-sm-4">
+                                            <div class="card border-primary-subtle">
+                                                <div class="card-header bg-primary-subtle">
+                                                    {% if situacao.situacao_diaria.situacao %}
+                                                        <b>{{ situacao.situacao_diaria.situacao|upper }}</b>{% endif %}
+                                                    {% if situacao.situacao_diaria.tipo %}
+                                                        <small> {{ situacao.situacao_diaria.tipo }}</small>{% endif %}
+                                                    {% if situacao.situacao_diaria.observacoes %}
+                                                        <small class="float-end"> {{ situacao.situacao_diaria.observacoes|upper }}</small>{% endif %}
+                                                </div>
+                                                <div class="card-body">
+                                                    <div class="row">
+
+                                                    </div>
+                                                    <div class="row">
+                                                        <div class="col-sm-4"
+                                                             style="color: rgba(0,153,255,0.7)">
+                                                            <h4>
+                                                                <b>INÍCIO</b>
+                                                            </h4>
+                                                        </div>
+                                                        <div class="col-sm-4"
+                                                             style="color: rgba(0,153,255,0.7)">
+                                                            <h4>
+                                                                <b>FIM</b>
+                                                            </h4>
+                                                        </div>
+                                                        <div class="col-sm-4">
+                                                            <h4 class="text-danger float-end">
+                                                                # {{ situacao.id }}</h4>
+                                                        </div>
+                                                        <div class="col-sm-4">
+                                                        </div>
+                                                    </div>
+                                                    <div class="row">
+                                                        <div class="col-sm-4">
+                                                            <h5>
+                                                            <span><i
+                                                                    class="fa fa-clock"></i></span> {{ situacao.data_hora_inicio|date:'H:i' }}<br>
+                                                                <span><i
+                                                                        class="fa fa-calendar-check"></i></span> {{ situacao.data_hora_inicio|date:'d/m/Y' }}
+                                                            </h5>
+                                                        </div>
+                                                        <div class="col-sm-6">
+                                                            <h5>
+                                                            <span><i
+                                                                    class="fa fa-clock"></i></span> {{ situacao.data_hora_fim|date:'H:i' }}<br>
+                                                                <span><i
+                                                                        class="fa fa-calendar-check"></i></span> {{ situacao.data_hora_fim|date:'d/m/Y' }}
+                                                            </h5>
+                                                        </div>
+                                                    </div>
+                                                <br>
+                                                    {% if situacao.artigo_faltas_civis %}
+                                                        <div class="row">
+                                                            <div class="col-sm-12">
+                                                                <h5>
+                                                                    <b class="text-navy">Tipo de Situação / Falta:</b> {{ situacao.artigo_faltas_civis.situacao }}
+                                                                </h5>
+                                                            </div>
+                                                        </div>
+                                                        <br>
+                                                    {% endif %}
+                                                    {% if situacao.observacoes %}
+                                                        <br>
+                                                        <div class="row">
+                                                            <div class="col-sm-12">
+                                                                <h5>
+                                                                    <b class="text-success">Observações:</b> {{ situacao.observacoes }}
+                                                                </h5>
+                                                            </div>
+                                                        </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <button class="btn btn-light btn-sm" type="button"
+                                                onclick="location.href = '/gestao/em/secpes/pessoal/situacoes_diarias/licencas/lancamento_os/inicio/lista/';">
+                                            <i
+                                                    class="fa fa-undo-alt"></i> Voltar
+                                        </button>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        function copyClipboardInicio() {
+            var elm = document.getElementById("divInicio");
+            // for Internet Explorer
+
+            if (document.body.createTextRange) {
+                var range = document.body.createTextRange();
+                range.moveToElementText(elm);
+                range.select();
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            } else if (window.getSelection) {
+                // other browsers
+
+                var selection = window.getSelection();
+                var range = document.createRange();
+                range.selectNodeContents(elm);
+                selection.removeAllRanges();
+                selection.addRange(range);
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            }
+        }
+    </script>
+    <script>
+        function copyClipboardApresentacao() {
+            var elm = document.getElementById("divApresentacao");
+            // for Internet Explorer
+
+            if (document.body.createTextRange) {
+                var range = document.body.createTextRange();
+                range.moveToElementText(elm);
+                range.select();
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            } else if (window.getSelection) {
+                // other browsers
+
+                var selection = window.getSelection();
+                var range = document.createRange();
+                range.selectNodeContents(elm);
+                selection.removeAllRanges();
+                selection.addRange(range);
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            }
+        }
+    </script>
+    <script>
+        function copyClipboardInterrupcao() {
+            var elm = document.getElementById("divInterrupcao");
+            // for Internet Explorer
+
+            if (document.body.createTextRange) {
+                var range = document.body.createTextRange();
+                range.moveToElementText(elm);
+                range.select();
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            } else if (window.getSelection) {
+                // other browsers
+
+                var selection = window.getSelection();
+                var range = document.createRange();
+                range.selectNodeContents(elm);
+                selection.removeAllRanges();
+                selection.addRange(range);
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            }
+        }
+    </script>
+    <script>
+        function copyClipboardInicioApresentacao() {
+            var elm = document.getElementById("divInicioApresentacao");
+            // for Internet Explorer
+
+            if (document.body.createTextRange) {
+                var range = document.body.createTextRange();
+                range.moveToElementText(elm);
+                range.select();
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            } else if (window.getSelection) {
+                // other browsers
+
+                var selection = window.getSelection();
+                var range = document.createRange();
+                range.selectNodeContents(elm);
+                selection.removeAllRanges();
+                selection.addRange(range);
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            }
+        }
+    </script>
+{% endblock content %}

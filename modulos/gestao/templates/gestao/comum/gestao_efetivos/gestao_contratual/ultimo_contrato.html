@@ -1,0 +1,200 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load perfil_secretaria %}
+
+{% block content %}
+    <style>
+        .uc-barra :is(.form-control, .btn, .badge[role="status"]) { min-height: 32px; }
+        #tabelaUltimoContrato td { font-size: .75rem; }
+        #tabelaUltimoContrato th { white-space: nowrap; }
+        .uc-foto { width: 40px; height: 50px; object-fit: cover; border-radius: 4px; background: var(--ins-tertiary-bg); }
+        .uc-ordenar { --bs-btn-padding-y: 0; --bs-btn-padding-x: .25rem; color: inherit; }
+    </style>
+
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE PESSOAL</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção de Pessoal</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                    <li class="breadcrumb-item active"><strong>Último Contrato</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                {% card_perfil_secretaria user %}
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title h5 mb-0">Último Contrato</h2>
+                        <small class="text-muted">Data do último contrato dos militares</small>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="uc-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='filtroRapidoUltimoContrato' pesquisa_placeholder='Pesquisar por NIM, posto, nome, subunidade...' %}
+
+                            <button type="button" id="ucFiltroNaoRenova" class="btn btn-soft-danger btn-sm d-inline-flex align-items-center gap-2" aria-pressed="false"
+                                    title="Mostrar só os militares que não vão renovar">
+                                <i class="ti ti-alert-triangle" aria-hidden="true"></i>Não vai renovar<span class="badge bg-danger" id="ucContagemNaoRenova">0</span>
+                            </button>
+
+                            <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" id="ucLimparFiltros">
+                                <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
+                            </button>
+
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" id="ucTotal" role="status"></span>
+
+                            <span class="small text-muted ms-auto"><i class="ti ti-info-circle me-1" aria-hidden="true"></i>A Data da Disponibilidade é exatamente o dia em que o militar se torna civil.</span>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle mb-0" id="tabelaUltimoContrato">
+                                <thead class="table-light">
+                                <tr>
+                                    <th><span class="visually-hidden">Foto</span></th>
+                                    <th>Identificação</th>
+                                    <th class="text-center">SubUn</th>
+                                    <th class="text-center">FPS</th>
+                                    <th class="text-center">
+                                        Data fim do contrato atual
+                                        <button type="button" class="btn btn-link btn-sm uc-ordenar js-uc-ordenar" data-coluna=".gc-col-data-fim" title="Ordenar" aria-label="Ordenar por data fim do contrato atual">
+                                            <i class="ti ti-arrows-sort" aria-hidden="true"></i>
+                                        </button>
+                                    </th>
+                                    <th class="text-center">
+                                        Data da disponibilidade
+                                        <button type="button" class="btn btn-link btn-sm uc-ordenar js-uc-ordenar" data-coluna=".gc-col-data-disponibilidade" title="Ordenar" aria-label="Ordenar por data da disponibilidade">
+                                            <i class="ti ti-arrows-sort" aria-hidden="true"></i>
+                                        </button>
+                                    </th>
+                                    <th class="text-center">
+                                        Tempo total em falta
+                                        <button type="button" class="btn btn-link btn-sm uc-ordenar js-uc-ordenar" data-coluna=".gc-col-tempo-total" title="Ordenar" aria-label="Ordenar por tempo total em falta">
+                                            <i class="ti ti-arrows-sort" aria-hidden="true"></i>
+                                        </button>
+                                    </th>
+                                    <th class="text-end"><span class="visually-hidden">Ações</span></th>
+                                </tr>
+                                </thead>
+
+                                <tbody>
+                                {% for linha in linhas %}
+                                    <tr class="uc-linha{% if linha.nao_vai_renovar %} gc-linha-nao-renova table-danger{% endif %}">
+                                        <td class="text-center" style="width: 1%;">
+                                            {% if linha.pessoa.user.pessoa_vinculada_foto.foto %}
+                                                <img src="{{ linha.pessoa.user.pessoa_vinculada_foto.foto.url }}" class="uc-foto" alt="">
+                                            {% else %}
+                                                <div class="uc-foto d-flex align-items-center justify-content-center"><i class="ti ti-user text-muted" aria-hidden="true"></i></div>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="fw-semibold">{{ linha.pessoa.nim_posto_forma_arma_nome_completo }}</span>
+                                            {% if linha.nao_vai_renovar %}
+                                                <div class="small text-danger fw-semibold"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>Não vai renovar</div>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-center text-nowrap">{{ linha.pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna|default:"-" }}</td>
+                                        <td class="text-center">
+                                            {% with fps=linha.pessoa.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura %}
+                                                {% if fps == "RV" %}<span class="badge badge-soft-info">RV</span>
+                                                {% elif fps == "RC" %}<span class="badge badge-soft-success">RC</span>
+                                                {% elif fps == "RCE" %}<span class="badge badge-soft-warning">RCE</span>
+                                                {% else %}<span class="badge bg-light text-body">{{ fps|default:"-" }}</span>{% endif %}
+                                            {% endwith %}
+                                        </td>
+                                        <td class="gc-col-data-fim text-center fw-semibold"
+                                            data-sort-value="{% if linha.data_fim_contrato %}{{ linha.data_fim_contrato|date:'Ymd' }}{% else %}99999999{% endif %}">
+                                            {% if linha.data_fim_contrato %}{{ linha.data_fim_contrato|date:"d/m/Y" }}{% else %}<span class="text-muted">—</span>{% endif %}
+                                        </td>
+                                        <td class="gc-col-data-disponibilidade text-center fw-semibold"
+                                            data-sort-value="{% if linha.data_disponibilidade %}{{ linha.data_disponibilidade|date:'Ymd' }}{% else %}99999999{% endif %}">
+                                            {% if linha.data_disponibilidade %}{{ linha.data_disponibilidade|date:"d/m/Y" }}{% else %}<span class="text-muted">—</span>{% endif %}
+                                        </td>
+                                        <td class="gc-col-tempo-total text-center text-nowrap fw-semibold"
+                                            data-sort-value="{% if linha.data_disponibilidade %}{{ linha.data_disponibilidade|date:'Ymd' }}{% else %}99999999{% endif %}">
+                                            {% if linha.data_disponibilidade and linha.gestao %}{{ linha.gestao.tempo_restante_global_extenso }}{% else %}<span class="text-muted">—</span>{% endif %}
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <a href="/gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/individual/?pk={{ linha.pessoa.pk }}" target="_blank" rel="noopener"
+                                               class="btn btn-soft-primary btn-sm">
+                                                <i class="ti ti-folder-open me-1" aria-hidden="true"></i>Gerir
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr><td colspan="8" class="text-center text-muted py-3">Não foram encontrados militares elegíveis para gestão contratual.</td></tr>
+                                {% endfor %}
+                                <tr id="ucSemResultados" hidden><td colspan="8" class="text-center text-muted py-3">Nenhum militar corresponde aos filtros.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const tbody = document.querySelector('#tabelaUltimoContrato tbody');
+            const pesquisa = document.getElementById('filtroRapidoUltimoContrato');
+            const botaoNaoRenova = document.getElementById('ucFiltroNaoRenova');
+            const normalizar = texto => (texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+            const ordemAsc = {};
+            let soNaoRenova = false;
+
+            document.getElementById('ucContagemNaoRenova').textContent = tbody.querySelectorAll('tr.gc-linha-nao-renova').length;
+
+            function filtrar() {
+                const termo = normalizar(pesquisa.value);
+                const linhas = tbody.querySelectorAll('tr.uc-linha');
+                let visiveis = 0;
+                linhas.forEach(linha => {
+                    const mostrar = (!termo || normalizar(linha.textContent).includes(termo))
+                        && (!soNaoRenova || linha.classList.contains('gc-linha-nao-renova'));
+                    linha.hidden = !mostrar;
+                    if (mostrar) visiveis++;
+                });
+                document.getElementById('ucSemResultados').hidden = linhas.length === 0 || visiveis > 0;
+                document.getElementById('ucTotal').textContent = visiveis + (visiveis === 1 ? ' registo' : ' registos');
+                botaoNaoRenova.classList.toggle('btn-danger', soNaoRenova);
+                botaoNaoRenova.classList.toggle('btn-soft-danger', !soNaoRenova);
+                botaoNaoRenova.setAttribute('aria-pressed', soNaoRenova ? 'true' : 'false');
+            }
+
+            document.querySelectorAll('.js-uc-ordenar').forEach(botao => botao.addEventListener('click', function () {
+                const coluna = botao.dataset.coluna;
+                const asc = ordemAsc[coluna] !== false;
+                const valor = linha => parseInt(linha.querySelector(coluna)?.dataset.sortValue || '99999999', 10);
+                const linhas = Array.from(tbody.querySelectorAll('tr.uc-linha'));
+                linhas.sort((a, b) => asc ? valor(a) - valor(b) : valor(b) - valor(a));
+                tbody.append(...linhas, document.getElementById('ucSemResultados'));
+                document.querySelectorAll('.js-uc-ordenar i').forEach(i => { i.className = 'ti ti-arrows-sort'; });
+                botao.querySelector('i').className = asc ? 'ti ti-sort-ascending' : 'ti ti-sort-descending';
+                ordemAsc[coluna] = !asc;
+                filtrar();
+            }));
+
+            botaoNaoRenova.addEventListener('click', function () {
+                soNaoRenova = !soNaoRenova;
+                filtrar();
+            });
+            document.getElementById('ucLimparFiltros').addEventListener('click', function () {
+                pesquisa.value = '';
+                soNaoRenova = false;
+                filtrar();
+            });
+            pesquisa.addEventListener('input', filtrar);
+            filtrar();
+        });
+    </script>
+{% endblock content %}

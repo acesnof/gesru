@@ -1,0 +1,109 @@
+{% load static crispy_forms_tags %}
+
+<div class="modal-header">
+    <h4 class="modal-title">Designação</h4>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+</div>
+
+<form method="post" class="js-ajax-form" id="formDesignacaoNomeacao" data-tipos-estrangeiro="{{ form.tipos_estrangeiro|join:',' }}">
+    <div class="modal-body">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger py-2">{% for erro in form.non_field_errors %}<div>{{ erro }}</div>{% endfor %}</div>
+        {% endif %}
+        <div class="row g-3">
+            <div class="col-md-6" id="designacaoCampoTipo">{{ form.tipo|as_crispy_field }}</div>
+            <div class="col-md-3" id="designacaoCampoCategoria">{{ form.categoria_estrangeiro|as_crispy_field }}</div>
+            <div class="col-md-3" id="designacaoCampoPais">
+                <label class="form-label" for="{{ form.pais.id_for_label }}">{{ form.pais.label }}</label>
+                <select name="{{ form.pais.html_name }}" id="{{ form.pais.id_for_label }}" class="form-select">
+                    {% for valor, nome in form.pais.field.choices %}
+                        <option value="{{ valor }}"{% if valor and valor|lower == form.pais.value|default:''|lower %} selected{% endif %}
+                                {% if valor %}data-bandeira="{% static 'templates/inspinia_410/assets/images/flags/' %}{{ valor }}.svg"{% endif %}>{{ nome }}</option>
+                    {% endfor %}
+                </select>
+                {% for erro in form.pais.errors %}<div class="invalid-feedback d-block">{{ erro }}</div>{% endfor %}
+            </div>
+            <div class="col-md-9">{{ form.designacao|as_crispy_field }}</div>
+            <div class="col-md-3">{{ form.nr_elementos|as_crispy_field }}</div>
+            <div class="col-md-9" id="designacaoCampoUnidade">{{ form.unidade_aprontadora|as_crispy_field }}</div>
+            <div class="col-md-3" id="designacaoCampoChegada">{{ form.data_chegada_to|as_crispy_field }}</div>
+            <div class="col-12">{{ form.observacoes|as_crispy_field }}</div>
+            <div class="col-12">{{ form.desativado|as_crispy_field }}</div>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
+    </div>
+</form>
+
+<script>
+    (function () {
+        const form = document.getElementById('formDesignacaoNomeacao');
+        if (!form) return;
+        const tiposEstrangeiro = (form.dataset.tiposEstrangeiro || '').split(',').filter(Boolean);
+        const tipo = form.querySelector('[name="tipo"]');
+        const campoPais = document.getElementById('designacaoCampoPais');
+        const pais = campoPais.querySelector('select');
+        const campoChegada = document.getElementById('designacaoCampoChegada');
+        const campoUnidade = document.getElementById('designacaoCampoUnidade');
+        const unidade = campoUnidade.querySelector('select');
+        const campoTipo = document.getElementById('designacaoCampoTipo');
+        const campoCategoria = document.getElementById('designacaoCampoCategoria');
+        const categoria = campoCategoria.querySelector('select');
+
+        // Tipos FND/END/Cargos no Estrangeiro: escolha FND/END/Cargo e País.
+        // FND: Unidade aprontadora + Data de chegada ao TO; END/Cargo: só a Data de chegada ao TO.
+        function atualizarPais() {
+            const estrangeiro = !!tipo && tiposEstrangeiro.includes(String(tipo.value));
+            const comCategoria = estrangeiro && !!categoria.value;
+            const fnd = estrangeiro && categoria.value === 'FND';
+            campoPais.hidden = !estrangeiro;
+            campoCategoria.hidden = !estrangeiro;
+            campoTipo.classList.toggle('col-md-6', estrangeiro);
+            campoTipo.classList.toggle('col-12', !estrangeiro);
+            campoChegada.hidden = !comCategoria;
+            campoUnidade.hidden = !fnd;
+            if (!fnd && unidade.value) {
+                unidade.value = '';
+                if (window.jQuery) $(unidade).trigger('change.select2');
+            }
+            if (!estrangeiro) {
+                categoria.value = '';
+                pais.value = '';
+                if (window.jQuery && $(pais).data('select2')) $(pais).trigger('change.select2');
+            }
+            if (!comCategoria) {
+                const data = campoChegada.querySelector('input[name="data_chegada_to"]');
+                if (data._flatpickr) data._flatpickr.clear(); else data.value = '';
+            }
+        }
+        categoria.addEventListener('change', atualizarPais);
+        if (tipo) {
+            tipo.addEventListener('change', atualizarPais);
+            if (window.jQuery) $(tipo).on('change', atualizarPais);
+        }
+
+        // Unidade aprontadora com pesquisa (nome por extenso e abreviatura)
+        if (window.jQuery && $.fn.select2 && !$(unidade).data('select2')) {
+            $(unidade).select2({dropdownParent: $('#ajaxModal'), width: '100%', placeholder: '— Escolha a unidade —', allowClear: true});
+        }
+
+        // Lista de países com bandeira e pesquisa
+        if (window.jQuery && $.fn.select2) {
+            const comBandeira = opcao => {
+                const bandeira = opcao.element && opcao.element.dataset.bandeira;
+                if (!bandeira) return opcao.text;
+                return $('<span class="d-inline-flex align-items-center gap-2"></span>')
+                    .append($('<img alt="" width="20" height="15" style="object-fit: cover; border-radius: 2px;">').attr('src', bandeira))
+                    .append($('<span></span>').text(opcao.text));
+            };
+            $(pais).select2({
+                dropdownParent: $('#ajaxModal'), width: '100%', placeholder: '— Escolha o país —', allowClear: true,
+                templateResult: comBandeira, templateSelection: comBandeira,
+            });
+        }
+        atualizarPais();
+    })();
+</script>

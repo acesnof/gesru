@@ -1,158 +1,130 @@
-{% extends 'base.html' %}
+{% extends 'administracao/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
 
+{% block administracao_titulo %}
+    {% include 'titulo_pagina.html' with titulo_pagina='Dados biográficos - Editar' %}
+{% endblock administracao_titulo %}
 
-{% block content %}
-    <div id="wrapper">
-        {% include 'administracao/pessoas_vinculadas/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
+{% block administracao_conteudo %}
+    <div class="row mb-4 mt-4">
+        <div class="col-md-6">
+            <div class="profile-image">
+                {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                    <img src="/mediafiles/{{ pessoa_vinculada.user.pessoa_vinculada_foto.foto }}"
+                         class="rounded-circle circle-border mb-3" width="128px" height="128px"
+                         alt="Utilizador">
+                {% else %}
+                    <img src="{% static "img/fotos/user.png" %}"
+                         class="rounded-circle circle-border mb-3" width="128px" height="128px"
+                         alt="Utilizador">
+                {% endif %}
             </div>
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>ADMINISTRAÇÃO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/administracao/">Administracao</a>
-                        <li class="breadcrumb-item"><a href="/administracao/pessoas_vinculadas/lista/">Pessoas
-                            Vinculadas Global</a></li>
-                        <li class="breadcrumb-item"><a href="#">Dados Biográficos</a>
-                        </li>
-                        <li class="breadcrumb-item"><a
-                                href="/administracao/pessoas_vinculadas/{{ user.id }}/dados_biograficos/identificacao/">Geral</a>
-                        </li>
-                        <li class="breadcrumb-item active"><strong>Editar</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2">
-                </div>
-            </div>
-            <div class="wrapper wrapper-content animated ">
-                <div class="row m-b-lg m-t-lg">
-                    <div class="col-md-6">
-                        <div class="profile-image">
-                            {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
-                                <img src="/mediafiles/{{ pessoa_vinculada.user.pessoa_vinculada_foto.foto }}"
-                                     class="rounded-circle circle-border m-b-md" width="128px" height="128px"
-                                     alt="Utilizador">
-                            {% else %}
-                                <img src="{% static "img/fotos/user.png" %}"
-                                     class="rounded-circle circle-border m-b-md" width="128px" height="128px"
-                                     alt="Utilizador">
-                            {% endif %}
-                        </div>
-                        <div class="profile-info">
-                            <div class="">
-                                <div>
-                                    {% if pessoa_vinculada.nome %}
-                                        <h2 class="no-margins text-primary">{{ pessoa_vinculada.nome }}</h2>
-                                        <h4 class="text-muted">
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_extenso }}
-                                        </h4>
-                                        <h4 class="text-success">
-                                            {{ user.username }}
-                                        </h4>
-                                    {% else %}
-                                        <h2 class="no-margins text-primary">{{ user.username }}</h2>
-                                    {% endif %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
-                                        <h6>
-                                        <span class="breadcrumb-item">{% if pessoa_vinculada.user.pessoa_vinculada_colocacao.unidade_estabelecimento_orgao %}
-                                            <strong>{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.unidade_estabelecimento_orgao|upper }}</strong>
-                                        {% endif %}</span>
-                                            <span class="breadcrumb-item">{% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
-                                                {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.extenso|upper }}{% endif %}
-                                        </h6>
-                                    {% endif %}
-                                    <button type="button" class="btn btn-primary btn-xs"
-                                            onclick="location.href = '/administracao/pessoas_vinculadas/{{ user.id }}/dados_biograficos/geral/';">
-                                        Dados Biográficos
-                                    </button>
-                                    <button type="button" class="btn btn-default btn-xs"
-                                            onclick="location.href = '/administracao/pessoas_vinculadas/{{ user.id }}/colocacao/geral/';">
-                                        Colocação
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-lg-12">
-
-                        {% if messages %}
-                            <div class="alert alert-success alert-dismissable">
-                                <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
-                                </button>
-                                {% for message in messages %}
-                                    <i class="fas fa-check"></i> {{ message }}
-                                {% endfor %}
-                            </div>
+            <div class="profile-info">
+                <div class="">
+                    <div>
+                        {% if pessoa_vinculada.nome %}
+                            <h2 class="m-0 text-primary">{{ pessoa_vinculada.nome }}</h2>
+                            <h4 class="text-muted">
+                                {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_extenso }}
+                            </h4>
+                            <h4 class="text-success">
+                                {{ user.username }}
+                            </h4>
+                        {% else %}
+                            <h2 class="m-0 text-primary">{{ user.username }}</h2>
                         {% endif %}
-
-                        <div class="tabs-container">
-                            <ul class="nav nav-tabs" role="tablist">
-                                <li><a class="nav-link active"
-                                       href="/administracao/pessoas_vinculadas/{{ user.id }}/dados_biograficos/geral/">Geral</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link"
-                                       href="/administracao/pessoas_vinculadas/{{ user.id }}/dados_biograficos/identificacao/">Identificação</a>
-                                </li>
-                            </ul>
-                            <div class="tab-content">
-                                <div role="tabpanel" id="tab-1" class="tab-pane active">
-                                    <div class="panel-body">
-                                        <form method="post" action="" enctype="multipart/form-data">
-                                            {% csrf_token %}
-                                            <div class="row">
-                                                <div class="d-none">
-                                                    {{ form.user }}
-                                                </div>
-                                            </div>
-                                            <br>
-                                            <div class="row">
-                                                <div class="col-sm-5">
-                                                    {{ form.nome|as_crispy_field }}
-                                                </div>
-                                                <div class="col-sm-2">
-                                                    {{ form.apelido_em_uso|as_crispy_field }}
-                                                </div>
-                                            </div>
-                                            <br>
-                                            <div class="row">
-                                                <div class="col-sm-2">
-                                                    {{ form.genero|as_crispy_field }}
-                                                </div>
-                                            </div>
-                                            <br>
-                                            <div class="row">
-                                                <div class="col-sm-2">
-                                                    {{ form.acesso_a_aplicacao|as_crispy_field }}
-                                                </div>
-                                            </div>
-                                            <br>
-                                            <div class="ibox-content">
-                                                <button class="btn btn-primary btn-sm" type="submit"><i
-                                                        class="fa fa fa-save"></i> Gravar
-                                                </button>
-                                                <button class="btn btn-outline btn-white btn-sm" type="button"
-                                                        onclick="location.href = '/administracao/pessoas_vinculadas/{{ user.id }}/dados_biograficos/geral/';">
-                                                    <i class="fa fa-undo-alt"></i> Cancelar
-                                                </button>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
+                            <h6>
+                            <span class="breadcrumb-item">{% if pessoa_vinculada.user.pessoa_vinculada_colocacao.unidade_estabelecimento_orgao %}
+                                <strong>{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.unidade_estabelecimento_orgao|upper }}</strong>
+                            {% endif %}</span>
+                                <span class="breadcrumb-item">{% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
+                                    {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.extenso|upper }}{% endif %}
+                            </h6>
+                        {% endif %}
+                        <button type="button" class="btn btn-primary btn-sm"
+                                onclick="location.href = '/administracao/pessoas_vinculadas/{{ user.id }}/dados_biograficos/geral/';">
+                            Dados Biográficos
+                        </button>
+                        <button type="button" class="btn btn-light btn-sm"
+                                onclick="location.href = '/administracao/pessoas_vinculadas/{{ user.id }}/colocacao/geral/';">
+                            Colocação
+                        </button>
                     </div>
                 </div>
             </div>
-            {% include 'footer.html' %}
         </div>
     </div>
-{% endblock content %}
+    <div class="row">
+        <div class="col-lg-12">
+
+            {% if messages %}
+                <div class="alert alert-success alert-dismissible">
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                    {% for message in messages %}
+                        <i class="ti ti-check"></i> {{ message }}
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="tabs-container">
+                <ul class="nav nav-tabs" role="tablist">
+                    <li><a class="nav-link active"
+                           href="/administracao/pessoas_vinculadas/{{ user.id }}/dados_biograficos/geral/">Geral</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link"
+                           href="/administracao/pessoas_vinculadas/{{ user.id }}/dados_biograficos/identificacao/">Identificação</a>
+                    </li>
+                </ul>
+                <div class="tab-content">
+                    <div role="tabpanel" id="tab-1" class="tab-pane active">
+                        <div class="panel-body">
+                            <form method="post" action="" enctype="multipart/form-data">
+                                {% csrf_token %}
+                                <div class="row">
+                                    <div class="d-none">
+                                        {{ form.user }}
+                                    </div>
+                                </div>
+                                <br>
+                                <div class="row">
+                                    <div class="col-sm-5">
+                                        {{ form.nome|as_crispy_field }}
+                                    </div>
+                                    <div class="col-sm-2">
+                                        {{ form.apelido_em_uso|as_crispy_field }}
+                                    </div>
+                                </div>
+                                <br>
+                                <div class="row">
+                                    <div class="col-sm-2">
+                                        {{ form.genero|as_crispy_field }}
+                                    </div>
+                                </div>
+                                <br>
+                                <div class="row">
+                                    <div class="col-sm-2">
+                                        {{ form.acesso_a_aplicacao|as_crispy_field }}
+                                    </div>
+                                </div>
+                                <br>
+                                <div class="card-body">
+                                    <button class="btn btn-primary btn-sm" type="submit"><i
+                                            class="fa ti ti-device-floppy"></i> Gravar
+                                    </button>
+                                    <button class="btn btn-outline btn-light btn-sm" type="button"
+                                            onclick="location.href = '/administracao/pessoas_vinculadas/{{ user.id }}/dados_biograficos/geral/';">
+                                        <i class="ti ti-arrow-back-up"></i> Cancelar
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock administracao_conteudo %}

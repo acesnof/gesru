@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'gestao/comum/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
@@ -7,222 +7,64 @@
 {% block content %}
 
     <style>
-        /* ===== Tabela ===== */
-        table#tabela-formandos {
-            width: 100%;
-            border-collapse: collapse;
-            border: 2px solid #1ab394;
-        }
-
-        table#tabela-formandos th {
-            border: 1px solid #1ab394;
-            padding: 6px;
-            font-size: 13px;
-            text-align: left;
-            text-transform: uppercase;
-            background-color: #1ab394;
-            color: white;
-            height: 25px;
-        }
-
-        table#tabela-formandos td {
-            border: 1px solid #1ab394;
-            padding: 12px 6px;
-            font-size: 11px;
-            text-align: left;
-            color: #113129;
-        }
-
-        table#tabela-formandos tbody tr:hover {
-            background-color: #f2f2f2;
-        }
-
-        /* ===== Linhas Especiais ===== */
-        /* Fecho em atraso */
-        table#tabela-formandos tbody tr[style*="fbfaca"] {
-            background-color: #fbfaca !important;
-        }
-
-        /* Linhas fechadas (caso venhas a mostrar no futuro) */
-        table#tabela-formandos tbody tr.fechada {
-            background-color: #c9f8ee !important;
-        }
-
-        /* ===== Dropdowns de Filtro ===== */
-        .filtro-select2 {
-            font-size: 11px !important;
-            width: 100%;
-        }
-
-        .select2-container .select2-selection--single {
-            height: 25px !important;
-            font-size: 11px !important;
-            line-height: 1.4 !important;
-        }
-
-        .select2-container--default .select2-results > .select2-results__options {
-            font-size: 11px !important;
-        }
-
-        .select2-search__field {
-            font-size: 11px !important;
-        }
-
-        /* ===== Filtro Global ===== */
-        .filtro-curso-top {
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 8px;
-        }
-
-        .filtro-curso-top label {
-            margin: 0;
-            font-weight: bold;
-            color: #1ab394;
-            font-size: 13px;
-            text-transform: uppercase;
-        }
-
-        /* ===== Modal ===== */
-        #modalEditar .modal-header {
-            background-color: #1ab394;
-            color: white;
-            border-bottom: 1px solid #0f8268;
-        }
-
-        #modalEditar .form-control[readonly] {
-            background-color: #f9f9f9;
-            border-color: #d1d1d1;
-        }
-
-        #modalEditar label {
-            font-size: 12px;
-            color: #145f49;
-            text-transform: uppercase;
-            font-weight: 600;
-        }
-
-        #modalEditar .btn-success {
-            background-color: #1ab394;
-            border-color: #199881;
-        }
-
-        /* ===== Cabeçalhos, subtítulos, botões ===== */
-        h2.text-uppercase {
-            color: #1ab394;
-            font-weight: 600;
-            font-size: 16px;
-            margin-top: 10px;
-        }
-
-        .btn-xs {
-            padding: 4px 8px !important;
-            font-size: 11px !important;
-        }
-
-        /* ===== Pequenos ajustes responsivos ===== */
-        @media (max-width: 768px) {
-            .filtro-curso-top {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 6px;
-            }
-
-            table#tabela-formandos th, table#tabela-formandos td {
-                font-size: 10px;
-            }
-        }
+        #tabela-formandos thead .filtro-select2 { min-width: 8rem; }
     </style>
 
-    <div id="wrapper">
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
         {% include 'gestao/em/secform/formandos/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE FORMAÇÃO</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secform/formandos/">Formandos</a></li>
+                    <li class="breadcrumb-item active"><strong>Guias Marcha</strong></li>
+                </ol></nav>
             </div>
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>SECÇÃO DE FORMAÇÃO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/secform/formandos/">Formandos</a></li>
-                        <li class="breadcrumb-item active"><strong>Guias Marcha</strong></li>
-                    </ol>
-                </div>
-            </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>CONTROLO GUIAS MARCHA FORMAÇÃO
-                            <small class="m-l-sm">Controlo das Guias de Marcha e respetivos formandos.</small>
-                            <span class="float-right messages">
+
+            <div class="container-fluid">
+
+                <div class="card ">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Controlo guias marcha formação</h2>
+                            <small class="text-muted">Controlo das Guias de Marcha e respetivos formandos.</small>
+                        </div>
+                        <span class="messages small text-success">
                                 {% if messages %}
                                     {% for message in messages %}
-                                        <button class="btn btn-primary btn-xs"><i
-                                                class="fas fa-check"></i> {{ message }}</button>
+                                        <button class="btn btn-soft-primary btn-sm"><i class="ti ti-check me-1" aria-hidden="true"></i>{{ message }}</button>
                                     {% endfor %}
                                 {% endif %}
                             </span>
-                        </h4>
                     </div>
-                    <div class="ibox-content" style="">
+                    <div class="card-body">
                         <div class="row">
                             <div class="col-sm-12">
 
                                 <div class="row">
                                     <div class="col-sm-12">
-                                        <button class="btn btn-danger btn-xs"
-                                                onclick="window.location.href='{% url 'em_secform_formandos' %}'">
-                                            <i class="fa fa-arrow-left"></i> Voltar
-                                        </button>
-                                        <div class="row">
-                                            <div class="col-sm-10 offset-sm-2">
-                                                <form method="get" class="filtro-curso-top" id="formFiltroCurso">
-                                                    <label for="curso">Filtro por Curso:</label>
-                                                    <select id="curso" name="curso" class="form-control filtro-select2" style="width:420px;">
-                                                        <option value="">— Cursos do ano atual e anterior —</option>
-                                                        {% for c in cursos_opcoes %}
-                                                            <option value="{{ c.id }}" {% if c.id|stringformat:"s" == curso_selecionado_id|stringformat:"s" %}selected{% endif %}>
-                                                                {{ c.label }}
-                                                            </option>
-                                                        {% endfor %}
-                                                    </select>
-                                                </form>
-                                                <script>
-                                                    // 🟢 Submeter automaticamente ao escolher curso
-                                                    $('#curso').on('change', function () {
-                                                        const val = $(this).val();
-                                                        if (val) {
-                                                            $('#formFiltroCurso').submit(); // submete o form se escolher curso
-                                                        } else {
-                                                            // se limpar o filtro (escolher vazio), volta à página base
-                                                            window.location.href = "{% url 'em_secform_formandos_guias_marcha' %}";
-                                                        }
-                                                    });
-                                                </script>
+                                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3" data-sf-pesquisa="#tabela-formandos">
+                                            <form method="get" class="m-0" id="formFiltroCurso">
+                                                <select id="curso" name="curso" class="form-select form-select-sm filtro-select2" style="width: 26rem; max-width: 100%;" aria-label="Filtro por curso">
+                                                    <option value="">— Cursos do ano atual e anterior —</option>
+                                                    {% for c in cursos_opcoes %}<option value="{{ c.id }}"{% if c.id|stringformat:"s" == curso_selecionado_id|stringformat:"s" %} selected{% endif %}>{{ c.label }}</option>{% endfor %}
+                                                </select>
+                                            </form>
+                                            <div style="flex: 1 1 18rem; max-width: 30rem;">{% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_placeholder='Pesquisar por curso, nome, UEO ou guia...' %}</div>
+                                            <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" data-sf-limpar><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" style="min-height: 32px;" role="status" data-sf-contador></span>
+                                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                                <button type="button" id="btnExportarWord" class="btn btn-soft-success btn-sm"><i class="ti ti-file-word me-1" aria-hidden="true"></i>Exportar Word</button>
                                             </div>
                                         </div>
-
-                                        <br>
-                                        <h2 class="mb-3 text-uppercase text-center">
-                                            {% if curso_selecionado_label %}
-                                                {{ curso_selecionado_label }}
-                                            {% else %}
-                                                Guias de Marcha com publicação Pendente — {{ data_hoje|date:"d/m/Y" }}
-                                            {% endif %}
-                                        </h2>
-
-                                        <button id="btnExportarWord" class="btn btn-success btn-xs float-right">
-                                            <i class="fa fa-file-word"></i> Exportar Word
-                                        </button>
-
-                                        <div class="table-responsive" style="padding-top: 10px">
-                                            <table id="tabela-formandos">
-                                                <thead>
+                                        <p class="fw-semibold mb-2">{% if curso_selecionado_label %}{{ curso_selecionado_label }}{% else %}Guias de Marcha com publicação pendente — {{ data_hoje|date:"d/m/Y" }}{% endif %}</p>
+                                        <div class="table-responsive">
+                                            <table id="tabela-formandos" class="table table-sm table-hover align-middle mb-0">
+                                                <thead class="table-light">
                                                 <tr>
                                                     <th>Curso</th>
                                                     <th>Identificação</th>
@@ -234,16 +76,16 @@
                                                     <th rowspan="2">Fechar/Publicar</th>
                                                 </tr>
                                                 <tr>
-                                                    <th><select class="form-control filtro-select2" id="filtro-curso-col">
+                                                    <th><select class="form-select form-select-sm filtro-select2" id="filtro-curso-col">
                                                         <option value="">Todos</option>
                                                     </select></th>
-                                                    <th><select class="form-control filtro-select2" id="filtro-ident">
+                                                    <th><select class="form-select form-select-sm filtro-select2" id="filtro-ident">
                                                         <option value="">Todos</option>
                                                     </select></th>
-                                                    <th><select class="form-control filtro-select2" id="filtro-ueo">
+                                                    <th><select class="form-select form-select-sm filtro-select2" id="filtro-ueo">
                                                         <option value="">Todos</option>
                                                     </select></th>
-                                                    <th><select class="form-control filtro-select2" id="filtro-guia">
+                                                    <th><select class="form-select form-select-sm filtro-select2" id="filtro-guia">
                                                         <option value="">Todos</option>
                                                     </select></th>
                                                 </tr>
@@ -251,11 +93,7 @@
                                                 <tbody>
                                                 {% if linhas %}
                                                     {% for linha in linhas %}
-                                                        <tr style="
-                                                                {% if linha.atrasada %}background-color:#fef3e7;
-                                                                {% elif linha.fechado %}background-color:#c9f8ee;
-                                                                {% endif %}
-                                                                ">
+                                                        <tr{% if linha.atrasada %} class="table-warning"{% elif linha.fechado %} class="table-success"{% endif %}>
                                                             <td>{{ linha.curso }}</td>
                                                             <td>{{ linha.identificacao }}</td>
                                                             <td>{{ linha.ueo|default:"—" }}</td>
@@ -291,7 +129,7 @@
                                                     {% endfor %}
                                                 {% else %}
                                                     <tr>
-                                                        <td colspan="9" class="text-center text-muted" style="padding:20px;font-size:12px;">
+                                                        <td colspan="8" class="text-center text-muted py-4 small">
                                                             — Não existem guias de marcha pendentes de fecho —
                                                         </td>
                                                     </tr>
@@ -368,7 +206,8 @@
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             $('#curso').select2({
-                width: '420px',
+                width: 'style',
+                dropdownAutoWidth: true,
                 allowClear: true,
                 placeholder: '— Cursos do ano atual e anterior —'
             });
@@ -396,7 +235,7 @@
             document.getElementById("btnExportarWord").addEventListener("click", function () {
                 const tabela = document.getElementById("tabela-formandos");
                 const linhasVisiveis = Array.from(tabela.querySelectorAll("tbody tr"))
-                    .filter(tr => tr.style.display !== "none"); // apenas as visíveis
+                    .filter(tr => tr.style.display !== "none" && !tr.hidden && tr.cells.length > 1); // apenas as visíveis
 
                 if (linhasVisiveis.length === 0) {
                     alert("Não existem dados para exportar.");
@@ -474,7 +313,7 @@
 <div class="Section1">
     <h2>Formandos — Guias de Marcha (${new Date().toLocaleDateString('pt-PT')})</h2>
     <table>
-        <thead>
+        <thead class="table-light">
             <tr>
                 <th>Curso</th>
                 <th>Identificação</th>
@@ -525,4 +364,5 @@
         });
     </script>
 
+    <script src="{% static 'gestao/js/secform.js' %}?v=4" defer></script>
 {% endblock content %}

@@ -1,0 +1,203 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+
+{% block content %}
+    <style>
+        .hist-barra :is(.form-control, .form-select, .btn, .badge[role="status"]) { min-height: 32px; }
+        .hist-barra .form-select { width: auto; min-width: 14rem; max-width: 22rem; font-size: .75rem; }
+        #tabelaHistorico > tbody > tr > td { font-size: .75rem; vertical-align: top; }
+        #tabelaHistorico .hist-sub :is(td, th) { font-size: .6875rem; }
+        #tabelaHistorico td.hist-nao-ativo { background: var(--ins-danger-bg-subtle, #fbd2d7) !important; color: var(--ins-danger-text-emphasis, #8a1f2a); font-weight: 600; }
+        #tabelaHistorico tr.hist-terminada td { color: var(--ins-secondary-color); }
+    </style>
+
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE PESSOAL</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção de Pessoal</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'em_secpes_gestao_efetivos_nomeacao_pessoal' %}">Nomeação Pessoal</a></li>
+                    <li class="breadcrumb-item active"><strong>Histórico</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title h5 mb-0">Histórico das Nomeações</h2>
+                        <small class="text-muted">Quem ocupa e quem já ocupou cada tipo/designação</small>
+                    </div>
+
+                    <div class="card-body">
+                        <form method="get" id="histFiltros" class="hist-barra d-flex flex-wrap align-items-center gap-2 mb-2">
+                            <select name="tipo" id="histTipo" class="form-select form-select-sm" aria-label="Tipo">
+                                <option value="">Todos os tipos</option>
+                                {% for t in tipos %}
+                                    <option value="{{ t.pk }}"{% if tipo_id == t.pk|stringformat:'s' %} selected{% endif %}>{{ t.tipo }}{% if t.desativado %} (desativado){% endif %}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="designacao" id="histDesignacao" class="form-select form-select-sm" aria-label="Designação">
+                                <option value="">Todas as designações</option>
+                                {% for d in designacoes_filtro %}
+                                    <option value="{{ d.pk }}" data-tipo="{{ d.tipo_id|default:'' }}"{% if designacao_id == d.pk|stringformat:'s' %} selected{% endif %}>{{ d.designacao }}{% if d.desativado or d.tipo.desativado %} (desativada){% endif %}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-check mb-0 ms-1">
+                                <input class="form-check-input" type="checkbox" name="desativados" value="1" id="histDesativados"{% if incluir_desativados %} checked{% endif %}>
+                                <label class="form-check-label small" for="histDesativados">Incluir tipos/designações desativados</label>
+                            </div>
+                            <noscript><button type="submit" class="btn btn-soft-success btn-sm">Filtrar</button></noscript>
+                        </form>
+
+                        <div class="hist-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='histPesquisa' pesquisa_placeholder='Pesquisar por designação, pessoa, O.S...' %}
+                            <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" id="histLimpar">
+                                <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
+                            </button>
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" id="histTotal" role="status"></span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <button type="button" class="btn btn-soft-success btn-sm" id="histExportar">
+                                    <i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i>Exportar Excel
+                                </button>
+                                <a class="btn btn-soft-info btn-sm" target="_blank" rel="noopener"
+                                   href="{% url 'em_secpes_gestao_efetivos_nomeacao_pessoal_historico_imprimir' %}{% if query_string %}?{{ query_string }}{% endif %}">
+                                    <i class="ti ti-printer me-1" aria-hidden="true"></i>Imprimir
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table id="tabelaHistorico" class="table table-sm table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                <tr>
+                                    <th style="width: 15%;">Tipo</th>
+                                    <th style="width: 22%;">Designação</th>
+                                    <th>Nomeações</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for r in rows %}
+                                    {% with d=r.designacao %}
+                                        <tr class="hist-linha">
+                                            <td>{{ d.tipo.tipo|default:'Sem tipo' }}{% if d.tipo.fnd_end_cargos_estrangeiro %} <span class="badge badge-soft-info">FND/END</span>{% endif %}</td>
+                                            <td>
+                                                <span class="fw-semibold">{{ d.designacao }}</span>{% if r.desativada %}<span class="badge bg-light text-body ms-1">Desativada</span>{% endif %}
+                                                {% include 'gestao/comum/gestao_efetivos/nomeacao_pessoal/partials/_pais.html' with designacao=d %}
+                                                {% if d.nr_elementos %}<div class="small text-muted">Total de elementos: <strong>{{ d.nr_elementos }}</strong></div>{% endif %}
+                                            </td>
+                                            <td>
+                                                <table class="table table-bordered table-sm mb-0 bg-body hist-sub">
+                                                    <thead class="table-light">
+                                                    <tr>
+                                                        <th style="width: 38%;">Identificação</th>
+                                                        <th>Início</th>
+                                                        <th>Fim</th>
+                                                        <th>Estado</th>
+                                                        <th>O.S.</th>
+                                                        <th>Obs.</th>
+                                                    </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                    {% for a in r.atribuicoes %}
+                                                        <tr class="hist-atr{% if not a.em_funcoes %} hist-terminada{% endif %}">
+                                                            <td{% if not a.pessoa_ativa %} class="hist-nao-ativo" title="Já não está ativo"{% endif %}>{{ a.pessoa|default:'—' }}</td>
+                                                            <td class="text-nowrap">{{ a.data|date:'d/m/Y'|default:'—' }}</td>
+                                                            <td class="text-nowrap">{{ a.data_fim|date:'d/m/Y'|default:'—' }}</td>
+                                                            <td class="text-nowrap">{% if a.em_funcoes %}<span class="badge badge-soft-success">Em funções</span>{% else %}<span class="badge bg-light text-body">Terminada</span>{% endif %}</td>
+                                                            <td>{{ a.ordem_servico|default:'—' }}</td>
+                                                            <td>{{ a.observacoes|default:'—' }}</td>
+                                                        </tr>
+                                                    {% empty %}
+                                                        <tr><td colspan="6" class="text-center text-muted">Sem nomeações registadas.</td></tr>
+                                                    {% endfor %}
+                                                    </tbody>
+                                                </table>
+                                            </td>
+                                        </tr>
+                                    {% endwith %}
+                                {% empty %}
+                                    <tr><td colspan="3" class="text-center text-muted py-3">Sem tipos/designações para os filtros escolhidos.</td></tr>
+                                {% endfor %}
+                                <tr id="histSemResultados" hidden><td colspan="3" class="text-center text-muted py-3">Nenhuma designação corresponde à pesquisa.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script src="{% static 'assets/xlsx.full.min.js' %}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const form = document.getElementById('histFiltros');
+            const tipo = document.getElementById('histTipo');
+            const designacao = document.getElementById('histDesignacao');
+            const pesquisa = document.getElementById('histPesquisa');
+            const normalizar = texto => (texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+            // Designações dependem do tipo escolhido
+            function filtrarDesignacoes() {
+                Array.from(designacao.options).forEach(opcao => {
+                    if (!opcao.value) return;
+                    opcao.hidden = !!tipo.value && opcao.dataset.tipo !== tipo.value;
+                });
+                if (designacao.selectedOptions[0]?.hidden) designacao.value = '';
+            }
+            filtrarDesignacoes();
+            tipo.addEventListener('change', () => { filtrarDesignacoes(); designacao.value = ''; form.submit(); });
+            designacao.addEventListener('change', () => form.submit());
+            document.getElementById('histDesativados').addEventListener('change', () => form.submit());
+
+            // Pesquisa rápida
+            function pesquisar() {
+                const termo = normalizar(pesquisa.value);
+                const linhas = document.querySelectorAll('#tabelaHistorico > tbody > tr.hist-linha');
+                let visiveis = 0;
+                linhas.forEach(linha => {
+                    const mostrar = !termo || normalizar(linha.textContent).includes(termo);
+                    linha.hidden = !mostrar;
+                    if (mostrar) visiveis++;
+                });
+                document.getElementById('histSemResultados').hidden = linhas.length === 0 || visiveis > 0;
+                document.getElementById('histTotal').textContent = visiveis + (visiveis === 1 ? ' designação' : ' designações') + ' · {{ total_registos }} registo{{ total_registos|pluralize }}';
+            }
+            pesquisa.addEventListener('input', pesquisar);
+            document.getElementById('histLimpar').addEventListener('click', () => {
+                if (tipo.value || designacao.value || document.getElementById('histDesativados').checked) {
+                    window.location.href = window.location.pathname;
+                    return;
+                }
+                pesquisa.value = '';
+                pesquisar();
+            });
+            pesquisar();
+
+            // Exportar Excel (linhas visíveis)
+            document.getElementById('histExportar').addEventListener('click', () => {
+                const dados = [['Tipo', 'Designação', 'Identificação', 'Início', 'Fim', 'Estado', 'O.S.', 'Observações']];
+                document.querySelectorAll('#tabelaHistorico > tbody > tr.hist-linha').forEach(linha => {
+                    if (linha.hidden) return;
+                    const celulas = linha.querySelectorAll(':scope > td');
+                    const tipoTxt = celulas[0].innerText.trim();
+                    const desigTxt = celulas[1].querySelector('.fw-semibold')?.innerText.trim() || '';
+                    const atribuicoes = celulas[2].querySelectorAll('tr.hist-atr');
+                    if (!atribuicoes.length) dados.push([tipoTxt, desigTxt, '', '', '', '', '', '']);
+                    atribuicoes.forEach(a => dados.push([tipoTxt, desigTxt, ...Array.from(a.querySelectorAll('td')).map(td => td.innerText.trim())]));
+                });
+                const livro = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(livro, XLSX.utils.aoa_to_sheet(dados), 'Histórico');
+                XLSX.writeFile(livro, 'Historico_Nomeacoes.xlsx');
+            });
+        });
+    </script>
+{% endblock content %}

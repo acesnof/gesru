@@ -1,0 +1,28 @@
+{# Passo 0 do fluxo «Adicionar pessoa»: NIM (a palavra-passe inicial é fixa). Estados: pedir NIM, já existe, confirmar criação. #}
+<form method="post" action="{% url 'admin_pessoas_vinculadas_adicionar' %}" data-pv-novo novalidate>
+    {% csrf_token %}
+    {% if confirmar %}<input type="hidden" name="confirmar" value="1">{% endif %}
+    <div class="row g-3">
+        <div class="col-sm-6">
+            <label class="form-label" for="pvNovoNim">NIM*</label>
+            <input type="text" class="form-control{% if erro %} is-invalid{% endif %}" id="pvNovoNim" name="nim" value="{{ nim }}"
+                   inputmode="numeric" maxlength="8" pattern="[0-9]{8}" autocomplete="off" required{% if confirmar %} readonly{% endif %}>
+            {% if erro %}<div class="invalid-feedback d-block">{{ erro }}</div>{% endif %}
+        </div>
+        <div class="col-sm-6">
+            <label class="form-label" for="pvNovoPassword">Palavra-passe</label>
+            <input type="text" class="form-control" id="pvNovoPassword" value="{{ password_inicial }}" readonly disabled>
+            <div class="form-text">Palavra-passe inicial, igual para todos.</div>
+        </div>
+    </div>
+    {% if existente %}
+        <div class="alert alert-warning py-2 mt-3 mb-0" role="alert">
+            <i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>Já existe um utilizador com o NIM <strong>{{ existente.username }}</strong>{% if existente.pessoa_vinculada.nome %}: {{ existente.pessoa_vinculada.nome }}{% endif %}.
+        </div>
+    {% elif confirmar %}
+        <div class="alert alert-info py-2 mt-3 mb-0" role="alert">
+            <i class="ti ti-user-question me-1" aria-hidden="true"></i>Não existe nenhum utilizador com o NIM <strong>{{ nim }}</strong>. Pretende criar o utilizador?
+            A seguir preenche os <strong>Dados gerais</strong>, a <strong>Identificação</strong> e a <strong>Colocação geral</strong>.
+        </div>
+    {% endif %}
+</form>

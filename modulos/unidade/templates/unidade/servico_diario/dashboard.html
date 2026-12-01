@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'unidade/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
@@ -278,6 +278,14 @@
         }
 
         .passar-table th,
+        #tabela-autorizacoes-saida tbody .autorizacao-saida-row + .autorizacao-saida-row > td {
+            border-top: 1px solid var(--ins-border-color, #dee2e6);
+        }
+
+        #tabela-autorizacoes-saida tbody .autorizacao-saida-row:hover > td {
+            background-color: var(--ins-tertiary-bg, #f3f5f7);
+        }
+
         .passar-table td {
             text-align: left !important;
         }
@@ -876,36 +884,15 @@
         }
     </style>
 
-    <div id="wrapper">
+    <div id="wrapper" class="wrapper unidade-layout">
         {% include 'unidade/servico_diario/barra_lateral.html' %}
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
+        {% include 'cabecalho_principal.html' %}
 
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+        <div id="page-wrapper" class="content-page">
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>UNIDADE</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
-                        <li class="breadcrumb-item">Serviço Diário</li>
-                        <li class="breadcrumb-item active"><strong>Dashboard</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2"></div>
-            </div>
-
-            <div class="wrapper wrapper-content animated fadeInRight sd-page">
-
-                <div class="sd-header">
-                    <div class="row">
-                        <div class="col-lg-8">
-                            <h2><i class="fa-solid fa-clipboard-list"></i> Serviço Diário</h2>
-                            <p>Informação necessária para a condução do serviço diário da Unidade.</p>
-                        </div>
-                    </div>
-                </div>
+            <div class="unidade-conteudo wrapper-content container-fluid sd-page">
+                {% include 'titulo_pagina.html' with titulo_pagina='Dashboard' %}
 
                 <div class="sd-menu-grid">
 
@@ -923,7 +910,7 @@
 
                     <button type="button"
                             class="sd-menu-btn sd-menu-btn-blue"
-                            onclick="{% if lista_telefonica and lista_telefonica.lista %}window.open('{{ lista_telefonica.lista.url }}', '_blank');{% else %}alert('Ainda não existe lista telefónica carregada.');{% endif %}">
+                            onclick="{% if lista_telefonica and lista_telefonica.lista %}window.open('{% url 'autenticacao_lista_telefonica_pdf' %}', '_blank', 'noopener');{% else %}alert('Ainda não existe lista telefónica carregada.');{% endif %}">
                         <span class="sd-menu-icon">
                             <i class="fa-solid fa-phone"></i>
                         </span>
@@ -935,8 +922,8 @@
 
                     <button type="button"
                             class="sd-menu-btn sd-menu-btn-blue"
-                            data-toggle="modal"
-                            data-target="#escalas_servico">
+                            data-bs-toggle="modal"
+                            data-bs-target="#escalas_servico">
                         <span class="sd-menu-icon">
                             <i class="fa-solid fa-clipboard-list"></i>
                         </span>
@@ -948,7 +935,7 @@
 
                     <button type="button"
                             class="sd-menu-btn"
-                            onclick="window.open('{% url 'pesquisas_contactos' %}', '_blank');">
+                            onclick="window.open('{% url 'pesquisas_contactos' %}?origem=unidade', '_blank');">
                         <span class="sd-menu-icon">
                             <i class="fa-solid fa-address-book"></i>
                         </span>
@@ -974,48 +961,35 @@
 
                 <div class="sd-panel sd-tab-panel">
                 <ul class="nav nav-tabs sd-tabs" role="tablist">
-                    <li class="nav-item {% if not request.GET.autorizacoes %}active{% endif %}"><a href="#expediente" class="nav-link {% if not request.GET.autorizacoes %}active{% endif %}" data-toggle="tab"><i class="fa-solid fa-inbox"></i> Expediente <span class="sd-tab-count">{{ total_visiveis }}</span></a></li>
-                    <li class="nav-item sd-tab-autorizacoes {% if request.GET.autorizacoes %}active{% endif %}"><a href="#autorizacoes-saida" class="nav-link {% if request.GET.autorizacoes %}active{% endif %}" data-toggle="tab"><i class="fa-solid fa-person-walking-arrow-right"></i> Autorizações Saída <span class="sd-tab-count">{{ total_autorizacoes_em_vigor }}</span></a></li>
+                    <li class="nav-item {% if not request.GET.autorizacoes %}active{% endif %}"><a href="#expediente" class="nav-link {% if not request.GET.autorizacoes %}active{% endif %}" data-bs-toggle="tab"><i class="fa-solid fa-inbox"></i> Expediente <span class="sd-tab-count">{{ total_visiveis }}</span></a></li>
+                    <li class="nav-item sd-tab-autorizacoes {% if request.GET.autorizacoes %}active{% endif %}"><a href="#autorizacoes-saida" class="nav-link {% if request.GET.autorizacoes %}active{% endif %}" data-bs-toggle="tab"><i class="fa-solid fa-person-walking-arrow-right"></i> Autorizações Saída <span class="sd-tab-count">{{ total_autorizacoes_em_vigor }}</span></a></li>
                 </ul>
                 <div class="tab-content">
                 <div id="expediente" class="tab-pane {% if not request.GET.autorizacoes %}active{% endif %}">
                         <div class="sd-panel-body">
 
-                            <div class="passar-search">
-                                <div class="row">
-                                    <div class="col-lg-8">
-                                        <label>Pesquisa rápida</label>
-                                        <input type="text"
-                                               id="passar-pesquisa-rapida"
-                                               class="form-control"
-                                               placeholder="Pesquisar por entidade, secção, assunto, ação, descrição, datas ou anexos...">
-                                    </div>
-
-                                    <div class="col-lg-2">
-                                        <button type="button"
-                                                class="btn btn-default btn-block"
-                                                id="btn-limpar-pesquisa">
-                                            <i class="fa-solid fa-eraser"></i> Limpar
-                                        </button>
-                                    </div>
-
-                                    <div class="col-lg-2">
+                            <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                                <div class="unidade-controlos-pesquisa d-flex flex-wrap align-items-center gap-2">
+                                    {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id="passar-pesquisa-rapida" only %}
+                                    <button type="button" id="btn-limpar-pesquisa" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1"><i class="ti ti-eraser" aria-hidden="true"></i><span>Limpar filtros</span></button>
+                                    <span class="badge bg-light text-body fs-sm fw-normal text-nowrap gap-1" role="status"><strong id="total-filtrado-browser">{{ total_visiveis }}</strong><span>registos</span></span>
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
                                         {% if mostrar_todas %}
                                             <a href="{% url 'unidade_servico_diario_dashboard' %}"
-                                               class="btn btn-passar-toggle btn-block"
+                                               class="btn btn-light btn-sm"
                                                title="Mostrar apenas os PASSAR ativos">
-                                                <i class="fa-solid fa-filter-circle-check"></i>
+                                                <i class="ti ti-filter me-1"></i>
                                                 Só Ativos
                                             </a>
                                         {% else %}
                                             <a href="{% url 'unidade_servico_diario_dashboard' %}?todas=1"
-                                               class="btn btn-passar-toggle btn-block"
+                                               class="btn btn-light btn-sm"
                                                title="Mostrar todos os PASSAR, incluindo os terminados">
-                                                <i class="fa-solid fa-layer-group"></i>
+                                                <i class="ti ti-list me-1"></i>
                                                 Mostrar Todos
                                             </a>
                                         {% endif %}
-                                    </div>
                                 </div>
                             </div>
 
@@ -1036,7 +1010,7 @@
                     <div class="modal-dialog modal-lg">
                         <div class="modal-content animated fadeInDown">
                             <div class="modal-header inicio-modal-header inicio-modal-accent-blue">
-                                <button type="button" class="close inicio-modal-close" data-dismiss="modal">
+                                <button type="button" class="close inicio-modal-close" data-bs-dismiss="modal">
                                     <span aria-hidden="true">×</span>
                                     <span class="sr-only">Close</span>
                                 </button>
@@ -1064,7 +1038,7 @@
                                 </div>
 
                                 <div class="inicio-modal-footer-right">
-                                    <button type="button" class="inicio-btn inicio-btn-light" data-dismiss="modal">
+                                    <button type="button" class="inicio-btn inicio-btn-light" data-bs-dismiss="modal">
                                         <i class="fa fa-times"></i> Fechar
                                     </button>
                                 </div>
@@ -1145,7 +1119,7 @@
             aplicarPesquisaRapidaPASSAR();
             aplicarPesquisaAutorizacoesSaida();
 
-            $('.sd-tabs a[data-toggle="tab"]').on('click shown.bs.tab', function () {
+            $('.sd-tabs a[data-bs-toggle="tab"]').on('click shown.bs.tab', function () {
                 var link = $(this);
                 link.closest('.sd-tabs').find('li').removeClass('active');
                 link.closest('li').addClass('active');

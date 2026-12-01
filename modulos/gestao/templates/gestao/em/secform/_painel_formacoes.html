@@ -1,0 +1,33 @@
+{# Tabela compacta das formações do painel (mesmas colunas da lista Formação em curso, sem ações) #}
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0 sf-tabela-compacta">
+        <thead class="table-light">
+        <tr>
+            <th>Tipo</th>
+            <th>Código</th>
+            <th class="text-center">Edição</th>
+            <th>Designação</th>
+            <th>Diretor de Curso</th>
+            <th class="text-nowrap">Início</th>
+            <th class="text-nowrap">Fim</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for formacao in formacoes %}
+            <tr>
+                <td>{{ formacao.tipo|default:"" }}</td>
+                <td class="text-nowrap">{{ formacao.codigo_curso }} / {{ formacao.ano }}</td>
+                <td class="text-center">{{ formacao.pfa.numero|default:"" }}</td>
+                <td>{% if formacao.tipo == "PFA" %}{{ formacao.pfa.oferta_formativa.designacao }}{% endif %}</td>
+                <td class="text-nowrap">
+                    {% if formacao.diretor_curso %}{% with ident=formacao.diretor_curso.formador.user.pessoa_vinculada_identificacao fps=formacao.diretor_curso.formador.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura %}{% if ident.posto_categoria_civil.abreviatura %}<b>{{ ident.posto_abreviatura }}</b>{% endif %}{% if fps == "RV" %} RV{% elif fps == "RC" %} RC{% elif fps == "QP" and formacao.diretor_curso.formador.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ formacao.diretor_curso.formador.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %} {{ formacao.diretor_curso.formador.nome_apelido_em_uso }}{% endwith %}{% endif %}
+                </td>
+                <td class="text-nowrap">{{ formacao.pfa.data_inicio|date:'d/m/Y' }}</td>
+                <td class="text-nowrap">{{ formacao.pfa.data_fim|date:'d/m/Y' }}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="7" class="text-center text-muted py-3 small">{{ vazio }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>

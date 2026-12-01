@@ -2361,48 +2361,15 @@ def unidade_pgmun_execucao_apagar_modal(request, execucao_id):
             'erro': 'Não tem permissão para apagar esta execução.'
         })
 
-    atualizacoes_total = execucao.execucao_atualizacoes.count()
-    action_url = reverse('unidade_pgmun_execucao_apagar', args=[execucao.pk])
-    plano_texto = ''
-
-    if planeamento and planeamento.plano:
-        plano_texto = f"{planeamento.ordem_repeticao}/{planeamento.ano} - {planeamento.plano.designacao}"
-
-    html_form = f"""
-        <form method="post" action="{action_url}">
-            <input type="hidden" name="csrfmiddlewaretoken" value="{request.META.get('CSRF_COOKIE', '')}">
-
-            <div class="modal-header" style="background:#ed5565;color:#fff;">
-                <h4 class="modal-title text-white" style="color:#fff;margin:0;font-weight:800;font-size:15px;">
-                    <i class="fa fa-trash"></i> Apagar Execução
-                </h4>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Fechar" style="color:#fff;opacity:.9;text-shadow:none;">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-
-            <div class="modal-body">
-                <div class="alert alert-danger" style="font-size:12px;margin-bottom:10px;">
-                    <strong>Tem a certeza que pretende apagar esta execução?</strong><br><br>
-                    Esta ação apaga a execução associada ao planeamento indicado.
-                    As atualizações da execução também serão apagadas.
-                </div>
-
-                <div style="border:1px solid rgba(0,0,0,.12);border-radius:6px;padding:10px;font-size:12px;line-height:1.5;background:#fafafa;">
-                    <strong>Planeamento:</strong> {plano_texto}<br>
-                    <strong>Atribuição:</strong> {planeamento.atribuicao_nome if planeamento else ''}<br>
-                    <strong>Atualizações associadas:</strong> {atualizacoes_total}
-                </div>
-            </div>
-
-            <div class="modal-footer">
-                <button type="button" class="btn btn-white btn-sm" data-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-danger btn-sm">
-                    <i class="fa fa-trash"></i> Apagar Execução
-                </button>
-            </div>
-        </form>
-    """
+    html_form = render_to_string(
+        'unidade/plano_geral_manutencao_unidade/execucao/modals/_modal_execucao_apagar.html',
+        {
+            'execucao': execucao,
+            'planeamento': planeamento,
+            'atualizacoes_total': execucao.execucao_atualizacoes.count(),
+        },
+        request=request,
+    )
 
     return JsonResponse({'html_form': html_form})
 

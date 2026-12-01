@@ -56,10 +56,10 @@ class QOPReferenciaOrgaoForm(forms.ModelForm):
             "notas",
         ]
         widgets = {
-            "referencia_superior": forms.Select(attrs={"class": "form-control"}),
+            "referencia_superior": forms.Select(attrs={"class": "form-select"}),
             "referencia": forms.TextInput(attrs={"class": "form-control"}),
             "subunidade_orgao": forms.TextInput(attrs={"class": "form-control"}),
-            "notas": forms.SelectMultiple(attrs={"class": "form-control select2"}),
+            "notas": forms.SelectMultiple(attrs={"class": "form-select select2"}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -104,14 +104,16 @@ class QOPCargoPostoPessoalForm(forms.ModelForm):
         widgets = {
             "numero_ordem": forms.NumberInput(attrs={"class": "form-control"}),
             "cargo": forms.TextInput(attrs={"class": "form-control"}),
-            "posto": forms.SelectMultiple(attrs={"class": "form-control select2"}),
+            "posto": forms.SelectMultiple(attrs={"class": "form-select select2"}),
             "qe_af_esp_cat_car": forms.TextInput(attrs={"class": "form-control"}),
             "oficiais": forms.NumberInput(attrs={"class": "form-control"}),
             "sargentos": forms.NumberInput(attrs={"class": "form-control"}),
             "pracas": forms.NumberInput(attrs={"class": "form-control"}),
             "civis": forms.NumberInput(attrs={"class": "form-control"}),
-            "notas": forms.SelectMultiple(attrs={"class": "form-control select2"}),
-            "acumulacao": forms.SelectMultiple(attrs={"class": "form-control select2"}),
+            "notas": forms.SelectMultiple(attrs={"class": "form-select select2"}),
+            "acumulacao": forms.SelectMultiple(attrs={"class": "form-select select2"}),
+            "posicao_primaria": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            "desativado": forms.CheckboxInput(attrs={"class": "form-check-input"}),
             "descricao_completa": forms.TextInput(attrs={"class": "form-control"}),
             "descricao_abreviada": forms.TextInput(attrs={"class": "form-control"}),
             "competencia": forms.TextInput(attrs={"class": "form-control"}),
@@ -162,7 +164,7 @@ class QOPAtribuicaoForm(forms.ModelForm):
         .order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa"),
         widget=forms.Select(
             attrs={
-                "class": "form-control select2",
+                "class": "form-select select2",
                 "autocomplete": "off",
             }
         ),
@@ -177,6 +179,7 @@ class QOPAtribuicaoForm(forms.ModelForm):
             attrs={
                 "class": "form-control",
                 "autocomplete": "off",
+                "data-gesrud-data-portugues": "",
             }
         ),
         label="Data de início de funções"
@@ -199,7 +202,7 @@ class QOPAtribuicaoForm(forms.ModelForm):
             ),
             "tipo_funcao_organica": forms.Select(
                 attrs={
-                    "class": "form-control",
+                    "class": "form-select",
                 }
             ),
         }

@@ -1,0 +1,142 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+{% load perfil_secretaria %}
+
+{% block content %}
+    <style>
+        .formacao-barra :is(.form-control, .btn, .badge[role="status"]) { min-height: 32px; }
+        #tabelaFormacaoAcademica td { font-size: .75rem; }
+        #tabelaFormacaoAcademica .formacao-foto { width: 36px; height: 36px; object-fit: cover; border-radius: var(--ins-border-radius, .375rem); }
+    </style>
+
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE PESSOAL</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção de Pessoal</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                    <li class="breadcrumb-item active"><strong>Formação Académica</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                {% card_perfil_secretaria user %}
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title h5 mb-0">Formação Académica</h2>
+                        <small class="text-muted">Formação académica do pessoal da unidade</small>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="formacao-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='formacaoPesquisa' pesquisa_placeholder='Pesquisar por identificação, subunidade ou formação...' %}
+                            <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" id="formacaoLimpar">
+                                <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
+                            </button>
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" id="formacaoTotal" role="status"></span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <button type="button" class="btn btn-soft-success btn-sm" id="formacaoExportar">
+                                    <i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i>Exportar Excel
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table id="tabelaFormacaoAcademica" class="table table-sm table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                <tr>
+                                    <th style="width: 1%;"><span class="visually-hidden">Foto</span></th>
+                                    <th>Identificação</th>
+                                    <th style="width: 1%;">Subunidade</th>
+                                    <th>Formação Académica</th>
+                                    <th class="text-end" style="width: 1%;"><span class="visually-hidden">Ações</span></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for pessoa_vinculada in pessoas_vinculadas %}
+                                    {% with u=pessoa_vinculada.user %}
+                                        {% with ident=u.pessoa_vinculada_identificacao formacao=u.pessoa_vinculada_formacao_academica %}
+                                            <tr class="formacao-linha">
+                                                <td>
+                                                    {% if u.pessoa_vinculada_foto.foto %}
+                                                        <img class="formacao-foto" src="/mediafiles/{{ u.pessoa_vinculada_foto.foto }}" alt="">
+                                                    {% else %}
+                                                        <img class="formacao-foto" src="{% static 'img/fotos/user.png' %}" alt="">
+                                                    {% endif %}
+                                                </td>
+                                                <td>{{ pessoa_vinculada.nim_posto_forma_arma_nome_completo }}</td>
+                                                <td class="text-nowrap">{{ u.pessoa_vinculada_colocacao.subunidade.abreviatura_interna|default:'—' }}</td>
+                                                <td>
+                                                    {% if formacao.habilitacoes_literarias %}
+                                                        {{ formacao.habilitacoes_literarias }}{% if formacao.area %} <span class="text-muted">({{ formacao.area }})</span>{% endif %}
+                                                    {% else %}
+                                                        <span class="text-muted">—</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="text-end text-nowrap">
+                                                    <a class="btn btn-soft-primary btn-icon btn-sm" title="Editar formação académica" aria-label="Editar formação académica"
+                                                       href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ u.id }}/edicao/dados_biograficos/formacao_academica/editar/"
+                                                       target="_blank" rel="noopener">
+                                                        <i class="ti ti-school" aria-hidden="true"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        {% endwith %}
+                                    {% endwith %}
+                                {% empty %}
+                                    <tr><td colspan="5" class="text-center text-muted py-3">Sem pessoal.</td></tr>
+                                {% endfor %}
+                                <tr id="formacaoSemResultados" hidden><td colspan="5" class="text-center text-muted py-3">Ninguém corresponde à pesquisa.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script src="{% static 'assets/xlsx.full.min.js' %}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const pesquisa = document.getElementById('formacaoPesquisa');
+            const linhas = Array.from(document.querySelectorAll('#tabelaFormacaoAcademica tr.formacao-linha'));
+            const normalizar = texto => (texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+            const textos = linhas.map(linha => normalizar(linha.textContent));
+
+            function filtrar() {
+                const termo = normalizar(pesquisa.value);
+                let visiveis = 0;
+                linhas.forEach((linha, i) => {
+                    const mostrar = !termo || textos[i].includes(termo);
+                    linha.hidden = !mostrar;
+                    if (mostrar) visiveis++;
+                });
+                document.getElementById('formacaoSemResultados').hidden = !linhas.length || visiveis > 0;
+                document.getElementById('formacaoTotal').textContent = visiveis + (visiveis === 1 ? ' registo' : ' registos');
+            }
+            pesquisa.addEventListener('input', filtrar);
+            document.getElementById('formacaoLimpar').addEventListener('click', () => { pesquisa.value = ''; filtrar(); });
+            filtrar();
+
+            // Exportar Excel (linhas visíveis)
+            document.getElementById('formacaoExportar').addEventListener('click', () => {
+                const dados = [['Identificação', 'Subunidade', 'Formação Académica']];
+                linhas.filter(linha => !linha.hidden).forEach(linha => {
+                    const c = linha.querySelectorAll('td');
+                    dados.push([1, 2, 3].map(i => c[i].innerText.replace(/\s+/g, ' ').trim()));
+                });
+                const livro = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(livro, XLSX.utils.aoa_to_sheet(dados), 'Formação Académica');
+                XLSX.writeFile(livro, 'Formacao_Academica.xlsx');
+            });
+        });
+    </script>
+{% endblock content %}

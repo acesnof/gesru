@@ -12,7 +12,11 @@ from django.utils import timezone
 from django.shortcuts import get_object_or_404, render
 from modulos.gestao.forms import SOISEstadoPameexForm, SOISEstadoAlertaForm, CadeiaComandoForm, CadeiaComandoGestaoAusenciasForm
 from django.contrib import messages
-from modulos.gestao.decorators import *
+from modulos.permissoes import (
+    admin_em_sois_sarg_ois,
+    admin_secr_comando_sarg_pessoal,
+    admin_secr_comando_sarg_pessoal_gestao_ausencias,
+)
 from django.shortcuts import get_object_or_404, render
 from django.http import JsonResponse, FileResponse, Http404
 from django.utils.html import escape
@@ -114,7 +118,7 @@ def autenticacao_inicio(request):
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    )
+    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
 
     nr_aniversarios = aniversarios.count()
     ementa_diaria = Ementa.objects.filter(data=hoje)
@@ -205,7 +209,7 @@ def autenticacao_inicio_gestao_ausencias_lista(request):
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    )
+    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
 
     entidades_manual = CadeiaComando.objects.all()
 
@@ -225,7 +229,7 @@ def autenticacao_inicio_gestao_ausencias_lista(request):
 
     gestao_ausencias = 1
     ausencias = CadeiaComandoGestaoAusencias.objects.filter(
-        Q(data_hora_fim__gte=hoje)
+        Q(data_hora_fim__gte=timezone.make_aware(datetime.combine(timezone.localdate(), datetime.min.time())))
     ).order_by('-data_hora_inicio')
 
     context = {
@@ -277,7 +281,7 @@ def autenticacao_inicio_gestao_ausencias_lista_global(request):
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    )
+    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
 
     entidades_manual = CadeiaComando.objects.all()
 
@@ -343,7 +347,7 @@ def autenticacao_inicio_gestao_ausencias_adicionar(request):
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    )
+    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
 
     hoje = timezone.now().date()
     ementa = Ementa.objects.filter(data__gte=hoje).order_by("data")
@@ -421,7 +425,7 @@ def autenticacao_inicio_gestao_ausencias_editar(request, pk=None):
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    )
+    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
 
     hoje = timezone.now().date()
     ementa = Ementa.objects.filter(data__gte=hoje).order_by("data")
@@ -510,7 +514,7 @@ def autenticacao_inicio_cadeia_comando_editar(request, pk=None):
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    )
+    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
 
     hoje = timezone.now().date()
     ementa = Ementa.objects.filter(data__gte=hoje).order_by("data")
@@ -526,7 +530,7 @@ def autenticacao_inicio_cadeia_comando_editar(request, pk=None):
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    )
+    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
 
     entidades_manual = CadeiaComando.objects.all()
 
@@ -605,7 +609,7 @@ def autenticacao_inicio_estado_alerta_editar(request, pk=None):
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    )
+    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
 
     entidade_cmdt = CadeiaComando.objects.filter(abreviatura="Cmdt")
     entidades = CadeiaComando.objects.filter(militar__isnull=False)
@@ -678,7 +682,7 @@ def autenticacao_inicio_pameex_editar(request, pk=None):
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    )
+    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
 
     entidades_manual = CadeiaComando.objects.all()
 
@@ -793,26 +797,31 @@ def autenticacao_lista_telefonica_atualizar(request):
     if request.method != "POST":
         return HttpResponseRedirect(reverse("autenticacao_inicio"))
 
+    destino = (
+        "unidade_lista_telefonica_administracao"
+        if request.POST.get("origem") == "gestao_lista_telefonica"
+        else "autenticacao_inicio"
+    )
     ficheiro = request.FILES.get("lista_telefonica")
     data_lista_str = (request.POST.get("data") or "").strip()
 
     if not ficheiro:
         messages.error(request, "Tem de selecionar um ficheiro PDF.")
-        return HttpResponseRedirect(reverse("autenticacao_inicio"))
+        return HttpResponseRedirect(reverse(destino))
 
     if not ficheiro.name.lower().endswith(".pdf"):
         messages.error(request, "A lista telefónica tem de ser um ficheiro PDF.")
-        return HttpResponseRedirect(reverse("autenticacao_inicio"))
+        return HttpResponseRedirect(reverse(destino))
 
     content_type = getattr(ficheiro, "content_type", "")
     content_types_pdf_aceites = ["", "application/pdf", "application/octet-stream", "binary/octet-stream"]
     if content_type not in content_types_pdf_aceites:
         messages.error(request, "O ficheiro selecionado não parece ser um PDF válido.")
-        return HttpResponseRedirect(reverse("autenticacao_inicio"))
+        return HttpResponseRedirect(reverse(destino))
 
     if not data_lista_str:
         messages.error(request, "Tem de indicar a data da lista telefónica.")
-        return HttpResponseRedirect(reverse("autenticacao_inicio"))
+        return HttpResponseRedirect(reverse(destino))
 
     data_lista = None
     for formato in ("%d/%m/%Y", "%Y-%m-%d"):
@@ -824,7 +833,7 @@ def autenticacao_lista_telefonica_atualizar(request):
 
     if data_lista is None:
         messages.error(request, "A data indicada não é válida. Use o formato dd/mm/aaaa.")
-        return HttpResponseRedirect(reverse("autenticacao_inicio"))
+        return HttpResponseRedirect(reverse(destino))
 
     lista_telefonica = ListaTelefonica.objects.order_by("-data", "-id").first()
 
@@ -839,7 +848,7 @@ def autenticacao_lista_telefonica_atualizar(request):
     lista_telefonica.save()
 
     messages.success(request, "Lista telefónica atualizada com sucesso.")
-    return HttpResponseRedirect(reverse("autenticacao_inicio"))
+    return HttpResponseRedirect(reverse(destino))
 
 
 # =========================================================
@@ -1103,8 +1112,7 @@ def _inicio_modal_form_html(
         action_url,
         form_type="default",
         submit_text="Gravar",
-        submit_class="inicio-btn inicio-btn-green",
-        accent_class="inicio-modal-accent-green"
+        submit_class="inicio-btn inicio-btn-green"
 ):
     """
     Gera o HTML premium compacto do modal AJAX.
@@ -1118,14 +1126,7 @@ def _inicio_modal_form_html(
               action="{escape(action_url)}"
               class="js-inicio-ajax-form">
 
-            <div class="modal-header inicio-modal-header {escape(accent_class)}">
-                <button type="button"
-                        class="close inicio-modal-close"
-                        data-dismiss="modal">
-                    <span aria-hidden="true">×</span>
-                    <span class="sr-only">Fechar</span>
-                </button>
-
+            <div class="modal-header">
                 <div class="inicio-modal-title-wrap">
                     <div class="inicio-modal-title-icon">
                         <i class="{escape(icon)}"></i>
@@ -1136,11 +1137,12 @@ def _inicio_modal_form_html(
                             {escape(titulo)}
                         </h4>
 
-                        <small class="font-bold">
+                        <small class="fw-bold">
                             {escape(subtitulo)}
                         </small>
                     </div>
                 </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
 
             <div class="modal-body inicio-modal-body">
@@ -1150,13 +1152,13 @@ def _inicio_modal_form_html(
             <div class="modal-footer inicio-modal-footer">
                 <button type="button"
                         class="inicio-btn inicio-btn-light"
-                        data-dismiss="modal">
-                    <i class="fa fa-times"></i> Fechar
+                        data-bs-dismiss="modal">
+                    <i class="ti ti-x"></i> Fechar
                 </button>
 
                 <button type="submit"
                         class="{escape(submit_class)}">
-                    <i class="fa fa-save"></i> {escape(submit_text)}
+                    <i class="ti ti-device-floppy"></i> {escape(submit_text)}
                 </button>
             </div>
         </form>
@@ -1179,13 +1181,12 @@ def autenticacao_inicio_estado_alerta_modal(request, pk):
     html_form = _inicio_modal_form_html(
         titulo="Editar Estado de Alerta",
         subtitulo="Atualização do estado de alerta da Unidade.",
-        icon="fa fa-shield",
+        icon="ti ti-shield",
         form=form,
         form_type="estado_alerta",
         action_url=reverse("autenticacao_inicio_estado_alerta_guardar", args=[estado_alerta.pk]),
         submit_text="Gravar Estado",
-        submit_class="inicio-btn inicio-btn-green",
-        accent_class="inicio-modal-accent-green"
+        submit_class="inicio-btn inicio-btn-green"
     )
 
     return JsonResponse({
@@ -1218,13 +1219,12 @@ def autenticacao_inicio_estado_alerta_guardar(request, pk):
     html_form = _inicio_modal_form_html(
         titulo="Editar Estado de Alerta",
         subtitulo="Corrija os campos assinalados e volte a gravar.",
-        icon="fa fa-shield",
+        icon="ti ti-shield",
         form=form,
         form_type="estado_alerta",
         action_url=reverse("autenticacao_inicio_estado_alerta_guardar", args=[estado_alerta.pk]),
         submit_text="Gravar Estado",
-        submit_class="inicio-btn inicio-btn-green",
-        accent_class="inicio-modal-accent-green"
+        submit_class="inicio-btn inicio-btn-green"
     )
 
     return JsonResponse({
@@ -1247,13 +1247,12 @@ def autenticacao_inicio_pameex_modal(request, pk):
     html_form = _inicio_modal_form_html(
         titulo="Editar Grau de Prontidão",
         subtitulo="Atualização do grau de prontidão PAMEEX.",
-        icon="fa fa-signal",
+        icon="ti ti-antenna-bars-5",
         form=form,
         form_type="pameex",
         action_url=reverse("autenticacao_inicio_pameex_guardar", args=[pameex.pk]),
         submit_text="Gravar PAMEEX",
-        submit_class="inicio-btn inicio-btn-warning",
-        accent_class="inicio-modal-accent-warning"
+        submit_class="inicio-btn inicio-btn-warning"
     )
 
     return JsonResponse({
@@ -1286,13 +1285,12 @@ def autenticacao_inicio_pameex_guardar(request, pk):
     html_form = _inicio_modal_form_html(
         titulo="Editar Grau de Prontidão",
         subtitulo="Corrija os campos assinalados e volte a gravar.",
-        icon="fa fa-signal",
+        icon="ti ti-antenna-bars-5",
         form=form,
         form_type="pameex",
         action_url=reverse("autenticacao_inicio_pameex_guardar", args=[pameex.pk]),
         submit_text="Gravar PAMEEX",
-        submit_class="inicio-btn inicio-btn-warning",
-        accent_class="inicio-modal-accent-warning"
+        submit_class="inicio-btn inicio-btn-warning"
     )
 
     return JsonResponse({
@@ -1319,13 +1317,12 @@ def autenticacao_inicio_cadeia_comando_modal(request, pk):
     html_form = _inicio_modal_form_html(
         titulo=titulo,
         subtitulo=subtitulo,
-        icon="fa fa-sitemap",
+        icon="ti ti-sitemap",
         form=form,
         form_type="cadeia_comando",
         action_url=reverse("autenticacao_inicio_cadeia_comando_guardar", args=[cadeia_comando.pk]),
         submit_text="Gravar Alteração",
-        submit_class="inicio-btn inicio-btn-blue",
-        accent_class="inicio-modal-accent-blue"
+        submit_class="inicio-btn inicio-btn-blue"
     )
 
     return JsonResponse({
@@ -1359,13 +1356,12 @@ def autenticacao_inicio_cadeia_comando_guardar(request, pk):
     html_form = _inicio_modal_form_html(
         titulo=f"Editar {cadeia_comando.abreviatura}",
         subtitulo="Corrija os campos assinalados e volte a gravar.",
-        icon="fa fa-sitemap",
+        icon="ti ti-sitemap",
         form=form,
         form_type="cadeia_comando",
         action_url=reverse("autenticacao_inicio_cadeia_comando_guardar", args=[cadeia_comando.pk]),
         submit_text="Gravar Alteração",
-        submit_class="inicio-btn inicio-btn-blue",
-        accent_class="inicio-modal-accent-blue"
+        submit_class="inicio-btn inicio-btn-blue"
     )
 
     return JsonResponse({
@@ -1397,13 +1393,12 @@ def autenticacao_inicio_ausencia_modal(request, pk=None):
     html_form = _inicio_modal_form_html(
         titulo=titulo,
         subtitulo=subtitulo,
-        icon="fa fa-calendar-days",
+        icon="ti ti-calendar-week",
         form=form,
         form_type="ausencia",
         action_url=action_url,
         submit_text="Gravar Ausência",
-        submit_class="inicio-btn inicio-btn-green",
-        accent_class="inicio-modal-accent-green"
+        submit_class="inicio-btn inicio-btn-green"
     )
 
     return JsonResponse({
@@ -1445,13 +1440,12 @@ def autenticacao_inicio_ausencia_guardar(request, pk=None):
     html_form = _inicio_modal_form_html(
         titulo=titulo,
         subtitulo="Corrija os campos assinalados e volte a gravar.",
-        icon="fa fa-calendar-days",
+        icon="ti ti-calendar-week",
         form=form,
         form_type="ausencia",
         action_url=action_url,
         submit_text="Gravar Ausência",
-        submit_class="inicio-btn inicio-btn-green",
-        accent_class="inicio-modal-accent-green"
+        submit_class="inicio-btn inicio-btn-green"
     )
 
     return JsonResponse({

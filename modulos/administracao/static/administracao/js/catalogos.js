@@ -37,13 +37,13 @@
     var deleteModal = document.getElementById("catalogoDeleteModal");
     var deleteName = deleteModal.querySelector(".catalogo-delete-name");
     var deleteButton = deleteModal.querySelector(".catalogo-delete-confirm");
-    var toastWrap = document.querySelector(".catalogos-toast-wrap");
+    var alerta = root.querySelector(".catalogos-alerta");
 
     // Evita conflitos de posicionamento/z-index causados pelos wrappers animados
     // do dashboard. O Bootstrap recomenda os modais como filhos diretos do body.
-    document.body.appendChild(formModal);
-    document.body.appendChild(deleteModal);
-    document.body.appendChild(toastWrap);
+    for (const element of [formModal, deleteModal]) {
+        if (element.parentElement !== document.body) document.body.appendChild(element);
+    }
 
     var state = {
         active: null,
@@ -65,33 +65,22 @@
     }
 
     function showModal(element) {
-        if (window.jQuery && window.jQuery.fn.modal) {
-            window.jQuery(element).modal("show");
-        }
+        bootstrap.Modal.getOrCreateInstance(element).show();
     }
 
     function hideModal(element) {
-        if (window.jQuery && window.jQuery.fn.modal) {
-            window.jQuery(element).modal("hide");
-        }
+        bootstrap.Modal.getOrCreateInstance(element).hide();
     }
 
     function toast(message, type) {
-        var item = document.createElement("div");
-        item.className = "catalogos-toast" + (type === "error" ? " error" : "");
-        item.innerHTML =
-            '<i class="fa ' +
-            (type === "error" ? "fa-exclamation-circle" : "fa-check-circle") +
-            ' m-r-xs"></i>' +
-            escapeHtml(message);
-        toastWrap.appendChild(item);
-        window.setTimeout(function () {
-            item.style.opacity = "0";
-            item.style.transform = "translateY(8px)";
-            window.setTimeout(function () {
-                item.remove();
-            }, 220);
-        }, 4000);
+        if (type !== "error") {
+            alerta.innerHTML = "";
+            return;
+        }
+        alerta.innerHTML =
+            '<div class="alert alert-danger alert-dismissible py-2 mb-3" role="alert">' +
+            escapeHtml(message) +
+            '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button></div>';
     }
 
     function setView(name) {
@@ -116,7 +105,7 @@
         formModal.style.setProperty("--catalogo-accent", color);
         headingTitle.textContent = item.dataset.title;
         headingCopy.textContent = item.dataset.description;
-        headingIcon.className = "fa " + item.dataset.icon;
+        headingIcon.className = "ti " + item.dataset.icon;
     }
 
     function updateNavCount(slug, total) {
@@ -133,24 +122,24 @@
 
         var previous = document.createElement("button");
         previous.type = "button";
-        previous.className = "catalogos-page-btn";
+        previous.className = "btn btn-light btn-sm btn-icon";
         previous.disabled = !data.tem_anterior;
         previous.dataset.page = data.pagina_anterior || "";
         previous.title = "Página anterior";
-        previous.innerHTML = '<i class="fa fa-chevron-left"></i>';
+        previous.innerHTML = '<i class="ti ti-chevron-left"></i>';
 
         var current = document.createElement("span");
-        current.className = "catalogos-page-current";
+        current.className = "small text-muted";
         current.textContent =
             "Página " + data.pagina + " de " + data.total_paginas;
 
         var next = document.createElement("button");
         next.type = "button";
-        next.className = "catalogos-page-btn";
+        next.className = "btn btn-light btn-sm btn-icon";
         next.disabled = !data.tem_seguinte;
         next.dataset.page = data.pagina_seguinte || "";
         next.title = "Página seguinte";
-        next.innerHTML = '<i class="fa fa-chevron-right"></i>';
+        next.innerHTML = '<i class="ti ti-chevron-right"></i>';
 
         pagination.appendChild(previous);
         pagination.appendChild(current);
@@ -174,7 +163,7 @@
                     return "<th>" + escapeHtml(column) + "</th>";
                 })
                 .join("") +
-            '<th class="catalogos-actions-cell">Ações</th></tr>';
+            '<th class="text-end" style="width: 1%;"><span class="visually-hidden">Ações</span></th></tr>';
 
         tableBody.innerHTML = data.itens
             .map(function (item) {
@@ -185,17 +174,17 @@
                             return "<td>" + escapeHtml(cell) + "</td>";
                         })
                         .join("") +
-                    '<td class="catalogos-actions-cell">' +
-                    '<button type="button" class="catalogos-row-action edit" ' +
+                    '<td class="text-end text-nowrap">' +
+                    '<button type="button" class="btn btn-soft-primary btn-icon btn-sm me-1" aria-label="Editar" ' +
                     'data-action="edit" data-url="' +
                     escapeHtml(item.editar_url) +
-                    '" title="Editar"><i class="fa fa-pencil"></i></button>' +
-                    '<button type="button" class="catalogos-row-action delete" ' +
+                    '" title="Editar"><i class="ti ti-edit" aria-hidden="true"></i></button>' +
+                    '<button type="button" class="btn btn-soft-danger btn-icon btn-sm" aria-label="Eliminar" ' +
                     'data-action="delete" data-url="' +
                     escapeHtml(item.eliminar_url) +
                     '" data-name="' +
                     escapeHtml(item.identificacao) +
-                    '" title="Eliminar"><i class="fa fa-trash"></i></button>' +
+                    '" title="Eliminar"><i class="ti ti-trash" aria-hidden="true"></i></button>' +
                     "</td></tr>"
                 );
             })
@@ -205,7 +194,7 @@
         newButton.disabled = false;
         meta.textContent =
             data.total +
-            (data.total === 1 ? " registo encontrado" : " registos encontrados");
+            (data.total === 1 ? " registo" : " registos");
         updateNavCount(data.slug, data.total);
         renderPagination(data);
         setView(data.itens.length ? "table" : "empty");
@@ -253,6 +242,7 @@
         state.page = 1;
         state.query = "";
         searchInput.value = "";
+        alerta.innerHTML = "";
         setHeaderFromNav(item);
         loadCatalog();
     }
@@ -276,9 +266,7 @@
     function renderFormResponse(data) {
         formModalTitle.textContent = data.titulo;
         formBody.innerHTML = data.html;
-        saveButton.innerHTML =
-            '<i class="fa fa-check m-r-xs"></i>' +
-            escapeHtml(data.submit_label || "Guardar");
+        saveButton.innerHTML = '<i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar';
         enhanceFormControls();
     }
 
@@ -286,7 +274,7 @@
         state.formUrl = url;
         formModalTitle.textContent = "A carregar…";
         formBody.innerHTML =
-            '<div class="text-center p-lg"><i class="fa fa-spinner fa-spin fa-2x"></i></div>';
+            '<div class="text-center text-muted py-4 small"><span class="spinner-border spinner-border-sm me-1"></span>A carregar…</div>';
         saveButton.disabled = true;
         showModal(formModal);
 
@@ -315,7 +303,7 @@
         saveButton.disabled = true;
         var original = saveButton.innerHTML;
         saveButton.innerHTML =
-            '<i class="fa fa-spinner fa-spin m-r-xs"></i>A guardar…';
+            '<span class="spinner-border spinner-border-sm me-1"></span>A guardar…';
 
         fetch(state.formUrl, {
             method: "POST",
@@ -351,6 +339,7 @@
                 loadCatalog();
             })
             .catch(function (saveError) {
+                hideModal(formModal);
                 toast(saveError.message, "error");
             })
             .finally(function () {
@@ -374,7 +363,7 @@
         }
         deleteButton.disabled = true;
         deleteButton.innerHTML =
-            '<i class="fa fa-spinner fa-spin m-r-xs"></i>A eliminar…';
+            '<span class="spinner-border spinner-border-sm me-1"></span>A eliminar…';
 
         fetch(state.deleteUrl, {
             method: "POST",
@@ -400,12 +389,13 @@
                 loadCatalog();
             })
             .catch(function (deleteError) {
+                hideModal(deleteModal);
                 toast(deleteError.message, "error");
             })
             .finally(function () {
                 deleteButton.disabled = false;
                 deleteButton.innerHTML =
-                    '<i class="fa fa-trash m-r-xs"></i>Eliminar';
+                    '<i class="ti ti-trash me-1" aria-hidden="true"></i>Eliminar';
             });
     }
 

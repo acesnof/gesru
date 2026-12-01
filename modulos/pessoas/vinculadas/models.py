@@ -408,7 +408,10 @@ class PessoaVinculada(models.Model):
           - Não QP Militar: '01508298 2Sarg RC FILIPE MIGUEL DA COSTA OLIVEIRA DA FONSECA'
           - Civil:          '01508298 AssTec FILIPE MIGUEL DA COSTA OLIVEIRA DA FONSECA'
         """
+        return f"{self.nim_posto_forma_arma} {self.nome or ''}".strip()
 
+    @property
+    def nim_posto_forma_arma(self) -> str:
         def get(obj, chain, default=""):
             try:
                 cur = obj
@@ -425,7 +428,6 @@ class PessoaVinculada(models.Model):
         posto = get(self, "user.pessoa_vinculada_identificacao.posto_abreviatura")
         forma = get(self, "user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura")
         arma = get(self, "user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura")
-        nome = get(self, "nome")
         situacao_geral = get(self, "user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral")
 
         # ----- LÓGICA -----
@@ -434,7 +436,7 @@ class PessoaVinculada(models.Model):
         else:
             meio = arma if forma == "QP" else forma
 
-        partes = [nim, posto, meio, nome]
+        partes = [nim, posto, meio]
 
         return " ".join([p for p in partes if p]).strip()
 
@@ -1292,20 +1294,23 @@ class OfertaFormativaTipo(models.Model):
 auditlog.register(OfertaFormativaTipo)
 
 
-class OfertaFormativaGabinetes(models.Model):
+class SecFormGabinete(models.Model):
+    """Gabinete da Secção de Formação (gerido na página Formadores > Gabinetes)."""
     class Meta:
-        ordering = ['id']
-        verbose_name = 'Secção de Formação - Formação - Oferta Formativa - Gabinete'
-        verbose_name_plural = 'Secção de Formação - Formação - Oferta Formativa - Gabinetes'
+        ordering = ['ordem', 'id']
+        verbose_name = 'Secção de Formação - Gabinete'
+        verbose_name_plural = 'Secção de Formação - Gabinetes'
 
-    gabinete = models.CharField(max_length=255, null=True, blank=True, verbose_name='Gabinete')
+    nome = models.CharField(max_length=255, verbose_name='Gabinete')
     area = models.CharField(max_length=255, null=True, blank=True, verbose_name='Área')
+    descricao = models.CharField(max_length=1000, null=True, blank=True, verbose_name='Descrição')
+    ordem = models.PositiveIntegerField(default=0, verbose_name='Ordem')
 
     def __str__(self):
-        return '{}'.format(self.gabinete)
+        return '{}'.format(self.nome)
 
 
-auditlog.register(OfertaFormativaGabinetes)
+auditlog.register(SecFormGabinete)
 
 
 class OfertaFormativaPublicoAlvo(models.Model):
@@ -1331,13 +1336,32 @@ class FormadoresInternos(models.Model):
 
     formador = models.OneToOneField(PessoaVinculada, null=True, blank=True, related_name="formadores_formador", verbose_name="Formador", on_delete=models.CASCADE)
     tipo = models.CharField(max_length=255, null=True, blank=True, verbose_name='Tipo')
-    gabinete = models.ManyToManyField(OfertaFormativaGabinetes, blank=True, verbose_name='Gabinete')
+    gabinete = models.ManyToManyField(SecFormGabinete, blank=True, related_name='formadores_internos', verbose_name='Gabinete')
+    ativo = models.BooleanField(default=True, verbose_name='Ativo')
+    data_inativacao = models.DateField(null=True, blank=True, verbose_name='Data de inativação')
+
+    # Só estas situações mantêm o formador interno ativo na Bolsa
+    SITUACOES_ATIVAS = ('Ativo', 'Adido')
 
     def __str__(self):
         return '{}'.format(self.formador)
 
+    @classmethod
+    def sincronizar_estado(cls, user_ids=None):
+        """Inativa os formadores internos cuja situação atual não é Ativo nem Adido."""
+        qs = cls.objects.filter(ativo=True, formador__isnull=False).exclude(
+            formador__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=cls.SITUACOES_ATIVAS)
+        if user_ids is not None:
+            qs = qs.filter(formador__user_id__in=user_ids)
+        return qs.update(ativo=False, data_inativacao=timezone.localdate())
+
 
 auditlog.register(FormadoresInternos)
+
+
+@receiver(post_save, sender=PessoaVinculadaIdentificacao)
+def formador_interno_sincronizar_situacao(sender, instance, **kwargs):
+    FormadoresInternos.sincronizar_estado(user_ids=[instance.user_id])
 
 
 class FormadoresExternos(models.Model):
@@ -1354,6 +1378,8 @@ class FormadoresExternos(models.Model):
     telefone = models.CharField(max_length=255, null=True, blank=True, verbose_name='Telefone')
     email = models.CharField(max_length=255, null=True, blank=True, verbose_name='Email')
     formacao = models.CharField(max_length=255, null=True, blank=True, verbose_name='Formação')
+    ativo = models.BooleanField(default=True, verbose_name='Ativo')
+    data_inativacao = models.DateField(null=True, blank=True, verbose_name='Data de inativação')
 
     def __str__(self):
         return '{}'.format(self.nome)
@@ -1394,7 +1420,7 @@ class OfertaFormativa(models.Model):
         verbose_name_plural = 'Secção de Formação - Ofertas Formativas'
 
     tipo = models.ForeignKey(OfertaFormativaTipo, null=True, blank=True, related_name='oferta_formativa_tipo', verbose_name='Tipo', on_delete=models.CASCADE)
-    gabinete = models.ForeignKey(OfertaFormativaGabinetes, null=True, blank=True, related_name='oferta_formativa_gabinete', verbose_name='Gabinete', on_delete=models.CASCADE)
+    gabinete = models.ForeignKey(SecFormGabinete, null=True, blank=True, related_name='oferta_formativa_gabinete', verbose_name='Gabinete', on_delete=models.PROTECT)
     designacao = models.CharField(max_length=255, null=True, blank=True, verbose_name='Designação')
     designacao_abreviada = models.CharField(max_length=255, null=True, blank=True, verbose_name='Designação abreviada')
     finalidade = models.CharField(max_length=1000, null=True, blank=True, verbose_name='Descrição')
@@ -1809,6 +1835,7 @@ auditlog.register(FormacaoEmCurso)
 
 class FormacaoEmCursoFormadores(models.Model):
     ANO = (
+        ("2020", "2020"),
         ("2021", "2021"),
         ("2022", "2022"),
         ("2023", "2023"),
@@ -4383,6 +4410,8 @@ class PessoaVinculadaSituacaoDiariaIndividual(models.Model):
     def clean(self):
         data_hora_inicio = self.data_hora_inicio
         data_hora_fim = self.data_hora_fim
+        if data_hora_inicio is None or data_hora_fim is None:
+            return
 
         if data_hora_inicio >= data_hora_fim:
             raise ValidationError("Data/Hora de início não pode ser maior que a Data/Hora de fim!")
@@ -10954,6 +10983,11 @@ auditlog.register(PessoaVinculadaSituacaoDiariaIndividual)
 
 # Gestão de Licença Para Férias
 
+def anos_controlo_ferias():
+    """Anos do controlo anual de férias: de 2019 até ao ano atual + 10."""
+    return [(str(a), str(a)) for a in range(2019, timezone.localdate().year + 11)]
+
+
 class PessoaVinculadaGestaoLicencaParaFeriasDiasAnuais(models.Model):
     ANO = (
         ('2020', '2020'),
@@ -11006,7 +11040,7 @@ class PessoaVinculadaGestaoLicencaParaFeriasDiasAnuais(models.Model):
         verbose_name_plural = 'Pessoa Vinculada - Gestão de Licenças Para Férias - Controlos Anuais'
 
     user = models.ForeignKey(User, related_name='pessoa_vinculada_gestao_licencas_para_ferias', on_delete=models.CASCADE)
-    ano = models.CharField(choices=ANO, max_length=4, null=True, verbose_name='Ano')
+    ano = models.CharField(choices=anos_controlo_ferias, max_length=4, null=True, verbose_name='Ano')
     dias_ferias_ano_anterior = models.PositiveIntegerField(default=0, null=True, blank=False, verbose_name='Dia(s) de Férias do Ano Anterior')
     dias_ferias_ano_corrente = models.PositiveIntegerField(default=0, null=True, blank=False, verbose_name='Dia(s) de Férias do Ano Corrente')
     dias_ferias_tempo_servico = models.PositiveIntegerField(default=0, null=True, blank=False, verbose_name='Dia(s) de Férias do Tempo de Serviço')

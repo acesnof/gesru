@@ -1,64 +1,122 @@
-{% extends 'base.html' %}
+{% extends 'gestao/comum/layout.html' %}
 {% load static admin_tags %}
 {% block content %}
-<link rel="stylesheet" href="{% static 'administracao/css/administracao-base.css' %}">
-{% include 'administracao/pessoas_vinculadas/_lista_estilos.html' %}
-<link rel="stylesheet" href="{% static 'gestao/css/secpes-utilizadores-lista.css' %}">
-<div id="wrapper" class="pv-page admin-ui">
-    {% include 'gestao/em/secpes/pessoal/administracao/utilizadores/barra_lateral_lista.html' %}
-    <div id="page-wrapper" class="gray-bg dashbard-1">
-        <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
-        <div class="row wrapper border-bottom white-bg page-heading">
-            <div class="col-lg-12"><h2>SECÇÃO DE PESSOAL</h2><ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
-                <li class="breadcrumb-item"><a href="/gestao/em/secpes/">Secção de Pessoal</a></li>
-                <li class="breadcrumb-item active"><strong>Utilizadores{% if lista_global %} — Lista Global{% endif %}</strong></li>
-            </ol></div>
-        </div>
-        <div class="wrapper wrapper-content animated fadeInRight">
-            <div class="pv-header admin-ui-header"><h1><i class="fa fa-users"></i> Utilizadores</h1><div class="pv-header-subtitle admin-ui-header-subtitle">Administração de pessoal da unidade.</div></div>
-            {% if messages %}<div class="alert alert-success">{% for message in messages %}<div>{{ message }}</div>{% endfor %}</div>{% endif %}
-            <div class="pv-stats">
-                <div class="pv-stat"><span class="pv-stat-value" id="secpesTotal">{{ total_filtrado }}</span><span class="pv-stat-label">Utilizadores listados</span></div>
-                {% if not lista_global %}
-                    <div class="pv-stat"><span class="pv-stat-value">{{ nr_militares_civis_ativos }}</span><span class="pv-stat-label">Ativos</span></div>
-                    <div class="pv-stat"><span class="pv-stat-value">{{ nr_militares_civis_adidos }}</span><span class="pv-stat-label">Adidos</span></div>
-                    <div class="pv-stat"><span class="pv-stat-value">{{ nr_militares_civis_adidos_futuros }}</span><span class="pv-stat-label">Adidos futuros</span></div>
-                {% endif %}
+    <style>
+        .secpes-barra :is(.form-control, .btn, .badge[role="status"]) { min-height: 32px; }
+        .secpes-massa :is(.btn) { min-height: 30px; }
+        #secpesTabela td { font-size: .75rem; }
+        #secpesTabela .secpes-antiguidade { color: var(--ins-danger); font-weight: 600; }
+        #secpesTabela .secpes-falta { font-size: .65rem; }
+        #secpesTabela tr.linha-selecionavel:has(.secpes-selecionar:checked) > td { background: rgba(var(--ins-primary-rgb), .07); }
+        .secpes-resumo { display: inline-flex; align-items: baseline; gap: .35rem; padding: .2rem .65rem; min-height: 32px; align-items: center;
+            border: 1px solid var(--ins-border-color); border-radius: var(--ins-border-radius, .375rem); background: var(--ins-secondary-bg); font-size: .75rem; }
+        .secpes-resumo strong { color: var(--ins-primary); font-size: .9rem; }
+        .secpes-paginacao { display: flex; align-items: center; justify-content: center; gap: .75rem; margin-top: 1rem; font-size: .8rem; }
+    </style>
+
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE PESSOAL</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção de Pessoal</li>
+                    <li class="breadcrumb-item active"><strong>Utilizadores{% if lista_global %} — Lista Global{% endif %}</strong></li>
+                </ol></nav>
             </div>
-            <div class="pv-card">
-                <div class="pv-card-header"><div><h3 class="pv-card-title"><i class="fa fa-list"></i> {% if lista_global %}Lista Global{% else %}Lista atual{% endif %}</h3><div class="pv-card-subtitle">Consulta rápida e administração de pessoal.</div></div>
-                    <div class="pv-actions">
-                        {% if request.user|has_group:'ADMIN Adicionar Utilizadores' %}<a class="pv-btn pv-btn-add-user" href="/gestao/em/secpes/pessoal/administracao/utilizadores/adicionar/" target="_blank" rel="noopener noreferrer"><i class="fa fa-user-plus"></i> Adicionar Pessoa</a>{% endif %}
-                        <a class="pv-btn {% if lista_global %}pv-btn-light{% else %}pv-btn-green{% endif %}" href="{% url 'em_secpes_pessoal_administracao_utilizadores_lista' %}">Lista Atual</a>
-                        <a class="pv-btn {% if lista_global %}pv-btn-green{% else %}pv-btn-light{% endif %}" href="{% url 'em_secpes_pessoal_administracao_utilizadores_lista_global' %}">Lista Global</a>
+
+            <div class="container-fluid">
+                {% if messages %}<div class="alert alert-success py-2">{% for message in messages %}<div>{{ message }}</div>{% endfor %}</div>{% endif %}
+
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Utilizadores{% if lista_global %} · Lista Global{% endif %}</h2>
+                            <small class="text-muted">Administração do pessoal da unidade</small>
+                        </div>
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Lista">
+                            <a class="btn {% if lista_global %}btn-light{% else %}btn-soft-primary active{% endif %}" href="{% url 'em_secpes_pessoal_administracao_utilizadores_lista' %}"{% if not lista_global %} aria-current="page"{% endif %}>Lista atual</a>
+                            <a class="btn {% if lista_global %}btn-soft-primary active{% else %}btn-light{% endif %}" href="{% url 'em_secpes_pessoal_administracao_utilizadores_lista_global' %}"{% if lista_global %} aria-current="page"{% endif %}>Lista global</a>
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        {% csrf_token %}
+                        <div class="secpes-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                            <div class="input-group input-group-sm unidade-campo-pesquisa" style="flex: 1 1 18rem; max-width: 30rem;">
+                                <span class="input-group-text"><i class="ti ti-search" aria-hidden="true"></i></span>
+                                <input id="secpesPesquisa" class="form-control" type="search" value="{{ pesquisa_rapida }}" placeholder="Pesquisar por NIM, nome, posto, colocação..." autocomplete="off" aria-label="Pesquisa rápida">
+                            </div>
+                            <button id="secpesLimparPesquisa" type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1">
+                                <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
+                            </button>
+                            <span id="secpesContador" class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status"></span>
+                            <span class="d-none" id="secpesTotal">{{ total_filtrado }}</span>
+                            {% if not lista_global %}
+                                <span class="secpes-resumo"><strong>{{ nr_militares_civis_ativos }}</strong> ativos</span>
+                                <span class="secpes-resumo"><strong>{{ nr_militares_civis_adidos }}</strong> adidos</span>
+                                <span class="secpes-resumo"><strong>{{ nr_militares_civis_adidos_futuros }}</strong> adidos futuros</span>
+                            {% endif %}
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                {% if request.user|has_group:'ADMIN Adicionar Utilizadores' %}
+                                    <a class="btn btn-soft-primary btn-sm js-adicionar-pessoa" href="#">
+                                        <i class="ti ti-user-plus me-1" aria-hidden="true"></i>Adicionar pessoa
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        {# Edição em massa (ativa com linhas selecionadas) #}
+                        <div class="secpes-massa d-flex flex-wrap align-items-center gap-2 mb-3 p-2 border rounded bg-light-subtle">
+                            <span class="small fw-semibold text-muted me-1"><i class="ti ti-checkbox me-1" aria-hidden="true"></i>Edição em massa</span>
+                            <button id="btn-editar-situacao-atual" class="btn btn-soft-primary btn-sm" type="button" disabled><i class="ti ti-arrows-exchange me-1" aria-hidden="true"></i>Editar situação atual</button>
+                            <button id="btn-editar-colocacao" class="btn btn-soft-primary btn-sm" type="button" disabled><i class="ti ti-sitemap me-1" aria-hidden="true"></i>Editar colocação</button>
+                            {% if request.user|has_group:'ADMIN Administradores' %}
+                                <button id="btn-apagar-utilizadores" class="btn btn-soft-danger btn-sm" type="button" disabled><i class="ti ti-trash me-1" aria-hidden="true"></i>Apagar selecionados</button>
+                            {% endif %}
+                            <button id="secpesLimparSelecao" class="btn btn-light btn-sm" type="button" disabled><i class="ti ti-x me-1" aria-hidden="true"></i>Limpar seleção</button>
+                            <span class="small text-muted ms-auto">Selecionados: <strong id="total-selecionados">0</strong></span>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table id="secpesTabela" class="table table-sm table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                <tr>
+                                    <th style="width: 1%;"><input id="secpesSelecionarTodas" class="form-check-input" type="checkbox" aria-label="Selecionar todas as linhas visíveis"></th>
+                                    <th class="text-nowrap">Antiguidade</th>
+                                    <th>NIM</th>
+                                    <th>Posto</th>
+                                    <th class="text-nowrap">Arma/Serviço</th>
+                                    <th>Nome</th>
+                                    <th>Apelido</th>
+                                    <th class="text-nowrap">Situação atual</th>
+                                    <th>Categoria</th>
+                                    <th>Colocação</th>
+                                    <th class="text-nowrap">N.º ordem</th>
+                                    <th class="text-end" style="width: 1%;"><span class="visually-hidden">Ações</span></th>
+                                </tr>
+                                </thead>
+                                <tbody>{% include 'gestao/em/secpes/pessoal/administracao/utilizadores/_lista_linhas.html' %}</tbody>
+                            </table>
+                        </div>
+                        <div id="secpesPaginacao">{% include 'gestao/em/secpes/pessoal/administracao/utilizadores/_lista_paginacao.html' %}</div>
                     </div>
                 </div>
-                <div class="pv-card-body">
-                    {% csrf_token %}
-                    <div class="pv-quick-search"><label class="pv-quick-search-label" for="secpesPesquisa">Pesquisa rápida</label><div class="pv-quick-search-row"><span class="pv-quick-search-icon"><i class="fa fa-search"></i></span><input id="secpesPesquisa" class="pv-quick-search-input" type="search" value="{{ pesquisa_rapida }}" placeholder="Pesquisa rápida..." autocomplete="off"><button id="secpesLimparPesquisa" class="pv-quick-search-clear" type="button">Limpar</button></div><div id="secpesContador" class="pv-quick-search-count" role="status"></div></div>
-                    <h3 class="pv-card-title">Edição em massa</h3>
-                    <div class="secpes-massa">
-                        <button id="btn-editar-situacao-atual" class="pv-btn pv-btn-green" type="button" disabled><i class="fa fa-exchange"></i> Editar Situação Atual</button>
-                        <button id="btn-editar-colocacao" class="pv-btn pv-btn-green" type="button" disabled><i class="fa fa-sitemap"></i> Editar Colocação</button>
-                        {% if request.user|has_group:'ADMIN Administradores' %}<button id="btn-apagar-utilizadores" class="pv-btn secpes-btn-apagar" type="button" disabled><i class="fa fa-trash"></i> Apagar Selecionados</button>{% endif %}
-                        <button id="secpesLimparSelecao" class="pv-btn pv-btn-light" type="button" disabled>Limpar seleção</button>
-                        <span class="pv-muted">Selecionados: <strong id="total-selecionados">0</strong></span>
-                    </div>
-                    <div class="pv-table-wrap"><table id="secpesTabela" class="pv-table table-hover">
-                        <colgroup><col style="width:3%"><col style="width:6%"><col style="width:6%"><col style="width:5%"><col style="width:6%"><col style="width:15%"><col style="width:7%"><col style="width:8%"><col style="width:10%"><col style="width:6%"><col style="width:6%"><col style="width:12%"></colgroup>
-                        <thead><tr><th><input id="secpesSelecionarTodas" type="checkbox" aria-label="Selecionar todas as linhas visíveis"></th><th>Antiguidade</th><th>NIM</th><th>Posto</th><th>Arma<br>Serviço</th><th>Nome</th><th>Apelido</th><th>Situação Atual</th><th>Categoria</th><th>Colocação</th><th>Nº Ordem</th><th aria-label="Ações"></th></tr></thead>
-                        <tbody>{% include 'gestao/em/secpes/pessoal/administracao/utilizadores/_lista_linhas.html' %}</tbody>
-                    </table></div>
-                    <div id="secpesPaginacao">{% include 'gestao/em/secpes/pessoal/administracao/utilizadores/_lista_paginacao.html' %}</div>
-                </div>
             </div>
+            {% include 'footer.html' %}
         </div>
-        {% include 'footer.html' %}
     </div>
-</div>
-<div class="modal fade" id="modal-edicao-em-massa" tabindex="-1" role="dialog" aria-hidden="true"><div class="modal-dialog modal-lg"><div class="modal-content" id="modal-edicao-em-massa-conteudo"></div></div></div>
-<script src="{% static 'gestao/js/secpes-utilizadores-lista.js' %}"></script>
-{% include 'gestao/em/secpes/pessoal/administracao/utilizadores/_lista_massa_scripts.html' %}
+
+    <div class="modal fade" id="modal-edicao-em-massa" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+            <div class="modal-content" id="modal-edicao-em-massa-conteudo"></div>
+        </div>
+    </div>
+    <script src="{% static 'gestao/js/secpes-utilizadores-lista.js' %}?v=2"></script>
+    {% include 'gestao/em/secpes/pessoal/administracao/utilizadores/_lista_massa_scripts.html' %}
+    {% if request.user|has_group:'ADMIN Adicionar Utilizadores' %}{% include 'gestao/em/secpes/pessoal/administracao/utilizadores/_modal_adicionar.html' %}{% endif %}
 {% endblock content %}

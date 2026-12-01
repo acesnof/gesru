@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'qop/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
@@ -6,19 +6,6 @@
 {% block content %}
 
     <style>
-        .qop-atribuicao-buttons {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-bottom: 20px;
-        }
-
-        .btn-qop-carregar.active {
-            background-color: #1ab394 !important;
-            border-color: #1ab394 !important;
-            color: #ffffff !important;
-        }
-
         .qop-resumo-loading {
             display: none;
             margin-top: 15px;
@@ -29,55 +16,26 @@
         }
     </style>
 
-    <div id="wrapper">
+    <div class="wrapper qop-layout unidade-layout unidade-acoes-coerentes">
         {% include 'qop/barra_lateral_resumo.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
-            </div>
+            {% include 'titulo_pagina.html' with titulo_pagina='Resumo' %}
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>QUADROS ORGÂNICOS DE PESSOAL</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/qop/">QOP</a></li>
-                        <li class="breadcrumb-item active"><strong>Resumo</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2"></div>
-            </div>
-
-            <div class="wrapper wrapper-content animated fadeInRight">
+            <div class="container-fluid">
                 <div class="row">
                     <div class="col-lg-12">
-                        <div class="ibox">
-                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <div class="card">
+                            <div class="card-header">
                                 <h4>QUADROS ORGÂNICOS DE PESSOAL
-                                    <small class="m-l-sm">Resumo dos QOP ativos na unidade</small>
+                                    <small class="ms-2">Resumo dos QOP ativos na unidade</small>
                                 </h4>
                             </div>
 
-                            <div class="ibox-content">
+                            <div class="card-body">
 
-                                <div class="qop-atribuicao-buttons">
-                                    {% for qop in qops %}
-                                        <button type="button"
-                                                class="btn btn-primary btn-outline btn-sm btn-qop-carregar"
-                                                data-url="{% url 'ajax_qop_resumo' qop.id %}"
-                                                data-qop-id="{{ qop.id }}">
-                                            {% if qop.referencia %}
-                                                [{{ qop.referencia }}]
-                                            {% endif %}
-                                            {{ qop.nome }}
-                                        </button>
-                                        {% empty %}
-                                        <div class="alert alert-warning">
-                                            Não existem QOP ativos configurados.
-                                        </div>
-                                    {% endfor %}
-                                </div>
+                                {% include 'qop/includes/seletor_quadros.html' with rota_qop='ajax_qop_resumo' %}
                                 <hr>
                                 <div id="qop-resumo-loading" class="qop-resumo-loading">
                                     <div class="alert alert-info">
@@ -87,12 +45,12 @@
                                 {% if request.user|has_group:'ADMIN Administradores' or request.user|has_group:'QOP Administração' or request.user|has_group:'EM SecPes Pessoal Sargento de Pessoal' %}
                                     <div style="margin-bottom: 15px; display: flex; justify-content: flex-end;">
                                         <button type="button"
-                                                class="btn btn-success btn-sm"
+                                                class="btn btn-light btn-sm"
                                                 id="btn-qop-thresholds"
                                                 data-url="{% url 'ajax_qop_resumo_thresholds' %}">
 
-                                            <i class="fa fa-sliders-h"></i>
-                                            Thresholds
+                                            <i class="ti ti-adjustments me-1" aria-hidden="true"></i>
+                                            Configurar limiares
 
                                         </button>
                                     </div>
@@ -115,8 +73,8 @@
             const botao = $(this);
             const url = botao.data('url');
 
-            $('.btn-qop-carregar').removeClass('active');
-            botao.addClass('active');
+            $('.btn-qop-carregar').removeClass('active').attr("aria-pressed", "false");
+            botao.addClass('active').attr('aria-pressed', 'true');
 
             $('#qop-resumo-container').html('');
             $('#qop-resumo-loading').show();
@@ -140,84 +98,43 @@
     </script>
 
     <script>
-        function limparModalQOPThresholds() {
-            $('.modal-backdrop').remove();
-            $('body').removeClass('modal-open');
-            $('body').css('padding-right', '');
-            $('#modal-thresholds-container').html('');
+        function abrirLimiaresQop(html) {
+            const content = document.getElementById("modal-thresholds-container");
+            content.innerHTML = html;
+            const modal = document.getElementById("modalThresholdsQOP");
+            const instancia = bootstrap.Modal.getOrCreateInstance(modal);
+            modal.addEventListener("hidden.bs.modal", () => {
+                instancia.dispose();
+                content.replaceChildren();
+            }, {once: true});
+            instancia.show();
         }
 
-        $(document).on('click', '#btn-qop-thresholds', function () {
-            const url = $(this).data('url');
-
-            $.ajax({
-                url: url,
-                type: 'GET',
-                success: function (response) {
-                    if (response.success) {
-                        limparModalQOPThresholds();
-
-                        $('#modal-thresholds-container').html(response.html);
-                        $('#modalThresholdsQOP').modal({
-                            backdrop: true,
-                            keyboard: true,
-                            show: true
-                        });
-                    }
-                },
-                error: function () {
-                    alert('Erro ao carregar os thresholds.');
-                }
-            });
+        $(document).on("click", "#btn-qop-thresholds", function () {
+            $.get($(this).data("url"))
+                .done(response => {
+                    if (response.success) abrirLimiaresQop(response.html);
+                })
+                .fail(() => alert("Erro ao carregar os limiares."));
         });
 
-        $(document).on('hidden.bs.modal', '#modalThresholdsQOP', function () {
-            limparModalQOPThresholds();
-        });
-
-        $(document).on('submit', '#form-thresholds-qop', function (e) {
-            e.preventDefault();
-
+        $(document).on("submit", "#form-thresholds-qop", function (evento) {
+            evento.preventDefault();
             const form = $(this);
-            const url = form.attr('action');
-
-            $.ajax({
-                url: url,
-                type: 'POST',
-                data: form.serialize(),
-                success: function (response) {
+            const modal = this.closest(".modal");
+            const botao = form.find("[type='submit']").prop("disabled", true);
+            $.post(form.attr("action"), form.serialize())
+                .done(response => {
                     if (response.success) {
-                        $('#modalThresholdsQOP').modal('hide');
-
-                        setTimeout(function () {
-                            limparModalQOPThresholds();
-
-                            const botaoAtivo = $('.btn-qop-carregar.active');
-
-                            if (botaoAtivo.length) {
-                                botaoAtivo.trigger('click');
-                            }
-                        }, 250);
-                    } else {
-                        $('#modalThresholdsQOP').modal('hide');
-
-                        setTimeout(function () {
-                            limparModalQOPThresholds();
-
-                            $('#modal-thresholds-container').html(response.html);
-                            $('#modalThresholdsQOP').modal({
-                                backdrop: true,
-                                keyboard: true,
-                                show: true
-                            });
-                        }, 250);
+                        bootstrap.Modal.getInstance(modal)?.hide();
+                        $(".btn-qop-carregar.active").trigger("click");
+                    } else if (modal.isConnected && response.html) {
+                        const resposta = new DOMParser().parseFromString(response.html, "text/html");
+                        modal.querySelector(".modal-content").innerHTML = resposta.querySelector(".modal-content").innerHTML;
                     }
-                },
-                error: function () {
-                    alert('Erro ao guardar os thresholds.');
-                }
-            });
+                })
+                .fail(() => alert("Erro ao gravar os limiares."))
+                .always(() => botao.prop("disabled", false));
         });
     </script>
-
 {% endblock content %}

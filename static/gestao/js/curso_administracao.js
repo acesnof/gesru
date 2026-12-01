@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('cf-admin-titulo').textContent = link.dataset.title;
         modal.classList.toggle('cf-admin-wide', link.dataset.title === 'UEO Origem');
         content.replaceChildren();
-        window.jQuery(modal).modal('show');
+        bootstrap.Modal.getOrCreateInstance(modal).show();
         load(link.href);
     }));
     content.addEventListener('submit', event => {

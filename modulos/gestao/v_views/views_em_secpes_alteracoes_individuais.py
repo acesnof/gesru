@@ -6,7 +6,7 @@ from django.template.loader import render_to_string
 from django.views.decorators.http import require_GET, require_POST
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
-from modulos.gestao.decorators import admin_em_secpes_pessoal
+from modulos.permissoes import admin_em_secpes_pessoal
 from modulos.gestao.forms import (TiposAlteracaoIndividualForm, PessoaVinculadaAlteracoesIndividuaisForm)
 from modulos.administracao.models import TiposAlteracaoIndividual, FormasPrestacaoServico
 from modulos.pessoas.vinculadas.models import PessoaVinculada, PessoaVinculadaAlteracoesIndividuais
@@ -29,7 +29,7 @@ def views_em_secpes_pessoal_gestao_efetivos_alteracoes_individuais(request):
 
     return render(
         request,
-        "gestao/em/secpes/pessoal/gestao_efetivos/alteracoes_individuais/index.html",
+        "gestao/comum/gestao_efetivos/alteracoes_individuais/index.html",
         {
             "tipos": tipos,
             "tipo_default_id": tipo_default_id,
@@ -44,7 +44,7 @@ def views_em_secpes_pessoal_gestao_efetivos_alteracoes_individuais(request):
 def views_em_secpes_pessoal_gestao_efetivos_alteracoes_individuais_gestao_tipos(request):
     return render(
         request,
-        "gestao/em/secpes/pessoal/gestao_efetivos/alteracoes_individuais/gestao_tipos/index.html",
+        "gestao/comum/gestao_efetivos/alteracoes_individuais/gestao_tipos/index.html",
     )
 
 
@@ -83,7 +83,7 @@ def alteracoes_individuais_tabela(request):
     qs = qs.select_related("tipo").order_by("-data", "tipo", "identificacao")
 
     html = render_to_string(
-        "gestao/em/secpes/pessoal/gestao_efetivos/alteracoes_individuais/partials/tabela_alteracoes.html",
+        "gestao/comum/gestao_efetivos/alteracoes_individuais/partials/tabela_alteracoes.html",
         {"alteracoes": qs},
         request=request,
     )
@@ -96,7 +96,7 @@ def alteracoes_individuais_tabela(request):
 def alteracoes_individuais_tipos_tabela(request):
     tipos = TiposAlteracaoIndividual.objects.all().order_by("ordem")
     html = render_to_string(
-        "gestao/em/secpes/pessoal/gestao_efetivos/alteracoes_individuais/gestao_tipos/partials/tabela_tipos.html",
+        "gestao/comum/gestao_efetivos/alteracoes_individuais/gestao_tipos/partials/tabela_tipos.html",
         {"tipos": tipos},
         request=request,
     )
@@ -122,7 +122,7 @@ def alteracoes_individuais_tipo_criar_modal(request):
         form = TiposAlteracaoIndividualForm()
 
     html_form = render_to_string(
-        "gestao/em/secpes/pessoal/gestao_efetivos/alteracoes_individuais/gestao_tipos/modals/tipo_form.html",
+        "gestao/comum/gestao_efetivos/alteracoes_individuais/gestao_tipos/modals/tipo_form.html",
         {"form": form, "titulo": "Adicionar Tipo", "action_url": action_url},
         request=request,
     )
@@ -144,7 +144,7 @@ def alteracoes_individuais_tipo_editar_modal(request, pk):
         form = TiposAlteracaoIndividualForm(instance=obj)
 
     html_form = render_to_string(
-        "gestao/em/secpes/pessoal/gestao_efetivos/alteracoes_individuais/gestao_tipos/modals/tipo_form.html",
+        "gestao/comum/gestao_efetivos/alteracoes_individuais/gestao_tipos/modals/tipo_form.html",
         {"form": form, "titulo": "Editar Tipo", "action_url": action_url},
         request=request,
     )
@@ -162,7 +162,7 @@ def alteracoes_individuais_tipo_apagar_modal(request, pk):
         return JsonResponse({"ok": True})
 
     html_form = render_to_string(
-        "gestao/em/secpes/pessoal/gestao_efetivos/alteracoes_individuais/gestao_tipos/modals/tipo_apagar.html",
+        "gestao/comum/gestao_efetivos/alteracoes_individuais/gestao_tipos/modals/tipo_apagar.html",
         {"obj": obj, "action_url": action_url},
         request=request,
     )
@@ -233,7 +233,7 @@ def alteracoes_individuais_criar_modal(request):
         form = PessoaVinculadaAlteracoesIndividuaisForm(initial=initial)
 
     html_form = render_to_string(
-        "gestao/em/secpes/pessoal/gestao_efetivos/alteracoes_individuais/modals/alteracao_form.html",
+        "gestao/comum/gestao_efetivos/alteracoes_individuais/modals/alteracao_form.html",
         {
             "form": form,
             "titulo": "Adicionar Alteração",
@@ -261,7 +261,7 @@ def alteracoes_individuais_editar_modal(request, pk):
         form = PessoaVinculadaAlteracoesIndividuaisForm(instance=obj)
 
     html_form = render_to_string(
-        "gestao/em/secpes/pessoal/gestao_efetivos/alteracoes_individuais/modals/alteracao_form.html",
+        "gestao/comum/gestao_efetivos/alteracoes_individuais/modals/alteracao_form.html",
         {
             "form": form,
             "titulo": "Editar Alteração",
@@ -286,7 +286,7 @@ def alteracoes_individuais_apagar_modal(request, pk):
         return JsonResponse({"ok": True})
 
     html_form = render_to_string(
-        "gestao/em/secpes/pessoal/gestao_efetivos/alteracoes_individuais/modals/alteracao_apagar.html",
+        "gestao/comum/gestao_efetivos/alteracoes_individuais/modals/alteracao_apagar.html",
         {"obj": obj, "action_url": action_url},
         request=request,
     )

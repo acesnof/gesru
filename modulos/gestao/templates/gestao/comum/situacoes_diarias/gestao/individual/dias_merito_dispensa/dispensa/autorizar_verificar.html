@@ -1,0 +1,434 @@
+{% extends situacao_layout %}
+{% load static admin_tags crispy_forms_tags perfil_secretaria %}
+
+{% block situacao_conteudo %}
+<div class="p-2">
+{% if situacao.situacao_diaria.situacao == "Licença" or situacao.situacao_diaria.situacao == "Dispensa" or situacao.situacao_diaria.codigo_situacao == "CIT1" or situacao.situacao_diaria.codigo_situacao == "CO02" %}
+    <div class="card-body">
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger alert-dismissable">
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                {% for error in form.non_field_errors %}
+                    <i class="fas fa-exclamation-triangle"></i> {{ error }}
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="row g-4">
+            <div class="col-12 col-lg-5">
+                {% include 'gestao/comum/situacoes_diarias/acoes/_resumo.html' with mostrar_dias=True %}
+                <div class="mt-3 pb-3 border-bottom">
+                    <a class="btn btn-soft-info btn-sm" target="_blank" rel="noopener"
+                   href="{{ secretaria.url }}{{ situacao.user_id }}/situacoes_diarias/{{ situacao.id }}/autorizar_verificar/passaporte_licenca/">
+                    <i class="ti ti-file-search me-1" aria-hidden="true"></i>Passaporte
+                </a>
+                </div>
+
+                <br>
+
+
+                <form method="post" action="{{ request.path }}" data-situacao-submissao enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="d-none">
+                            {{ form.user }}{{ form.lancado_sig }}
+                        </div>
+                        <div class="d-none">
+                            {{ form.gestao_dia_merito }}
+                        </div>
+                        <div class="d-none">
+                            {{ form.situacao_diaria }}
+                        </div>
+                        <div class="d-none">
+                            {{ form.artigo }}
+                        </div>
+                        <div class="d-none">
+                            {{ form.data_hora_inicio }}
+                        </div>
+                        <div class="d-none">
+                            {{ form.data_hora_fim }}
+                        </div>
+                        <div class="d-none">
+                            {{ form.numero_dias }}
+                        </div>
+                        <div class="d-none">
+                            {{ form.observacoes }}
+                        </div>
+                        <div class="d-none">
+                            {{ form.alteracao }}
+                        </div>
+                        <div class="d-none">
+                            {{ form.alteracao_referencias }}
+                        </div>
+                        <div class="d-none">
+                            {{ form.continuacao_licenca }}
+                        </div>
+                    </div>
+
+
+                    {% include 'gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/_campos_autorizacao_periodo.html' %}
+
+                    <div class="d-flex gap-2 mt-3" data-situacao-botoes>
+                        <button class="btn btn-primary btn-sm" type="submit"><i
+                                class="fa fa fa-save"></i>
+                            Gravar
+                        </button>
+                        <button class="btn btn-light btn-sm" type="button"
+                                onclick="location.href = '{{ secretaria.url }}{{ user.id }}/situacoes_diarias/individual/gestao/{{ dispensa.id }}/dispensa/';">
+                            <i
+                                    class="fa fa-undo-alt"></i> Voltar
+                        </button>
+                    </div>
+                </form>
+
+
+            </div>
+
+
+            {% if situacao.situacao_diaria.situacao == "Licença" %}
+                <div class="col-12 col-lg-7">
+                    <h3 class="h5 mb-3">Textos para Ordem de Serviço</h3>
+                    <section class="rounded border bg-body p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                            <h4 class="h6 fw-semibold mb-0">Início</h4>
+                            <button type="button" class="btn btn-soft-primary btn-sm" onclick="copyClipboardInicio()">
+                                <i class="ti ti-copy me-1" aria-hidden="true"></i>Copiar
+                            </button>
+                        </div>
+                        <div class="text-break small" id="divInicio">
+              <b>{{ situacao.user.username }}
+                  {{ situacao.user.pessoa_vinculada_identificacao.posto_abreviatura }}
+                  {% if situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}RV {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}RC {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }} {% endif %}{% endif %}{% if situacao.user.pessoa_vinculada.nome %}{{ situacao.user.pessoa_vinculada.nome }}{% endif %} / {{ situacao.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}</b>
+              -
+              Em
+              {{ situacao.data_hora_inicio|date:'dMy' }}
+              entrou de licença por
+              {% if situacao.numero_dias %}
+                  {{ situacao.numero_dias }}{% if situacao.numero_dias_extenso %} ({{ situacao.numero_dias_extenso }}) {% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}
+              {% else %}
+                  {% if dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == False %}
+                      {{ situacao.dias_uteis_comeca_dia_anterior }}
+                  {% elif dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == True %}
+                      {{ situacao.dias_uteis_comeca_proprio_dia }}
+                  {% elif dias_uteis_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                      {{ situacao.dias_uteis_comeca_proprio_dia }}
+                  {% elif dias_corridos_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                      {{ situacao.dias_corridos_comeca_proprio_dia }}
+                  {% endif %}
+              {% endif %}
+              dia(s)
+              nos termos do
+              {{ situacao.artigo.artigo }}.<br>
+              <span style="color: transparent">______________________________________________________________</span><br>
+          </div>
+                    </section>
+                    <section class="rounded border bg-body p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                            <h4 class="h6 fw-semibold mb-0">Apresentação</h4>
+                            <button type="button" class="btn btn-soft-primary btn-sm" onclick="copyClipboardApresentacao()">
+                                <i class="ti ti-copy me-1" aria-hidden="true"></i>Copiar
+                            </button>
+                        </div>
+                        <div class="text-break small" id="divApresentacao">
+              <b>{{ situacao.user.username }}
+                  {{ situacao.user.pessoa_vinculada_identificacao.posto_abreviatura }}
+                  {% if situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}RV {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}RC {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }} {% endif %}{% endif %}{% if situacao.user.pessoa_vinculada.nome %}{{ situacao.user.pessoa_vinculada.nome }}{% endif %} / {{ situacao.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}</b>
+              -
+              Em
+              {{ situacao.data_hora_fim|date:'dMy' }}
+              presente de licença nos termos do
+              {{ situacao.artigo.artigo }}.<br>
+              <span style="color: transparent">______________________________________________________________</span><br>
+          </div>
+                    </section>
+                    <section class="rounded border bg-body p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                            <h4 class="h6 fw-semibold mb-0">Início e Apresentação</h4>
+                            <button type="button" class="btn btn-soft-primary btn-sm" onclick="copyClipboardInicioApresentacao()">
+                                <i class="ti ti-copy me-1" aria-hidden="true"></i>Copiar
+                            </button>
+                        </div>
+                        <div class="text-break small" id="divInicioApresentacao">
+              <b>{{ situacao.user.username }}
+                  {{ situacao.user.pessoa_vinculada_identificacao.posto_abreviatura }}
+                  {% if situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}RV {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}RC {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }} {% endif %}{% endif %}{% if situacao.user.pessoa_vinculada.nome %}{{ situacao.user.pessoa_vinculada.nome }}{% endif %} / {{ situacao.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}</b>
+              -
+              Em
+              {{ situacao.data_hora_inicio|date:'dMy' }}
+              entrou de licença por
+              {% if situacao.numero_dias %}
+                  {{ situacao.numero_dias }}{% if situacao.numero_dias_extenso %} ({{ situacao.numero_dias_extenso }}) {% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}
+              {% else %}
+                  {% if dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == False %}
+                      {{ situacao.dias_uteis_comeca_dia_anterior }}
+                  {% elif dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == True %}
+                      {{ situacao.dias_uteis_comeca_proprio_dia }}
+                  {% elif dias_uteis_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                      {{ situacao.dias_uteis_comeca_proprio_dia }}
+                  {% elif dias_corridos_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                      {{ situacao.dias_corridos_comeca_proprio_dia }}
+                  {% endif %}
+              {% endif %}
+              dia(s)
+              nos termos do
+              {{ situacao.artigo.artigo }}.
+              Presente em
+              {{ situacao.data_hora_fim|date:'dMy' }}.<br>
+              <span style="color: transparent">______________________________________________________________</span><br>
+          </div>
+                    </section>
+                </div>
+            {% endif %}
+            {% if situacao.situacao_diaria.codigo_situacao == "CIT1" %}
+                <div class="col-12 col-lg-7">
+                    <h3 class="h5 mb-3">Textos para Ordem de Serviço</h3>
+                    <section class="rounded border bg-body p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                            <h4 class="h6 fw-semibold mb-0">Início</h4>
+                            <button type="button" class="btn btn-soft-primary btn-sm" onclick="copyClipboardInicio()">
+                                <i class="ti ti-copy me-1" aria-hidden="true"></i>Copiar
+                            </button>
+                        </div>
+                        <div class="text-break small" id="divInicio">
+              <b>{{ situacao.user.username }}
+                  {{ situacao.user.pessoa_vinculada_identificacao.posto_abreviatura }}
+                  {% if situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}RV {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}RC {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }} {% endif %}{% endif %}{% if situacao.user.pessoa_vinculada.nome %}{{ situacao.user.pessoa_vinculada.nome }}{% endif %} / {{ situacao.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}</b>
+              -
+              Desde {{ situacao.data_hora_inicio|date:'dMy' }} encontra-se de
+              Certificado de Incapacidade Temporária para o Trabalho por um
+              período de {% if situacao.numero_dias %}
+              {{ situacao.numero_dias }}{% if situacao.numero_dias_extenso %} ({{ situacao.numero_dias_extenso }}) {% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %} {% else %}
+              {% if dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == False %}
+                  {{ situacao.dias_uteis_comeca_dia_anterior }}
+              {% elif dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == True %}
+                  {{ situacao.dias_uteis_comeca_proprio_dia }}
+              {% elif dias_uteis_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                  {{ situacao.dias_uteis_comeca_proprio_dia }}
+              {% elif dias_corridos_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                  {{ situacao.dias_corridos_comeca_proprio_dia }}
+              {% endif %} {% endif %} dia(s) nos termos
+              do {{ situacao.artigo.artigo }}.<br>
+              <span style="color: transparent">______________________________________________________________</span><br>
+          </div>
+                    </section>
+                    <section class="rounded border bg-body p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                            <h4 class="h6 fw-semibold mb-0">Apresentação</h4>
+                            <button type="button" class="btn btn-soft-primary btn-sm" onclick="copyClipboardApresentacao()">
+                                <i class="ti ti-copy me-1" aria-hidden="true"></i>Copiar
+                            </button>
+                        </div>
+                        <div class="text-break small" id="divApresentacao">
+              <b>{{ situacao.user.username }}
+                  {{ situacao.user.pessoa_vinculada_identificacao.posto_abreviatura }}
+                  {% if situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}RV {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}RC {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }} {% endif %}{% endif %}{% if situacao.user.pessoa_vinculada.nome %}{{ situacao.user.pessoa_vinculada.nome }}{% endif %} / {{ situacao.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}</b>
+              -
+              Em
+              {{ situacao.data_hora_fim|date:'dMy' }}
+              apresentou-se da situação de Certificado de Incapacidade para o
+              Trabalho nos termos do
+              {{ situacao.artigo.artigo }}
+              perfazendo assim um total de
+              {% if situacao.numero_dias %}
+                  {{ situacao.numero_dias }}{% if situacao.numero_dias_extenso %} ({{ situacao.numero_dias_extenso }}) {% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}
+              {% else %}
+                  {% if dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == False %}
+                      {{ situacao.dias_uteis_comeca_dia_anterior }}
+                  {% elif dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == True %}
+                      {{ situacao.dias_uteis_comeca_proprio_dia }}
+                  {% elif dias_uteis_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                      {{ situacao.dias_uteis_comeca_proprio_dia }}
+                  {% elif dias_corridos_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                      {{ situacao.dias_corridos_comeca_proprio_dia }}
+                  {% endif %}
+              {% endif %}
+              dia(s) gozado(s).<br>
+              <span style="color: transparent">______________________________________________________________</span><br>
+          </div>
+                    </section>
+                    <section class="rounded border bg-body p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                            <h4 class="h6 fw-semibold mb-0">Interrupção</h4>
+                            <button type="button" class="btn btn-soft-primary btn-sm" onclick="copyClipboardInterrupcao()">
+                                <i class="ti ti-copy me-1" aria-hidden="true"></i>Copiar
+                            </button>
+                        </div>
+                        <div class="text-break small" id="divInterrupcao">
+              <b>{{ situacao.user.username }}
+                  {{ situacao.user.pessoa_vinculada_identificacao.posto_abreviatura }}
+                  {% if situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}RV {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}RC {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }} {% endif %}{% endif %}{% if situacao.user.pessoa_vinculada.nome %}{{ situacao.user.pessoa_vinculada.nome }}{% endif %} / {{ situacao.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}</b>
+              -
+              Em
+              {{ situacao.data_hora_fim|date:'dMy' }},
+              por interrupção, apresentou-se da situação de Certificado de
+              Incapacidade para o Trabalho nos termos do
+              {{ situacao.artigo.artigo }}
+              perfazendo assim um total de
+              {% if situacao.numero_dias %}
+                  {{ situacao.numero_dias }}{% if situacao.numero_dias_extenso %} ({{ situacao.numero_dias_extenso }}) {% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}
+              {% else %}
+                  {% if dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == False %}
+                      {{ situacao.dias_uteis_comeca_dia_anterior }}
+                  {% elif dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == True %}
+                      {{ situacao.dias_uteis_comeca_proprio_dia }}
+                  {% elif dias_uteis_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                      {{ situacao.dias_uteis_comeca_proprio_dia }}
+                  {% elif dias_corridos_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                      {{ situacao.dias_corridos_comeca_proprio_dia }}
+                  {% endif %}
+              {% endif %}
+              dia(s) gozado(s).<br>
+              <span style="color: transparent">______________________________________________________________</span><br>
+          </div>
+                    </section>
+                    <section class="rounded border bg-body p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                            <h4 class="h6 fw-semibold mb-0">Início e Apresentação</h4>
+                            <button type="button" class="btn btn-soft-primary btn-sm" onclick="copyClipboardInicioApresentacao()">
+                                <i class="ti ti-copy me-1" aria-hidden="true"></i>Copiar
+                            </button>
+                        </div>
+                        <div class="text-break small" id="divInicioApresentacao">
+              <b>{{ situacao.user.username }}
+                  {{ situacao.user.pessoa_vinculada_identificacao.posto_abreviatura }}
+                  {% if situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}RV {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}RC {% elif situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ situacao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }} {% endif %}{% endif %}{% if situacao.user.pessoa_vinculada.nome %}{{ situacao.user.pessoa_vinculada.nome }}{% endif %} / {{ situacao.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}</b>
+              -
+              Em {{ situacao.data_hora_inicio|date:'dMy' }} entrou na situação de
+              Certificado de Incapacidade Temporária para o Trabalho por um
+              período de {% if situacao.numero_dias %}
+              {{ situacao.numero_dias }}{% if situacao.numero_dias_extenso %} ({{ situacao.numero_dias_extenso }}) {% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %} {% else %}
+              {% if dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == False %}
+                  {{ situacao.dias_uteis_comeca_dia_anterior }}
+              {% elif dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == True %}
+                  {{ situacao.dias_uteis_comeca_proprio_dia }}
+              {% elif dias_uteis_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                  {{ situacao.dias_uteis_comeca_proprio_dia }}
+              {% elif dias_corridos_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                  {{ situacao.dias_corridos_comeca_proprio_dia }}
+              {% endif %} {% endif %} dia(s) nos termos
+              do {{ situacao.artigo.artigo }}. Presente
+              em {{ situacao.data_hora_fim|date:'dMy' }}.<br>
+              <span style="color: transparent">______________________________________________________________</span><br>
+          </div>
+                    </section>
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+{% else %}
+    <div class="card-body">
+
+        <div class="row">
+            <div class="col-12">
+                {% include 'gestao/comum/situacoes_diarias/acoes/_resumo.html' %}
+            </div>
+        </div>
+        {% if not situacao_modal %}<div class="card-body">
+            <button class="btn btn-light btn-sm" type="button"
+                    onclick="location.href = '{{ secretaria.url }}{{ user.id }}/situacoes_diarias/individual/gestao/{{ dispensa.id }}/dispensa/';">
+                <i
+                        class="fa fa-undo-alt"></i> Voltar
+            </button>
+        </div>{% endif %}
+    </div>
+{% endif %}
+</div>
+    <script>
+        function copyClipboardInicio() {
+            var elm = document.getElementById("divInicio");
+            // for Internet Explorer
+
+            if (document.body.createTextRange) {
+                var range = document.body.createTextRange();
+                range.moveToElementText(elm);
+                range.select();
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            } else if (window.getSelection) {
+                // other browsers
+
+                var selection = window.getSelection();
+                var range = document.createRange();
+                range.selectNodeContents(elm);
+                selection.removeAllRanges();
+                selection.addRange(range);
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            }
+        }
+    </script>
+    <script>
+        function copyClipboardApresentacao() {
+            var elm = document.getElementById("divApresentacao");
+            // for Internet Explorer
+
+            if (document.body.createTextRange) {
+                var range = document.body.createTextRange();
+                range.moveToElementText(elm);
+                range.select();
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            } else if (window.getSelection) {
+                // other browsers
+
+                var selection = window.getSelection();
+                var range = document.createRange();
+                range.selectNodeContents(elm);
+                selection.removeAllRanges();
+                selection.addRange(range);
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            }
+        }
+    </script>
+    <script>
+        function copyClipboardInterrupcao() {
+            var elm = document.getElementById("divInterrupcao");
+            // for Internet Explorer
+
+            if (document.body.createTextRange) {
+                var range = document.body.createTextRange();
+                range.moveToElementText(elm);
+                range.select();
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            } else if (window.getSelection) {
+                // other browsers
+
+                var selection = window.getSelection();
+                var range = document.createRange();
+                range.selectNodeContents(elm);
+                selection.removeAllRanges();
+                selection.addRange(range);
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            }
+        }
+    </script>
+    <script>
+        function copyClipboardInicioApresentacao() {
+            var elm = document.getElementById("divInicioApresentacao");
+            // for Internet Explorer
+
+            if (document.body.createTextRange) {
+                var range = document.body.createTextRange();
+                range.moveToElementText(elm);
+                range.select();
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            } else if (window.getSelection) {
+                // other browsers
+
+                var selection = window.getSelection();
+                var range = document.createRange();
+                range.selectNodeContents(elm);
+                selection.removeAllRanges();
+                selection.addRange(range);
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            }
+        }
+    </script>
+{% endblock %}

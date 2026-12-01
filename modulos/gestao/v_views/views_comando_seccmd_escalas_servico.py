@@ -9,7 +9,10 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import render, redirect
 from modulos.administracao.forms import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import (
+    admin,
+    admin_comando_secr_cmd,
+)
 from modulos.gestao.forms import *
 import json
 from django.db.models import Q
@@ -32,7 +35,7 @@ from modulos.gestao.services.previsao_escalas import (
     escala_funciona_no_dia,
     tipo_dia,
 )
-from modulos.gestao.v_views.pesquisas.previsao_efetivo.views_previsao_efetivo_geral import (
+from modulos.gestao.v_views.pesquisas.views_previsao_efetivo_geral import (
     previsao_efetivo_geral_servico_imprimir,
 )
 

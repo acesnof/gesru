@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from PIL import Image, ImageOps
 from io import BytesIO
 
+
 # Informação Importante
 
 class InformacaoImportante(models.Model):
@@ -33,7 +34,6 @@ class InformacaoImportante(models.Model):
 
 
 auditlog.register(InformacaoImportante)
-
 
 
 # -------------------------------------------------------------------
@@ -243,68 +243,6 @@ class ServicosAtivos(models.Model):
 
 
 auditlog.register(ServicosAtivos)
-
-
-# Aniverários
-
-class AniversariosModo(models.Model):
-    MODO = (
-        ('1', 'Automático'),
-        ('0', 'Manual'),
-    )
-
-    class Meta:
-        ordering = ['modo']
-        verbose_name = 'Administração - Aniversário Modo'
-        verbose_name_plural = 'Administração - Aniversários Modo'
-
-    modo = models.CharField(max_length=255, choices=MODO, default="0", verbose_name='Modo')
-
-    def __str__(self):
-        if self.modo == "1":
-            return 'Modo Automático'.format(self.modo)
-        else:
-            return 'Modo Manual'.format(self.modo)
-
-
-class Aniversarios(models.Model):
-    class Meta:
-        ordering = ['-data']
-        verbose_name = 'Administração - Aniversário'
-        verbose_name_plural = 'Administração - Aniversários'
-
-    aniversariante1 = models.CharField(max_length=30, null=True, blank=True,
-                                       verbose_name='Aniversariante 1')
-    aniversariante2 = models.CharField(max_length=30, null=True, blank=True,
-                                       verbose_name='Aniversariante 2')
-    aniversariante3 = models.CharField(max_length=30, null=True, blank=True,
-                                       verbose_name='Aniversariante 3')
-    aniversariante4 = models.CharField(max_length=30, null=True, blank=True,
-                                       verbose_name='Aniversariante 4')
-    aniversariante5 = models.CharField(max_length=30, null=True, blank=True,
-                                       verbose_name='Aniversariante 5')
-    aniversariante6 = models.CharField(max_length=30, null=True, blank=True,
-                                       verbose_name='Aniversariante 6')
-    aniversariante7 = models.CharField(max_length=30, null=True, blank=True,
-                                       verbose_name='Aniversariante 7')
-    aniversariante8 = models.CharField(max_length=30, null=True, blank=True,
-                                       verbose_name='Aniversariante 8')
-    aniversariante9 = models.CharField(max_length=30, null=True, blank=True,
-                                       verbose_name='Aniversariante 9')
-    aniversariante10 = models.CharField(max_length=30, null=True, blank=True,
-                                        verbose_name='Aniversariante 10')
-    data = models.DateField(unique=True, null=True, verbose_name='Data')
-
-    @property
-    def hoje(self):
-        return date.today() == self.data
-
-    @property
-    def nulo(self):
-        return self.data is None
-
-
-auditlog.register(Aniversarios)
 
 
 # Ementa

@@ -1,0 +1,63 @@
+{% extends 'impressao/layout.html' %}
+{% load static %}
+
+{% block titulo_janela %}Oferecimento - {{ oferecimento_individual.user.user.username }} - {{ oferecimento_individual.curso.curso }}{% endblock %}
+
+{% block estilos_documento %}
+    <style>
+        @page { size: A4; margin: 10mm; }
+        .impressao-folha { --impressao-largura-folha: 210mm; --impressao-altura-folha: 297mm; font-family: Arial, Helvetica, sans-serif; color: #000; font-size: 15px; }
+        .oferec-cabecalho { text-align: center; font-weight: 700; font-size: 15px; line-height: 1.6; margin-top: 14mm; }
+        .oferec-cabecalho img { width: 16mm; vertical-align: middle; margin: 0 1mm; }
+        .oferec-titulo { font-size: 20px; margin-top: 18mm; }
+        .oferec-texto { text-align: justify; line-height: 2; margin: 16mm 14mm 0; }
+        .oferec-maiusculas { text-transform: uppercase; }
+        .oferec-assinatura { text-align: center; line-height: 1.9; margin-top: 18mm; }
+        .oferec-assinatura .oferec-linha { margin-top: 12mm; }
+        .oferec-assinatura .oferec-nome { font-size: 13px; text-transform: uppercase; margin-top: 2mm; }
+    </style>
+{% endblock %}
+
+{% block titulo_documento %}
+    Oferecimento
+    <span>{{ oferecimento_individual.user.nim_posto_forma_arma_nome_completo }} · {% if oferecimento_individual.curso.edicao %}{{ oferecimento_individual.curso.edicao }}.ª edição · {% endif %}{{ oferecimento_individual.curso.curso }}</span>
+{% endblock %}
+
+{% block documento %}
+    {% with o=oferecimento_individual pessoa=oferecimento_individual.user ident=oferecimento_individual.user.user.pessoa_vinculada_identificacao curso=oferecimento_individual.curso %}
+        <div class="impressao-folha">
+            <div class="oferec-cabecalho">
+                S.<img src="{% static 'img/icones/sr_cores.png' %}" alt="">R.
+                <div>MINISTÉRIO DA DEFESA NACIONAL</div>
+                <div>EXÉRCITO PORTUGUÊS</div>
+                <div class="oferec-titulo">DECLARAÇÃO</div>
+            </div>
+
+            <div class="oferec-texto">
+                <span class="oferec-maiusculas">{{ pessoa.user.username }}
+                    {% if ident.posto_categoria_civil %}{{ ident.posto_abreviatura }}{% endif %}
+                    {% if ident.forma_prestacao_servico.abreviatura == "RV" or ident.forma_prestacao_servico.abreviatura == "RC" %}{{ ident.forma_prestacao_servico.abreviatura }}{% elif ident.forma_prestacao_servico.abreviatura == "QP" %}{% if pessoa.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ pessoa.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% if ident.extensao_posto %} {{ ident.extensao_posto.abreviatura }}{% endif %}{% endif %}
+                    {{ pessoa.nome|default:'' }}</span>, colocado no Regimento de Transmissões declara oferecer-se para frequentar o Curso
+                <span class="oferec-maiusculas">{% if curso.edicao %}edição {{ curso.edicao }} / {% endif %}{{ curso.curso }}</span>,
+                no âmbito do Plano de Formação Anual de 20{{ curso.data_inicio|date:'y' }},
+                {% if curso.local %}que irá decorrer no <span class="oferec-maiusculas">{{ curso.local }}</span>{% endif %}
+                no período de
+                <span class="oferec-maiusculas">{{ curso.data_inicio|date:'d' }}{% if curso.data_inicio.month == 12 %}Dec{% else %}{{ curso.data_inicio|date:'M' }}{% endif %}{{ curso.data_inicio|date:'y' }}
+                    a {{ curso.data_fim|date:'d' }}{% if curso.data_fim.month == 12 %}Dec{% else %}{{ curso.data_fim|date:'M' }}{% endif %}{{ curso.data_fim|date:'y' }}.</span>
+                Mais declara reunir as condições exigidas para o curso e que aceita todas as condições impostas para a frequência do curso a que se candidata, patentes no Processo de Organização da Formação (PFA 20{{ curso.data_inicio|date:'y' }}).
+            </div>
+
+            <div class="oferec-assinatura">
+                <div>Quartel em Porto, {{ o.data_oferecimento|date:'d' }} de <span class="text-lowercase">{{ o.data_oferecimento|date:'F' }}</span> de {{ o.data_oferecimento|date:'Y' }}</div>
+                <div class="mt-4">O Declarante,</div>
+                <div class="oferec-linha">_______________________________________</div>
+                <div>_______________________</div>
+                <div class="oferec-nome">
+                    {{ pessoa.nome|default:'' }}<br>
+                    {% if ident.posto_categoria_civil %}{{ ident.posto_abreviatura }}{% endif %}
+                    {% if ident.forma_prestacao_servico.abreviatura == "RV" or ident.forma_prestacao_servico.abreviatura == "RC" %}{{ ident.forma_prestacao_servico.abreviatura }}{% elif ident.forma_prestacao_servico.abreviatura == "QP" %}{% if pessoa.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ pessoa.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% if ident.extensao_posto %} {{ ident.extensao_posto.abreviatura }}{% endif %}{% endif %}
+                </div>
+            </div>
+        </div>
+    {% endwith %}
+{% endblock %}

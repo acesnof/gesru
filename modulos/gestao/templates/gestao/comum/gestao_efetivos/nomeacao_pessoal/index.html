@@ -1,0 +1,628 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        .nomeacao-barra :is(.form-control, .btn, .badge[role="status"]) { min-height: 32px; }
+        .nomeacao-barra .unidade-campo-pesquisa { flex: 1 1 18rem; max-width: 30rem; }
+        .nomeacao-alerta {
+            --cor: var(--ins-danger);
+            display: inline-flex; align-items: center; gap: .65rem;
+            padding: .4rem .85rem .4rem .45rem;
+            border: 1px solid var(--ins-border-color);
+            border-left: 3px solid var(--cor);
+            border-radius: var(--ins-border-radius, .375rem);
+            background: var(--ins-secondary-bg);
+            color: var(--ins-body-color);
+            text-align: left; line-height: 1.15;
+            transition: box-shadow .15s, background-color .15s;
+        }
+        .nomeacao-alerta:hover { box-shadow: 0 2px 8px rgb(0 0 0 / 8%); }
+        .nomeacao-alerta.active { background: color-mix(in srgb, var(--cor) 9%, var(--ins-secondary-bg)); box-shadow: inset 0 0 0 1px var(--cor); }
+        .nomeacao-alerta-aviso { --cor: var(--ins-warning); }
+        .nomeacao-alerta-sucesso { --cor: var(--ins-success); }
+        .nomeacao-alerta-icone {
+            display: inline-grid; place-items: center; flex: 0 0 2rem;
+            width: 2rem; height: 2rem; border-radius: 50%;
+            background: color-mix(in srgb, var(--cor) 14%, transparent); color: var(--cor); font-size: 1rem;
+        }
+        .nomeacao-alerta-valor { display: block; font-size: 1.05rem; font-weight: 700; color: var(--cor); }
+        .nomeacao-alerta-texto { display: block; font-size: .7rem; color: var(--ins-secondary-color); }
+        .nomeacao-alerta-acao { margin-left: .35rem; font-size: .85rem; color: var(--ins-secondary-color); }
+        #myTable1 > tbody > tr > td { font-size: .75rem; vertical-align: top; }
+        #myTable1 .nomeacao-sub td, #myTable1 .nomeacao-sub th { font-size: .6875rem; }
+        #myTable1 .btn-icon { width: 1.5rem; height: 1.5rem; padding: 0; }
+        .nomeacao-barra .select2-container .select2-selection--single {
+            display: flex; align-items: center;
+            height: 32px; min-height: 32px;
+            border: 1px solid var(--ins-border-color);
+            border-radius: var(--ins-border-radius-sm, .25rem);
+            background: var(--ins-secondary-bg);
+            font-size: .75rem;
+        }
+        .nomeacao-barra .select2-container .select2-selection__rendered { line-height: 30px; padding-inline: .5rem 1.75rem; color: var(--ins-body-color); }
+        .nomeacao-barra .select2-container .select2-selection__placeholder { color: var(--ins-secondary-color); }
+        .nomeacao-barra .select2-container .select2-selection__arrow { height: 30px; }
+        #myTable1 td.nomeacao-ignorar { background: var(--ins-success-bg-subtle, #d1f2e6) !important; color: var(--ins-success-text-emphasis, #0b5a3e); font-weight: 600; }
+        #myTable1 td.nomeacao-nao-ativo { background: var(--ins-danger-bg-subtle, #fbd2d7) !important; color: var(--ins-danger-text-emphasis, #8a1f2a); font-weight: 600; }
+    </style>
+
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+<div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE PESSOAL</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção de Pessoal</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secpes/gestao_efetivos/">Gestão de Efetivos</a></li>
+                    <li class="breadcrumb-item active"><strong>Nomeação Pessoal</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title h5 mb-0">Nomeação de Pessoal</h2>
+                        <small class="text-muted">Gestão das nomeações de pessoal</small>
+                    </div>
+
+                    <div class="card-body">
+                        {% if count_nao_ativos or count_ignorar or count_designacoes_incompletas %}
+                            <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Alertas">
+                                {% if count_nao_ativos %}
+                                    <button type="button" class="nomeacao-alerta nomeacao-filtro" data-filtro="nao-ativo" aria-pressed="false"
+                                            title="Clique para mostrar só estas designações">
+                                        <span class="nomeacao-alerta-icone"><i class="ti ti-user-exclamation" aria-hidden="true"></i></span>
+                                        <span>
+                                            <span class="nomeacao-alerta-valor">{{ count_nao_ativos }}</span>
+                                            <span class="nomeacao-alerta-texto">nomeaç{{ count_nao_ativos|pluralize:"ão,ões" }} com pessoal não ativo</span>
+                                        </span>
+                                        <i class="ti ti-filter nomeacao-alerta-acao" aria-hidden="true"></i>
+                                    </button>
+                                {% endif %}
+                                {% if count_ignorar %}
+                                    <button type="button" class="nomeacao-alerta nomeacao-alerta-sucesso nomeacao-filtro" data-filtro="ignorar" aria-pressed="false"
+                                            title="Nomeações válidas de pessoas que não são elementos ativos da Unidade (Ignorar Situação Atual). Clique para mostrar só estas designações">
+                                        <span class="nomeacao-alerta-icone"><i class="ti ti-user-check" aria-hidden="true"></i></span>
+                                        <span>
+                                            <span class="nomeacao-alerta-valor">{{ count_ignorar }}</span>
+                                            <span class="nomeacao-alerta-texto">nomeaç{{ count_ignorar|pluralize:"ão,ões" }} com «Ignorar Situação Atual»</span>
+                                        </span>
+                                        <i class="ti ti-filter nomeacao-alerta-acao" aria-hidden="true"></i>
+                                    </button>
+                                {% endif %}
+                                {% if count_designacoes_incompletas %}
+                                    <button type="button" class="nomeacao-alerta nomeacao-alerta-aviso nomeacao-filtro" data-filtro="incompleta" aria-pressed="false"
+                                            title="Clique para mostrar só estas designações">
+                                        <span class="nomeacao-alerta-icone"><i class="ti ti-users-minus" aria-hidden="true"></i></span>
+                                        <span>
+                                            <span class="nomeacao-alerta-valor">{{ count_designacoes_incompletas }}</span>
+                                            <span class="nomeacao-alerta-texto">designaç{{ count_designacoes_incompletas|pluralize:"ão,ões" }} incompleta{{ count_designacoes_incompletas|pluralize }}</span>
+                                        </span>
+                                        <i class="ti ti-filter nomeacao-alerta-acao" aria-hidden="true"></i>
+                                    </button>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+
+                        <div class="nomeacao-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='quickSearch' pesquisa_placeholder='Pesquisar nomeações' %}
+                            <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" id="nomeacaoLimparFiltros">
+                                <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
+                            </button>
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" id="nomeacaoTotal" role="status"></span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <a href="{% url 'em_secpes_gestao_efetivos_nomeacao_pessoal_mapa' %}" class="btn btn-soft-primary btn-sm" target="_blank" rel="noopener">
+                                    <i class="ti ti-world-pin me-1" aria-hidden="true"></i>Localização END/FND/CARGOS
+                                </a>
+                                <button id="btnExportXLSX" type="button" class="btn btn-soft-success btn-sm">
+                                    <i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i>Exportar XLSX
+                                </button>
+                                <a href="{% url 'em_secpes_gestao_efetivos_nomeacao_pessoal_administracao' %}" class="btn btn-soft-secondary btn-sm">
+                                    <i class="ti ti-settings me-1" aria-hidden="true"></i>Administração
+                                </a>
+                                <a href="{% url 'em_secpes_gestao_efetivos_nomeacao_pessoal_historico' %}" class="btn btn-soft-dark btn-sm" target="_blank" rel="noopener">
+                                    <i class="ti ti-history me-1" aria-hidden="true"></i>Histórico
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table id="myTable1" class="table table-sm table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                <tr>
+                                    <th style="width: 15%;">Tipo</th>
+                                    <th style="width: 25%;">Designação</th>
+                                    <th>Nomeações</th>
+                                    <th class="text-end"><span class="visually-hidden">Ações</span></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for r in rows %}
+                                    {% with d=r.designacao atribuicoes=r.atribuicoes %}
+                                        <tr class="nomeacao-linha{% if r.is_incompleta %} table-warning{% endif %}" data-nao-ativo="{{ r.has_nao_ativo|yesno:'1,0' }}" data-ignorar="{{ r.has_ignorar|yesno:'1,0' }}" data-incompleta="{{ r.is_incompleta|yesno:'1,0' }}">
+                                            <td>{{ d.tipo.tipo }}</td>
+                                            <td><span class="fw-semibold">{{ d.designacao }}</span> {% include 'gestao/comum/gestao_efetivos/nomeacao_pessoal/partials/_pais.html' with designacao=d %}
+                                                {% if d.nr_elementos %}<div class="small text-muted">Total de elementos: <strong>{{ d.nr_elementos }}</strong></div>{% endif %}
+                                            </td>
+                                            <td>
+                                                <table class="table table-bordered table-sm mb-0 bg-body nomeacao-sub">
+                                                    <thead class="table-light">
+                                                    <tr>
+                                                        <th style="width: 45%;">Identificação</th>
+                                                        <th style="width: 15%;">Início</th>
+                                                        <th style="width: 20%;">O.S.</th>
+                                                        <th style="width: 20%;">Obs.</th>
+                                                        <th><span class="visually-hidden">Ações</span></th>
+                                                    </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                    {% for a in atribuicoes %}
+                                                        <tr class="atr-row"
+                                                            {% if a.pessoa_id %}data-pessoa-id="{{ a.pessoa_id }}"{% endif %}>
+                                                            <td{% if not a.pessoa_ativa %} class="nomeacao-nao-ativo" title="Já não está ativo, mas continua a ocupar a posição (sem data de fim)"{% elif a.ignorar_situacao_atual and a.pessoa %} class="nomeacao-ignorar" title="Ignorar Situação Atual: nomeação válida de quem não é elemento ativo da Unidade"{% endif %}>
+                                                                {% if a.pessoa %}
+                                                                    {% if not a.pessoa_ativa %}<i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>{% elif a.ignorar_situacao_atual %}<i class="ti ti-user-check me-1" aria-hidden="true"></i>{% endif %}{{ a.pessoa }}
+                                                                {% else %}
+                                                                    <span class="text-muted">—</span>
+                                                                {% endif %}
+                                                            </td>
+
+                                                            <td class="text-nowrap">{% if a.data %}{{ a.data|date:"d/m/Y" }}{% else %}<span class="text-muted">—</span>{% endif %}{% if a.data_fim %}<div class="small text-muted">até {{ a.data_fim|date:"d/m/Y" }}</div>{% endif %}</td>
+                                                            <td>{% if a.ordem_servico %}{{ a.ordem_servico }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                                                            <td>{% if a.observacoes %}{{ a.observacoes }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+
+                                                            <td class="text-end text-nowrap" style="width: 1%;">
+                                                                <button type="button" class="btn btn-soft-primary btn-icon btn-sm js-ajax-modal" title="Editar" aria-label="Editar nomeação"
+                                                                        data-url="{% url 'ajax_nomeacao_atribuicao_update' a.id %}">
+                                                                    <i class="ti ti-edit" aria-hidden="true"></i>
+                                                                </button>
+                                                                <button type="button" class="btn btn-soft-danger btn-icon btn-sm js-ajax-delete" title="Apagar" aria-label="Apagar nomeação"
+                                                                        data-url="{% url 'ajax_nomeacao_atribuicao_delete' a.id %}"
+                                                                        data-descricao="{{ d.designacao }}{% if a.pessoa %} · {{ a.pessoa }}{% endif %}">
+                                                                    <i class="ti ti-trash" aria-hidden="true"></i>
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    {% empty %}
+                                                        <tr>
+                                                            <td colspan="5" class="text-center text-muted">Sem nomeações.</td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                    </tbody>
+                                                </table>
+                                            </td>
+                                            <td class="text-end text-nowrap" style="width: 1%;">
+                                                <div class="d-grid gap-1">
+                                                    <button type="button" class="btn btn-soft-primary btn-sm js-ajax-modal" title="Adicionar nomeação"
+                                                            data-url="{% url 'ajax_nomeacao_atribuicao_create' d.id %}">
+                                                        <i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar
+                                                    </button>
+                                                    <a class="btn btn-outline-dark btn-sm" target="_blank" rel="noopener" title="Histórico desta designação"
+                                                       href="{% url 'em_secpes_gestao_efetivos_nomeacao_pessoal_historico' %}?tipo={{ d.tipo_id|default:'' }}&designacao={{ d.id }}">
+                                                        <i class="ti ti-history me-1" aria-hidden="true"></i>Histórico
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endwith %}
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted py-3">Sem designações configuradas.</td>
+                                    </tr>
+                                {% endfor %}
+                                <tr id="nomeacaoSemResultados" hidden><td colspan="4" class="text-center text-muted py-3">Nenhuma designação corresponde aos filtros.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal container -->
+            {% include "gestao/comum/gestao_efetivos/nomeacao_pessoal/partials/modal_container.html" %}
+            {% include "gestao/comum/gestao_efetivos/nomeacao_pessoal/partials/_confirmar_apagar.html" %}
+
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        (function () {
+
+            // -----------------------------
+            // CSRF helper (Django)
+            // -----------------------------
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== "") {
+                    const cookies = document.cookie.split(";");
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + "=")) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+
+            const csrftoken = getCookie("csrftoken");
+
+            // -----------------------------
+            // Modal helpers
+            // -----------------------------
+            function setModalContent(html) {
+                $("#ajaxModal .modal-content").html(html);
+            }
+
+            function forceFormAction(url) {
+                const $forms = $("#ajaxModal").find("form.js-ajax-form");
+                $forms.each(function () {
+                    $(this).attr("action", url);
+                });
+            }
+
+            // ✅ INIT SELECT2 dentro do modal (IMPORTANTÍSSIMO)
+            function initSelect2InModal() {
+                const $modal = $("#ajaxModal");
+
+                // destrói instâncias antigas (quando reabres o modal)
+                $modal.find("select.select2").each(function () {
+                    const $el = $(this);
+                    if ($el.data("select2")) {
+                        $el.select2("destroy");
+                    }
+                });
+
+                // inicializa
+                $modal.find("select.select2").select2({
+                    width: "100%",
+                    dropdownParent: $modal,   // ✅ faz o dropdown ficar “preso” ao modal
+                    allowClear: true
+                });
+
+                // ✅ se quiseres abrir já com cursor no search:
+                // $modal.on("shown.bs.modal", function () {
+                //   $modal.find(".select2-search__field").focus();
+                // });
+            }
+
+            function openModalFromUrl(url) {
+                $.ajax({
+                    url: url,
+                    type: "GET",
+                    dataType: "json",
+                    success: function (data) {
+                        if (data && data.html_form) {
+                            setModalContent(data.html_form);
+                            forceFormAction(url);
+
+                            $("#ajaxModal").modal("show");
+
+                            // ✅ depois de injectar o html do modal, inicializa select2
+                            initSelect2InModal();
+                        } else {
+                            console.error("Resposta inesperada no GET do modal:", data);
+                            alert("Erro ao abrir o formulário (resposta inválida).");
+                        }
+                    },
+                    error: function (xhr) {
+                        console.error("Erro ao abrir modal:", xhr.status, xhr.responseText);
+                        alert("Erro ao abrir o formulário.");
+                    }
+                });
+            }
+
+            // -----------------------------
+            // Submit modal form
+            // -----------------------------
+            function submitModalForm($form) {
+                const url = $form.attr("action");
+
+                if (!url) {
+                    console.error("Form sem action. Não é possível submeter via AJAX.", $form);
+                    alert("Erro: formulário sem destino (action).");
+                    return;
+                }
+
+                $.ajax({
+                    url: url,
+                    type: "POST",
+                    data: $form.serialize(),
+                    dataType: "json",
+                    headers: {"X-CSRFToken": csrftoken},
+                    success: function (data) {
+                        if (data && data.reload) {
+                            $("#ajaxModal").modal("hide");
+                            window.location.reload();
+                            return;
+                        }
+
+                        // form inválido => re-render no modal
+                        if (data && data.html_form) {
+                            setModalContent(data.html_form);
+                            forceFormAction(url);
+
+                            // ✅ re-inicializa select2 após re-render
+                            initSelect2InModal();
+                            return;
+                        }
+
+                        console.error("Resposta inesperada no POST do modal:", data);
+                        alert("Erro ao guardar (resposta inválida).");
+                    },
+                    error: function (xhr) {
+                        console.error("AJAX error ao guardar:", xhr.status, xhr.responseText);
+                        alert("Erro ao guardar.");
+                    }
+                });
+            }
+
+            // -----------------------------
+            // Delete via AJAX (POST)
+            // -----------------------------
+            function ajaxDelete(url, descricao) {
+                window.confirmarApagarNomeacao(url, descricao, csrftoken);
+                return;
+
+                $.ajax({
+                    url: url,
+                    type: "POST",
+                    dataType: "json",
+                    headers: {"X-CSRFToken": csrftoken},
+                    success: function (data) {
+                        window.location.reload();
+                    },
+                    error: function (xhr) {
+                        console.error("AJAX error ao apagar:", xhr.status, xhr.responseText);
+                        alert("Erro ao apagar.");
+                    }
+                });
+            }
+
+            // -----------------------------
+            // Event bindings (delegated)
+            // -----------------------------
+            $(document).on("click", ".js-ajax-modal", function (e) {
+                e.preventDefault();
+                const url = $(this).data("url");
+                if (!url) {
+                    console.error("Botão sem data-url:", this);
+                    return;
+                }
+                openModalFromUrl(url);
+            });
+
+            $(document).on("submit", "#ajaxModal form.js-ajax-form", function (e) {
+                e.preventDefault();
+                submitModalForm($(this));
+            });
+
+            $(document).on("click", ".js-ajax-delete", function (e) {
+                e.preventDefault();
+                const url = $(this).data("url");
+                if (!url) {
+                    console.error("Botão delete sem data-url:", this);
+                    return;
+                }
+                ajaxDelete(url, $(this).data("descricao"));
+            });
+
+        })();
+    </script>
+
+
+    <script>
+        // =============================
+        // Filtros: texto + pessoa
+        // =============================
+
+        $(function () {
+            $("#nomeacaoLimparFiltros").on("click", function () {
+                $("#quickSearch").val("");
+                $(".nomeacao-filtro").removeClass("active").attr("aria-pressed", "false");
+                applyFilters();
+            });
+
+            $(".nomeacao-filtro").on("click", function () {
+                const ativo = !$(this).hasClass("active");
+                $(".nomeacao-filtro").removeClass("active").attr("aria-pressed", "false");
+                $(this).toggleClass("active", ativo).attr("aria-pressed", ativo ? "true" : "false");
+                applyFilters();
+            });
+
+            // eventos
+            $("#quickSearch").on("input", function () {
+                applyFilters();
+            });
+
+            // aplica ao abrir a página (caso haja valores pré-preenchidos)
+            applyFilters();
+        });
+
+        function applyFilters() {
+            const textFilter = ($("#quickSearch").val() || "").toLowerCase().trim();
+
+            const table = document.getElementById("myTable1");
+            if (!table) return;
+
+            const tbody = table.tBodies[0];
+            if (!tbody) return;
+
+            const mainRows = Array.from(tbody.children).filter(el => el.tagName === "TR" && el.classList.contains("nomeacao-linha"));
+            let visiveis = 0;
+
+            mainRows.forEach(mainRow => {
+                // 1) Texto da linha (inclui subtabela)
+                // clona para não apanhar botões e afins
+                const clone = mainRow.cloneNode(true);
+                clone.querySelectorAll("button, a, input, select, textarea").forEach(el => el.remove());
+                const rowText = (clone.innerText || "").toLowerCase();
+
+                const matchesText = (textFilter === "" || rowText.includes(textFilter));
+
+                // 3) Combinação final
+                const filtroAtivo = $(".nomeacao-filtro.active").data("filtro");
+                const matchesAlerta = !filtroAtivo
+                    || (filtroAtivo === "nao-ativo" && mainRow.dataset.naoAtivo === "1")
+                    || (filtroAtivo === "ignorar" && mainRow.dataset.ignorar === "1")
+                    || (filtroAtivo === "incompleta" && mainRow.dataset.incompleta === "1");
+                const shouldShow = matchesText && matchesAlerta;
+                mainRow.style.display = shouldShow ? "" : "none";
+                if (shouldShow) visiveis++;
+            });
+
+            const semResultados = document.getElementById("nomeacaoSemResultados");
+            if (semResultados) semResultados.hidden = mainRows.length === 0 || visiveis > 0;
+            const total = document.getElementById("nomeacaoTotal");
+            if (total) total.textContent = visiveis + (visiveis === 1 ? " designação" : " designações");
+        }
+    </script>
+
+    <script>
+        // =============================
+        // EXPORTAR XLSX (tabela "como está" no momento)
+        // - respeita filtros (linhas escondidas não vão)
+        // - exporta 1 linha por nomeação visível
+        // - se uma designação não tiver nomeações visíveis, exporta uma linha com Pessoa="—"
+        // - separa "Total de Elementos" para coluna própria
+        // =============================
+        function exportNomeacoesXLSX() {
+            const table = document.getElementById("myTable1");
+            if (!table) {
+                alert("Não foi possível encontrar a tabela.");
+                return;
+            }
+
+            const tbody = table.tBodies[0];
+            if (!tbody) {
+                alert("Tabela sem dados.");
+                return;
+            }
+
+            // Cabeçalho do Excel
+            const aoa = [[
+                "Tipo",
+                "Designação",
+                "Total de Elementos",
+                "Pessoa",
+                "Data",
+                "O.S.",
+                "Obs"
+            ]];
+
+            // Linhas principais (Tipo/Designação)
+            const mainRows = Array.from(tbody.children).filter(el => el.tagName === "TR" && el.classList.contains("nomeacao-linha"));
+
+            mainRows.forEach(mainRow => {
+                // Só exporta o que está visível (após filtros)
+                if (mainRow.style.display === "none") return;
+
+                const tds = mainRow.querySelectorAll(":scope > td");
+                if (tds.length < 3) return;
+
+                const tipo = (tds[0].innerText || "").trim();
+
+                // "Designação" (1ª linha) e "Total de Elementos" (extraído)
+                const designacaoRaw = (tds[1].innerText || "").trim();
+                const designacao = (designacaoRaw.split("\n")[0] || "").trim();
+
+                let totalElementos = "";
+                const m = designacaoRaw.match(/total\s+de\s+elementos\s*:\s*(\d+)/i);
+                if (m) totalElementos = m[1];
+
+                // Subtabela dentro da 3ª coluna
+                const subTable = tds[2].querySelector("table");
+                if (!subTable) {
+                    // sem subtabela -> exporta só a linha principal
+                    aoa.push([tipo, designacao, totalElementos, "—", "—", "—", "—"]);
+                    return;
+                }
+
+                const subTbody = subTable.tBodies[0];
+                if (!subTbody) {
+                    aoa.push([tipo, designacao, totalElementos, "—", "—", "—", "—"]);
+                    return;
+                }
+
+                // Linhas da subtabela (nomeações)
+                const subRows = Array.from(subTbody.children).filter(el => el.tagName === "TR");
+
+                // apanha só as linhas com classe atr-row (as tuas linhas reais)
+                const atrRows = subRows.filter(r => r.classList.contains("atr-row"));
+
+                // filtra também por visibilidade (quando filtras por pessoa, algumas atr-row ficam hidden)
+                const visibleAtrRows = atrRows.filter(r => r.style.display !== "none");
+
+                // se não houver nomeações visíveis (ou não houver mesmo), exporta uma linha "—"
+                if (visibleAtrRows.length === 0) {
+                    aoa.push([tipo, designacao, totalElementos, "—", "—", "—", "—"]);
+                    return;
+                }
+
+                visibleAtrRows.forEach(sr => {
+                    const cells = sr.querySelectorAll(":scope > td");
+                    // Esperado: [Pessoa, Data, OS, Obs, Ações]
+                    const pessoa = (cells[0]?.innerText || "").trim() || "—";
+                    const data = (cells[1]?.innerText || "").trim() || "—";
+                    const os = (cells[2]?.innerText || "").trim() || "—";
+                    const obs = (cells[3]?.innerText || "").trim() || "—";
+
+                    aoa.push([tipo, designacao, totalElementos, pessoa, data, os, obs]);
+                });
+            });
+
+            // cria workbook e worksheet
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+            // larguras
+            ws["!cols"] = [
+                {wch: 18}, // Tipo
+                {wch: 45}, // Designação
+                {wch: 18}, // Total de Elementos
+                {wch: 65}, // Pessoa
+                {wch: 12}, // Data
+                {wch: 18}, // O.S.
+                {wch: 45}, // Obs
+            ];
+
+            // congela 1ª linha
+            ws["!freeze"] = {xSplit: 0, ySplit: 1};
+
+            XLSX.utils.book_append_sheet(wb, ws, "Nomeações");
+
+            // nome do ficheiro
+            const now = new Date();
+            const pad = n => String(n).padStart(2, "0");
+            const fname = `nomeacoes_pessoal_${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.xlsx`;
+
+            XLSX.writeFile(wb, fname);
+        }
+
+        // (Opcional) ligar ao botão:
+        // <button id="btnExportXLSX" class="btn btn-primary btn-xs">Exportar XLSX</button>
+        $(function () {
+            $("#btnExportXLSX").on("click", function (e) {
+                e.preventDefault();
+                exportNomeacoesXLSX();
+            });
+        });
+    </script>
+
+    <script src="{% static 'assets/xlsx.full.min.js' %}"></script>
+
+{% endblock content %}
+

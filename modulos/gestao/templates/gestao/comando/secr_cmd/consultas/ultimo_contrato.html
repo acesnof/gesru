@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'gestao/comando/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
@@ -6,66 +6,6 @@
 {% block content %}
 
     <style>
-        .gc-card-topo {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin-bottom: 18px;
-        }
-
-        .gc-pesquisa-acoes {
-            display: flex;
-            align-items: stretch;
-            gap: 8px;
-            max-width: 610px;
-            width: 100%;
-        }
-
-        .gc-pesquisa-acoes .form-control {
-            flex: 1;
-            min-width: 0;
-            width: auto;
-        }
-
-        .gc-pesquisa-acoes .btn {
-            flex-shrink: 0;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            white-space: nowrap;
-        }
-
-        .gc-tabela {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 11px;
-        }
-
-        .gc-tabela thead th {
-            background-color: #2eb395;
-            border: 1px solid #2eb395;
-            padding: 8px 10px;
-            text-transform: uppercase;
-            font-size: 11px;
-            color: white;
-            letter-spacing: .35px;
-            vertical-align: middle;
-        }
-
-        .gc-tabela tbody td {
-            border: 1px solid #2eb395;
-            padding: 8px 10px;
-            vertical-align: middle;
-            background: #fff;
-            font-size: 11px;
-        }
-
-        .gc-tabela tbody tr:hover td {
-            background: #f8f9fa;
-        }
-
         .gc-tabela tbody tr.gc-linha-nao-renova td {
             background: #ffd2d2 !important;
         }
@@ -116,7 +56,7 @@
             padding: 0;
             margin-left: 6px;
             cursor: pointer;
-            color: white;
+            color: inherit;
             font-size: 11px;
             line-height: 1;
             vertical-align: middle;
@@ -154,204 +94,155 @@
         }
     </style>
 
-    <div id="wrapper">
+    <div class="wrapper comando-layout unidade-layout unidade-acoes-coerentes">
         {% include 'gestao/comando/secr_cmd/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
-            </div>
+            {% include 'titulo_pagina.html' with titulo_pagina='Último Contrato' %}
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>SECRETARIA DE COMANDO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
-                        <li class="breadcrumb-item"><a href="{% url 'comando_secr_cmd_dashboard' %}">Secretaria de Comando</a></li>
-                        <li class="breadcrumb-item">Consultas</li>
-                        <li class="breadcrumb-item active"><strong>Último Contrato</strong></li>
-                    </ol>
-                </div>
-            </div>
-
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>
-                            ÚLTIMO CONTRATO
-                            <small class="m-l-sm">Lista da data do último contrato dos militares</small>
-                        </h4>
-                    </div>
-
-                    <div class="ibox-content">
-
-                        <div class="gc-card-topo">
-                            <div class="gc-pesquisa-acoes">
-                                <input type="text"
-                                       id="filtroRapidoUltimoContrato"
-                                       class="form-control"
-                                       placeholder="Pesquisa rápida...">
-                                <button type="button" id="btnExportarUltimoContrato" class="btn btn-primary">
-                                    <i class="fas fa-file-excel"></i> Exportar para Excel
-                                </button>
-                            </div>
-                            <div style="text-align: right !important;">
-                                <i style="font-size: 15px;" class="fa-solid fa-circle-info text-success"></i> A Data da Disponibilidade é exatamente o dia em que o militar se torna civil.
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-body py-3">
+                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='filtroRapidoUltimoContrato' %}
+                            <button type="button" id="limparUltimoContrato" class="btn btn-light btn-sm"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                            <output id="totalUltimoContrato" class="bg-light text-body rounded px-2 py-1" role="status"></output>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                                <span class="small text-body-secondary"><i class="ti ti-info-circle text-info me-1" aria-hidden="true"></i>A data da disponibilidade é o dia em que o militar se torna civil.</span>
+                                <button type="button" id="btnExportarUltimoContrato" class="btn btn-soft-primary btn-sm"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i>Exportar para Excel</button>
                             </div>
                         </div>
-                        <div class="table-responsive">
-                            <table class="gc-tabela" id="tabelaUltimoContrato">
-                                <thead>
-                                <tr>
-                                    <th></th>
-                                    <th>Identificação</th>
-                                    <th style="width: 4%; text-align: center;">Subun</th>
-                                    <th style="width: 4%; text-align: center;">FPS</th>
-
-                                    <th style="white-space: nowrap; width: 1%; text-align: center;">
-                                        Data Fim do Contrato Atual
-                                        <button type="button"
-                                                id="btnOrdenarDataFimContrato"
-                                                class="gc-sort-btn"
-                                                title="Ordenar">
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0 gc-tabela" id="tabelaUltimoContrato">
+                            <thead class="table-light align-middle">
+                            <tr>
+                                <th></th>
+                                <th>Identificação</th>
+                                <th style="width: 4%; text-align: center;">Subun</th>
+                                <th style="width: 4%; text-align: center;">FPS</th>
+                                <th style="white-space: nowrap; width: 1%; text-align: center;">
+                                    Data Fim do Contrato Atual
+                                    <button type="button"
+                                            id="btnOrdenarDataFimContrato"
+                                            class="gc-sort-btn"
+                                            title="Ordenar">
+                                    <span class="gc-sort-icons">
+                                        <i class="fas fa-caret-up"></i>
+                                        <i class="fas fa-caret-down"></i>
+                                    </span>
+                                    </button>
+                                </th>
+                                <th style="white-space: nowrap; width: 1%; text-align: center;">
+                                    Data da Disponibilidade
+                                    <button type="button"
+                                            id="btnOrdenarDataDisponibilidade"
+                                            class="gc-sort-btn"
+                                            title="Ordenar">
+                                    <span class="gc-sort-icons">
+                                        <i class="fas fa-caret-up"></i>
+                                        <i class="fas fa-caret-down"></i>
+                                    </span>
+                                    </button>
+                                </th>
+                                <th style="white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px; text-align: center;">
+                                    Tempo total em falta
+                                    <button type="button"
+                                            id="btnOrdenarTempoTotal"
+                                            class="gc-sort-btn"
+                                            title="Ordenar">
                                         <span class="gc-sort-icons">
                                             <i class="fas fa-caret-up"></i>
                                             <i class="fas fa-caret-down"></i>
                                         </span>
-                                        </button>
-                                    </th>
-
-                                    <th style="white-space: nowrap; width: 1%; text-align: center;">
-                                        Data da Disponibilidade
-                                        <button type="button"
-                                                id="btnOrdenarDataDisponibilidade"
-                                                class="gc-sort-btn"
-                                                title="Ordenar">
-                                        <span class="gc-sort-icons">
-                                            <i class="fas fa-caret-up"></i>
-                                            <i class="fas fa-caret-down"></i>
+                                    </button>
+                                </th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for linha in linhas %}
+                                <tr class="{% if linha.nao_vai_renovar %}gc-linha-nao-renova{% endif %}">
+                                    <td style="white-space: nowrap; width: 1%; padding-left: 5px; padding-right: 5px; text-align: center;">
+                                        {% if linha.pessoa.user.pessoa_vinculada_foto.foto %}
+                                            <img src="{{ linha.pessoa.user.pessoa_vinculada_foto.foto.url }}"
+                                                 class="gc-foto"
+                                                 alt="">
+                                        {% else %}
+                                            <div class="gc-foto d-flex align-items-center justify-content-center">
+                                                <i class="fas fa-user" style="font-size:16px; color:#999;"></i>
+                                            </div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="gc-identificacao">
+                                        <strong>{{ linha.pessoa.nim_posto_forma_arma_nome_completo }}</strong>
+                                        {% if linha.nao_vai_renovar %}
+                                            <span class="text-danger" style="display:inline-block; margin-top:4px; font-weight:700;">
+                                            <i class="fas fa-exclamation-triangle me-1"></i> Não vai renovar
                                         </span>
-                                        </button>
-                                    </th>
-
-                                    <th style="white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px; text-align: center;">
-                                        Tempo total em falta
-
-                                        <button type="button"
-                                                id="btnOrdenarTempoTotal"
-                                                class="gc-sort-btn"
-                                                title="Ordenar">
-
-                                            <span style="color: white" class="gc-sort-icons">
-                                                <i class="fas fa-caret-up"></i>
-                                                <i class="fas fa-caret-down"></i>
-                                            </span>
-                                        </button>
-                                    </th>
-                                </tr>
-                                </thead>
-
-                                <tbody>
-                                {% for linha in linhas %}
-                                    <tr class="{% if linha.nao_vai_renovar %}gc-linha-nao-renova{% endif %}">
-
-                                        <td style="white-space: nowrap; width: 1%; padding-left: 5px; padding-right: 5px; text-align: center;">
-                                            {% if linha.pessoa.user.pessoa_vinculada_foto.foto %}
-                                                <img src="{{ linha.pessoa.user.pessoa_vinculada_foto.foto.url }}"
-                                                     class="gc-foto"
-                                                     alt="">
+                                        {% endif %}
+                                    </td>
+                                    <td style="text-align: center;">
+                                        {{ linha.pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna|default:"-" }}
+                                    </td>
+                                    <td style="text-align: center;">
+                                        {% with fps=linha.pessoa.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura %}
+                                            {% if fps == "RV" %}
+                                                <span class="gc-badge gc-badge-rv">RV</span>
+                                            {% elif fps == "RC" %}
+                                                <span class="gc-badge gc-badge-rc">RC</span>
+                                            {% elif fps == "RCE" %}
+                                                <span class="gc-badge gc-badge-rce">RCE</span>
                                             {% else %}
-                                                <div class="gc-foto d-flex align-items-center justify-content-center">
-                                                    <i class="fas fa-user" style="font-size:16px; color:#999;"></i>
-                                                </div>
+                                                <span class="gc-badge">{{ fps|default:"-" }}</span>
                                             {% endif %}
-                                        </td>
-
-                                        <td class="gc-identificacao">
-                                            <strong>{{ linha.pessoa.nim_posto_forma_arma_nome_completo }}</strong>
-
-                                            {% if linha.nao_vai_renovar %}
-                                                <span class="text-danger" style="display:inline-block; margin-top:4px; font-weight:700;">
-                                                <i class="fas fa-exclamation-triangle"></i> Não vai renovar
-                                            </span>
-                                            {% endif %}
-                                        </td>
-
-                                        <td style="text-align: center;">
-                                            {{ linha.pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna|default:"-" }}
-                                        </td>
-
-                                        <td style="text-align: center;">
-                                            {% with fps=linha.pessoa.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura %}
-                                                {% if fps == "RV" %}
-                                                    <span class="gc-badge gc-badge-rv">RV</span>
-                                                {% elif fps == "RC" %}
-                                                    <span class="gc-badge gc-badge-rc">RC</span>
-                                                {% elif fps == "RCE" %}
-                                                    <span class="gc-badge gc-badge-rce">RCE</span>
+                                        {% endwith %}
+                                    </td>
+                                    <td class="gc-col-data-fim"
+                                        data-sort-value="{% if linha.data_fim_contrato %}{{ linha.data_fim_contrato|date:'Ymd' }}{% else %}99999999{% endif %}"
+                                        style="text-align: center;">
+                                        {% if linha.data_fim_contrato %}
+                                            <span class="gc-data-forte">{{ linha.data_fim_contrato|date:"d/m/Y" }}</span>
+                                        {% else %}
+                                            <span class="gc-sem-data">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="gc-col-data-disponibilidade"
+                                        data-sort-value="{% if linha.data_disponibilidade %}{{ linha.data_disponibilidade|date:'Ymd' }}{% else %}99999999{% endif %}"
+                                        style="text-align: center;">
+                                        {% if linha.data_disponibilidade %}
+                                            <span class="gc-data-forte">{{ linha.data_disponibilidade|date:"d/m/Y" }}</span>
+                                        {% else %}
+                                            <span class="gc-sem-data">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="gc-col-tempo-total"
+                                        data-sort-value="{% if linha.data_disponibilidade %}{{ linha.data_disponibilidade|date:'Ymd' }}{% else %}99999999{% endif %}"
+                                        style="white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px; text-align: center;">
+                                        {% if linha.data_disponibilidade %}
+                                            <div class="gc-tempo-final">
+                                                {% if linha.gestao %}
+                                                    {{ linha.gestao.tempo_restante_global_extenso }}
                                                 {% else %}
-                                                    <span class="gc-badge">{{ fps|default:"-" }}</span>
+                                                    -
                                                 {% endif %}
-                                            {% endwith %}
-                                        </td>
-
-                                        <td class="gc-col-data-fim"
-                                            data-sort-value="{% if linha.data_fim_contrato %}{{ linha.data_fim_contrato|date:'Ymd' }}{% else %}99999999{% endif %}"
-                                            style="text-align: center;">
-                                            {% if linha.data_fim_contrato %}
-                                                <span class="gc-data-forte">{{ linha.data_fim_contrato|date:"d/m/Y" }}</span>
-                                            {% else %}
-                                                <span class="gc-sem-data">-</span>
-                                            {% endif %}
-                                        </td>
-
-                                        <td class="gc-col-data-disponibilidade"
-                                            data-sort-value="{% if linha.data_disponibilidade %}{{ linha.data_disponibilidade|date:'Ymd' }}{% else %}99999999{% endif %}"
-                                            style="text-align: center;">
-                                            {% if linha.data_disponibilidade %}
-                                                <span class="gc-data-forte">{{ linha.data_disponibilidade|date:"d/m/Y" }}</span>
-                                            {% else %}
-                                                <span class="gc-sem-data">-</span>
-                                            {% endif %}
-                                        </td>
-
-                                        <td class="gc-col-tempo-total"
-                                            data-sort-value="{% if linha.data_disponibilidade %}{{ linha.data_disponibilidade|date:'Ymd' }}{% else %}99999999{% endif %}"
-                                            style="white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px; text-align: center;">
-
-                                            {% if linha.data_disponibilidade %}
-
-                                                <div class="gc-tempo-final">
-
-                                                    {% if linha.gestao %}
-                                                        {{ linha.gestao.tempo_restante_global_extenso }}
-                                                    {% else %}
-                                                        -
-                                                    {% endif %}
-
-                                                </div>
-
-                                            {% else %}
-
-                                                <span style="color:#999;">-</span>
-
-                                            {% endif %}
-                                        </td>
-
-                                    </tr>
-                                    {% empty %}
-                                    <tr>
-                                        <td colspan="7" class="text-center" style="padding:20px;">
-                                            Não foram encontrados militares elegíveis para gestão contratual.
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-
+                                            </div>
+                                        {% else %}
+                                            <span style="color:#999;">-</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center" style="padding:20px;">
+                                        Não foram encontrados militares elegíveis para gestão contratual.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
                     </div>
+
                 </div>
             </div>
 
@@ -384,14 +275,17 @@
             let ordemDataDisponibilidadeAsc = true;
 
             function aplicarPesquisaUltimoContrato() {
-                const valorPesquisa = $('#filtroRapidoUltimoContrato').val().toLowerCase();
+                const normalizar = texto => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+                const valorPesquisa = normalizar($('#filtroRapidoUltimoContrato').val());
+                let total = 0;
 
                 $('#tabelaUltimoContrato tbody tr').each(function () {
-                    const linha = $(this);
-                    const textoLinha = linha.text().toLowerCase();
-
-                    linha.toggle(textoLinha.indexOf(valorPesquisa) > -1);
+                    if (this.cells.length !== 7) return;
+                    const corresponde = normalizar(this.textContent).includes(valorPesquisa);
+                    $(this).toggle(corresponde);
+                    if (corresponde) total++;
                 });
+                $('#totalUltimoContrato').text(total + (total === 1 ? ' registo' : ' registos'));
             }
 
             function ordenarTabelaPorColunaData(classeColuna, ascendente) {
@@ -416,9 +310,11 @@
                 aplicarPesquisaUltimoContrato();
             }
 
-            $('#filtroRapidoUltimoContrato').on('keyup', function () {
-                aplicarPesquisaUltimoContrato();
+            $('#filtroRapidoUltimoContrato').on('input', aplicarPesquisaUltimoContrato);
+            $('#limparUltimoContrato').on('click', function () {
+                $('#filtroRapidoUltimoContrato').val('').trigger('input').trigger('focus');
             });
+            aplicarPesquisaUltimoContrato();
 
             $('#btnOrdenarDataFimContrato').on('click', function () {
                 ordenarTabelaPorColunaData('.gc-col-data-fim', ordemDataFimAsc);

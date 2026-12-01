@@ -4,43 +4,75 @@
 {% load custom_filters %}
 
 <script>
-    function filterTable(tableId, inputElement) {
-        // Get the filter value
-        const filter = inputElement.value.toLowerCase();
-
-        // Get the table and all rows in the tbody
-        const table = document.getElementById(tableId);
-        const rows = table.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
-
-        // Loop through all rows and hide those that don't match the query
-        for (let i = 0; i < rows.length; i++) {
-            const cells = rows[i].getElementsByTagName("td");
-            let match = false;
-
-            // Check each cell in the row
-            for (let j = 0; j < cells.length; j++) {
-                if (cells[j].innerText.toLowerCase().includes(filter)) {
-                    match = true;
-                    break;
+    document.addEventListener('DOMContentLoaded', () => {
+        for (const botao of document.querySelectorAll('.dashboard-copiar-identificacao')) {
+            botao.addEventListener('click', async () => {
+                const texto = botao.textContent.trim().replace(/\s+/g, ' ');
+                try {
+                    if (navigator.clipboard) {
+                        await navigator.clipboard.writeText(texto);
+                        return;
+                    }
+                } catch {
+                    // Usar a selecao quando a API Clipboard estiver indisponivel.
                 }
-            }
-
-            // Show or hide the row based on the match
-            rows[i].style.display = match ? "" : "none";
+                const campo = document.createElement('textarea');
+                campo.value = texto;
+                campo.style.cssText = 'position:fixed;left:-9999px';
+                document.body.append(campo);
+                campo.select();
+                try {
+                    document.execCommand('copy');
+                } finally {
+                    campo.remove();
+                    botao.focus({preventScroll: true});
+                }
+            });
         }
-    }
+
+
+        for (const botao of document.querySelectorAll('[data-dashboard-card-toggle]')) {
+            const cartao = botao.closest('.dashboard-card');
+            const corpo = cartao.querySelector(':scope > .card-body');
+            const icone = botao.querySelector('i');
+            botao.addEventListener('click', () => {
+                corpo.hidden = !corpo.hidden;
+                cartao.classList.toggle('card-collapse', corpo.hidden);
+                botao.setAttribute('aria-expanded', String(!corpo.hidden));
+                icone.classList.toggle('ti-chevron-down', corpo.hidden);
+                icone.classList.toggle('ti-chevron-up', !corpo.hidden);
+            });
+        }
+        for (const botao of document.querySelectorAll('[data-dashboard-card-close]')) {
+            botao.addEventListener('click', () => botao.closest('.dashboard-card').remove());
+        }
+
+        const normalizar = texto => texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+        for (const barra of document.querySelectorAll('[data-dashboard-tabela]')) {
+            const tabela = document.getElementById(barra.dataset.dashboardTabela);
+            const pesquisa = barra.querySelector('input');
+            const total = barra.querySelector('output');
+            const linhas = Array.from(tabela.tBodies[0].rows).filter(linha => linha.cells.length > 1);
+
+            function filtrar() {
+                const termo = normalizar(pesquisa.value);
+                let visiveis = 0;
+                for (const linha of linhas) {
+                    linha.hidden = !Array.from(linha.cells).some(celula => normalizar(celula.textContent).includes(termo));
+                    if (!linha.hidden) visiveis++;
+                }
+                total.textContent = visiveis + (visiveis === 1 ? ' registo' : ' registos');
+            }
+            pesquisa.addEventListener('input', filtrar);
+            barra.querySelector('[data-limpar]').addEventListener('click', () => {
+                pesquisa.value = '';
+                filtrar();
+                pesquisa.focus();
+            });
+            filtrar();
+        }
+    });
 </script>
-
-<!-- Mainly scripts -->
-<script src="{% static "templates/inspinia/js/jquery-3.1.1.min.js" %}"></script>
-<script src="{% static "templates/inspinia/js/popper.min.js" %}"></script>
-<script src="{% static "templates/inspinia/js/bootstrap.js" %}"></script>
-<script src="{% static "templates/inspinia/js/plugins/metisMenu/jquery.metisMenu.js" %}"></script>
-<script src="{% static "templates/inspinia/js/plugins/slimscroll/jquery.slimscroll.min.js" %}"></script>
-
-<!-- Custom and plugin javascript -->
-<script src="{% static "templates/inspinia/js/inspinia.js" %}"></script>
-<script src="{% static "templates/inspinia/js/plugins/pace/pace.min.js" %}"></script>
 
 <script>
     // =========================================================
@@ -88,7 +120,7 @@
             success: function (response) {
                 if (response.success) {
                     $('#modalAlteracaoMassaContent').html(response.html);
-                    $('#modalAlteracaoMassa').modal('show');
+                    bootstrap.Modal.getOrCreateInstance('#modalAlteracaoMassa').show();
                 } else {
                     Swal.fire({
                         icon: 'error',
@@ -157,7 +189,7 @@
             success: function (response) {
                 if (response.success) {
                     $('#modalAlteracaoMassaContent').html(response.html);
-                    $('#modalAlteracaoMassa').modal('show');
+                    bootstrap.Modal.getOrCreateInstance('#modalAlteracaoMassa').show();
                 } else {
                     Swal.fire({
                         icon: 'error',

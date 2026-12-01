@@ -4,7 +4,10 @@ from django.shortcuts import get_object_or_404, render
 from django.utils.text import slugify
 from django.views.decorators.http import require_GET
 
-from modulos.administracao.decorators import admin_adicionar_utilizadores, admin
+from modulos.permissoes import (
+    admin_adicionar_utilizadores,
+    admin,
+)
 from django.http import Http404
 from modulos.administracao.ficha_individual import contexto_ficha, documento_word
 from modulos.pessoas.vinculadas.models import PessoaVinculada

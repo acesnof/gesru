@@ -1,7 +1,8 @@
-{% extends 'base.html' %}
+{% extends 'gestao/comum/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
+{% load widget_tweaks %}
 
 {% block content %}
     <style>
@@ -14,142 +15,55 @@
         }
     </style>
 
-    <div id="wrapper">
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
         {% include 'gestao/em/secform/formandos/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE FORMAÇÃO</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
+                    <li class="breadcrumb-item active"><strong>Formandos</strong></li>
+                </ol></nav>
             </div>
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>SECÇÃO DE FORMAÇÃO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
-                        <li class="breadcrumb-item active"><strong>Formandos</strong></li>
-                    </ol>
-                </div>
-            </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>FORMANDOS
-                            <small class="m-l-sm">Lista de Formandos na Secção de Formação</small>
-                        </h4>
+
+            <div class="container-fluid">
+
+                <div class="card ">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Formandos</h2>
+                            <small class="text-muted">Lista de Formandos na Secção de Formação</small>
+                        </div>
                     </div>
-                    <div class="ibox-content" style="">
+                    <div class="card-body">
 
-                        <div class="row">
-                            <div class="col-lg-12">
-                                <form method="get">
-
-                                    <div class="row"
-                                         style="padding-top: 10px; vertical-align: middle; background-color: rgba(95, 184, 154 ,0.1); border-top-left-radius: 10px; border-top-right-radius: 10px;">
-                                        <div class="col-sm-1">
-                                            <h4 class="text-navy">Formação<br><small>(Só PFA ativos)</small></h4>
-                                        </div>
-                                        <div class="col-sm-11" style="vertical-align: middle">
-                                            {{ formandos_filter.form.formacao }}
-                                        </div>
+                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3" data-sf-pesquisa="#lista_formandos">
+                            <form method="get" class="d-flex flex-wrap align-items-center gap-2 m-0">
+                                <div style="width: 26rem; max-width: 100%;" title="Formação (só PFA ativos)">{{ formandos_filter.form.formacao|add_class:"form-select form-select-sm" }}</div>
+                                <input type="text" name="data" autocomplete="off" class="form-control form-control-sm" style="width: 10rem;" id="id_data_hora_filtro" placeholder="Data" aria-label="Data">
+                                <button class="btn btn-soft-primary btn-sm" type="submit"><i class="ti ti-filter me-1" aria-hidden="true"></i>Filtrar</button>
+                            </form>
+                            <div style="flex: 1 1 14rem; max-width: 24rem;">{% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_placeholder='Pesquisar por NIM, nome ou curso...' %}</div>
+                            <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" data-sf-limpar onclick="if (location.search) location.href = '/gestao/em/secform/formandos/';"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" style="min-height: 32px;" role="status" data-sf-contador></span>
+                            <span class="badge badge-soft-danger fs-sm fw-semibold d-inline-flex align-items-center" style="min-height: 32px;" title="{{ data_convertida|date:'l' }}">{% if dec == 1 %}{{ data_convertida|date:'d' }}DEC{{ data_convertida|date:'y' }}{% else %}{{ data_convertida|date:'d' }}{{ data_convertida|date:'M'|upper }}{{ data_convertida|date:'y' }}{% endif %} {{ data_convertida|date:'H:i' }}</span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                {% if formacao_id != 0 %}
+                                    <div class="btn-group">
+                                        <button type="button" data-bs-toggle="dropdown" class="btn btn-soft-success btn-sm dropdown-toggle"><i class="ti ti-printer me-1" aria-hidden="true"></i>Documentos</button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><a class="dropdown-item" href="#" onclick="window.open('/gestao/em/secform/formandos/relacao/?formacao={% if formacao_id == 0 %}{% else %}{{ formacao_id }}{% endif %}&data={{ data_convertida|date:'d' }}%2F{{ data_convertida|date:'m' }}%2F{{ data_convertida|date:'Y' }}+{{ data_convertida|date:'H' }}%3A{{ data_convertida|date:'i' }}','_blank');"><i class="ti ti-users me-1" aria-hidden="true"></i>Relação de Formandos</a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="window.open('/gestao/em/secform/formandos/pauta_classificacao_final/?formacao={% if formacao_id == 0 %}{% else %}{{ formacao_id }}{% endif %}&data={{ data_convertida|date:'d' }}%2F{{ data_convertida|date:'m' }}%2F{{ data_convertida|date:'Y' }}+{{ data_convertida|date:'H' }}%3A{{ data_convertida|date:'i' }}','_blank');"><i class="ti ti-list-numbers me-1" aria-hidden="true"></i>Pauta Classificação Final</a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="window.open('/gestao/em/secform/formandos/relacao/refeicoes/?formacao={% if formacao_id == 0 %}{% else %}{{ formacao_id }}{% endif %}&data={{ data_convertida|date:'d' }}%2F{{ data_convertida|date:'m' }}%2F{{ data_convertida|date:'Y' }}+{{ data_convertida|date:'H' }}%3A{{ data_convertida|date:'i' }}','_blank');"><i class="ti ti-tools-kitchen-2 me-1" aria-hidden="true"></i>Relação de Refeições</a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="window.open('/gestao/em/secform/formandos/formacao/relatorio_final/?formacao={% if formacao_id == 0 %}{% else %}{{ formacao_id }}{% endif %}&data={{ data_convertida|date:'d' }}%2F{{ data_convertida|date:'m' }}%2F{{ data_convertida|date:'Y' }}+{{ data_convertida|date:'H' }}%3A{{ data_convertida|date:'i' }}','_blank');"><i class="ti ti-file-text me-1" aria-hidden="true"></i>Relatório Final</a></li>
+                                        </ul>
                                     </div>
-
-                                    <div class="row"
-                                         style="vertical-align: bottom; padding-bottom: 7px; background-color: rgba(95,184,154,0.1); padding-top: 7px;">
-                                        <div class="col-sm-1">
-                                            <h4 class="text-navy">Data</h4>
-                                        </div>
-                                        <div class="col-sm-2">
-                                            <input type="text" name="data" style="border-radius: 5px; height: 29px;"
-                                                   autocomplete="off"
-                                                   class="form-control"
-                                                   id="id_data_hora_filtro">
-                                        </div>
-                                    </div>
-
-                                    <div class="row"
-                                         style="vertical-align: bottom; padding-bottom: 7px; background-color: rgba(95,184,154,0.1); border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;">
-                                        <div class="col-sm-12" style="padding-top: 10px">
-                                            <button class="btn btn-primary btn-xs" type="submit"><i
-                                                    class="fa fa-search"></i> Filtrar
-                                            </button>
-                                            <button class="btn btn-outline btn-primary btn-xs"
-                                                    onclick="location.href = '/gestao/em/secform/formandos/';"
-                                                    type="button"><i
-                                                    class="fa fa-times"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </form>
-                                <br>
-                                <div class="row">
-                                    <div class="col-sm-2">
-                                        <table>
-                                            <tr>
-                                                {% if dec == 1 %}
-                                                    <td>
-                                                        <h2 class="text-danger">{{ data_convertida|date:'l' }} {{ data_convertida|date:'d' }}<b>DEC</b>{{ data_convertida|date:'y' }} <small class="text-dark">{{ data_convertida|date:'H:i' }}</small></h2>
-                                                    </td>
-                                                {% else %}
-                                                    <td>
-                                                        <h2 class="text-danger">{{ data_convertida|date:'l' }} {{ data_convertida|date:'d' }}<b>{{ data_convertida|date:'M'|upper }}</b>{{ data_convertida|date:'y' }} <small class="text-dark">{{ data_convertida|date:'H:i' }}</small></h2>
-                                                    </td>
-                                                {% endif %}
-                                            </tr>
-                                        </table>
-                                    </div>
-                                    <div class="col-sm-10">
-                                        <div class="btn-group float-right">
-                                            <button data-toggle="dropdown" class="btn btn-danger btn-outline btn-xs dropdown-toggle">
-                                                Administração
-                                            </button>
-                                            <ul class="dropdown-menu">
-                                                <li>
-                                                    <a class="dropdown-item"
-                                                       onclick="location.href = '/gestao/em/secform/formandos/ueo_origem/';"
-                                                       href="#">UEO Origem
-                                                    </a>
-                                                </li>
-                                                <li>
-                                                    <a class="dropdown-item"
-                                                       onclick="location.href = '/gestao/em/secform/formandos/entidades_assinam_certificados/editar/';"
-                                                       href="#">Entidades Assinam Certificados
-                                                    </a>
-                                                </li>
-                                            </ul>
-                                        </div>
-                                        {% if formacao_id == 0 %}
-                                        {% else %}
-                                            <span class="float-right">&nbsp;&nbsp;</span>
-                                            <a title="Relatório Final"
-                                               class="btn btn-success btn-xs float-right"
-                                               onclick="window.open('/gestao/em/secform/formandos/formacao/relatorio_final/?formacao={% if formacao_id == 0 %}{% else %}{{ formacao_id }}{% endif %}&data={{ data_convertida|date:'d' }}%2F{{ data_convertida|date:'m' }}%2F{{ data_convertida|date:'Y' }}+{{ data_convertida|date:'H' }}%3A{{ data_convertida|date:'i' }}','_blank');"
-                                               href="#"><i class="fa-light fa-file-lines"></i> Relatório Final
-                                            </a>
-                                            <span class="float-right">&nbsp;&nbsp;</span>
-                                            <a title="Relação de Refeições"
-                                               class="btn btn-success btn-xs float-right"
-                                               onclick="window.open('/gestao/em/secform/formandos/relacao/refeicoes/?formacao={% if formacao_id == 0 %}{% else %}{{ formacao_id }}{% endif %}&data={{ data_convertida|date:'d' }}%2F{{ data_convertida|date:'m' }}%2F{{ data_convertida|date:'Y' }}+{{ data_convertida|date:'H' }}%3A{{ data_convertida|date:'i' }}','_blank');"
-                                               href="#"><i class="fa fa-utensils"></i> Relação de Refeições
-                                            </a>
-                                            <span class="float-right">&nbsp;&nbsp;</span>
-                                            <a title="Pauta de Dados"
-                                               class="btn btn-success btn-xs float-right"
-                                               onclick="window.open('/gestao/em/secform/formandos/pauta_classificacao_final/?formacao={% if formacao_id == 0 %}{% else %}{{ formacao_id }}{% endif %}&data={{ data_convertida|date:'d' }}%2F{{ data_convertida|date:'m' }}%2F{{ data_convertida|date:'Y' }}+{{ data_convertida|date:'H' }}%3A{{ data_convertida|date:'i' }}','_blank');"
-                                               href="#"><i class="fa fa-print"></i> Pauta Classificação Final
-                                            </a>
-                                            <span class="float-right">&nbsp;&nbsp;</span>
-                                            <a title="Relação de Formandos"
-                                               class="btn btn-success btn-xs float-right"
-                                               onclick="window.open('/gestao/em/secform/formandos/relacao/?formacao={% if formacao_id == 0 %}{% else %}{{ formacao_id }}{% endif %}&data={{ data_convertida|date:'d' }}%2F{{ data_convertida|date:'m' }}%2F{{ data_convertida|date:'Y' }}+{{ data_convertida|date:'H' }}%3A{{ data_convertida|date:'i' }}','_blank');"
-                                               href="#"><i class="fa fa-print"></i> Relação de Formandos
-                                            </a>
-                                            <span class="float-right">&nbsp;&nbsp;</span>
-                                            <div class="btn-group float-right">
-                                                <button data-toggle="dropdown" class="btn btn-success btn-xs dropdown-toggle">
-                                                    Comunicação Serviço
-                                                </button>
-                                                <ul class="dropdown-menu">
+                                    <div class="btn-group">
+                                        <button type="button" data-bs-toggle="dropdown" class="btn btn-soft-success btn-sm dropdown-toggle"><i class="ti ti-file-text me-1" aria-hidden="true"></i>Comunicação Serviço</button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
                                                     <li>
                                                         <a class="dropdown-item"
                                                            onclick="window.open('/gestao/em/secform/formandos/formacao/comunicacao_servico/aproveitamento/?formacao={% if formacao_id == 0 %}{% else %}{{ formacao_id }}{% endif %}&data={{ data_convertida|date:'d' }}%2F{{ data_convertida|date:'m' }}%2F{{ data_convertida|date:'Y' }}+{{ data_convertida|date:'H' }}%3A{{ data_convertida|date:'i' }}','_blank');"
@@ -183,13 +97,10 @@
                                                         </li>
                                                     {% endif %}
                                                 </ul>
-                                            </div>
-                                            <span class="float-right">&nbsp;&nbsp;</span>
-                                            <div class="btn-group float-right">
-                                                <button data-toggle="dropdown" class="btn btn-success btn-xs dropdown-toggle">
-                                                    Mapa CI 1
-                                                </button>
-                                                <ul class="dropdown-menu">
+                                    </div>
+                                    <div class="btn-group">
+                                        <button type="button" data-bs-toggle="dropdown" class="btn btn-soft-success btn-sm dropdown-toggle"><i class="ti ti-table me-1" aria-hidden="true"></i>Mapa CI 1</button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
                                                     <li>
                                                         <a class="dropdown-item"
                                                            onclick="window.open('/gestao/em/secform/formandos/formacao/mapa_ci1/inicial/?formacao={% if formacao_id == 0 %}{% else %}{{ formacao_id }}{% endif %}&data={{ data_convertida|date:'d' }}%2F{{ data_convertida|date:'m' }}%2F{{ data_convertida|date:'Y' }}+{{ data_convertida|date:'H' }}%3A{{ data_convertida|date:'i' }}','_blank');"
@@ -209,29 +120,35 @@
                                                         </a>
                                                     </li>
                                                 </ul>
-                                            </div>
-                                        {% endif %}
-                                        <span class="float-right">&nbsp;&nbsp;</span>
-                                        <div class="btn-group float-right">
-                                            <a href="#" class="btn btn-danger btn-xs"
-                                               onclick="window.open('/gestao/em/secform/formandos/lista_pessoas/','_blank');">
-                                                <i class="fas fa-user-plus"></i> Adicionar Formando
-                                            </a>
-                                            <span class="float-right">&nbsp;&nbsp;</span>
-                                            <button class="btn btn-danger btn-xs btn-outline" onclick="window.location.href='{% url 'em_secform_formandos_guias_marcha' %}'"><i class="fa fa-file-invoice"></i> Guias Marcha</button>
-                                        </div>
                                     </div>
+                                {% endif %}
+                                <a href="{% url 'em_secform_formandos_guias_marcha' %}" class="btn btn-soft-primary btn-sm"><i class="ti ti-file-invoice me-1" aria-hidden="true"></i>Guias Marcha</a>
+                                <a href="/gestao/em/secform/formandos/lista_pessoas/" target="_blank" class="btn btn-soft-primary btn-sm"><i class="ti ti-user-plus me-1" aria-hidden="true"></i>Adicionar Formando</a>
+                                <div class="btn-group">
+                                    <button type="button" data-bs-toggle="dropdown" class="btn btn-soft-secondary btn-sm dropdown-toggle"><i class="ti ti-settings me-1" aria-hidden="true"></i>Administração</button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                                <li>
+                                                    <a class="dropdown-item"
+                                                       onclick="location.href = '/gestao/em/secform/formandos/ueo_origem/';"
+                                                       href="#">UEO Origem
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item"
+                                                       onclick="location.href = '/gestao/em/secform/formandos/entidades_assinam_certificados/editar/';"
+                                                       href="#">Entidades Assinam Certificados
+                                                    </a>
+                                                </li>
+                                            </ul>
                                 </div>
                             </div>
                         </div>
-                        <br>
-
                         <div class="table-responsive">
-                            <table id="lista_formandos" class="table table-hover" style="width:99.5%; font-size: 12px;">
-                                <thead style="background-color: rgba(95,184,154,0.3)">
+                            <table id="lista_formandos" class="table table-sm table-hover align-middle mb-0" >
+                                <thead class="table-light">
                                 <tr>
-                                    <th></th>
-                                    <th style="width: 2%"></th>
+                                    <th class="d-none"></th>
+                                    <th style="width: 2%"><span class="visually-hidden">Foto</span></th>
                                     <th style="width: 5%">NIM</th>
                                     <th style="width: 35%">Identificação</th>
                                     <th style="width: 5%">Subunidade</th>
@@ -245,13 +162,13 @@
                                 {% for formando in formandos %}
                                     <tr>
 
-                                        <td>
+                                        <td class="d-none">
                                             {% if formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.ordem %}
                                                 {{ formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.ordem }}
                                             {% endif %}
                                         </td>
 
-                                        <td style="vertical-align: middle; ">
+                                        <td>
                                             {% if formando.user.pessoa_vinculada_foto.foto %}
                                                 <img style="border-radius: 5px"
                                                      src="/mediafiles/{{ formando.user.pessoa_vinculada_foto.foto }}"
@@ -265,11 +182,11 @@
                                             {% endif %}
                                         </td>
 
-                                        <td style="vertical-align: middle; ">
+                                        <td>
                                             <b>{{ formando.user.username }}</b>
                                         </td>
 
-                                        <td style="vertical-align: middle; ">
+                                        <td>
                                             {% if formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
                                                 <b>{{ formando.user.pessoa_vinculada_identificacao.posto_abreviatura }}</b>{% endif %}
                                             {% if formando.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}
@@ -285,13 +202,13 @@
                                             {% endif %}
                                         </td>
 
-                                        <td style="vertical-align: middle; ">
+                                        <td>
                                             {% if formando.user.pessoa_vinculada_colocacao.subunidade %}
                                                 {{ formando.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}
                                             {% endif %}
                                         </td>
 
-                                        <td style="vertical-align: middle; ">
+                                        <td>
 
                                             {% if filtro == 0 %}
 
@@ -302,69 +219,69 @@
                                                             {% if formando.formacao_em_curso.pfa.data_fim >= data_covertida_so_data %}
                                                                 <table class="" style="width: 100%;">
                                                                     <tr style="border-top: 2px solid transparent">
-                                                                        <td style="width: 35%; background-color: rgba(0, 0, 0, 0.03); text-align: center; vertical-align: middle; border-top-left-radius: 10px; border-bottom-left-radius: 10px;">
+                                                                        <td class="text-end text-nowrap">
 
 
                                                                             {% if formando.aproveitamento == "Com Aproveitamento" %}
                                                                                 {% if formando.diploma_certificado == "Nota Classificativa" %}
                                                                                     <a title="Diploma/Certificado"
-                                                                                       class="btn btn-success btn-circle"
+                                                                                       class="btn btn-soft-success btn-icon btn-sm"
                                                                                        onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                        href="#">
-                                                                                        <i class="far fa-scroll"></i>
+                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                     </a>
 
                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                         {% if formando.classificacao == nota_mais_alta %}
                                                                                             <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                               class="btn btn-warning btn-circle"
+                                                                                               class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                href="#">
-                                                                                                <i class="far fa-scroll"></i>
+                                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                             </a>
                                                                                         {% endif %}
                                                                                     {% endif %}
 
                                                                                 {% elif formando.diploma_certificado == "Com Aproveitamento" %}
                                                                                     <a title="Diploma/Certificado"
-                                                                                       class="btn btn-success btn-circle"
+                                                                                       class="btn btn-soft-success btn-icon btn-sm"
                                                                                        onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                        href="#">
-                                                                                        <i class="far fa-scroll"></i>
+                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                     </a>
 
                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                         {% if formando.classificacao == nota_mais_alta %}
                                                                                             <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                               class="btn btn-warning btn-circle"
+                                                                                               class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                href="#">
-                                                                                                <i class="far fa-scroll"></i>
+                                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                             </a>
                                                                                         {% endif %}
                                                                                     {% endif %}
 
                                                                                 {% elif formando.diploma_certificado == "Frequência" %}
                                                                                     <a title="Diploma/Certificado"
-                                                                                       class="btn btn-success btn-circle"
+                                                                                       class="btn btn-soft-success btn-icon btn-sm"
                                                                                        onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                        href="#">
-                                                                                        <i class="far fa-scroll"></i>
+                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                     </a>
 
                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                         {% if formando.classificacao == nota_mais_alta %}
                                                                                             <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                               class="btn btn-warning btn-circle"
+                                                                                               class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                href="#">
-                                                                                                <i class="far fa-scroll"></i>
+                                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                             </a>
                                                                                         {% endif %}
                                                                                     {% endif %}
 
                                                                                 {% endif %}<br>
-                                                                                <h4 class="text-navy">COM APROVEITAMENTO</h4>
+                                                                                <p class="fw-semibold small mb-1">COM APROVEITAMENTO</p>
                                                                                 <h5>
                                                                                     {% if formando.classificacao > 0 %}
                                                                                         {{ formando.classificacao }}
@@ -403,125 +320,125 @@
                                                                                     {% if formando.aproveitamento == "Com Aproveitamento" %}
                                                                                         {% if formando.diploma_certificado == "Nota Classificativa" %}
                                                                                             <a title="Diploma/Certificado"
-                                                                                               class="btn btn-success btn-circle"
+                                                                                               class="btn btn-soft-success btn-icon btn-sm"
                                                                                                onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                                href="#">
-                                                                                                <i class="far fa-scroll"></i>
+                                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                             </a>
 
                                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                                 {% if formando.classificacao == nota_mais_alta %}
                                                                                                     <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                                       class="btn btn-warning btn-circle"
+                                                                                                       class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                        href="#">
-                                                                                                        <i class="far fa-scroll"></i>
+                                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                                     </a>
                                                                                                 {% endif %}
                                                                                             {% endif %}
 
                                                                                         {% elif formando.diploma_certificado == "Com Aproveitamento" %}
                                                                                             <a title="Diploma/Certificado"
-                                                                                               class="btn btn-success btn-circle"
+                                                                                               class="btn btn-soft-success btn-icon btn-sm"
                                                                                                onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                                href="#">
-                                                                                                <i class="far fa-scroll"></i>
+                                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                             </a>
 
                                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                                 {% if formando.classificacao == nota_mais_alta %}
                                                                                                     <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                                       class="btn btn-warning btn-circle"
+                                                                                                       class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                        href="#">
-                                                                                                        <i class="far fa-scroll"></i>
+                                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                                     </a>
                                                                                                 {% endif %}
                                                                                             {% endif %}
 
                                                                                         {% elif formando.diploma_certificado == "Frequência" %}
                                                                                             <a title="Diploma/Certificado"
-                                                                                               class="btn btn-success btn-circle"
+                                                                                               class="btn btn-soft-success btn-icon btn-sm"
                                                                                                onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                                href="#">
-                                                                                                <i class="far fa-scroll"></i>
+                                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                             </a>
 
                                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                                 {% if formando.classificacao == nota_mais_alta %}
                                                                                                     <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                                       class="btn btn-warning btn-circle"
+                                                                                                       class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                        href="#">
-                                                                                                        <i class="far fa-scroll"></i>
+                                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                                     </a>
                                                                                                 {% endif %}
                                                                                             {% endif %}
 
                                                                                         {% endif %}<br>
-                                                                                        <h4 class="text-navy">COM
-                                                                                            APROVEITAMENTO</h4>
+                                                                                        <p class="fw-semibold small mb-1">COM
+                                                                                            APROVEITAMENTO</p>
                                                                                     {% else %}
                                                                                         {% if formando.diploma_certificado == "Nota Classificativa" %}
                                                                                             <a title="Diploma/Certificado"
-                                                                                               class="btn btn-success btn-circle"
+                                                                                               class="btn btn-soft-success btn-icon btn-sm"
                                                                                                onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                                href="#">
-                                                                                                <i class="far fa-scroll"></i>
+                                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                             </a>
 
                                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                                 {% if formando.classificacao == nota_mais_alta %}
                                                                                                     <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                                       class="btn btn-warning btn-circle"
+                                                                                                       class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                        href="#">
-                                                                                                        <i class="far fa-scroll"></i>
+                                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                                     </a>
                                                                                                 {% endif %}
                                                                                             {% endif %}
 
                                                                                         {% elif formando.diploma_certificado == "Com Aproveitamento" %}
                                                                                             <a title="Diploma/Certificado"
-                                                                                               class="btn btn-success btn-circle"
+                                                                                               class="btn btn-soft-success btn-icon btn-sm"
                                                                                                onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                                href="#">
-                                                                                                <i class="far fa-scroll"></i>
+                                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                             </a>
 
                                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                                 {% if formando.classificacao == nota_mais_alta %}
                                                                                                     <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                                       class="btn btn-warning btn-circle"
+                                                                                                       class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                        href="#">
-                                                                                                        <i class="far fa-scroll"></i>
+                                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                                     </a>
                                                                                                 {% endif %}
                                                                                             {% endif %}
 
                                                                                         {% elif formando.diploma_certificado == "Frequência" %}
                                                                                             <a title="Diploma/Certificado"
-                                                                                               class="btn btn-success btn-circle"
+                                                                                               class="btn btn-soft-success btn-icon btn-sm"
                                                                                                onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                                href="#">
-                                                                                                <i class="far fa-scroll"></i>
+                                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                             </a>
 
                                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                                 {% if formando.classificacao == nota_mais_alta %}
                                                                                                     <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                                       class="btn btn-warning btn-circle"
+                                                                                                       class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                        href="#">
-                                                                                                        <i class="far fa-scroll"></i>
+                                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                                     </a>
                                                                                                 {% endif %}
                                                                                             {% endif %}
 
                                                                                         {% endif %}<br>
-                                                                                        <h4 class="text-navy">COM NOTA
-                                                                                            MÍNIMA</h4>
+                                                                                        <p class="fw-semibold small mb-1">COM NOTA
+                                                                                            MÍNIMA</p>
                                                                                     {% endif %}
                                                                                     <h5>
                                                                                         {% if formando.classificacao > 0 %}
@@ -577,12 +494,10 @@
                                                                             {{ formando.formacao_em_curso.pfa.numero|upper }}
                                                                             <b>{{ formando.formacao_em_curso.pfa.oferta_formativa.designacao_abreviada|upper }}</b>
                                                                             <br>
-                                                                            <span class="text-navy"><i
-                                                                                    class="fas fa-play-circle"></i></span>
+                                                                            <span class="text-primary"><i class="ti ti-player-play" aria-hidden="true"></i></span>
                                                                             {{ formando.formacao_em_curso.pfa.data_inicio|date:'d/m/Y' }}
                                                                             <br>
-                                                                            <span class="text-danger"><i
-                                                                                    class="fas fa-stop-circle"></i></span>
+                                                                            <span class="text-danger"><i class="ti ti-player-stop" aria-hidden="true"></i></span>
                                                                             {{ formando.formacao_em_curso.pfa.data_fim|date:'d/m/Y' }}
                                                                         </td>
                                                                     </tr>
@@ -604,69 +519,69 @@
 
                                                         <table class="" style="width: 100%;">
                                                             <tr style="border-top: 2px solid transparent">
-                                                                <td style="width: 35%; background-color: rgba(0, 0, 0, 0.03); text-align: center; vertical-align: middle; border-top-left-radius: 10px; border-bottom-left-radius: 10px;">
+                                                                <td class="text-end text-nowrap">
 
 
                                                                     {% if formando.aproveitamento == "Com Aproveitamento" %}
                                                                         {% if formando.diploma_certificado == "Nota Classificativa" %}
                                                                             <a title="Diploma/Certificado"
-                                                                               class="btn btn-success btn-circle"
+                                                                               class="btn btn-soft-success btn-icon btn-sm"
                                                                                onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                href="#">
-                                                                                <i class="far fa-scroll"></i>
+                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                             </a>
 
                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                 {% if formando.classificacao == nota_mais_alta %}
                                                                                     <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                       class="btn btn-warning btn-circle"
+                                                                                       class="btn btn-soft-warning btn-icon btn-sm"
                                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                        href="#">
-                                                                                        <i class="far fa-scroll"></i>
+                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                     </a>
                                                                                 {% endif %}
                                                                             {% endif %}
 
                                                                         {% elif formando.diploma_certificado == "Com Aproveitamento" %}
                                                                             <a title="Diploma/Certificado"
-                                                                               class="btn btn-success btn-circle"
+                                                                               class="btn btn-soft-success btn-icon btn-sm"
                                                                                onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                href="#">
-                                                                                <i class="far fa-scroll"></i>
+                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                             </a>
 
                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                 {% if formando.classificacao == nota_mais_alta %}
                                                                                     <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                       class="btn btn-warning btn-circle"
+                                                                                       class="btn btn-soft-warning btn-icon btn-sm"
                                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                        href="#">
-                                                                                        <i class="far fa-scroll"></i>
+                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                     </a>
                                                                                 {% endif %}
                                                                             {% endif %}
 
                                                                         {% elif formando.diploma_certificado == "Frequência" %}
                                                                             <a title="Diploma/Certificado"
-                                                                               class="btn btn-success btn-circle"
+                                                                               class="btn btn-soft-success btn-icon btn-sm"
                                                                                onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                href="#">
-                                                                                <i class="far fa-scroll"></i>
+                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                             </a>
 
                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                 {% if formando.classificacao == nota_mais_alta %}
                                                                                     <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                       class="btn btn-warning btn-circle"
+                                                                                       class="btn btn-soft-warning btn-icon btn-sm"
                                                                                             {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                        href="#">
-                                                                                        <i class="far fa-scroll"></i>
+                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                     </a>
                                                                                 {% endif %}
                                                                             {% endif %}
 
                                                                         {% endif %}<br>
-                                                                        <h4 class="text-navy">COM APROVEITAMENTO</h4>
+                                                                        <p class="fw-semibold small mb-1">COM APROVEITAMENTO</p>
                                                                         <h5>
                                                                             {% if formando.classificacao > 0 %}
                                                                                 {{ formando.classificacao }}
@@ -705,125 +620,125 @@
                                                                             {% if formando.aproveitamento == "Com Aproveitamento" %}
                                                                                 {% if formando.diploma_certificado == "Nota Classificativa" %}
                                                                                     <a title="Diploma/Certificado"
-                                                                                       class="btn btn-success btn-circle"
+                                                                                       class="btn btn-soft-success btn-icon btn-sm"
                                                                                        onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                        href="#">
-                                                                                        <i class="far fa-scroll"></i>
+                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                     </a>
 
                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                         {% if formando.classificacao == nota_mais_alta %}
                                                                                             <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                               class="btn btn-warning btn-circle"
+                                                                                               class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                href="#">
-                                                                                                <i class="far fa-scroll"></i>
+                                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                             </a>
                                                                                         {% endif %}
                                                                                     {% endif %}
 
                                                                                 {% elif formando.diploma_certificado == "Com Aproveitamento" %}
                                                                                     <a title="Diploma/Certificado"
-                                                                                       class="btn btn-success btn-circle"
+                                                                                       class="btn btn-soft-success btn-icon btn-sm"
                                                                                        onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                        href="#">
-                                                                                        <i class="far fa-scroll"></i>
+                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                     </a>
 
                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                         {% if formando.classificacao == nota_mais_alta %}
                                                                                             <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                               class="btn btn-warning btn-circle"
+                                                                                               class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                href="#">
-                                                                                                <i class="far fa-scroll"></i>
+                                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                             </a>
                                                                                         {% endif %}
                                                                                     {% endif %}
 
                                                                                 {% elif formando.diploma_certificado == "Frequência" %}
                                                                                     <a title="Diploma/Certificado"
-                                                                                       class="btn btn-success btn-circle"
+                                                                                       class="btn btn-soft-success btn-icon btn-sm"
                                                                                        onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                        href="#">
-                                                                                        <i class="far fa-scroll"></i>
+                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                     </a>
 
                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                         {% if formando.classificacao == nota_mais_alta %}
                                                                                             <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                               class="btn btn-warning btn-circle"
+                                                                                               class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                href="#">
-                                                                                                <i class="far fa-scroll"></i>
+                                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                             </a>
                                                                                         {% endif %}
                                                                                     {% endif %}
 
                                                                                 {% endif %}<br>
-                                                                                <h4 class="text-navy">COM
-                                                                                    APROVEITAMENTO</h4>
+                                                                                <p class="fw-semibold small mb-1">COM
+                                                                                    APROVEITAMENTO</p>
                                                                             {% else %}
                                                                                 {% if formando.diploma_certificado == "Nota Classificativa" %}
                                                                                     <a title="Diploma/Certificado"
-                                                                                       class="btn btn-success btn-circle"
+                                                                                       class="btn btn-soft-success btn-icon btn-sm"
                                                                                        onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                        href="#">
-                                                                                        <i class="far fa-scroll"></i>
+                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                     </a>
 
                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                         {% if formando.classificacao == nota_mais_alta %}
                                                                                             <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                               class="btn btn-warning btn-circle"
+                                                                                               class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                href="#">
-                                                                                                <i class="far fa-scroll"></i>
+                                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                             </a>
                                                                                         {% endif %}
                                                                                     {% endif %}
 
                                                                                 {% elif formando.diploma_certificado == "Com Aproveitamento" %}
                                                                                     <a title="Diploma/Certificado"
-                                                                                       class="btn btn-success btn-circle"
+                                                                                       class="btn btn-soft-success btn-icon btn-sm"
                                                                                        onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                        href="#">
-                                                                                        <i class="far fa-scroll"></i>
+                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                     </a>
 
                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                         {% if formando.classificacao == nota_mais_alta %}
                                                                                             <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                               class="btn btn-warning btn-circle"
+                                                                                               class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                href="#">
-                                                                                                <i class="far fa-scroll"></i>
+                                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                             </a>
                                                                                         {% endif %}
                                                                                     {% endif %}
 
                                                                                 {% elif formando.diploma_certificado == "Frequência" %}
                                                                                     <a title="Diploma/Certificado"
-                                                                                       class="btn btn-success btn-circle"
+                                                                                       class="btn btn-soft-success btn-icon btn-sm"
                                                                                        onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                        href="#">
-                                                                                        <i class="far fa-scroll"></i>
+                                                                                        <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                     </a>
 
                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                         {% if formando.classificacao == nota_mais_alta %}
                                                                                             <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                               class="btn btn-warning btn-circle"
+                                                                                               class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                     {% if formando.formacao_em_curso.pfa.oferta_formativa.dividido == True %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                href="#">
-                                                                                                <i class="far fa-scroll"></i>
+                                                                                                <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                             </a>
                                                                                         {% endif %}
                                                                                     {% endif %}
 
                                                                                 {% endif %}<br>
-                                                                                <h4 class="text-navy">COM NOTA
-                                                                                    MÍNIMA</h4>
+                                                                                <p class="fw-semibold small mb-1">COM NOTA
+                                                                                    MÍNIMA</p>
                                                                             {% endif %}
                                                                             <h5>
                                                                                 {% if formando.classificacao > 0 %}
@@ -879,12 +794,10 @@
                                                                     {{ formando.formacao_em_curso.pfa.numero|upper }}
                                                                     <b>{{ formando.formacao_em_curso.pfa.oferta_formativa.designacao_abreviada|upper }}</b>
                                                                     <br>
-                                                                    <span class="text-navy"><i
-                                                                            class="fas fa-play-circle"></i></span>
+                                                                    <span class="text-primary"><i class="ti ti-player-play" aria-hidden="true"></i></span>
                                                                     {{ formando.formacao_em_curso.pfa.data_inicio|date:'d/m/Y' }}
                                                                     <br>
-                                                                    <span class="text-danger"><i
-                                                                            class="fas fa-stop-circle"></i></span>
+                                                                    <span class="text-danger"><i class="ti ti-player-stop" aria-hidden="true"></i></span>
                                                                     {{ formando.formacao_em_curso.pfa.data_fim|date:'d/m/Y' }}
                                                                 </td>
                                                             </tr>
@@ -900,7 +813,7 @@
 
                                         </td>
 
-                                        <td style="vertical-align: middle;">
+                                        <td>
                                             <div style="padding-top: 10px;">
                                                 {% for formando in formando.user.formando_perfil.all %}
                                                     {% if formando.ueo %}
@@ -908,12 +821,10 @@
                                                     {% endif %}
                                                     {% if formando.cartao_acesso == True and formando.cartao_parqueamento == True and formando.ca_devolvido == False and formando.cp_devolvido == False %}
                                                         {% if formando.cartao_acesso == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Acesso<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Acesso<br>
                                                         {% endif %}
                                                         {% if formando.cartao_parqueamento == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Parqueamento<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Parqueamento<br>
                                                         {% endif %}
                                                         {% if formando.numero_cartao %}
                                                             <h3>F{% if formando.numero_cartao >= 0 and formando.numero_cartao < 10 %}0{{ formando.numero_cartao }}{% else %}{{ formando.numero_cartao }}{% endif %}
@@ -923,12 +834,10 @@
 
                                                     {% elif formando.cartao_acesso == True and formando.cartao_parqueamento == True and formando.ca_devolvido == False and formando.cp_devolvido == True %}
                                                         {% if formando.cartao_acesso == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Acesso<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Acesso<br>
                                                         {% endif %}
                                                         {% if formando.cartao_parqueamento == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Parqueamento<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Parqueamento<br>
                                                         {% endif %}
                                                         {% if formando.numero_cartao %}
                                                             <h3>F{% if formando.numero_cartao >= 0 and formando.numero_cartao < 10 %}0{{ formando.numero_cartao }}{% else %}{{ formando.numero_cartao }}{% endif %}
@@ -938,12 +847,10 @@
 
                                                     {% elif formando.cartao_acesso == True and formando.cartao_parqueamento == True and formando.ca_devolvido == True and formando.cp_devolvido == False %}
                                                         {% if formando.cartao_acesso == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Acesso<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Acesso<br>
                                                         {% endif %}
                                                         {% if formando.cartao_parqueamento == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Parqueamento<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Parqueamento<br>
                                                         {% endif %}
                                                         {% if formando.numero_cartao %}
                                                             <h3>F{% if formando.numero_cartao >= 0 and formando.numero_cartao < 10 %}0{{ formando.numero_cartao }}{% else %}{{ formando.numero_cartao }}{% endif %}
@@ -953,12 +860,10 @@
 
                                                     {% elif formando.cartao_acesso == True and formando.cartao_parqueamento == False and formando.ca_devolvido == False and formando.cp_devolvido == False %}
                                                         {% if formando.cartao_acesso == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Acesso<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Acesso<br>
                                                         {% endif %}
                                                         {% if formando.cartao_parqueamento == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Parqueamento<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Parqueamento<br>
                                                         {% endif %}
                                                         {% if formando.numero_cartao %}
                                                             <h3>F{% if formando.numero_cartao >= 0 and formando.numero_cartao < 10 %}0{{ formando.numero_cartao }}{% else %}{{ formando.numero_cartao }}{% endif %}
@@ -968,12 +873,10 @@
 
                                                     {% elif formando.cartao_acesso == True and formando.cartao_parqueamento == False and formando.ca_devolvido == False and formando.cp_devolvido == True %}
                                                         {% if formando.cartao_acesso == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Acesso<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Acesso<br>
                                                         {% endif %}
                                                         {% if formando.cartao_parqueamento == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Parqueamento<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Parqueamento<br>
                                                         {% endif %}
                                                         {% if formando.numero_cartao %}
                                                             <h3>F{% if formando.numero_cartao >= 0 and formando.numero_cartao < 10 %}0{{ formando.numero_cartao }}{% else %}{{ formando.numero_cartao }}{% endif %}
@@ -983,12 +886,10 @@
 
                                                     {% elif formando.cartao_acesso == False and formando.cartao_parqueamento == True and formando.ca_devolvido == False and formando.cp_devolvido == False %}
                                                         {% if formando.cartao_acesso == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Acesso<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Acesso<br>
                                                         {% endif %}
                                                         {% if formando.cartao_parqueamento == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Parqueamento<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Parqueamento<br>
                                                         {% endif %}
                                                         {% if formando.numero_cartao %}
                                                             <h3>F{% if formando.numero_cartao >= 0 and formando.numero_cartao < 10 %}0{{ formando.numero_cartao }}{% else %}{{ formando.numero_cartao }}{% endif %}
@@ -998,12 +899,10 @@
 
                                                     {% elif formando.cartao_acesso == False and formando.cartao_parqueamento == True and formando.ca_devolvido == True and formando.cp_devolvido == False %}
                                                         {% if formando.cartao_acesso == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Acesso<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Acesso<br>
                                                         {% endif %}
                                                         {% if formando.cartao_parqueamento == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Parqueamento<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Parqueamento<br>
                                                         {% endif %}
                                                         {% if formando.numero_cartao %}
                                                             <h3>F{% if formando.numero_cartao >= 0 and formando.numero_cartao < 10 %}0{{ formando.numero_cartao }}{% else %}{{ formando.numero_cartao }}{% endif %}
@@ -1016,9 +915,9 @@
                                             </div>
                                         </td>
 
-                                        <td style="vertical-align: middle; text-align: center;">
+                                        <td style="text-align: center;">
                                             <a title="Perfil"
-                                               class="btn btn-primary btn-circle btn-outline"
+                                               class="btn btn-soft-primary btn-sm"
                                                href="/gestao/em/secform/formandos/formando/{{ formando.user.id }}/perfil/">
                                                 <span class="fa fa-user"></span>
                                             </a>
@@ -1030,7 +929,7 @@
                                 {% for formando in formandos_nao_vinculados %}
                                     <tr>
 
-                                        <td>
+                                        <td class="d-none">
                                             {% if formando.user_nao_vinculado.posto_categoria_civil %}
                                                 {{ formando.user_nao_vinculado.posto_categoria_civil.ordem }}
                                             {% else %}
@@ -1038,7 +937,7 @@
                                             {% endif %}
                                         </td>
 
-                                        <td style="vertical-align: middle; ">
+                                        <td>
                                             {% if formando.user_nao_vinculado.foto %}
                                                 <img style="border-radius: 5px"
                                                      src="/mediafiles/{{ formando.user_nao_vinculado.foto }}"
@@ -1052,13 +951,13 @@
                                             {% endif %}
                                         </td>
 
-                                        <td style="vertical-align: middle; ">
+                                        <td>
                                             {% if formando.user_nao_vinculado.nim %}
                                                 <b>{{ formando.user_nao_vinculado.nim }}</b>
                                             {% endif %}
                                         </td>
 
-                                        <td style="vertical-align: middle; ">
+                                        <td>
                                             {% if formando.user_nao_vinculado.posto_categoria_civil %}
                                                 <b>{{ formando.user_nao_vinculado.posto_categoria_civil.abreviatura }}</b>
                                             {% elif formando.user_nao_vinculado.pronome_tratamento %}
@@ -1070,11 +969,11 @@
                                             {% endif %}
                                         </td>
 
-                                        <td style="vertical-align: middle; ">
+                                        <td>
 
                                         </td>
 
-                                        <td style="vertical-align: middle; ">
+                                        <td>
 
                                             {% if filtro == 0 %}
 
@@ -1084,69 +983,69 @@
                                                         {% if formando.formacao_em_curso.pfa.data_fim >= data_covertida_so_data %}
                                                             <table class="" style="width: 100%;">
                                                                 <tr style="border-top: 2px solid transparent">
-                                                                    <td style="width: 35%; background-color: rgba(0, 0, 0, 0.03); text-align: center; vertical-align: middle; border-top-left-radius: 10px; border-bottom-left-radius: 10px;">
+                                                                    <td class="text-end text-nowrap">
 
 
                                                                         {% if formando.aproveitamento == "Com Aproveitamento" %}
                                                                             {% if formando.diploma_certificado == "Nota Classificativa" %}
                                                                                 <a title="Diploma/Certificado"
-                                                                                   class="btn btn-success btn-circle"
+                                                                                   class="btn btn-soft-success btn-icon btn-sm"
                                                                                    onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                    href="#">
-                                                                                    <i class="far fa-scroll"></i>
+                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                 </a>
 
                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                     {% if formando.classificacao == nota_mais_alta %}
                                                                                         <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                           class="btn btn-warning btn-circle"
+                                                                                           class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                            href="#">
-                                                                                            <i class="far fa-scroll"></i>
+                                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                         </a>
                                                                                     {% endif %}
                                                                                 {% endif %}
 
                                                                             {% elif formando.diploma_certificado == "Com Aproveitamento" %}
                                                                                 <a title="Diploma/Certificado"
-                                                                                   class="btn btn-success btn-circle"
+                                                                                   class="btn btn-soft-success btn-icon btn-sm"
                                                                                    onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                    href="#">
-                                                                                    <i class="far fa-scroll"></i>
+                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                 </a>
 
                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                     {% if formando.classificacao == nota_mais_alta %}
                                                                                         <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                           class="btn btn-warning btn-circle"
+                                                                                           class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                            href="#">
-                                                                                            <i class="far fa-scroll"></i>
+                                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                         </a>
                                                                                     {% endif %}
                                                                                 {% endif %}
 
                                                                             {% elif formando.diploma_certificado == "Frequência" %}
                                                                                 <a title="Diploma/Certificado"
-                                                                                   class="btn btn-success btn-circle"
+                                                                                   class="btn btn-soft-success btn-icon btn-sm"
                                                                                    onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                    href="#">
-                                                                                    <i class="far fa-scroll"></i>
+                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                 </a>
 
                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                     {% if formando.classificacao == nota_mais_alta %}
                                                                                         <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                           class="btn btn-warning btn-circle"
+                                                                                           class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                            href="#">
-                                                                                            <i class="far fa-scroll"></i>
+                                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                         </a>
                                                                                     {% endif %}
                                                                                 {% endif %}
 
                                                                             {% endif %}<br>
-                                                                            <h4 class="text-navy">COM APROVEITAMENTO</h4>
+                                                                            <p class="fw-semibold small mb-1">COM APROVEITAMENTO</p>
                                                                             <h5>
                                                                                 {% if formando.classificacao > 0 %}
                                                                                     {{ formando.classificacao }}
@@ -1185,125 +1084,125 @@
                                                                                 {% if formando.aproveitamento == "Com Aproveitamento" %}
                                                                                     {% if formando.diploma_certificado == "Nota Classificativa" %}
                                                                                         <a title="Diploma/Certificado"
-                                                                                           class="btn btn-success btn-circle"
+                                                                                           class="btn btn-soft-success btn-icon btn-sm"
                                                                                            onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                            href="#">
-                                                                                            <i class="far fa-scroll"></i>
+                                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                         </a>
 
                                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                             {% if formando.classificacao == nota_mais_alta %}
                                                                                                 <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                                   class="btn btn-warning btn-circle"
+                                                                                                   class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                    href="#">
-                                                                                                    <i class="far fa-scroll"></i>
+                                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                                 </a>
                                                                                             {% endif %}
                                                                                         {% endif %}
 
                                                                                     {% elif formando.diploma_certificado == "Com Aproveitamento" %}
                                                                                         <a title="Diploma/Certificado"
-                                                                                           class="btn btn-success btn-circle"
+                                                                                           class="btn btn-soft-success btn-icon btn-sm"
                                                                                            onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                            href="#">
-                                                                                            <i class="far fa-scroll"></i>
+                                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                         </a>
 
                                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                             {% if formando.classificacao == nota_mais_alta %}
                                                                                                 <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                                   class="btn btn-warning btn-circle"
+                                                                                                   class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                    href="#">
-                                                                                                    <i class="far fa-scroll"></i>
+                                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                                 </a>
                                                                                             {% endif %}
                                                                                         {% endif %}
 
                                                                                     {% elif formando.diploma_certificado == "Frequência" %}
                                                                                         <a title="Diploma/Certificado"
-                                                                                           class="btn btn-success btn-circle"
+                                                                                           class="btn btn-soft-success btn-icon btn-sm"
                                                                                            onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                            href="#">
-                                                                                            <i class="far fa-scroll"></i>
+                                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                         </a>
 
                                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                             {% if formando.classificacao == nota_mais_alta %}
                                                                                                 <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                                   class="btn btn-warning btn-circle"
+                                                                                                   class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                    href="#">
-                                                                                                    <i class="far fa-scroll"></i>
+                                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                                 </a>
                                                                                             {% endif %}
                                                                                         {% endif %}
 
                                                                                     {% endif %}<br>
-                                                                                    <h4 class="text-navy">COM
-                                                                                        APROVEITAMENTO</h4>
+                                                                                    <p class="fw-semibold small mb-1">COM
+                                                                                        APROVEITAMENTO</p>
                                                                                 {% else %}
                                                                                     {% if formando.diploma_certificado == "Nota Classificativa" %}
                                                                                         <a title="Diploma/Certificado"
-                                                                                           class="btn btn-success btn-circle"
+                                                                                           class="btn btn-soft-success btn-icon btn-sm"
                                                                                            onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                            href="#">
-                                                                                            <i class="far fa-scroll"></i>
+                                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                         </a>
 
                                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                             {% if formando.classificacao == nota_mais_alta %}
                                                                                                 <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                                   class="btn btn-warning btn-circle"
+                                                                                                   class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                    href="#">
-                                                                                                    <i class="far fa-scroll"></i>
+                                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                                 </a>
                                                                                             {% endif %}
                                                                                         {% endif %}
 
                                                                                     {% elif formando.diploma_certificado == "Com Aproveitamento" %}
                                                                                         <a title="Diploma/Certificado"
-                                                                                           class="btn btn-success btn-circle"
+                                                                                           class="btn btn-soft-success btn-icon btn-sm"
                                                                                            onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                            href="#">
-                                                                                            <i class="far fa-scroll"></i>
+                                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                         </a>
 
                                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                             {% if formando.classificacao == nota_mais_alta %}
                                                                                                 <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                                   class="btn btn-warning btn-circle"
+                                                                                                   class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                    href="#">
-                                                                                                    <i class="far fa-scroll"></i>
+                                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                                 </a>
                                                                                             {% endif %}
                                                                                         {% endif %}
 
                                                                                     {% elif formando.diploma_certificado == "Frequência" %}
                                                                                         <a title="Diploma/Certificado"
-                                                                                           class="btn btn-success btn-circle"
+                                                                                           class="btn btn-soft-success btn-icon btn-sm"
                                                                                            onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                            href="#">
-                                                                                            <i class="far fa-scroll"></i>
+                                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                         </a>
 
                                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                             {% if formando.classificacao == nota_mais_alta %}
                                                                                                 <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                                   class="btn btn-warning btn-circle"
+                                                                                                   class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                                    href="#">
-                                                                                                    <i class="far fa-scroll"></i>
+                                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                                 </a>
                                                                                             {% endif %}
                                                                                         {% endif %}
 
                                                                                     {% endif %}<br>
-                                                                                    <h4 class="text-navy">COM NOTA
-                                                                                        MÍNIMA</h4>
+                                                                                    <p class="fw-semibold small mb-1">COM NOTA
+                                                                                        MÍNIMA</p>
                                                                                 {% endif %}
                                                                                 <h5>
                                                                                     {% if formando.classificacao > 0 %}
@@ -1359,12 +1258,10 @@
                                                                         {{ formando.formacao_em_curso.pfa.numero|upper }}
                                                                         <b>{{ formando.formacao_em_curso.pfa.oferta_formativa.designacao_abreviada|upper }}</b>
                                                                         <br>
-                                                                        <span class="text-navy"><i
-                                                                                class="fas fa-play-circle"></i></span>
+                                                                        <span class="text-primary"><i class="ti ti-player-play" aria-hidden="true"></i></span>
                                                                         {{ formando.formacao_em_curso.pfa.data_inicio|date:'d/m/Y' }}
                                                                         <br>
-                                                                        <span class="text-danger"><i
-                                                                                class="fas fa-stop-circle"></i></span>
+                                                                        <span class="text-danger"><i class="ti ti-player-stop" aria-hidden="true"></i></span>
                                                                         {{ formando.formacao_em_curso.pfa.data_fim|date:'d/m/Y' }}
                                                                     </td>
                                                                 </tr>
@@ -1380,69 +1277,69 @@
 
                                                     <table class="" style="width: 100%;">
                                                         <tr style="border-top: 2px solid transparent">
-                                                            <td style="width: 35%; background-color: rgba(0, 0, 0, 0.03); text-align: center; vertical-align: middle; border-top-left-radius: 10px; border-bottom-left-radius: 10px;">
+                                                            <td class="text-end text-nowrap">
 
 
                                                                 {% if formando.aproveitamento == "Com Aproveitamento" %}
                                                                     {% if formando.diploma_certificado == "Nota Classificativa" %}
                                                                         <a title="Diploma/Certificado"
-                                                                           class="btn btn-success btn-circle"
+                                                                           class="btn btn-soft-success btn-icon btn-sm"
                                                                            onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                            href="#">
-                                                                            <i class="far fa-scroll"></i>
+                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                         </a>
 
                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                             {% if formando.classificacao == nota_mais_alta %}
                                                                                 <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                   class="btn btn-warning btn-circle"
+                                                                                   class="btn btn-soft-warning btn-icon btn-sm"
                                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                    href="#">
-                                                                                    <i class="far fa-scroll"></i>
+                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                 </a>
                                                                             {% endif %}
                                                                         {% endif %}
 
                                                                     {% elif formando.diploma_certificado == "Com Aproveitamento" %}
                                                                         <a title="Diploma/Certificado"
-                                                                           class="btn btn-success btn-circle"
+                                                                           class="btn btn-soft-success btn-icon btn-sm"
                                                                            onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                            href="#">
-                                                                            <i class="far fa-scroll"></i>
+                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                         </a>
 
                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                             {% if formando.classificacao == nota_mais_alta %}
                                                                                 <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                   class="btn btn-warning btn-circle"
+                                                                                   class="btn btn-soft-warning btn-icon btn-sm"
                                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                    href="#">
-                                                                                    <i class="far fa-scroll"></i>
+                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                 </a>
                                                                             {% endif %}
                                                                         {% endif %}
 
                                                                     {% elif formando.diploma_certificado == "Frequência" %}
                                                                         <a title="Diploma/Certificado"
-                                                                           class="btn btn-success btn-circle"
+                                                                           class="btn btn-soft-success btn-icon btn-sm"
                                                                            onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                            href="#">
-                                                                            <i class="far fa-scroll"></i>
+                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                         </a>
 
                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                             {% if formando.classificacao == nota_mais_alta %}
                                                                                 <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                   class="btn btn-warning btn-circle"
+                                                                                   class="btn btn-soft-warning btn-icon btn-sm"
                                                                                         {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                    href="#">
-                                                                                    <i class="far fa-scroll"></i>
+                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                 </a>
                                                                             {% endif %}
                                                                         {% endif %}
 
                                                                     {% endif %}<br>
-                                                                    <h4 class="text-navy">COM APROVEITAMENTO</h4>
+                                                                    <p class="fw-semibold small mb-1">COM APROVEITAMENTO</p>
                                                                     <h5>
                                                                         {% if formando.classificacao > 0 %}
                                                                             {{ formando.classificacao }}
@@ -1481,125 +1378,125 @@
                                                                         {% if formando.aproveitamento == "Com Aproveitamento" %}
                                                                             {% if formando.diploma_certificado == "Nota Classificativa" %}
                                                                                 <a title="Diploma/Certificado"
-                                                                                   class="btn btn-success btn-circle"
+                                                                                   class="btn btn-soft-success btn-icon btn-sm"
                                                                                    onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                    href="#">
-                                                                                    <i class="far fa-scroll"></i>
+                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                 </a>
 
                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                     {% if formando.classificacao == nota_mais_alta %}
                                                                                         <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                           class="btn btn-warning btn-circle"
+                                                                                           class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                            href="#">
-                                                                                            <i class="far fa-scroll"></i>
+                                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                         </a>
                                                                                     {% endif %}
                                                                                 {% endif %}
 
                                                                             {% elif formando.diploma_certificado == "Com Aproveitamento" %}
                                                                                 <a title="Diploma/Certificado"
-                                                                                   class="btn btn-success btn-circle"
+                                                                                   class="btn btn-soft-success btn-icon btn-sm"
                                                                                    onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                    href="#">
-                                                                                    <i class="far fa-scroll"></i>
+                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                 </a>
 
                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                     {% if formando.classificacao == nota_mais_alta %}
                                                                                         <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                           class="btn btn-warning btn-circle"
+                                                                                           class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                            href="#">
-                                                                                            <i class="far fa-scroll"></i>
+                                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                         </a>
                                                                                     {% endif %}
                                                                                 {% endif %}
 
                                                                             {% elif formando.diploma_certificado == "Frequência" %}
                                                                                 <a title="Diploma/Certificado"
-                                                                                   class="btn btn-success btn-circle"
+                                                                                   class="btn btn-soft-success btn-icon btn-sm"
                                                                                    onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                    href="#">
-                                                                                    <i class="far fa-scroll"></i>
+                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                 </a>
 
                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                     {% if formando.classificacao == nota_mais_alta %}
                                                                                         <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                           class="btn btn-warning btn-circle"
+                                                                                           class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                            href="#">
-                                                                                            <i class="far fa-scroll"></i>
+                                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                         </a>
                                                                                     {% endif %}
                                                                                 {% endif %}
 
                                                                             {% endif %}<br>
-                                                                            <h4 class="text-navy">COM
-                                                                                APROVEITAMENTO</h4>
+                                                                            <p class="fw-semibold small mb-1">COM
+                                                                                APROVEITAMENTO</p>
                                                                         {% else %}
                                                                             {% if formando.diploma_certificado == "Nota Classificativa" %}
                                                                                 <a title="Diploma/Certificado"
-                                                                                   class="btn btn-success btn-circle"
+                                                                                   class="btn btn-soft-success btn-icon btn-sm"
                                                                                    onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                    href="#">
-                                                                                    <i class="far fa-scroll"></i>
+                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                 </a>
 
                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                     {% if formando.classificacao == nota_mais_alta %}
                                                                                         <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                           class="btn btn-warning btn-circle"
+                                                                                           class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                            href="#">
-                                                                                            <i class="far fa-scroll"></i>
+                                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                         </a>
                                                                                     {% endif %}
                                                                                 {% endif %}
 
                                                                             {% elif formando.diploma_certificado == "Com Aproveitamento" %}
                                                                                 <a title="Diploma/Certificado"
-                                                                                   class="btn btn-success btn-circle"
+                                                                                   class="btn btn-soft-success btn-icon btn-sm"
                                                                                    onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                    href="#">
-                                                                                    <i class="far fa-scroll"></i>
+                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                 </a>
 
                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                     {% if formando.classificacao == nota_mais_alta %}
                                                                                         <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                           class="btn btn-warning btn-circle"
+                                                                                           class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                            href="#">
-                                                                                            <i class="far fa-scroll"></i>
+                                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                         </a>
                                                                                     {% endif %}
                                                                                 {% endif %}
 
                                                                             {% elif formando.diploma_certificado == "Frequência" %}
                                                                                 <a title="Diploma/Certificado"
-                                                                                   class="btn btn-success btn-circle"
+                                                                                   class="btn btn-soft-success btn-icon btn-sm"
                                                                                    onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/imprimir/','_blank');"
                                                                                    href="#">
-                                                                                    <i class="far fa-scroll"></i>
+                                                                                    <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                 </a>
 
                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %}
                                                                                     {% if formando.classificacao == nota_mais_alta %}
                                                                                         <a title="Diploma/Certificado de Melhor Classificado"
-                                                                                           class="btn btn-warning btn-circle"
+                                                                                           class="btn btn-soft-warning btn-icon btn-sm"
                                                                                                 {% if formando.formacao_em_curso.pfa.oferta_formativa.com_certificado_melhor_classificado == True %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_ic/imprimir/','_blank');" {% else %} onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/formacao/{{ formando.formacao_em_curso.id }}/diploma_certificado/{{ formando.formacao_em_curso.pfa.oferta_formativa.id }}/melhor_classificado_geral/imprimir/','_blank');" {% endif %}
                                                                                            href="#">
-                                                                                            <i class="far fa-scroll"></i>
+                                                                                            <i class="ti ti-certificate" aria-hidden="true"></i>
                                                                                         </a>
                                                                                     {% endif %}
                                                                                 {% endif %}
 
                                                                             {% endif %}<br>
-                                                                            <h4 class="text-navy">COM NOTA
-                                                                                MÍNIMA</h4>
+                                                                            <p class="fw-semibold small mb-1">COM NOTA
+                                                                                MÍNIMA</p>
                                                                         {% endif %}
                                                                         <h5>
                                                                             {% if formando.classificacao > 0 %}
@@ -1655,12 +1552,10 @@
                                                                 {{ formando.formacao_em_curso.pfa.numero|upper }}
                                                                 <b>{{ formando.formacao_em_curso.pfa.oferta_formativa.designacao_abreviada|upper }}</b>
                                                                 <br>
-                                                                <span class="text-navy"><i
-                                                                        class="fas fa-play-circle"></i></span>
+                                                                <span class="text-primary"><i class="ti ti-player-play" aria-hidden="true"></i></span>
                                                                 {{ formando.formacao_em_curso.pfa.data_inicio|date:'d/m/Y' }}
                                                                 <br>
-                                                                <span class="text-danger"><i
-                                                                        class="fas fa-stop-circle"></i></span>
+                                                                <span class="text-danger"><i class="ti ti-player-stop" aria-hidden="true"></i></span>
                                                                 {{ formando.formacao_em_curso.pfa.data_fim|date:'d/m/Y' }}
                                                             </td>
                                                         </tr>
@@ -1672,7 +1567,7 @@
 
                                         </td>
 
-                                        <td style="vertical-align: middle;">
+                                        <td>
                                             <div style="padding-top: 10px;">
                                                 {% for formando in formando.user_nao_vinculado.formando_nao_vinculado_perfil.all %}
                                                     {% if formando.ueo %}
@@ -1680,12 +1575,10 @@
                                                     {% endif %}
                                                     {% if formando.cartao_acesso == True and formando.cartao_parqueamento == True and formando.ca_devolvido == False and formando.cp_devolvido == False %}
                                                         {% if formando.cartao_acesso == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Acesso<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Acesso<br>
                                                         {% endif %}
                                                         {% if formando.cartao_parqueamento == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Parqueamento<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Parqueamento<br>
                                                         {% endif %}
                                                         {% if formando.numero_cartao %}
                                                             <h3>F{% if formando.numero_cartao >= 0 and formando.numero_cartao < 10 %}0{{ formando.numero_cartao }}{% else %}{{ formando.numero_cartao }}{% endif %}
@@ -1695,12 +1588,10 @@
 
                                                     {% elif formando.cartao_acesso == True and formando.cartao_parqueamento == True and formando.ca_devolvido == False and formando.cp_devolvido == True %}
                                                         {% if formando.cartao_acesso == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Acesso<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Acesso<br>
                                                         {% endif %}
                                                         {% if formando.cartao_parqueamento == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Parqueamento<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Parqueamento<br>
                                                         {% endif %}
                                                         {% if formando.numero_cartao %}
                                                             <h3>F{% if formando.numero_cartao >= 0 and formando.numero_cartao < 10 %}0{{ formando.numero_cartao }}{% else %}{{ formando.numero_cartao }}{% endif %}
@@ -1710,12 +1601,10 @@
 
                                                     {% elif formando.cartao_acesso == True and formando.cartao_parqueamento == True and formando.ca_devolvido == True and formando.cp_devolvido == False %}
                                                         {% if formando.cartao_acesso == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Acesso<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Acesso<br>
                                                         {% endif %}
                                                         {% if formando.cartao_parqueamento == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Parqueamento<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Parqueamento<br>
                                                         {% endif %}
                                                         {% if formando.numero_cartao %}
                                                             <h3>F{% if formando.numero_cartao >= 0 and formando.numero_cartao < 10 %}0{{ formando.numero_cartao }}{% else %}{{ formando.numero_cartao }}{% endif %}
@@ -1725,12 +1614,10 @@
 
                                                     {% elif formando.cartao_acesso == True and formando.cartao_parqueamento == False and formando.ca_devolvido == False and formando.cp_devolvido == False %}
                                                         {% if formando.cartao_acesso == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Acesso<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Acesso<br>
                                                         {% endif %}
                                                         {% if formando.cartao_parqueamento == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Parqueamento<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Parqueamento<br>
                                                         {% endif %}
                                                         {% if formando.numero_cartao %}
                                                             <h3>F{% if formando.numero_cartao >= 0 and formando.numero_cartao < 10 %}0{{ formando.numero_cartao }}{% else %}{{ formando.numero_cartao }}{% endif %}
@@ -1740,12 +1627,10 @@
 
                                                     {% elif formando.cartao_acesso == True and formando.cartao_parqueamento == False and formando.ca_devolvido == False and formando.cp_devolvido == True %}
                                                         {% if formando.cartao_acesso == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Acesso<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Acesso<br>
                                                         {% endif %}
                                                         {% if formando.cartao_parqueamento == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Parqueamento<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Parqueamento<br>
                                                         {% endif %}
                                                         {% if formando.numero_cartao %}
                                                             <h3>F{% if formando.numero_cartao >= 0 and formando.numero_cartao < 10 %}0{{ formando.numero_cartao }}{% else %}{{ formando.numero_cartao }}{% endif %}
@@ -1755,12 +1640,10 @@
 
                                                     {% elif formando.cartao_acesso == False and formando.cartao_parqueamento == True and formando.ca_devolvido == False and formando.cp_devolvido == False %}
                                                         {% if formando.cartao_acesso == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Acesso<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Acesso<br>
                                                         {% endif %}
                                                         {% if formando.cartao_parqueamento == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Parqueamento<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Parqueamento<br>
                                                         {% endif %}
                                                         {% if formando.numero_cartao %}
                                                             <h3>F{% if formando.numero_cartao >= 0 and formando.numero_cartao < 10 %}0{{ formando.numero_cartao }}{% else %}{{ formando.numero_cartao }}{% endif %}
@@ -1770,12 +1653,10 @@
 
                                                     {% elif formando.cartao_acesso == False and formando.cartao_parqueamento == True and formando.ca_devolvido == True and formando.cp_devolvido == False %}
                                                         {% if formando.cartao_acesso == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Acesso<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Acesso<br>
                                                         {% endif %}
                                                         {% if formando.cartao_parqueamento == True %}
-                                                            <i class="fas fa-check-square text-success"></i>
-                                                            Cartão Parqueamento<br>
+                                                            <i class="ti ti-square-check text-success me-1" aria-hidden="true"></i>Cartão Parqueamento<br>
                                                         {% endif %}
                                                         {% if formando.numero_cartao %}
                                                             <h3>F{% if formando.numero_cartao >= 0 and formando.numero_cartao < 10 %}0{{ formando.numero_cartao }}{% else %}{{ formando.numero_cartao }}{% endif %}
@@ -1788,9 +1669,9 @@
                                             </div>
                                         </td>
 
-                                        <td style="vertical-align: middle; text-align: center;">
+                                        <td style="text-align: center;">
                                             <a title="Perfil"
-                                               class="btn btn-primary btn-circle btn-outline"
+                                               class="btn btn-soft-primary btn-sm"
                                                href="/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/perfil/">
                                                 <span class="fa fa-user"></span>
                                             </a>
@@ -1809,6 +1690,7 @@
             {% include "footer.html" %}
         </div>
     </div>
+    <script src="{% static 'gestao/js/secform.js' %}?v=4" defer></script>
 {% endblock content %}
 
 

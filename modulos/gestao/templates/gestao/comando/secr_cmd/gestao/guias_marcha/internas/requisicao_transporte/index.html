@@ -1,141 +1,108 @@
-{% extends 'base.html' %}
+{% extends 'gestao/comando/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
 
 {% block content %}
-    <div id="wrapper">
+    <div class="wrapper comando-layout unidade-layout unidade-acoes-coerentes">
         {% include 'gestao/comando/secr_cmd/gestao/guias_marcha/internas/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>SECRETARIA DE COMANDO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/dashboard/">Secretaria de Comando</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/">Gestão</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/guias_marcha/">Guias de Marcha</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/">Internas</a></li>
-                        <li class="breadcrumb-item active"><strong>Requisição de Transporte</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2">
-                </div>
-            </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>REQUISIÇÃO DE TRANSPORTE DE PESSOAL
-                            <small class="m-l-sm">Pedidos de Requisição de Transporte de Pessoal.</small>
-                            <span class="float-right messages">
-                                {% if messages %}
-                                    {% for message in messages %}
-                                        <button class="btn btn-primary btn-xs"><i
-                                                class="fas fa-check"></i> {{ message }}</button>
-                                    {% endfor %}
-                                {% endif %}
-                        </span>
-                        </h4>
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            {% include 'titulo_pagina.html' with titulo_pagina='Requisição de Transporte' %}
+            <div class="container-fluid">
+                {% for message in messages %}
+                    <div class="alert {% if message.level_tag == 'error' %}alert-danger{% else %}alert-{{ message.level_tag|default:'info' }}{% endif %}" role="status">{{ message }}</div>
+                {% endfor %}
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title">Requisições de Transporte de Pessoal</h4>
                     </div>
-                    <div class="ibox-content" style="">
-
-                        <button class="btn btn-danger btn-xs"
-                                onclick="location.href = '/gestao/comando/secr_cmd/gestao/guias_marcha/internas/requisicao_transporte/adicionar/';"
-                                href="#"><i class="fas fa-plus-circle"></i> Adicionar
-                        </button>
-
-                        <button class="btn btn-danger btn-outline btn-xs"
-                                onclick="location.href = '/gestao/comando/secr_cmd/gestao/guias_marcha/internas/';"
-                                href="#"><i class="far fa-backward"></i> Voltar
-                        </button>
-                        <br>
-                        <hr>
-
-                        <div class="table-responsive">
-                            <table id="lista_requisicao_transporte" class="ui celled table"
-                                   style="width:100%; font-size: 11px;">
-                                <thead style="background-color: rgba(95,184,154,0.3)">
-                                <tr>
-                                    <th></th>
-                                    <th>N.º</th>
-                                    <th>Data</th>
-                                    <th>Tipo</th>
-                                    <th>Utente</th>
-                                    <th>Partida/Destino</th>
-                                    <th style="width: 10%;"></th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                {% for requisicao in requisicoes %}
-                                    <tr>
-                                        <td></td>
-                                        <td style="vertical-align: middle; ">
-                                            611{% if requisicao.requisicao_nr_1 %}{{ requisicao.nr_primeiro_digito }}{{ requisicao.nr_segundo_digito }}{{ requisicao.nr_terceiro_digito }}{% else %}<span class="text-danger">_ _ _</span>{% endif %}
-                                        </td>
-                                        <td style="vertical-align: middle; ">
-                                            {% if requisicao.data %}{{ requisicao.data|date:'d/m/Y' }}{% endif %}
-                                        </td>
-
-                                        <td style="vertical-align: middle; ">
-                                            {% if requisicao.via_ferea_c1 or requisicao.via_ferea_c5 %}
-                                                Via Férrea
-                                            {% endif %}
-                                            {% if requisicao.via_rodoviaria_c1 or requisicao.via_rodoviaria_c5 or requisicao.via_rodoviaria_c9 %}
-                                                Via Rodoviária
-                                            {% endif %}
-                                            {% if requisicao.via_fluvial_maritima_c1 or requisicao.via_fluvial_maritima_c5 %}
-                                                Via Fluvial ou Maritima
-                                            {% endif %}
-                                        </td>
-
-                                        <td style="vertical-align: middle; ">
-                                            {% if requisicao.utente_1 %}
-                                                {{ requisicao.utente_1 }}
-                                            {% endif %}
-                                            {% if requisicao.utente_2 %}
-                                                <br>{{ requisicao.utente_2 }}
-                                            {% endif %}
-                                            {% if requisicao.utente_3 %}
-                                                <br>{{ requisicao.utente_3 }}
-                                            {% endif %}
-                                        </td>
-
-                                        <td style="vertical-align: middle; ">
-                                            {% if requisicao.via_ferea_c3 %}{{ requisicao.via_ferea_c3 }}{% endif %}{% if requisicao.via_ferea_c4 %}/{{ requisicao.via_ferea_c4 }}<br>{% endif %}
-                                            {% if requisicao.via_ferea_c7 %}{{ requisicao.via_ferea_c7 }}{% endif %}{% if requisicao.via_ferea_c8 %}/{{ requisicao.via_ferea_c8 }}<br>{% endif %}
-                                            {% if requisicao.via_rodoviaria_c3 %}{{ requisicao.via_rodoviaria_c3 }}{% endif %}{% if requisicao.via_rodoviaria_c4 %}/{{ requisicao.via_rodoviaria_c4 }}<br>{% endif %}
-                                            {% if requisicao.via_rodoviaria_c7 %}{{ requisicao.via_rodoviaria_c7 }}{% endif %}{% if requisicao.via_rodoviaria_c8 %}/{{ requisicao.via_rodoviaria_c8 }}<br>{% endif %}
-                                            {% if requisicao.via_rodoviaria_c11 %}{{ requisicao.via_rodoviaria_c11 }}{% endif %}{% if requisicao.via_rodoviaria_c12 %}/{{ requisicao.via_rodoviaria_c12 }}<br>{% endif %}
-                                            {% if requisicao.via_fluvial_maritima_c3 %}{{ requisicao.via_fluvial_maritima_c3 }}{% endif %}{% if requisicao.via_fluvial_maritima_c4 %}/{{ requisicao.via_fluvial_maritima_c4 }}<br>{% endif %}
-                                            {% if requisicao.via_fluvial_maritima_c7 %}{{ requisicao.via_fluvial_maritima_c7 }}{% endif %}{% if requisicao.via_fluvial_maritima_c8 %}/{{ requisicao.via_fluvial_maritima_c8 }}{% endif %}
-                                        </td>
-
-                                        <td style="vertical-align: middle;" align="center">
-
-                                            <a title="Imprimir"
-                                               class="btn btn-success btn-circle"
-                                               onclick="window.open('/gestao/comando/secr_cmd/gestao/guias_marcha/internas/requisicao_transporte/{{ requisicao.id }}/imprimir/','_blank');"
-                                               href="#"><span
-                                                    class="fas fa-print"></span>
-                                            </a>
-
-                                            <a title="Apagar"
-                                               class="btn btn-danger btn-circle btn-outline"
-                                               href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/requisicao_transporte/{{ requisicao.id }}/apagar/"><span
-                                                    class="fas fa-times"></span>
-                                            </a>
-
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                                </tbody>
-                            </table>
+                    <div class="card-body py-3">
+                        <div id="barra-requisicao-transporte" class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                            {% include 'unidade/_campo_pesquisa_tabela.html' %}
+                            <button type="button" class="btn btn-light btn-sm" data-limpar-tabela><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                            <output class="bg-light text-body rounded px-2 py-1" role="status"></output>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                                <a href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/" class="btn btn-light btn-sm"><i class="ti ti-arrow-left" aria-hidden="true"></i>Voltar</a>
+                                <a href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/requisicao_transporte/adicionar/" class="btn btn-primary btn-sm"><i class="ti ti-plus" aria-hidden="true"></i>Adicionar</a>
+                            </div>
                         </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table id="lista_requisicao_transporte" class="table table-sm table-hover align-middle mb-0 comando-tabela-guias">
+                            <thead class="table-light align-middle">
+                            <tr>
+                                <th>N.º</th>
+                                <th>Data</th>
+                                <th>Tipo</th>
+                                <th>Utente</th>
+                                <th>Partida/Destino</th>
+                                <th scope="col" class="text-end pe-3">Ações</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for requisicao in requisicoes %}
+                                <tr>
+                                    <td>
+                                        611{% if requisicao.requisicao_nr_1 %}{{ requisicao.nr_primeiro_digito }}{{ requisicao.nr_segundo_digito }}{{ requisicao.nr_terceiro_digito }}{% else %}<span class="text-danger">_ _ _</span>{% endif %}
+                                    </td>
+                                    <td>
+                                        {% if requisicao.data %}{{ requisicao.data|date:'d/m/Y' }}{% endif %}
+                                    </td>
+                                    <td>
+                                        {% if requisicao.via_ferea_c1 or requisicao.via_ferea_c5 %}
+                                            Via Férrea
+                                        {% endif %}
+                                        {% if requisicao.via_rodoviaria_c1 or requisicao.via_rodoviaria_c5 or requisicao.via_rodoviaria_c9 %}
+                                            Via Rodoviária
+                                        {% endif %}
+                                        {% if requisicao.via_fluvial_maritima_c1 or requisicao.via_fluvial_maritima_c5 %}
+                                            Via Fluvial ou Marítima
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if requisicao.utente_1 %}
+                                            {{ requisicao.utente_1 }}
+                                        {% endif %}
+                                        {% if requisicao.utente_2 %}
+                                            <br>{{ requisicao.utente_2 }}
+                                        {% endif %}
+                                        {% if requisicao.utente_3 %}
+                                            <br>{{ requisicao.utente_3 }}
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if requisicao.via_ferea_c3 %}{{ requisicao.via_ferea_c3 }}{% endif %}{% if requisicao.via_ferea_c4 %}/{{ requisicao.via_ferea_c4 }}<br>{% endif %}
+                                        {% if requisicao.via_ferea_c7 %}{{ requisicao.via_ferea_c7 }}{% endif %}{% if requisicao.via_ferea_c8 %}/{{ requisicao.via_ferea_c8 }}<br>{% endif %}
+                                        {% if requisicao.via_rodoviaria_c3 %}{{ requisicao.via_rodoviaria_c3 }}{% endif %}{% if requisicao.via_rodoviaria_c4 %}/{{ requisicao.via_rodoviaria_c4 }}<br>{% endif %}
+                                        {% if requisicao.via_rodoviaria_c7 %}{{ requisicao.via_rodoviaria_c7 }}{% endif %}{% if requisicao.via_rodoviaria_c8 %}/{{ requisicao.via_rodoviaria_c8 }}<br>{% endif %}
+                                        {% if requisicao.via_rodoviaria_c11 %}{{ requisicao.via_rodoviaria_c11 }}{% endif %}{% if requisicao.via_rodoviaria_c12 %}/{{ requisicao.via_rodoviaria_c12 }}<br>{% endif %}
+                                        {% if requisicao.via_fluvial_maritima_c3 %}{{ requisicao.via_fluvial_maritima_c3 }}{% endif %}{% if requisicao.via_fluvial_maritima_c4 %}/{{ requisicao.via_fluvial_maritima_c4 }}<br>{% endif %}
+                                        {% if requisicao.via_fluvial_maritima_c7 %}{{ requisicao.via_fluvial_maritima_c7 }}{% endif %}{% if requisicao.via_fluvial_maritima_c8 %}/{{ requisicao.via_fluvial_maritima_c8 }}{% endif %}
+                                    </td>
+                                    <td class="text-end text-nowrap pe-3" style="width: 1%;">
+                                        <a title="Imprimir" aria-label="Imprimir" class="btn btn-soft-info btn-icon btn-sm"
+                                           href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/requisicao_transporte/{{ requisicao.id }}/imprimir/" target="_blank" rel="noopener"><i class="ti ti-printer" aria-hidden="true"></i></a>
+                                        <a title="Apagar" aria-label="Apagar" class="btn btn-soft-danger btn-icon btn-sm"
+                                           href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/requisicao_transporte/{{ requisicao.id }}/apagar/"><i class="ti ti-trash" aria-hidden="true"></i></a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            prepararTabelaComando('#lista_requisicao_transporte', {
+                barraPesquisa: '#barra-requisicao-transporte',
+                order: [],
+                columnDefs: [{targets: [0, 1, 2, 3, 4, 5], orderable: false}],
+                pageLength: Number.MAX_SAFE_INTEGER,
+            });
+        });
+    </script>
 {% endblock content %}

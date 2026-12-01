@@ -1,448 +1,353 @@
-{% load static %}
-{% load admin_tags %}
-{% load relatorio_extras %}
+{% extends 'unidade/layout.html' %}
+{% load static admin_tags relatorio_extras %}
 
-<!DOCTYPE html>
-<html lang="pt">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GesRU</title>
-
-    <link rel="shortcut icon" href="{% static 'img/icones/favicon.ico' %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/bootstrap.min.css" %}">
-    <link rel="stylesheet" href="{% static "assets/font-awesome-pro/css/all.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/iCheck/custom.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/select2/select2.min.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/select2/select2-bootstrap4.min.css" %}">
-    <link rel="stylesheet" href="{% static "assets/xdsoft-jquery-datetimepicker/build/jquery.datetimepicker.min.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/animate.css" %}">
-    <link rel="stylesheet" href="{% static "templates/inspinia/css/style.css" %}">
-
+{% block estilos_adicionais %}
+    {{ block.super }}
     <style>
-        .centrado {
+        #id_edificios + .select2-container .select2-selection__choice {
+            background-color: #edf0f3;
+            border-color: #cfd7de;
+        }
+
+        #id_edificios + .select2-container
+        :is(.select2-selection__choice, .select2-selection__choice__display, .select2-selection__choice__remove) {
+            color: #343a40;
+        }
+
+        .aloj-relatorio-data {
+            width: min(100%, 10rem);
+            flex: 0 0 auto;
+        }
+
+        .aloj-relatorio-edificios {
+            flex: 1 1 20rem;
+            min-width: 0;
+        }
+
+        .aloj-relatorio-filtros :is(.form-control, .select2-selection--multiple, .btn) {
+            min-height: 36px;
+        }
+
+        :is(.rel-grid, .rel-15) {
+            width: 100%;
+            margin: 0;
+            font-size: .8125rem;
+            font-variant-numeric: tabular-nums;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        :is(.rel-grid, .rel-15) :is(th, td) {
+            padding: .375rem .625rem;
+            border-bottom: 1px solid var(--ins-border-color);
             vertical-align: middle;
-            text-align: center;
         }
 
-        .bg-feriado {
-            background-color: #f8d7da !important;
-            border: 1px solid #f5c6cb !important;
-            color: #831c24 !important;
+        :is(.rel-grid, .rel-15) tbody tr:last-child > * { border-bottom: 0; }
+        :is(.rel-grid, .rel-15) thead th { background: var(--ins-tertiary-bg); }
+        :is(.rel-grid, .rel-15) tbody tr:hover > * { background: var(--ins-tertiary-bg); }
+
+        .rel-grid .hdr-cama { background: color-mix(in srgb, var(--ins-warning) 17%, var(--ins-secondary-bg)); }
+        .rel-grid .hdr-armario { background: color-mix(in srgb, var(--ins-info) 15%, var(--ins-secondary-bg)); }
+        .rel-grid .hdr-outro { background: color-mix(in srgb, var(--ins-success) 14%, var(--ins-secondary-bg)); }
+        .rel-grid .subhdr { font-weight: 600; }
+
+        .rel-grid .col-edificio { min-width: 12rem; }
+        .rel-grid td.centrado { min-width: 3rem; }
+        .rel-global tbody td { font-size: .95rem; font-weight: 600; }
+
+        .centrado, .cell-15 { text-align: center; }
+        .sexo-ico { color: var(--ins-primary); }
+        .sexo-ico.fa-venus { color: #a64b86; }
+
+        .rel-15 .day-hdr { white-space: nowrap; }
+        .rel-15 .cell-15 { min-width: 2.45rem; }
+        .rel-15 .col-recurso {
+            position: sticky;
+            inset-inline-start: 0;
+            z-index: 1;
+            min-width: 6.5rem;
+            background: var(--ins-secondary-bg);
+            border-inline-end: 1px solid var(--ins-border-color);
         }
 
-        /* blocos do topo */
-        .box-rel {
-            border: 1px solid rgba(0, 0, 0, .18);
-            background: #fff;
-            padding: 10px;
-            border-radius: 6px;
-            margin-bottom: 12px;
-        }
-
-        .rel-title {
-            font-weight: 700;
-            text-transform: uppercase;
-            font-size: 12px;
-            text-align: center;
-            margin: 6px 0 8px;
-        }
-
-        table.rel-grid {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 12px;
-        }
-
-        table.rel-grid th,
-        table.rel-grid td {
-            border: 1px solid rgba(0, 0, 0, .25);
-            padding: 4px 6px;
-        }
-
-        /* cabeçalhos por tipo */
-        .hdr-cama {
-            background: #ffe08a;
-            font-weight: 700;
-        }
-
-        .hdr-armario {
-            background: #a7c7e7;
-            font-weight: 700;
-        }
-
-        .hdr-outro {
-            background: #b7e1a1;
-            font-weight: 700;
-        }
-
-        .subhdr {
-            background: rgba(0, 0, 0, .04);
-            font-weight: 700;
-        }
-
-        .sexo-ico {
-            font-size: 13px;
-            margin: 0 2px;
-        }
-
-        /* tabela 15 dias */
-        table.rel-15 {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 11px;
-        }
-
-        table.rel-15 th, table.rel-15 td {
-            border: 1px solid rgba(0, 0, 0, .25);
-            padding: 3px 4px;
-        }
-
-        .col-recurso {
-            width: 120px;
-            font-weight: 700;
-        }
-
-        .day-hdr {
-            font-weight: 700;
-        }
-
-        .hm-hdr {
-            font-size: 10px;
-            font-weight: 700;
-        }
-
-        .cell-15 {
-            min-width: 34px;
-            text-align: center;
+        .rel-15 thead .bg-feriado {
+            background: color-mix(in srgb, var(--ins-danger) 12%, var(--ins-secondary-bg));
         }
     </style>
-</head>
+{% endblock %}
 
-<body class="md-skin fixed-nav fixed-nav-basic fixed-sidebar">
-<div id="wrapper">
+{% block content %}
+<div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes">
     {% include 'unidade/gestao_alojamento/barra_lateral.html' %}
-    <div id="page-wrapper" class="gray-bg dashbard-1">
-        <div class="row border-bottom">
-            {% include 'cabecalho_principal.html' %}
-        </div>
+    {% include 'cabecalho_principal.html' %}
 
-        <div class="row wrapper border-bottom white-bg page-heading">
-            <div class="col-lg-10">
-                <h2>UNIDADE</h2>
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                    <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
-                    <li class="breadcrumb-item"><a href="/unidade/gestao_alojamento/">Gestão Alojamento</a></li>
-                    <li class="breadcrumb-item active"><strong>Relatório</strong></li>
-                </ol>
-            </div>
-        </div>
+    <div id="page-wrapper" class="content-page">
 
-        <div class="wrapper wrapper-content animated fadeInRight">
-            <div class="ibox">
-                <div class="ibox-title" style="border-bottom: 1px solid rgba(0,0,0,.2);">
-                    <h4>
-                        RELATÓRIO
-                        <small class="m-l-sm">Disponibilidade por género (Regra de Ouro por dependência)</small>
-                    </h4>
-                </div>
+        {% include 'titulo_pagina.html' with titulo_pagina='Relatório' %}
 
-                <div class="ibox-content">
-                    {% if erro %}
-                        <div class="alert alert-danger">{{ erro }}</div>
-                    {% endif %}
+        <div class="unidade-conteudo wrapper-content container-fluid">
+            {% if erro %}
+                <div class="alert alert-danger">{{ erro }}</div>
+            {% endif %}
 
-                    <!-- FILTROS -->
-                    <form method="get" class="box-rel">
-                        <div class="row">
-                            <div class="col-sm-3">
-                                <label>Filtrar Data:</label>
-                                <input type="text" name="data" id="id_data" class="form-control" value="{{ data_ref }}">
-                            </div>
-                            <div class="col-sm-9">
-                                <label>Edifícios:</label>
-                                <select name="edificios" id="id_edificios" class="form-control filtro-edificios" multiple>
-                                    {% for ed in lista_edificios %}
-                                        <option value="{{ ed.id }}" {% if ed.id in edificios_filtrados %}selected{% endif %}>
-                                            {{ ed.nome }}
-                                        </option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="row m-t-sm">
-                            <div class="col-sm-12">
-                                <button class="btn btn-primary" type="submit">
-                                    <i class="fa fa-search"></i> Filtrar
-                                </button>
-
-                                <span class="pull-right" style="margin-top: 8px;">
-                                    <strong>Data:</strong> {{ data_ref }}
-                                </span>
-                            </div>
-                        </div>
-                    </form>
-
-                    <!-- =========================================================
-                         DIA (TOTAL GLOBAL)
-                         ========================================================= -->
-                    <div class="box-rel">
-                        <div class="rel-title">TOTAL GLOBAL</div>
-
-                        <table class="rel-grid">
-                            <thead>
-                            <tr>
-                                <th class="hdr-cama centrado" colspan="4">Cama</th>
-                                <th class="hdr-armario centrado" colspan="4">Armário</th>
-                                <th class="hdr-outro centrado" colspan="4">Outro</th>
-                            </tr>
-                            <tr>
-                                <th class="subhdr centrado" colspan="2">Livre</th>
-                                <th class="subhdr centrado" colspan="2">Ocupado</th>
-
-                                <th class="subhdr centrado" colspan="2">Livre</th>
-                                <th class="subhdr centrado" colspan="2">Ocupado</th>
-
-                                <th class="subhdr centrado" colspan="2">Livre</th>
-                                <th class="subhdr centrado" colspan="2">Ocupado</th>
-                            </tr>
-                            <tr>
-                                <!-- Cama -->
-                                <th class="centrado">
-                                    <i class="fa-solid fa-mars text-success sexo-ico"></i>
-                                </th>
-                                <th class="centrado">
-                                    <i class="fa-solid fa-venus sexo-ico" style="color:#edcbe7;"></i>
-                                </th>
-                                <th class="centrado">
-                                    <i class="fa-solid fa-mars text-success sexo-ico"></i>
-                                </th>
-                                <th class="centrado">
-                                    <i class="fa-solid fa-venus sexo-ico" style="color:#edcbe7;"></i>
-                                </th>
-
-                                <!-- Armário -->
-                                <th class="centrado">
-                                    <i class="fa-solid fa-mars text-success sexo-ico"></i>
-                                </th>
-                                <th class="centrado">
-                                    <i class="fa-solid fa-venus sexo-ico" style="color:#edcbe7;"></i>
-                                </th>
-                                <th class="centrado">
-                                    <i class="fa-solid fa-mars text-success sexo-ico"></i>
-                                </th>
-                                <th class="centrado">
-                                    <i class="fa-solid fa-venus sexo-ico" style="color:#edcbe7;"></i>
-                                </th>
-
-                                <!-- Outro -->
-                                <th class="centrado">
-                                    <i class="fa-solid fa-mars text-success sexo-ico"></i>
-                                </th>
-                                <th class="centrado">
-                                    <i class="fa-solid fa-venus sexo-ico" style="color:#edcbe7;"></i>
-                                </th>
-                                <th class="centrado">
-                                    <i class="fa-solid fa-mars text-success sexo-ico"></i>
-                                </th>
-                                <th class="centrado">
-                                    <i class="fa-solid fa-venus sexo-ico" style="color:#edcbe7;"></i>
-                                </th>
-                            </tr>
-                            </thead>
-
-                            <tbody>
-                            <tr>
-                                <!-- Cama -->
-                                <td class="centrado">{{ totais_global_dia.Cama.livre.M }}</td>
-                                <td class="centrado">{{ totais_global_dia.Cama.livre.F }}</td>
-                                <td class="centrado">{{ totais_global_dia.Cama.ocup.M }}</td>
-                                <td class="centrado">{{ totais_global_dia.Cama.ocup.F }}</td>
-
-                                <!-- Armário -->
-                                <td class="centrado">{{ totais_global_dia.Armário.livre.M }}</td>
-                                <td class="centrado">{{ totais_global_dia.Armário.livre.F }}</td>
-                                <td class="centrado">{{ totais_global_dia.Armário.ocup.M }}</td>
-                                <td class="centrado">{{ totais_global_dia.Armário.ocup.F }}</td>
-
-                                <!-- Outro -->
-                                <td class="centrado">{{ totais_global_dia.Outro.livre.M }}</td>
-                                <td class="centrado">{{ totais_global_dia.Outro.livre.F }}</td>
-                                <td class="centrado">{{ totais_global_dia.Outro.ocup.M }}</td>
-                                <td class="centrado">{{ totais_global_dia.Outro.ocup.F }}</td>
-                            </tr>
-                            </tbody>
-                        </table>
+            <!-- FILTROS -->
+            <form method="get" class="card mb-3 aloj-relatorio-filtros">
+                <div class="card-body py-3">
+                <div class="d-flex flex-wrap align-items-end gap-2">
+                    <div class="aloj-relatorio-data">
+                        <label class="form-label" for="id_data">Data</label>
+                        <input type="text" name="data" id="id_data" class="form-control form-control-sm" autocomplete="off" data-gesrud-data-portugues value="{{ data_ref }}">
                     </div>
-
-                    <!-- =========================================================
-                         DIA (TOTAIS POR EDIFÍCIO)
-                         ========================================================= -->
-                    <div class="box-rel">
-                        <div class="rel-title">TOTAIS POR EDIFÍCIO</div>
-
-                        <table class="rel-grid">
-                            <thead>
-                            <tr>
-                                <th style="width:220px;"></th>
-                                <th class="hdr-cama centrado" colspan="4">Cama</th>
-                                <th class="hdr-armario centrado" colspan="4">Armário</th>
-                                <th class="hdr-outro centrado" colspan="4">Outro</th>
-                            </tr>
-                            <tr>
-                                <th class="subhdr"></th>
-
-                                <th class="subhdr centrado" colspan="2">Livre</th>
-                                <th class="subhdr centrado" colspan="2">Ocupado</th>
-
-                                <th class="subhdr centrado" colspan="2">Livre</th>
-                                <th class="subhdr centrado" colspan="2">Ocupado</th>
-
-                                <th class="subhdr centrado" colspan="2">Livre</th>
-                                <th class="subhdr centrado" colspan="2">Ocupado</th>
-                            </tr>
-                            <tr>
-                                <th class="subhdr">Edifício</th>
-
-                                <!-- Cama -->
-                                <th class="centrado"><i class="fa-solid fa-mars text-success sexo-ico"></i></th>
-                                <th class="centrado"><i class="fa-solid fa-venus sexo-ico" style="color:#edcbe7;"></i></th>
-                                <th class="centrado"><i class="fa-solid fa-mars text-success sexo-ico"></i></th>
-                                <th class="centrado"><i class="fa-solid fa-venus sexo-ico" style="color:#edcbe7;"></i></th>
-
-                                <!-- Armário -->
-                                <th class="centrado"><i class="fa-solid fa-mars text-success sexo-ico"></i></th>
-                                <th class="centrado"><i class="fa-solid fa-venus sexo-ico" style="color:#edcbe7;"></i></th>
-                                <th class="centrado"><i class="fa-solid fa-mars text-success sexo-ico"></i></th>
-                                <th class="centrado"><i class="fa-solid fa-venus sexo-ico" style="color:#edcbe7;"></i></th>
-
-                                <!-- Outro -->
-                                <th class="centrado"><i class="fa-solid fa-mars text-success sexo-ico"></i></th>
-                                <th class="centrado"><i class="fa-solid fa-venus sexo-ico" style="color:#edcbe7;"></i></th>
-                                <th class="centrado"><i class="fa-solid fa-mars text-success sexo-ico"></i></th>
-                                <th class="centrado"><i class="fa-solid fa-venus sexo-ico" style="color:#edcbe7;"></i></th>
-                            </tr>
-                            </thead>
-
-                            <tbody>
-                            {% for nome_ed, tot in totais_por_edificio_dia.items %}
-                                <tr>
-                                    <td><strong>{{ nome_ed }}</strong></td>
-
-                                    <!-- Cama -->
-                                    <td class="centrado">{{ tot.Cama.livre.M }}</td>
-                                    <td class="centrado">{{ tot.Cama.livre.F }}</td>
-                                    <td class="centrado">{{ tot.Cama.ocup.M }}</td>
-                                    <td class="centrado">{{ tot.Cama.ocup.F }}</td>
-
-                                    <!-- Armário -->
-                                    <td class="centrado">{{ tot.Armário.livre.M }}</td>
-                                    <td class="centrado">{{ tot.Armário.livre.F }}</td>
-                                    <td class="centrado">{{ tot.Armário.ocup.M }}</td>
-                                    <td class="centrado">{{ tot.Armário.ocup.F }}</td>
-
-                                    <!-- Outro -->
-                                    <td class="centrado">{{ tot.Outro.livre.M }}</td>
-                                    <td class="centrado">{{ tot.Outro.livre.F }}</td>
-                                    <td class="centrado">{{ tot.Outro.ocup.M }}</td>
-                                    <td class="centrado">{{ tot.Outro.ocup.F }}</td>
-                                </tr>
+                    <div class="aloj-relatorio-edificios">
+                        <label class="form-label" for="id_edificios">Edifícios</label>
+                        <select name="edificios" id="id_edificios" class="form-control filtro-edificios" multiple>
+                            {% for ed in lista_edificios %}
+                                <option value="{{ ed.id }}" {% if ed.id in edificios_filtrados %}selected{% endif %}>
+                                    {{ ed.nome }}
+                                </option>
                             {% endfor %}
-                            </tbody>
-                        </table>
+                        </select>
                     </div>
+                    <div class="ms-auto">
+                        <button class="btn btn-primary btn-sm" type="submit"><i class="ti ti-filter me-1" aria-hidden="true"></i>Filtrar</button>
+                    </div>
+                </div>
+                </div>
+            </form>
 
-                    <!-- =========================================================
-                         15 DIAS (LIVRES POR GÉNERO)
-                         ========================================================= -->
-                    <div class="box-rel">
-                        <div class="rel-title">DISPONIBILIDADE (15 DIAS)</div>
+            <!-- =========================================================
+                 DIA (TOTAL GLOBAL)
+                 ========================================================= -->
+            <div class="card mb-3">
+                <div class="card-header py-2"><h5 class="card-title mb-0">TOTAL GLOBAL</h5></div>
 
-                        <div class="table-responsive">
-                            <table class="rel-15">
-                                <thead>
-                                <tr>
-                                    <th class="col-recurso centrado">RECURSO</th>
-                                    {% for d in dias_15 %}
-                                        {% with info=dias_info|get_item:d %}
-                                            <th class="centrado day-hdr {% if info.feriado or info.fim_de_semana %}bg-feriado{% endif %}" colspan="2">
-                                                {{ d|date:"d/m/Y" }}
-                                            </th>
-                                        {% endwith %}
-                                    {% endfor %}
-                                </tr>
-                                <tr>
-                                    <th class="centrado hm-hdr"></th>
-                                    {% for d in dias_15 %}
-                                        {% with info=dias_info|get_item:d %}
-                                            <th class="centrado hm-hdr {% if info.feriado or info.fim_de_semana %}bg-feriado{% endif %}">
-                                                <i class="fa-solid fa-mars text-success"></i>
-                                            </th>
-                                            <th class="centrado hm-hdr {% if info.feriado or info.fim_de_semana %}bg-feriado{% endif %}">
-                                                <i class="fa-solid fa-venus" style="color:#edcbe7;"></i>
-                                            </th>
-                                        {% endwith %}
-                                    {% endfor %}
-                                </tr>
-                                </thead>
+                <div class="table-responsive">
+                <table class="rel-grid rel-global" aria-label="Total global">
+                    <thead>
+                    <tr>
+                        <th class="hdr-cama centrado" colspan="4">Cama</th>
+                        <th class="hdr-armario centrado" colspan="4">Armário</th>
+                        <th class="hdr-outro centrado" colspan="4">Outro</th>
+                    </tr>
+                    <tr>
+                        <th class="subhdr centrado" colspan="2">Livre</th>
+                        <th class="subhdr centrado" colspan="2">Ocupado</th>
 
-                                <tbody>
-                                {% for tipo in "Cama,Armário,Outro"|split:"," %}
-                                    <tr>
-                                        <td class="col-recurso">{{ tipo }}</td>
-                                        {% for d in dias_15 %}
-                                            {% with cel=tabela_15|get_item:tipo|get_item:d %}
-                                                <td class="cell-15">{{ cel.M }}</td>
-                                                <td class="cell-15">{{ cel.F }}</td>
-                                            {% endwith %}
-                                        {% endfor %}
-                                    </tr>
+                        <th class="subhdr centrado" colspan="2">Livre</th>
+                        <th class="subhdr centrado" colspan="2">Ocupado</th>
+
+                        <th class="subhdr centrado" colspan="2">Livre</th>
+                        <th class="subhdr centrado" colspan="2">Ocupado</th>
+                    </tr>
+                    <tr>
+                        <!-- Cama -->
+                        <th class="centrado">
+                            <i class="fa-solid fa-mars sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Masculino</span>
+                        </th>
+                        <th class="centrado">
+                            <i class="fa-solid fa-venus sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Feminino</span>
+                        </th>
+                        <th class="centrado">
+                            <i class="fa-solid fa-mars sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Masculino</span>
+                        </th>
+                        <th class="centrado">
+                            <i class="fa-solid fa-venus sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Feminino</span>
+                        </th>
+
+                        <!-- Armário -->
+                        <th class="centrado">
+                            <i class="fa-solid fa-mars sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Masculino</span>
+                        </th>
+                        <th class="centrado">
+                            <i class="fa-solid fa-venus sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Feminino</span>
+                        </th>
+                        <th class="centrado">
+                            <i class="fa-solid fa-mars sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Masculino</span>
+                        </th>
+                        <th class="centrado">
+                            <i class="fa-solid fa-venus sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Feminino</span>
+                        </th>
+
+                        <!-- Outro -->
+                        <th class="centrado">
+                            <i class="fa-solid fa-mars sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Masculino</span>
+                        </th>
+                        <th class="centrado">
+                            <i class="fa-solid fa-venus sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Feminino</span>
+                        </th>
+                        <th class="centrado">
+                            <i class="fa-solid fa-mars sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Masculino</span>
+                        </th>
+                        <th class="centrado">
+                            <i class="fa-solid fa-venus sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Feminino</span>
+                        </th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    <tr>
+                        <!-- Cama -->
+                        <td class="centrado">{{ totais_global_dia.Cama.livre.M }}</td>
+                        <td class="centrado">{{ totais_global_dia.Cama.livre.F }}</td>
+                        <td class="centrado">{{ totais_global_dia.Cama.ocup.M }}</td>
+                        <td class="centrado">{{ totais_global_dia.Cama.ocup.F }}</td>
+
+                        <!-- Armário -->
+                        <td class="centrado">{{ totais_global_dia.Armário.livre.M }}</td>
+                        <td class="centrado">{{ totais_global_dia.Armário.livre.F }}</td>
+                        <td class="centrado">{{ totais_global_dia.Armário.ocup.M }}</td>
+                        <td class="centrado">{{ totais_global_dia.Armário.ocup.F }}</td>
+
+                        <!-- Outro -->
+                        <td class="centrado">{{ totais_global_dia.Outro.livre.M }}</td>
+                        <td class="centrado">{{ totais_global_dia.Outro.livre.F }}</td>
+                        <td class="centrado">{{ totais_global_dia.Outro.ocup.M }}</td>
+                        <td class="centrado">{{ totais_global_dia.Outro.ocup.F }}</td>
+                    </tr>
+                    </tbody>
+                </table>
+                </div>
+            </div>
+
+            <!-- =========================================================
+                 DIA (TOTAIS POR EDIFÍCIO)
+                 ========================================================= -->
+            <div class="card mb-3">
+                <div class="card-header py-2"><h5 class="card-title mb-0">TOTAIS POR EDIFÍCIO</h5></div>
+
+                <div class="table-responsive">
+                <table class="rel-grid" aria-label="Totais por edifício">
+                    <thead>
+                    <tr>
+                        <th style="width:220px;"></th>
+                        <th class="hdr-cama centrado" colspan="4">Cama</th>
+                        <th class="hdr-armario centrado" colspan="4">Armário</th>
+                        <th class="hdr-outro centrado" colspan="4">Outro</th>
+                    </tr>
+                    <tr>
+                        <th class="subhdr"></th>
+
+                        <th class="subhdr centrado" colspan="2">Livre</th>
+                        <th class="subhdr centrado" colspan="2">Ocupado</th>
+
+                        <th class="subhdr centrado" colspan="2">Livre</th>
+                        <th class="subhdr centrado" colspan="2">Ocupado</th>
+
+                        <th class="subhdr centrado" colspan="2">Livre</th>
+                        <th class="subhdr centrado" colspan="2">Ocupado</th>
+                    </tr>
+                    <tr>
+                        <th class="subhdr">Edifício</th>
+
+                        <!-- Cama -->
+                        <th class="centrado"><i class="fa-solid fa-mars sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Masculino</span></th>
+                        <th class="centrado"><i class="fa-solid fa-venus sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Feminino</span></th>
+                        <th class="centrado"><i class="fa-solid fa-mars sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Masculino</span></th>
+                        <th class="centrado"><i class="fa-solid fa-venus sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Feminino</span></th>
+
+                        <!-- Armário -->
+                        <th class="centrado"><i class="fa-solid fa-mars sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Masculino</span></th>
+                        <th class="centrado"><i class="fa-solid fa-venus sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Feminino</span></th>
+                        <th class="centrado"><i class="fa-solid fa-mars sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Masculino</span></th>
+                        <th class="centrado"><i class="fa-solid fa-venus sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Feminino</span></th>
+
+                        <!-- Outro -->
+                        <th class="centrado"><i class="fa-solid fa-mars sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Masculino</span></th>
+                        <th class="centrado"><i class="fa-solid fa-venus sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Feminino</span></th>
+                        <th class="centrado"><i class="fa-solid fa-mars sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Masculino</span></th>
+                        <th class="centrado"><i class="fa-solid fa-venus sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Feminino</span></th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    {% for nome_ed, tot in totais_por_edificio_dia.items %}
+                        <tr>
+                            <th scope="row" class="col-edificio fw-semibold">{{ nome_ed }}</th>
+
+                            <!-- Cama -->
+                            <td class="centrado">{{ tot.Cama.livre.M }}</td>
+                            <td class="centrado">{{ tot.Cama.livre.F }}</td>
+                            <td class="centrado">{{ tot.Cama.ocup.M }}</td>
+                            <td class="centrado">{{ tot.Cama.ocup.F }}</td>
+
+                            <!-- Armário -->
+                            <td class="centrado">{{ tot.Armário.livre.M }}</td>
+                            <td class="centrado">{{ tot.Armário.livre.F }}</td>
+                            <td class="centrado">{{ tot.Armário.ocup.M }}</td>
+                            <td class="centrado">{{ tot.Armário.ocup.F }}</td>
+
+                            <!-- Outro -->
+                            <td class="centrado">{{ tot.Outro.livre.M }}</td>
+                            <td class="centrado">{{ tot.Outro.livre.F }}</td>
+                            <td class="centrado">{{ tot.Outro.ocup.M }}</td>
+                            <td class="centrado">{{ tot.Outro.ocup.F }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+            </div>
+
+            <!-- =========================================================
+                 15 DIAS (LIVRES POR GÉNERO)
+                 ========================================================= -->
+            <div class="card mb-3">
+                <div class="card-header py-2"><h5 class="card-title mb-0">DISPONIBILIDADE (15 DIAS)</h5></div>
+
+                <div class="table-responsive">
+                    <table class="rel-15" aria-label="Disponibilidade nos próximos 15 dias">
+                        <thead>
+                        <tr>
+                            <th class="col-recurso centrado">RECURSO</th>
+                            {% for d in dias_15 %}
+                                {% with info=dias_info|get_item:d %}
+                                    <th class="centrado day-hdr {% if info.feriado or info.fim_de_semana %}bg-feriado{% endif %}" colspan="2">
+                                        {{ d|date:"d/m/Y" }}
+                                    </th>
+                                {% endwith %}
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <th class="col-recurso" aria-hidden="true"></th>
+                            {% for d in dias_15 %}
+                                {% with info=dias_info|get_item:d %}
+                                    <th class="centrado hm-hdr {% if info.feriado or info.fim_de_semana %}bg-feriado{% endif %}">
+                                        <i class="fa-solid fa-mars sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Masculino</span>
+                                    </th>
+                                    <th class="centrado hm-hdr {% if info.feriado or info.fim_de_semana %}bg-feriado{% endif %}">
+                                        <i class="fa-solid fa-venus sexo-ico" aria-hidden="true"></i><span class="visually-hidden">Feminino</span>
+                                    </th>
+                                {% endwith %}
+                            {% endfor %}
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        {% for tipo in "Cama,Armário,Outro"|split:"," %}
+                            <tr>
+                                <th scope="row" class="col-recurso fw-semibold">{{ tipo }}</th>
+                                {% for d in dias_15 %}
+                                    {% with cel=tabela_15|get_item:tipo|get_item:d %}
+                                        <td class="cell-15">{{ cel.M }}</td>
+                                        <td class="cell-15">{{ cel.F }}</td>
+                                    {% endwith %}
                                 {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
 
-                </div><!-- /ibox-content -->
-            </div><!-- /ibox -->
-        </div><!-- /wrapper-content -->
+        </div>
 
         {% include 'footer.html' %}
     </div>
 </div>
 
-<!-- scripts -->
-<script src="{% static "templates/inspinia/js/jquery-3.1.1.min.js" %}"></script>
-<script src="{% static "templates/inspinia/js/popper.min.js" %}"></script>
-<script src="{% static "templates/inspinia/js/bootstrap.js" %}"></script>
-<script src="{% static "templates/inspinia/js/plugins/metisMenu/jquery.metisMenu.js" %}"></script>
-<script src="{% static "templates/inspinia/js/plugins/slimscroll/jquery.slimscroll.min.js" %}"></script>
-<script src="{% static "templates/inspinia/js/inspinia.js" %}"></script>
-<script src="{% static "templates/inspinia/js/plugins/pace/pace.min.js" %}"></script>
-
-<script src="{% static "templates/inspinia/js/plugins/select2/select2.full.min.js" %}"></script>
-<script src="{% static "assets/xdsoft-jquery-datetimepicker/build/jquery.datetimepicker.full.min.js" %}"></script>
-
 <script>
     $(document).ready(function () {
-        jQuery.datetimepicker.setLocale('pt');
-        $('#id_data').datetimepicker({
-            timepicker: false,
-            scrollMonth: false,
-            scrollInput: false,
-            lang: 'pt',
-            defaultSelect: false,
-            format: "d/m/Y",
-            formatDate: "d/m/Y",
-            dayOfWeekStart: 1,
-            highlightedDates: [
-                {% for feriado in feriados_anuais %}
-                    "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
-                {% endfor %}
-            ]
-        });
 
         $('.filtro-edificios').select2({
             width: '100%',
@@ -450,6 +355,4 @@
         });
     });
 </script>
-
-</body>
-</html>
+{% endblock %}

@@ -1,12 +1,14 @@
 from django.contrib import messages
 from django.http import HttpResponseRedirect
+from modulos.gestao.templates_secretarias import render_secretaria
 from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_btm_secretaria
 from django.db.models import Q
 from django.db.models import Prefetch
 from django.utils import timezone
+import datetime as _dt  # módulo datetime (o nome datetime vem como classe pelas importações com *)
 
 
 # GESTÃO
@@ -267,7 +269,7 @@ def btm_situacoes_diarias_gestao_ferias_resumo_imprimir(request):
     ano = request.GET.get('ano')
 
     if ano != '' and ano is not None:
-        ano_total = datetime.datetime.strptime(ano, "%Y")
+        ano_total = _dt.datetime.strptime(ano, "%Y")
         ano_escolhido = ano_total.year
     else:
         ano_escolhido = timezone.now().year
@@ -307,7 +309,7 @@ def btm_situacoes_diarias_gestao_ferias_resumo_imprimir(request):
     }
 
     return render(request,
-                  'gestao/btm/secretaria/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/imprimir.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/imprimir_btm.html',
                   context)
 
 
@@ -317,7 +319,7 @@ def btm_situacoes_diarias_gestao_ferias_resumo_imprimir_gozadas(request):
     ano = request.GET.get('ano')
 
     if ano != '' and ano is not None:
-        ano_total = datetime.datetime.strptime(ano, "%Y")
+        ano_total = _dt.datetime.strptime(ano, "%Y")
         ano_escolhido = ano_total.year
     else:
         ano_escolhido = timezone.now().year
@@ -357,7 +359,7 @@ def btm_situacoes_diarias_gestao_ferias_resumo_imprimir_gozadas(request):
     }
 
     return render(request,
-                  'gestao/btm/secretaria/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/imprimir_gozadas.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/imprimir_gozadas_btm.html',
                   context)
 
 
@@ -367,7 +369,7 @@ def btm_situacoes_diarias_gestao_ferias_resumo_imprimir_nao_gozadas(request):
     ano = request.GET.get('ano')
 
     if ano != '' and ano is not None:
-        ano_total = datetime.datetime.strptime(ano, "%Y")
+        ano_total = _dt.datetime.strptime(ano, "%Y")
         ano_escolhido = ano_total.year
     else:
         ano_escolhido = timezone.now().year
@@ -407,7 +409,7 @@ def btm_situacoes_diarias_gestao_ferias_resumo_imprimir_nao_gozadas(request):
     }
 
     return render(request,
-                  'gestao/btm/secretaria/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/imprimir_nao_gozadas.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/imprimir_nao_gozadas_btm.html',
                   context)
 
 
@@ -425,9 +427,9 @@ def btm_situacoes_diarias_gestao_ferias_indicacoes(request):
         'indicacoes': indicacoes,
     }
 
-    return render(request,
-                  'gestao/btm/secretaria/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/indicacoes.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/indicacoes.html',
+                  context, area="btm")
 
 
 # Situações Diárias - Gestão Férias - Indicações - Adicionar
@@ -445,9 +447,9 @@ def btm_situacoes_diarias_gestao_ferias_indicacoes_adicionar(request):
         "form": form,
     }
 
-    return render(request,
-                  'gestao/btm/secretaria/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/indicacoes_adicionar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/indicacoes_adicionar.html',
+                  context, area="btm")
 
 
 # Situações Diárias - Gestão Férias - Indicações - Editar
@@ -466,9 +468,9 @@ def btm_situacoes_diarias_gestao_ferias_indicacoes_editar(request, pk=None):
         "form": form,
     }
 
-    return render(request,
-                  'gestao/btm/secretaria/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/indicacoes_editar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/indicacoes_editar.html',
+                  context, area="btm")
 
 
 # Situações Diárias - Gestão Férias - Indicações - Apagar
@@ -486,6 +488,6 @@ def btm_situacoes_diarias_gestao_ferias_indicacoes_apagar(request, pk=None):
             "indicacao": indicacao,
         }
 
-    return render(request,
-                  'gestao/btm/secretaria/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/indicacoes_apagar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/indicacoes_apagar.html',
+                  context, area="btm")

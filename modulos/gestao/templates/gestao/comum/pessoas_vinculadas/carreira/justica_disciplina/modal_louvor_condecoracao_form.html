@@ -4,42 +4,63 @@
 <form method="post"
       enctype="multipart/form-data"
       action="{{ form_action }}"
-      id="formModalJusticaDisciplina">
+      id="formModalJusticaDisciplina"{% if tipo_form == "louvor" %} class="jd-form-louvor"{% endif %}>
 
     {% csrf_token %}
 
     <style>
-        .jd-modal-louvor-grid {
+        .jd-louvor-campos {
             display: grid;
-            grid-template-columns: 70% 30%;
-            gap: 12px;
-            align-items: stretch;
+            gap: .625rem;
+            align-items: start;
         }
 
-        .jd-modal-louvor-texto textarea {
-            min-height: 390px !important;
-            font-size: 11px;
-            line-height: 1.35;
-            text-align: justify;
+        @media (min-width: 576px) {
+            .jd-louvor-campos {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+            }
+        }
+
+        @media (min-width: 1200px) {
+            .jd-louvor-campos {
+                grid-template-columns: 8rem minmax(15rem, 2fr) 9rem max-content minmax(13rem, 1fr);
+            }
+            .jd-louvor-fora-unidade { padding-top: 1.6rem; }
+        }
+
+        .jd-modal-louvor-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+            gap: 12px;
+            align-items: start;
+        }
+
+        #formModalJusticaDisciplina .jd-modal-louvor-texto textarea.form-control {
+            width: 100%;
+            height: auto !important;
+            min-height: 9rem;
+            max-height: none !important;
+            field-sizing: content;
+            font-size: .8125rem;
+            line-height: 1.5;
         }
 
         .jd-analise-wrapper {
             border: 1px solid #d9dee3;
             border-radius: 4px;
-            background: #fff;
-            height: 100%;
-            min-height: 390px;
+            background: var(--ins-secondary-bg);
+            overflow: hidden;
             display: flex;
             flex-direction: column;
         }
 
         .jd-analise-titulo {
             padding: 7px 9px;
-            background: #f3f3f4;
+            background: var(--ins-tertiary-bg);
             border-bottom: 1px solid #d9dee3;
             font-weight: 700;
-            font-size: 11px;
-            color: #2f4050;
+            font-size: .8125rem;
+            color: var(--ins-emphasis-color);
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -47,44 +68,35 @@
 
         .jd-analise-corpo {
             padding: 8px;
-            overflow-y: auto;
-            max-height: 520px;
-        }
-
-        .jd-preview-texto {
-            white-space: pre-wrap;
-            text-align: justify;
-            font-size: 10px;
-            line-height: 1.35;
-            border: 1px solid #e5e6e7;
-            background: #fbfbfb;
-            padding: 8px;
-            margin-bottom: 8px;
-            max-height: 185px;
-            overflow-y: auto;
         }
 
         .jd-analise-table {
             width: 100%;
+            table-layout: fixed;
             border-collapse: collapse;
-            font-size: 9px;
+            font-size: .75rem;
+            line-height: 1.25;
+            overflow-wrap: anywhere;
         }
 
         .jd-analise-table td {
-            border: 1px solid #dddddd;
-            padding: 3px 4px;
+            border: 1px solid var(--ins-border-color);
+            padding: 2px 4px;
             vertical-align: middle;
         }
 
         .jd-analise-medalha {
-            width: 45px;
+            width: 3.5rem;
+            white-space: nowrap;
             text-align: center;
             font-weight: 700;
         }
 
         .jd-analise-medalha img {
-            width: 34px;
-            max-width: 34px;
+            width: auto;
+            max-width: 100%;
+            max-height: 2.5rem;
+            object-fit: contain;
             display: block;
             margin: 3px auto 0 auto;
         }
@@ -126,14 +138,29 @@
             border-radius: 2px;
         }
 
-        @media (max-width: 1200px) {
+        @media (max-width: 991.98px) {
             .jd-modal-louvor-grid {
                 grid-template-columns: 1fr;
             }
         }
 
+        .jd-louvor-seccao {
+            border: 1px solid var(--ins-border-color);
+            background: var(--ins-tertiary-bg);
+        }
+
+        .jd-form-louvor [id^="div_id_"] {
+            margin-bottom: 0;
+        }
+
         .jd-textarea-highlight-wrap {
             position: relative;
+        }
+
+        #formModalJusticaDisciplina .jd-modal-louvor-texto textarea.form-control,
+        .jd-textarea-highlight-layer {
+            padding: .5rem .75rem;
+            overflow-wrap: anywhere;
         }
 
         .jd-textarea-highlight-layer {
@@ -141,20 +168,18 @@
             inset: 0;
             z-index: 1;
 
-            padding: 6px 12px;
-
             border: 1px solid #e5e6e7;
-            background: #ffffff;
+            background: var(--ins-secondary-bg);
+            border-radius: var(--ins-border-radius);
 
             white-space: pre-wrap;
-            overflow: auto;
+            overflow: hidden;
             pointer-events: none;
 
-            font-size: 11px;
-            line-height: 1.35;
-            text-align: justify;
+            font-size: .8125rem;
+            line-height: 1.5;
 
-            color: #2f4050;
+            color: var(--ins-body-color);
         }
 
         .jd-textarea-highlight-layer span.highlight_msd,
@@ -162,6 +187,8 @@
         .jd-textarea-highlight-layer span.highlight_mcsj,
         .jd-textarea-highlight-layer span.highlight_mah {
             color: #ffffff !important;
+            font-weight: inherit;
+            padding-inline: 0;
         }
 
         .jd-textarea-highlight-wrap textarea {
@@ -171,18 +198,14 @@
             background: transparent !important;
 
             color: transparent !important;
-            caret-color: #2f4050;
+            caret-color: var(--ins-body-color);
 
-            font-size: 11px;
-            line-height: 1.35;
-            text-align: justify;
+            font-size: .8125rem;
+            line-height: 1.5;
 
-            resize: vertical;
+            resize: none;
         }
 
-        .jd-preview-texto {
-            display: none !important;
-        }
     </style>
 
     <div class="modal-header">
@@ -190,9 +213,7 @@
             {{ titulo_modal }}
         </h4>
 
-        <button type="button" class="close" data-dismiss="modal">
-            <span aria-hidden="true">×</span>
-        </button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
     </div>
 
     <div class="modal-body">
@@ -212,35 +233,29 @@
 
         {% if tipo_form == "louvor" %}
 
-            <div class="row">
-                <div class="col-sm-2">
+            <div class="jd-louvor-campos mb-3">
+                <div>
                     {{ form.data|as_crispy_field }}
                 </div>
 
-                <div class="col-sm-4">
+                <div>
                     {{ form.entidade|as_crispy_field }}
                 </div>
 
-                <div class="col-sm-2">
+                <div>
                     {{ form.ordem_servico|as_crispy_field }}
                 </div>
-            </div>
 
-            <br>
-
-            <div class="row" style="background-color: rgba(237, 85, 101, 0.2); border-radius: 10px;">
-                <div class="col-sm-2" style="padding-top: 30px;">
+                <div class="jd-louvor-fora-unidade">
                     {{ form.louvor_fora_un|as_crispy_field }}
                 </div>
 
-                <div class="col-sm-4">
+                <div>
                     {{ form.observacoes_fora_un|as_crispy_field }}
                 </div>
             </div>
 
-            <br>
-
-            <div class="jd-modal-louvor-grid"
+            <div class="jd-modal-louvor-grid mb-3"
                  id="jdAnaliseLouvorModal"
                  data-url-analise="{{ url_analise_louvor }}"
                  data-img-msd="{% static 'img/secpes/msd.png' %}"
@@ -248,8 +263,17 @@
                  data-img-mcsj="{% static 'img/secpes/mcsj.png' %}"
                  data-img-mah="{% static 'img/secpes/mah.png' %}">
 
-                <div class="jd-modal-louvor-texto">
+                <div class="jd-modal-louvor-texto d-grid gap-3">
                     {{ form.texto|as_crispy_field }}
+                    {{ form.observacoes|as_crispy_field }}
+                    <div class="row g-2 mx-0 px-2 pb-2 align-items-end rounded jd-louvor-seccao">
+                        <div class="col-sm">
+                            {{ form.elegivel_para|as_crispy_field }}
+                        </div>
+                        <div class="col-sm-auto pb-2">
+                            {{ form.verificacao|as_crispy_field }}
+                        </div>
+                    </div>
                 </div>
 
                 <div class="jd-analise-wrapper">
@@ -260,27 +284,11 @@
 
                     <div class="jd-analise-corpo">
                         <div id="jdResultadoAnaliseLouvor"></div>
+                        <div class="jd-elegibilidade" aria-live="polite" hidden>
+                            <strong>Elegível para:</strong>
+                            <div class="jd-elegibilidade-medalhas"></div>
+                        </div>
                     </div>
-                </div>
-            </div>
-
-            <br>
-
-            <div class="row">
-                <div class="col-sm-12">
-                    {{ form.observacoes|as_crispy_field }}
-                </div>
-            </div>
-
-            <br>
-
-            <div class="row" style="background-color: rgba(26, 179, 148, 0.1); border-radius: 10px;">
-                <div class="col-sm-3">
-                    {{ form.elegivel_para|as_crispy_field }}
-                </div>
-
-                <div class="col-sm-3" style="padding-top: 30px;">
-                    {{ form.verificacao|as_crispy_field }}
                 </div>
             </div>
 
@@ -342,12 +350,12 @@
     </div>
 
     <div class="modal-footer">
-        <button class="btn btn-primary btn-sm" type="submit">
-            <i class="fa fa-save"></i> Gravar
+        <button class="btn btn-light btn-sm" type="button" data-bs-dismiss="modal">
+            <i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar
         </button>
 
-        <button class="btn btn-white btn-sm" type="button" data-dismiss="modal">
-            <i class="fa fa-undo-alt"></i> Cancelar
+        <button class="btn btn-primary btn-sm" type="submit">
+            <i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Gravar
         </button>
     </div>
 </form>

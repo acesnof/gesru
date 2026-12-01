@@ -6,7 +6,7 @@ from django.shortcuts import redirect
 from django.views.decorators.http import require_POST
 from datetime import date, datetime, timedelta
 from dateutil.relativedelta import relativedelta
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_em_secpes_pessoal
 from modulos.gestao.forms import *
 
 
@@ -1971,7 +1971,7 @@ def em_secpes_pessoal_controlo_aniversarios_mensais(request):
         'incluir_mes_atual': 'checked' if incluir_mes_atual else '',
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/controlo/outros/aniversarios_mensais.html', context)
+    return render(request, 'gestao/em/secpes/pessoal/controlo/aniversarios_mensais/index.html', context)
 
 
 SUBUNIDADES_JD = [
@@ -2017,7 +2017,7 @@ from django.db.models import Q, Prefetch
 from django.utils import timezone
 
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_em_secpes_pessoal
 from modulos.administracao.models import PostosCategoriasCivisFiltros, CategoriasMilitares
 
 

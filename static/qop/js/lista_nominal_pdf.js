@@ -72,13 +72,14 @@ if (typeof document !== 'undefined') {
             label.style.gap = '8px';
             const input = document.createElement('input');
             input.type = 'checkbox'; input.name = 'coluna'; input.value = indice; input.checked = true;
+            input.className = 'form-check-input mt-0';
             label.append(input, document.createTextNode(th.textContent.trim() || 'Fotografia'));
             opcoes.append(label);
         });
         erroColunas.hidden = true;
-        window.jQuery(modal).modal('show');
+        bootstrap.Modal.getOrCreateInstance(modal).show();
     });
-    window.addEventListener('load', () => window.jQuery(modal).on('shown.bs.modal', () => campoTitulo.focus()));
+    modal.addEventListener('shown.bs.modal', () => campoTitulo.focus());
     opcoes.addEventListener('change', () => { erroColunas.hidden = true; });
     formulario.addEventListener('submit', async function (event) {
         event.preventDefault();
@@ -141,7 +142,7 @@ if (typeof document !== 'undefined') {
                 try { window.pdfMake.createPdf(definicao).download(nomeFicheiro, resolve); }
                 catch (erro) { reject(erro); }
             });
-            window.jQuery(modal).modal('hide');
+            bootstrap.Modal.getOrCreateInstance(modal).hide();
         } catch (erro) {
             console.error('Erro ao exportar a lista nominal:', erro);
             window.alert('Não foi possível gerar o PDF. Tente novamente.');

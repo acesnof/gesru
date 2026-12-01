@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'qop/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
@@ -7,49 +7,8 @@
 {% block content %}
 
     <style>
-        .qop-atribuicao-buttons {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 15px;
-        }
-
-        .qop-atribuicao-buttons .btn {
-            border-radius: 0;
-        }
-
-        .qop-atribuicao-buttons .btn.active {
-            background-color: #1ab394;
-            color: #fff;
-            border-color: #1ab394;
-        }
-
         #qop-detalhe-container {
             margin-top: 10px;
-        }
-
-        .qop-modal .modal-dialog {
-            width: 90%;
-            max-width: 1200px;
-        }
-
-        .qop-modal .modal-content {
-            border-radius: 0;
-        }
-
-        .qop-modal .modal-header {
-            background: #1ab394;
-            color: #fff;
-            border-radius: 0;
-        }
-
-        .qop-modal .modal-title {
-            font-weight: bold;
-        }
-
-        .qop-modal .close {
-            color: #fff;
-            opacity: 1;
         }
 
         .competencia-wrapper {
@@ -84,55 +43,26 @@
         }
     </style>
 
-    <div id="wrapper">
+    <div class="wrapper qop-layout unidade-layout unidade-acoes-coerentes">
         {% include 'qop/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
-            </div>
+            {% include 'titulo_pagina.html' with titulo_pagina='Atribuição detalhada' %}
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>QUADROS ORGÂNICOS DE PESSOAL</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/qop/">QOP</a></li>
-                        <li class="breadcrumb-item"><a href="/qop/atribuicao/">Atribuição</a></li>
-                        <li class="breadcrumb-item active"><strong>Detalhe</strong></li>
-                    </ol>
-                </div>
-            </div>
-
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header">
                         <h4>
                             DETALHE DAS ATRIBUIÇÕES DAS FUNÇÕES ORGÂNICAS
-                            <small class="m-l-sm">Notas, acumulações e Encargo Operacional.</small>
-                            <span id="qop-atribuicao-msg" class="text-navy float-right"></span>
+                            <small class="ms-2">Notas, acumulações e Encargo Operacional.</small>
+                            <span id="qop-atribuicao-msg" class="text-primary float-end"></span>
                         </h4>
                     </div>
 
-                    <div class="ibox-content">
+                    <div class="card-body">
 
-                        <div class="qop-atribuicao-buttons">
-                            {% for qop in qops %}
-                                <button type="button"
-                                        class="btn btn-primary btn-outline btn-sm btn-qop-detalhe-carregar"
-                                        data-url="{% url 'ajax_qop_atribuicao_detalhe' qop.id %}"
-                                        data-qop-id="{{ qop.id }}">
-                                    {% if qop.referencia %}
-                                        [{{ qop.referencia }}]
-                                    {% endif %}
-                                    {{ qop.nome }}
-                                </button>
-                                {% empty %}
-                                <div class="alert alert-warning">
-                                    Não existem QOP ativos configurados.
-                                </div>
-                            {% endfor %}
-                        </div>
+                        {% include 'qop/includes/seletor_quadros.html' with rota_qop='ajax_qop_atribuicao_detalhe' %}
 
                         <div id="qop-detalhe-container">
                             <div class="alert alert-info" style="border-radius: 0;">
@@ -147,7 +77,7 @@
         </div>
     </div>
 
-    <div class="modal fade qop-modal" id="modal-qop-editar" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal fade unidade-modelo-modal qop-modal" id="modal-qop-editar" tabindex="-1" role="dialog" aria-hidden="true">
         <div class="modal-dialog modal-lg">
             <div class="modal-content" id="modal-qop-editar-content">
             </div>
@@ -168,7 +98,7 @@
                 beforeSend: function () {
                     $("#qop-detalhe-container").html(
                         '<div class="text-center" style="padding: 40px;">' +
-                        '<i class="fa fa-spinner fa-spin fa-2x text-navy"></i><br><br>' +
+                        '<i class="fa fa-spinner fa-spin fa-2x text-primary"></i><br><br>' +
                         'A carregar detalhe...' +
                         '</div>'
                     );
@@ -191,9 +121,9 @@
             });
         }
 
-        $(document).on("click", ".btn-qop-detalhe-carregar", function () {
-            $(".btn-qop-detalhe-carregar").removeClass("active");
-            $(this).addClass("active");
+        $(document).on("click", ".btn-qop-carregar", function () {
+            $(".btn-qop-carregar").removeClass("active").attr("aria-pressed", "false");
+            $(this).addClass("active").attr("aria-pressed", "true");
 
             carregarDetalheQop(
                 $(this).data("url"),
@@ -208,23 +138,11 @@
                 width: "100%",
                 dropdownParent: modal
             });
-
-            const campoData = modal.find("#id_data_inicio_funcoes");
-
-            if (campoData.length) {
-                campoData.datetimepicker({
-                    format: "d/m/Y",
-                    timepicker: false,
-                    scrollMonth: false,
-                    scrollInput: false,
-                    dayOfWeekStart: 1,
-                    lang: "pt"
-                });
-            }
         }
 
         function limparCamposQopModal() {
             $("#modal-qop-editar #id_pessoa_vinculada").val(null).trigger("change");
+            document.getElementById("id_data_inicio_funcoes")?._flatpickr?.clear();
             $("#modal-qop-editar #id_data_inicio_funcoes").val("");
             $("#modal-qop-editar #id_os_data_inicio_funcoes").val("");
             $("#modal-qop-editar #id_tipo_funcao_organica").val("");
@@ -258,12 +176,12 @@
                 beforeSend: function () {
                     $("#modal-qop-editar-content").html(
                         '<div class="modal-body text-center" style="padding: 40px;">' +
-                        '<i class="fa fa-spinner fa-spin fa-2x text-navy"></i><br><br>' +
+                        '<i class="fa fa-spinner fa-spin fa-2x text-primary"></i><br><br>' +
                         'A carregar...' +
                         '</div>'
                     );
 
-                    $("#modal-qop-editar").modal("show");
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById("modal-qop-editar")).show();
                 },
                 success: function (data) {
                     $("#modal-qop-editar-content").html(data.html);
@@ -272,7 +190,7 @@
                 error: function () {
                     $("#modal-qop-editar-content").html(
                         '<div class="modal-header">' +
-                        '<button type="button" class="close" data-dismiss="modal">&times;</button>' +
+                        '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>' +
                         '<h4 class="modal-title">Erro</h4>' +
                         '</div>' +
                         '<div class="modal-body">' +
@@ -298,12 +216,12 @@
                 contentType: false,
                 beforeSend: function () {
                     form.find("button[type='submit']").prop("disabled", true).html(
-                        '<i class="fa fa-spinner fa-spin"></i> A atualizar...'
+                        '<i class="fa fa-spinner fa-spin me-1"></i> A atualizar...'
                     );
                 },
                 success: function (data) {
                     if (data.success) {
-                        $("#modal-qop-editar").modal("hide");
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById("modal-qop-editar")).hide();
                         $("#qop-atribuicao-msg").html(data.message);
 
                         if (qopDetalheAtualUrl && qopDetalheAtualId) {
@@ -316,7 +234,7 @@
                 },
                 error: function () {
                     form.find("button[type='submit']").prop("disabled", false).html(
-                        '<i class="fa fa-save"></i> Atualizar'
+                        '<i class="fa fa-save me-1"></i> Atualizar'
                     );
 
                     $("#qop-modal-alertas").html(
@@ -337,12 +255,12 @@
                 beforeSend: function () {
                     $("#modal-qop-editar-content").html(
                         '<div class="modal-body text-center" style="padding: 40px;">' +
-                        '<i class="fa fa-spinner fa-spin fa-2x text-navy"></i><br><br>' +
+                        '<i class="fa fa-spinner fa-spin fa-2x text-primary"></i><br><br>' +
                         'A carregar...' +
                         '</div>'
                     );
 
-                    $("#modal-qop-editar").modal("show");
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById("modal-qop-editar")).show();
                 },
                 success: function (data) {
                     $("#modal-qop-editar-content").html(data.html);
@@ -375,12 +293,12 @@
                 contentType: false,
                 beforeSend: function () {
                     form.find("button[type='submit']").prop("disabled", true).html(
-                        '<i class="fa fa-spinner fa-spin"></i> A guardar...'
+                        '<i class="fa fa-spinner fa-spin me-1"></i> A guardar...'
                     );
                 },
                 success: function (data) {
                     if (data.success) {
-                        $("#modal-qop-editar").modal("hide");
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById("modal-qop-editar")).hide();
                         $("#qop-atribuicao-msg").html(data.message);
 
                         if (qopDetalheAtualUrl && qopDetalheAtualId) {
@@ -392,7 +310,7 @@
                 },
                 error: function () {
                     form.find("button[type='submit']").prop("disabled", false).html(
-                        '<i class="fa fa-save"></i> Guardar'
+                        '<i class="fa fa-save me-1"></i> Guardar'
                     );
 
                     $("#qop-modal-alertas").html(
@@ -446,7 +364,7 @@
                         return classe.indexOf("secao-") === 0;
                     })[0];
 
-                const botao = $('.btn-filtro-seccao-qop[data-target="' + targetClass + '"]');
+                const botao = $('.btn-filtro-seccao-qop[data-bs-target="' + targetClass + '"]');
                 const seccaoAtiva = botao.hasClass("active");
 
                 if (!seccaoAtiva) {
@@ -548,7 +466,7 @@
             });
         }
 
-        $(document).on("keyup", "#pesquisa-rapida-qop-detalhe", function () {
+        $(document).on("input", "#pesquisa-rapida-qop-detalhe", function () {
             aplicarFiltrosQopDetalhe();
         });
 
@@ -562,12 +480,17 @@
             const qopId = params.get("qop");
 
             if (qopId) {
-                const botao = $('.btn-qop-detalhe-carregar[data-qop-id="' + qopId + '"]');
+                const botao = $('.btn-qop-carregar[data-qop-id="' + qopId + '"]');
 
                 if (botao.length) {
                     botao.trigger("click");
                 }
             }
+        });
+        $(document).on("click", "#qop-detalhe-limpar", function () {
+            $("#pesquisa-rapida-qop-detalhe").val("").trigger("focus");
+            $(".btn-filtro-seccao-qop").addClass("active");
+            aplicarFiltrosQopDetalhe();
         });
     </script>
 

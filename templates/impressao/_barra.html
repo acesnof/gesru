@@ -1,0 +1,75 @@
+<header class="impressao-barra-alinhada" id="nao_imprimir"{% if not data_convertida and not filtros_template %} data-sem-filtros{% endif %}>
+    <div class="impressao-barra-informacao">
+        <h1 class="impressao-identificacao">
+            {{ titulo }}{% if titulo_template %}{% include titulo_template %}{% endif %}
+            {% if subtitulo %}
+                <span>{{ subtitulo }}</span>
+            {% elif data_convertida %}
+                <span>{{ data_convertida|date:'l, d \d\e F \d\e Y' }} às {{ data_convertida|date:'H:i' }}</span>
+            {% elif pessoa %}
+                <span>{{ pessoa.user.username }} · {{ pessoa.nome|default:'' }}</span>
+            {% endif %}
+        </h1>
+        {% if data_convertida %}
+            <form method="get" class="impressao-filtros">
+                <label for="id_data_hora_filtro" class="mb-0">Data:</label>
+                <input type="text" name="data" id="id_data_hora_filtro" class="form-control form-control-sm"
+                       value="{{ data_convertida|date:'d/m/Y H:i' }}" autocomplete="off">
+                <button type="submit" class="btn btn-soft-success btn-sm impressao-acao">
+                    <i class="ti ti-search" aria-hidden="true"></i>Filtrar
+                </button>
+            </form>
+        {% elif filtros_template %}
+            {% include filtros_template %}
+        {% endif %}
+    </div>
+    <div class="impressao-barra-acoes">
+        {% if acoes_extra %}{% include acoes_extra only %}{% endif %}
+        {% if exportar_pdf_url %}
+            <a href="{{ exportar_pdf_url }}" class="btn btn-soft-success btn-sm impressao-acao">
+                <i class="ti ti-file-type-pdf" aria-hidden="true"></i>Exportar PDF
+            </a>
+        {% endif %}
+        {% if instante_exportacao %}
+            <a href="?formato=excel&amp;instante={{ instante_exportacao|urlencode }}" class="btn btn-soft-success btn-sm impressao-acao">
+                <i class="ti ti-file-spreadsheet" aria-hidden="true"></i>Exportar Excel
+            </a>
+        {% endif %}
+        {% include 'impressao/_acoes.html' with exportar_word_url=exportar_word_url sem_imprimir=sem_imprimir only %}
+    </div>
+</header>
+{% if data_convertida %}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const campo = document.getElementById('id_data_hora_filtro');
+            GesruCalendario.inicializar(campo, {
+                dateFormat: 'd/m/Y H:i', enableTime: true, minuteIncrement: 30
+            });
+            campo._flatpickr.calendarContainer.classList.add('impressao-calendario');
+        });
+    </script>
+{% endif %}
+{# A barra ocupa sempre a largura toda do ecrã, mesmo quando o body do documento tem margens/largura próprias (ex.: Mapa CI 1). #}
+<style>
+    @media screen {
+        header.impressao-barra-alinhada { position: fixed !important; top: 0; left: 0; right: 0; width: auto !important; margin: 0 !important; box-sizing: border-box; }
+        .impressao-barra-espaco { display: block; width: 100%; }
+    }
+    @media print { .impressao-barra-espaco { display: none !important; } }
+</style>
+<script>
+    (() => {
+        // header da barra: o irmão anterior mais próximo (pode haver um <script> do calendário pelo meio)
+        let barra = document.currentScript.previousElementSibling;
+        while (barra && !barra.classList.contains('impressao-barra-alinhada')) barra = barra.previousElementSibling;
+        if (!barra || !barra.classList.contains('impressao-barra-alinhada')) return;
+        const espaco = document.createElement('div');
+        espaco.className = 'impressao-barra-espaco';
+        espaco.setAttribute('aria-hidden', 'true');
+        barra.after(espaco);
+        const ajustar = () => { espaco.style.height = (barra.offsetHeight + 24) + 'px'; };
+        ajustar();
+        if (window.ResizeObserver) new ResizeObserver(ajustar).observe(barra);
+        window.addEventListener('load', ajustar);
+    })();
+</script>

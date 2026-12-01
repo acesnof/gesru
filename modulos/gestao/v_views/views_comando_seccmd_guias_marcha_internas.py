@@ -3,7 +3,10 @@ from django.shortcuts import render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import (
+    admin_comando_secr_cmd,
+    admin_em_secpes_pessoal,
+)
 from django.http import HttpResponseRedirect
 from django.urls import reverse
 from django.http import JsonResponse

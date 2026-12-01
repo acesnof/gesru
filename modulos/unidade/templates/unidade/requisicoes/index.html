@@ -1,15 +1,9 @@
-{% extends 'base.html' %}
+{% extends 'unidade/requisicoes/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
 
 {% block content %}
-
-    <style>
-        .modal-lg {
-            max-width: 50%;
-        }
-    </style>
 
     <style>
         .input-xs {
@@ -30,472 +24,52 @@
         }
     </style>
 
-    <div id="wrapper">
+    <div id="wrapper" class="wrapper unidade-layout">
         {% include 'unidade/requisicoes/barra_lateral.html' %}
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
+        {% include 'cabecalho_principal.html' %}
 
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+        <div id="page-wrapper" class="content-page">
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>UNIDADE</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
-                        {% if editar_requisicao %}
-                            <li class="breadcrumb-item"><a href="/unidade/requisicoes/">Requisições</a></li>
-                            <li class="breadcrumb-item active"><strong>Requisição</strong></li>
-                        {% else %}
-                            <li class="breadcrumb-item active"><strong>Requisições</strong></li>
-                        {% endif %}
-                    </ol>
-                </div>
-                <div class="col-lg-2">
-                </div>
-            </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>{% if editar_requisicao == 1 or adicionar_requisicao == 1 %}{% if adicionar_requisicao == 1 %}ADICIONAR{% elif editar_requisicao == 1 %}EDITAR/APROVAR{% endif %} REQUISIÇÃO {% else %}REQUISIÇÕES{% endif %}
-                            <small class="m-l-sm">{% if adicionar_requisicao == 1 %}Adicionar os dados da requisição{% elif editar_requisicao == 1 %}Editar ou Aprovar a requisição{% endif %}</small>
-                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
-                        </h4>
+            <div class="unidade-conteudo wrapper-content container-fluid">
+                {% include 'titulo_pagina.html' with titulo_pagina='Requisições' %}
+                {% for message in messages %}
+                    <div class="alert {% if message.level_tag == 'error' %}alert-danger{% elif message.level_tag == 'success' %}alert-success{% else %}alert-info{% endif %} alert-dismissible fade show py-2 mb-2" role="status">
+                        <span>{{ message }}</span>
+                        <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Fechar aviso"></button>
                     </div>
-                    <div class="ibox-content" style="">
+                {% endfor %}
 
-                        {% if tem_acesso or tem_acesso_entidade %}
+                {% if tem_acesso or tem_acesso_entidade %}
+                    {% include 'unidade/requisicoes/_form_requisicao.html' %}
+                {% endif %}
 
-                            {% if adicionar_requisicao == 1 %}
-                                <div class="row">
-                                    <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
-                                        <div class="row">
-                                            <div class="col-sm-12">
-                                                <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
-                                                    {% csrf_token %}
-                                                    <div class="panel panel-success">
-                                                        <div class="panel-heading">
-                                                            Dados da Requisição
-                                                        </div>
-                                                        <div class="panel-body">
-                                                            <div class="row">
-                                                                <div class="col-sm-2">
-                                                                    {{ form.data|as_crispy_field }}
-                                                                </div>
-                                                                <div class="col-sm-3">
-                                                                    {{ form.numero_interno|as_crispy_field }}
-                                                                </div>
-                                                                <div class="col-sm-2">
-                                                                    {{ form.entidade_requisitante|as_crispy_field }}
-                                                                </div>
-                                                            </div>
-                                                            <div class="row">
-                                                                <div class="col-sm-12">
-                                                                    {{ form.observacoes|as_crispy_field }}
-                                                                </div>
-                                                            </div>
-                                                            <div class="panel-footer">
-                                                                <i class="fa-duotone fa-solid fa-circle-info fa-2x text-success"></i> O N.º Interno da requisição é único e é atribuído automáticamente. O formato é: id da requisição/entidade requisitante/ano atual.
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <br>
-                                                    <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
-                                                    <button class="btn btn-dark btn-outline btn-xs" type="button" onclick="location.href = '/unidade/requisicoes/';"><i class="fa-sharp fa-solid fa-backward-step"></i> Cancelar</button>
-                                                </form>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <br>
-                            {% elif editar_requisicao == 1 %}
-                                <div class="row">
-                                    <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
-                                        <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
-                                            {% csrf_token %}
-
-                                            <div class="d-none">
-                                                {{ form.para_levantamento }}
-                                                {{ form.data_para_levantamento }}
-                                                {{ form.concluida }}
-                                                {{ form.data_concluida }}
-                                                {{ form.cancelada }}
-                                                {{ form.data_cancelada }}
-                                                {{ form.levantamento_observacoes }}
-                                                {{ form.concluida_observacoes }}
-                                                {{ form.cancelada_observacoes }}
-                                            </div>
-
-                                            <div class="row">
-                                                {% if registro.para_levantamento == True %}
-                                                    <div class="col-sm-8">
-                                                        <div class="panel panel-success">
-                                                            <div class="panel-heading">
-                                                                Dados da Requisição
-                                                            </div>
-                                                            <div class="panel-body" id="form-container" data-aprovada="{{ registro.aprovada_1 }}">
-                                                                <div class="row">
-                                                                    <div class="col-sm-3">
-                                                                        {{ form.data|as_crispy_field }}
-                                                                    </div>
-                                                                    <div class="col-sm-3">
-                                                                        {{ form.numero_interno|as_crispy_field }}
-                                                                    </div>
-                                                                    <div class="col-sm-2">
-                                                                        {{ form.entidade_requisitante|as_crispy_field }}
-                                                                    </div>
-                                                                    <div class="col-sm-4">
-                                                                        {{ form.nr_gesdoc|as_crispy_field }}
-                                                                    </div>
-                                                                </div>
-                                                                <div class="row">
-                                                                    <div class="col-sm-12">
-                                                                        {{ form.observacoes|as_crispy_field }}
-                                                                    </div>
-                                                                    <div class="d-none">
-                                                                        {{ form.pronta_para_aprovacao|as_crispy_field }}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                            <div class="panel-footer">
-                                                                <i class="fa-duotone fa-solid fa-circle-info fa-2x text-success"></i> O campo "N.º GesDoc" é preenchido manualmente. Deve criar a entrada em gesDoc e copiar o número da entrada para aqui. (Ex.: RTm-CCS-2024-I-005917).
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div class="col-sm-4">
-                                                        <div class="panel panel-info">
-                                                            <div class="panel-heading">
-                                                                Recebida
-                                                            </div>
-                                                            <div class="panel-body">
-                                                                <div class="row">
-                                                                    <div class="col-sm-3" style="padding-top: 7px;">
-                                                                        {{ form.recebida|as_crispy_field }}
-                                                                    </div>
-                                                                    <div class="col-sm-6">
-                                                                        {{ form.data_recebida|as_crispy_field }}
-                                                                    </div>
-                                                                </div>
-                                                                <div class="row">
-                                                                    <div class="col-sm-12">
-                                                                        {{ form.recebida_observacoes|as_crispy_field }}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                            <div class="panel-footer">
-                                                                <i class="fa-duotone fa-solid fa-circle-info fa-2x text-success"></i> Preencher quando receber o material.
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                {% else %}
-                                                    <div class="col-sm-12">
-                                                        <div class="panel panel-success">
-                                                            <div class="panel-heading">
-                                                                Dados da Requisição
-                                                            </div>
-                                                            <div class="panel-body" id="form-container" data-aprovada="{{ registro.aprovada_1 }}">
-                                                                <div class="row">
-                                                                    <div class="col-sm-3">
-                                                                        {{ form.data|as_crispy_field }}
-                                                                    </div>
-                                                                    <div class="col-sm-3">
-                                                                        {{ form.numero_interno|as_crispy_field }}
-                                                                    </div>
-                                                                    <div class="col-sm-3">
-                                                                        {{ form.entidade_requisitante|as_crispy_field }}
-                                                                    </div>
-                                                                    <div class="col-sm-3">
-                                                                        {{ form.nr_gesdoc|as_crispy_field }}
-                                                                    </div>
-                                                                </div>
-                                                                <div class="row">
-                                                                    <div class="col-sm-12">
-                                                                        {{ form.observacoes|as_crispy_field }}
-                                                                    </div>
-                                                                </div>
-                                                                <div class="row">
-                                                                    <div class="col-sm-12" style="background: linear-gradient(to right, rgba(251, 196, 155, 0.5), rgba(251, 196, 155, 0)); padding-top: 10px; font-weight: bold;">
-                                                                        {{ form.pronta_para_aprovacao|as_crispy_field }}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                            <div class="panel-footer">
-                                                                <i class="fa-duotone fa-solid fa-circle-info fa-2x text-success"></i> O campo "N.º GesDoc" é preenchido manualmente. Deve criar a entrada em gesDoc e copiar o número da entrada para aqui. (Ex.: RTm-CCS-2024-I-005917).
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                {% endif %}
-                                            </div>
-
-                                            {% if registro.para_levantamento == True %}
-
-                                                <div class="d-none">
-                                                    {{ form.aprovada_1 }}
-                                                    {{ form.aprovada_2 }}
-                                                    {{ form.aprovada_3 }}
-                                                </div>
-
-                                            {% else %}
-
-                                                {% if aprova_1 or aprova_2 or aprova_3 %}
-                                                    {% if registro.pronta_para_aprovacao == True %}
-                                                        <div class="panel panel-danger">
-                                                            <div class="panel-heading">
-                                                                Níveis de Aprovação da Requisição
-                                                            </div>
-                                                            <div class="panel-body">
-
-                                                                <div class="row">
-                                                                    {% if registro.entidade_requisitante.niveis_aprovacao == 1 or registro.entidade_requisitante.niveis_aprovacao == 2 or registro.entidade_requisitante.niveis_aprovacao == 3 %}
-                                                                        <div class="col-sm-3">
-                                                                            <div class="ibox ">
-                                                                                <div class="ibox-title" style="{% if registro.aprovada_1 == True %}background-color: #dafaf3; {% else %}background-color: #fce0e3; {% endif %} border-bottom: 1px solid #e7eaec;">
-                                                                                    <div class="ibox-tools">
-                                                                                        <span class="label label-default float-right">{{ registro.entidade_requisitante.abreviatura }}</span>
-                                                                                    </div>
-                                                                                    <h5>NÍVEL 1</h5>
-                                                                                </div>
-                                                                                <div class="ibox-content" style="height: 70px">
-
-
-                                                                                    {% if aprova_1 %}
-
-                                                                                        {% if registro.recebida == True %}
-                                                                                            Aprovada por <b>{{ registro.pessoa_aprovada_1.pessoa_vinculada.posto_nome_apelido_em_uso }}</b>
-                                                                                        {% else %}
-                                                                                            {{ form.aprovada_1|as_crispy_field }}
-                                                                                        {% endif %}
-                                                                                    {% else %}
-                                                                                        <div class="d-none"> {{ form.aprovada_1 }}</div>
-                                                                                        {% if registro.aprovada_1 == True %}
-                                                                                            Aprovada por <b>{{ registro.pessoa_aprovada_1.pessoa_vinculada.posto_nome_apelido_em_uso }}</b>
-                                                                                        {% else %}
-                                                                                            <b class="text-danger">Por aprovar</b>
-                                                                                        {% endif %}
-                                                                                    {% endif %}
-
-
-                                                                                </div>
-                                                                            </div>
-                                                                        </div>
-                                                                    {% endif %}
-
-                                                                    {% if registro.entidade_requisitante.niveis_aprovacao == 2 or registro.entidade_requisitante.niveis_aprovacao == 3 %}
-                                                                        <div class="col-sm-3">
-                                                                            <div class="ibox ">
-                                                                                <div class="ibox-title" style="{% if registro.aprovada_2 == True %}background-color: #dafaf3; {% else %}background-color: #fce0e3; {% endif %} border-bottom: 1px solid #e7eaec;">
-                                                                                    <div class="ibox-tools">
-                                                                                        <span class="label label-default float-right">{{ registro.entidade_requisitante.dependencia.abreviatura }}</span>
-                                                                                    </div>
-                                                                                    <h5>NÍVEL 2</h5>
-                                                                                </div>
-                                                                                <div class="ibox-content" style="height: 70px">
-                                                                                    {% if aprova_2 %}
-
-                                                                                        {% if registro.recebida == True %}
-
-                                                                                            Aprovada por <b>{{ registro.pessoa_aprovada_2.pessoa_vinculada.posto_nome_apelido_em_uso }}</b>
-
-                                                                                        {% else %}
-
-                                                                                            {% if registro.aprovada_1 == False %}
-
-                                                                                                <b class="text-danger"> Nível 1 por aprovar</b>
-
-                                                                                            {% else %}
-
-                                                                                                {{ form.aprovada_2|as_crispy_field }}
-
-                                                                                            {% endif %}
-
-
-                                                                                        {% endif %}
-
-
-                                                                                    {% else %}
-                                                                                        <div class="d-none"> {{ form.aprovada_2 }}</div>
-
-                                                                                        {% if registro.aprovada_2 == True %}
-                                                                                            Aprovada por <b>{{ registro.pessoa_aprovada_2.pessoa_vinculada.posto_nome_apelido_em_uso }}</b>
-                                                                                        {% else %}
-                                                                                            <b class="text-danger">Por aprovar</b>
-                                                                                        {% endif %}
-                                                                                    {% endif %}
-
-                                                                                </div>
-                                                                            </div>
-                                                                        </div>
-                                                                    {% endif %}
-
-                                                                    {% if registro.entidade_requisitante.niveis_aprovacao == 3 %}
-                                                                        <div class="col-sm-3">
-                                                                            <div class="ibox ">
-                                                                                <div class="ibox-title" style="{% if registro.aprovada_3 == True %}background-color: #dafaf3; {% else %}background-color: #fce0e3; {% endif %} border-bottom: 1px solid #e7eaec;">
-                                                                                    <div class="ibox-tools">
-                                                                                        <span class="label label-default float-right">{{ registro.entidade_requisitante.dependencia.abreviatura }}</span>
-                                                                                    </div>
-                                                                                    <h5>NÍVEL 3</h5>
-                                                                                </div>
-                                                                                <div class="ibox-content" style="height: 70px">
-                                                                                    {% if aprova_3 %}
-
-                                                                                        {{ form.aprovada_3|as_crispy_field }}
-
-                                                                                    {% else %}
-                                                                                        <div class="d-none"> {{ form.aprovada_3 }}</div>
-                                                                                        {% if registro.aprovada_3 == True %}
-
-                                                                                            Aprovada por <b>{{ registro.pessoa_aprovada_3.pessoa_vinculada.posto_nome_apelido_em_uso }}</b>
-
-                                                                                        {% else %}
-
-                                                                                            <b class="text-danger">Por aprovar</b>
-
-                                                                                        {% endif %}
-
-                                                                                    {% endif %}
-                                                                                </div>
-                                                                            </div>
-                                                                        </div>
-                                                                    {% endif %}
-
-                                                                </div>
-
-                                                            </div>
-                                                            <div class="panel-footer">
-                                                                <i class="fa-duotone fa-solid fa-circle-info fa-2x text-success"></i> Deve dar despacho no respetivo documento interno no GesDoc.
-                                                            </div>
-                                                        </div>
-                                                    {% else %}
-
-                                                        <div class="d-none">
-                                                            {{ form.aprovada_1 }}
-                                                            {{ form.aprovada_2 }}
-                                                            {{ form.aprovada_3 }}
-                                                        </div>
-
-                                                    {% endif %}
-                                                {% else %}
-
-                                                    <div class="d-none">
-                                                        {{ form.aprovada_1 }}
-                                                        {{ form.aprovada_2 }}
-                                                        {{ form.aprovada_3 }}
-                                                    </div>
-
-                                                {% endif %}
-
-                                            {% endif %}
-
-                                            <br>
-                                            <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
-                                            <button class="btn btn-dark btn-outline btn-xs" type="button" onclick="location.href = '/unidade/requisicoes/';"><i class="fa-sharp fa-solid fa-backward-step"></i> Cancelar</button>
-                                        </form>
-                                    </div>
-                                </div>
-                                <br>
-                            {% else %}
-                                <div class="row">
-                                    <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
-                                        <form method="get">
-
-                                            <div class="row">
-
-                                                <div class="col-sm-2">
-
-                                                    <table style="width: 100%;">
-                                                        <tr>
-                                                            <td style="width: 80%;">
-                                                                <select class="form-control input-xs" name='get_ano' onchange='this.form.submit()'>
-                                                                    <option>Filtrar por ano...</option>
-                                                                    {% for ano in anos %}
-                                                                        <option value="{{ ano }}">{{ ano }}</option>
-                                                                    {% endfor %}
-                                                                </select>
-                                                            </td>
-                                                            <td>
-                                                                <span style="padding-left: 15px; font-size: 18px;"><b class="text-danger">{{ ano_escolhido }}</b></span>
-                                                            </td>
-                                                        </tr>
-                                                    </table>
-                                                </div>
-
-                                                <div class="col-sm-7">
-
-                                                </div>
-
-                                                <div class="col-sm-3">
-                                                    <div class="btn-group float-right">
-                                                        <a href="/unidade/requisicoes/adicionar/" class="btn btn-danger btn-rounded btn-xs"><i class="fa-solid fa-plus"></i> Adicionar Requisição</a>
-                                                        <a href="/unidade/requisicoes/entidades_requisitantes/depositos/" class="btn btn-primary btn-xs"><i class="fa-solid fa-warehouse"></i> Depósito</a>
-                                                        <a type="button" title="Ajuda" href="#" onclick="window.open('/mediafiles/files_unidade_requisicoes/sistema_requisicoes_internas_entidade.pdf','_blank');" class="btn btn-success btn-rounded btn-xs"><i class="fa-solid fa-question"></i> Ajuda</a>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
-                                <br>
-                            {% endif %}
-
-
-                            {% if requisicoes.has_other_pages %}
-                                <div class="row">
-                                    <div class="col-sm-12">
-                                        <ul class="pagination">
-
-                                            {% if requisicoes.has_previous %}
-                                                <li><a href="?page={{ requisicoes.previous_page_number }}">&laquo;</a></li>
-                                            {% else %}
-                                                <li class="disabled"><span>&laquo;</span></li>
-                                            {% endif %}
-
-                                            {% for i in requisicoes.paginator.page_range %}
-                                                {% if requisicoes.number == i %}
-                                                    <li class="active"><span style="background-color: rgba(25, 192, 160, 1); font-weight: bold; color: white;">{{ i }} <span class="sr-only">(current)</span></span></li>
-                                                {% else %}
-                                                    <li><a href="?page={{ i }}">{{ i }}</a></li>
-                                                {% endif %}
-                                            {% endfor %}
-
-                                            {% if requisicoes.has_next %}
-                                                <li><a href="?page={{ requisicoes.next_page_number }}">&raquo;</a></li>
-                                            {% else %}
-                                                <li class="disabled"><span>&raquo;</span></li>
-                                            {% endif %}
-                                        </ul>
-                                    </div>
-                                </div>
-                                <hr>
-                            {% else %}
-                                {% if pesquisa_nim or pesquisa_nome %}
-                                    <span class="">Total filtrado: <b>{{ nr_pagina_vinculadas }}</b></span>
-                                {% endif %}
-                            {% endif %}
-
+                <div class="card">
+                    {% if tem_acesso or tem_acesso_entidade %}
+                        {% if adicionar_requisicao != 1 and editar_requisicao != 1 %}
+                            {% include 'unidade/requisicoes/_barra_tabela.html' with mostrar_acoes_requisicoes=True paginado=requisicoes.has_other_pages total_requisicoes=requisicoes.paginator.count %}
+                        {% else %}
+                            {% include 'unidade/requisicoes/_barra_tabela.html' with paginado=requisicoes.has_other_pages total_requisicoes=requisicoes.paginator.count %}
+                        {% endif %}
                             <div class="table-responsive">
-                                <table id="tabela_requisicoes_unidade" class="table table-hover" style="width: 100%; font-size: 11px;">
-                                    <thead style="background-color: #1ab394; color: #ffffff; text-transform: uppercase;">
+                                <table id="tabela_requisicoes_unidade" class="table table-sm table-hover align-middle mb-0" data-requisicoes-tabela>
+                                    <thead class="table-light">
                                     <tr>
-                                        <th>#</th>
                                         <th style="vertical-align: middle;">Estado atual</th>
-                                        <th style="vertical-align: middle;"></th>
+                                        <th scope="col" class="unidade-col-acoes"><span class="visually-hidden">Observações</span></th>
                                         <th style="vertical-align: middle;">N.º Interno</th>
                                         <th style="vertical-align: middle;">Data</th>
                                         <th style="vertical-align: middle;">Entidade<br>Requisitante</th>
                                         <th style="vertical-align: middle;">N.º GesDoc</th>
                                         <th style="vertical-align: middle;">Material a<br>requisitar</th>
                                         <th style="vertical-align: middle;">Níveis de<br>aprovação</th>
-                                        <th style="vertical-align: middle;"></th>
+                                        <th scope="col" class="unidade-col-acoes">Ações</th>
                                     </tr>
                                     </thead>
                                     <tbody>
                                     {% for info in requisicao_material_info %}
-                                        <tr>
-
-                                            <td style="vertical-align: middle;">
-                                                {{ info.requisicao.data }}
-                                            </td>
+                                        <tr data-ordem="{{ info.requisicao.data|date:'Y-m-d' }}"
+                                            data-numero-interno="{{ info.requisicao.numero_interno }}">
 
                                             <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
                                                 {% if info.requisicao.cancelada == True %}
@@ -555,28 +129,28 @@
 
                                                 {% if info.requisicao.observacoes or info.requisicao.levantamento_observacoes or info.requisicao.concluida_observacoes or info.cancelada_requisicao.observacoes %}
 
-                                                    <a title="Ver" href="#" data-toggle="modal" data-target="#myModalObservacoes_{{ info.requisicao.id }}">
-                                                        <i class="fa-solid fa-circle-info fa-2x text-success" title="Observações"></i>
-                                                    </a>
+                                                    <button type="button" class="btn btn-soft-info btn-sm btn-icon" data-bs-toggle="modal" data-bs-target="#myModalObservacoes_{{ info.requisicao.id }}" aria-label="Observações" title="Observações"><i class="ti ti-info-circle fs-5" aria-hidden="true"></i></button>
 
-                                                    <div class="modal inmodal fade" id="myModalObservacoes_{{ info.requisicao.id }}" tabindex="-1" role="dialog" style="display: none;" aria-hidden="true">
+                                                    <div class="modal fade" id="myModalObservacoes_{{ info.requisicao.id }}" tabindex="-1" role="dialog" style="display: none;" aria-hidden="true">
                                                         <div class="modal-dialog modal-lg">
                                                             <div class="modal-content">
                                                                 <div class="modal-header">
-                                                                    <button type="button" class="close" data-dismiss="modal"><span class="sr-only">Close</span></button>
-                                                                    <h4 class="modal-title">Observações</h4>
-                                                                    <span class="font-bold">Requisição n.º {{ info.requisicao.numero_interno }}</span>
+                                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                                                                    <div>
+                                                                        <h4 class="modal-title fs-5">Observações</h4>
+                                                                        <small class="text-body-secondary">Requisição n.º {{ info.requisicao.numero_interno }}</small>
+                                                                    </div>
                                                                 </div>
                                                                 <div class="modal-body" style="font-size: 12px;">
                                                                     <div class="row">
                                                                         <div class="col-sm-12">
 
                                                                             {% if info.requisicao.observacoes %}
-                                                                                <div class="panel panel-success">
-                                                                                    <div class="panel-heading">
+                                                                                <div class="card bg-body mb-3">
+                                                                                    <div class="card-header fw-semibold">
                                                                                         Observações
                                                                                     </div>
-                                                                                    <div class="panel-body">
+                                                                                    <div class="card-body">
                                                                                         <div class="row">
                                                                                             <div class="col-sm-12">
                                                                                                 <ul>
@@ -589,11 +163,11 @@
                                                                             {% endif %}
 
                                                                             {% if info.requisicao.levantamento_observacoes %}
-                                                                                <div class="panel panel-info">
-                                                                                    <div class="panel-heading">
+                                                                                <div class="card bg-body mb-3">
+                                                                                    <div class="card-header fw-semibold">
                                                                                         Levantamento
                                                                                     </div>
-                                                                                    <div class="panel-body">
+                                                                                    <div class="card-body">
                                                                                         <div class="row">
                                                                                             <div class="col-sm-12">
                                                                                                 <ul>
@@ -606,11 +180,11 @@
                                                                             {% endif %}
 
                                                                             {% if info.requisicao.concluida_observacoes %}
-                                                                                <div class="panel panel-primary">
-                                                                                    <div class="panel-heading">
+                                                                                <div class="card bg-body mb-3">
+                                                                                    <div class="card-header fw-semibold">
                                                                                         Conclusão
                                                                                     </div>
-                                                                                    <div class="panel-body">
+                                                                                    <div class="card-body">
                                                                                         <div class="row">
                                                                                             <div class="col-sm-12">
                                                                                                 <ul>
@@ -623,11 +197,11 @@
                                                                             {% endif %}
 
                                                                             {% if info.requisicao.cancelada_observacoes %}
-                                                                                <div class="panel panel-danger">
-                                                                                    <div class="panel-heading">
+                                                                                <div class="card bg-body mb-3">
+                                                                                    <div class="card-header fw-semibold">
                                                                                         Cancelamento
                                                                                     </div>
-                                                                                    <div class="panel-body">
+                                                                                    <div class="card-body">
                                                                                         <div class="row">
                                                                                             <div class="col-sm-12">
                                                                                                 <ul>
@@ -642,7 +216,7 @@
                                                                     </div>
                                                                 </div>
                                                                 <div class="modal-footer">
-                                                                    <button type="button" class="btn btn-white" data-dismiss="modal">Fechar</button>
+                                                                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x" aria-hidden="true"></i><span>Fechar</span></button>
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -674,35 +248,34 @@
                                                 {% if info.requisicao.nr_gesdoc %}{{ info.requisicao.nr_gesdoc }}{% endif %}
                                             </td>
 
-                                            <td style="vertical-align: middle;">
+                                            <td class="text-nowrap">
                                                 {% if request.user|has_group:'ADMIN Administradores' %}
 
                                                     {% if info.materiais.exists %}
 
-                                                        <a title="Ver" href="#" data-toggle="modal" data-target="#myModal_{{ info.requisicao.id }}">
-                                                            <i class="fa-solid fa-square-info text-success fa-2x"></i>
-                                                        </a>
+                                                        <button type="button" class="btn btn-soft-info btn-sm btn-icon" data-bs-toggle="modal" data-bs-target="#myModal_{{ info.requisicao.id }}" aria-label="Ver materiais" title="Ver materiais"><i class="ti ti-info-circle fs-5" aria-hidden="true"></i></button>
 
-                                                        <a title="Editar" href="#" onclick="location.href = '/unidade/requisicoes/{{ info.requisicao.id }}/elementos/adicionar/';">
-                                                            <i class="fa-solid fa-solid fa-square-pen text-navy fa-2x"></i>
-                                                        </a>
+                                                        <a class="btn btn-soft-primary btn-sm btn-icon" aria-label="Editar" title="Editar" data-requisicoes-modal href="{% url 'unidade_requisicoes_elementos_adicionar' info.requisicao.id %}"><i class="ti ti-edit fs-5" aria-hidden="true"></i></a>
 
-                                                        <div class="modal inmodal fade" id="myModal_{{ info.requisicao.id }}" tabindex="-1" role="dialog" style="display: none;" aria-hidden="true">
+                                                        <div class="modal fade" id="myModal_{{ info.requisicao.id }}" tabindex="-1" role="dialog" style="display: none;" aria-hidden="true">
                                                             <div class="modal-dialog modal-lg">
                                                                 <div class="modal-content" id="modalContent_{{ info.requisicao.id }}">
                                                                     <div class="modal-header">
-                                                                        <button type="button" class="close" data-dismiss="modal"><span class="sr-only">Close</span></button>
-                                                                        <h4 class="modal-title">Requisição n.º {{ info.requisicao.numero_interno }}</h4>
-                                                                        <span class="font-bold">{{ info.requisicao.data|date:'d/m/Y' }}</span>
+                                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                                                                        <div>
+                                                                            <h4 class="modal-title fs-5">Requisição n.º {{ info.requisicao.numero_interno }}</h4>
+                                                                            <small class="text-body-secondary">{{ info.requisicao.data|date:'d/m/Y' }}</small>
+                                                                        </div>
                                                                     </div>
                                                                     <div class="modal-body" style="font-size: 12px;">
-                                                                        <table style="width: 100%;">
-                                                                            <thead style="background-color: #1ab394; color: #ffffff;">
+                                                                        <div class="table-responsive">
+                                                                            <table class="table table-sm align-middle mb-0">
+                                                                            <thead class="table-light">
                                                                             <tr>
                                                                                 <th style="width: 15%;">TIPO</th>
                                                                                 <th>DESIGNAÇÃO</th>
                                                                                 <th style="width: 20%;">QUANTIDADE</th>
-                                                                                <th style="width: 20%; background-color: #e75363;">
+                                                                                <th style="width: 20%;">
                                                                                     QUANTIDADE {% if info.requisicao.recebida %}FORNECIDA{% else %}A FORNECER{% endif %}
                                                                                 </th>
                                                                             </tr>
@@ -723,52 +296,50 @@
                                                                                 </tr>
                                                                             {% endfor %}
                                                                             </tbody>
-                                                                        </table>
+                                                                            </table>
+                                                                        </div>
                                                                     </div>
                                                                     <div class="modal-footer" id="modalFooter_{{ info.requisicao.id }}">
-                                                                        <button type="button" class="btn btn-white" data-dismiss="modal">Fechar</button>
-                                                                        <button type="button" class="btn btn-primary" onclick="printModal('modalContent_{{ info.requisicao.id }}', 'modalFooter_{{ info.requisicao.id }}')">Imprimir</button>
+                                                                        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x" aria-hidden="true"></i><span>Fechar</span></button>
+                                                                        <button type="button" class="btn btn-primary btn-sm" onclick="printModal('modalContent_{{ info.requisicao.id }}', 'modalFooter_{{ info.requisicao.id }}')"><i class="ti ti-printer" aria-hidden="true"></i><span>Imprimir</span></button>
                                                                     </div>
                                                                 </div>
                                                             </div>
                                                         </div>
 
                                                     {% else %}
-                                                        <a title="Adicionar" href="#" onclick="location.href = '/unidade/requisicoes/{{ info.requisicao.id }}/elementos/adicionar/';">
-                                                            <i class="fa-solid fa-square-plus text-danger fa-2x"></i>
-                                                        </a>
+                                                        <a class="btn btn-primary btn-sm btn-icon" aria-label="Adicionar" title="Adicionar" data-requisicoes-modal href="{% url 'unidade_requisicoes_elementos_adicionar' info.requisicao.id %}"><i class="ti ti-plus fs-5" aria-hidden="true"></i></a>
                                                     {% endif %}
 
                                                 {% else %}
 
                                                     {% if info.materiais.exists %}
 
-                                                        <a title="Ver" href="#" data-toggle="modal" data-target="#myModal_{{ info.requisicao.id }}">
-                                                            <i class="fa-solid fa-square-info text-success fa-2x"></i>
-                                                        </a>
+                                                        <button type="button" class="btn btn-soft-info btn-sm btn-icon" data-bs-toggle="modal" data-bs-target="#myModal_{{ info.requisicao.id }}" aria-label="Ver materiais" title="Ver materiais"><i class="ti ti-info-circle fs-5" aria-hidden="true"></i></button>
                                                         {% if info.requisicao.aprovada_1 == True or info.requisicao.aprovada_2 == True or info.requisicao.aprovada_3 == True or info.requisicao.pronta_para_aprovacao == True %}
                                                         {% else %}
-                                                            <a title="Editar" href="#" onclick="location.href = '/unidade/requisicoes/{{ info.requisicao.id }}/elementos/adicionar/';">
-                                                                <i class="fa-solid fa-solid fa-square-pen text-navy fa-2x"></i>
-                                                            </a>
+                                                            <a class="btn btn-soft-primary btn-sm btn-icon" aria-label="Editar" title="Editar" data-requisicoes-modal href="{% url 'unidade_requisicoes_elementos_adicionar' info.requisicao.id %}"><i class="ti ti-edit fs-5" aria-hidden="true"></i></a>
                                                         {% endif %}
 
-                                                        <div class="modal inmodal fade" id="myModal_{{ info.requisicao.id }}" tabindex="-1" role="dialog" style="display: none;" aria-hidden="true">
+                                                        <div class="modal fade" id="myModal_{{ info.requisicao.id }}" tabindex="-1" role="dialog" style="display: none;" aria-hidden="true">
                                                             <div class="modal-dialog modal-lg">
                                                                 <div class="modal-content" id="modalContent_{{ info.requisicao.id }}">
                                                                     <div class="modal-header">
-                                                                        <button type="button" class="close" data-dismiss="modal"><span class="sr-only">Close</span></button>
-                                                                        <h4 class="modal-title">Requisição n.º {{ info.requisicao.numero_interno }}</h4>
-                                                                        <span class="font-bold">{{ info.requisicao.data|date:'d/m/Y' }}</span>
+                                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                                                                        <div>
+                                                                            <h4 class="modal-title fs-5">Requisição n.º {{ info.requisicao.numero_interno }}</h4>
+                                                                            <small class="text-body-secondary">{{ info.requisicao.data|date:'d/m/Y' }}</small>
+                                                                        </div>
                                                                     </div>
                                                                     <div class="modal-body" style="font-size: 12px;">
-                                                                        <table style="width: 100%;">
-                                                                            <thead style="background-color: #1ab394; color: #ffffff;">
+                                                                        <div class="table-responsive">
+                                                                            <table class="table table-sm align-middle mb-0">
+                                                                            <thead class="table-light">
                                                                             <tr>
                                                                                 <th style="width: 15%;">TIPO</th>
                                                                                 <th>DESIGNAÇÃO</th>
                                                                                 <th style="width: 20%;">QUANTIDADE</th>
-                                                                                <th style="width: 20%; background-color: #e75363;">
+                                                                                <th style="width: 20%;">
                                                                                     QUANTIDADE {% if info.requisicao.recebida %}FORNECIDA{% else %}A FORNECER{% endif %}
                                                                                 </th>
                                                                             </tr>
@@ -789,19 +360,18 @@
                                                                                 </tr>
                                                                             {% endfor %}
                                                                             </tbody>
-                                                                        </table>
+                                                                            </table>
+                                                                        </div>
                                                                     </div>
                                                                     <div class="modal-footer" id="modalFooter_{{ info.requisicao.id }}">
-                                                                        <button type="button" class="btn btn-white" data-dismiss="modal">Fechar</button>
-                                                                        <button type="button" class="btn btn-primary" onclick="printModal('modalContent_{{ info.requisicao.id }}', 'modalFooter_{{ info.requisicao.id }}')">Imprimir</button>
+                                                                        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x" aria-hidden="true"></i><span>Fechar</span></button>
+                                                                        <button type="button" class="btn btn-primary btn-sm" onclick="printModal('modalContent_{{ info.requisicao.id }}', 'modalFooter_{{ info.requisicao.id }}')"><i class="ti ti-printer" aria-hidden="true"></i><span>Imprimir</span></button>
                                                                     </div>
                                                                 </div>
                                                             </div>
                                                         </div>
                                                     {% else %}
-                                                        <a title="Adicionar" href="#" onclick="location.href = '/unidade/requisicoes/{{ info.requisicao.id }}/elementos/adicionar/';">
-                                                            <i class="fa-solid fa-square-plus text-danger fa-2x"></i>
-                                                        </a>
+                                                        <a class="btn btn-primary btn-sm btn-icon" aria-label="Adicionar" title="Adicionar" data-requisicoes-modal href="{% url 'unidade_requisicoes_elementos_adicionar' info.requisicao.id %}"><i class="ti ti-plus fs-5" aria-hidden="true"></i></a>
                                                     {% endif %}
 
                                                 {% endif %}
@@ -809,41 +379,41 @@
 
                                             <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
                                                 {% if info.requisicao.entidade_requisitante.niveis_aprovacao == 1 %}
-                                                    N1 {% if info.requisicao.aprovada_1 == True %}<i class="fa-solid fa-square text-navy"></i> {% if info.requisicao.data_aprovada_1 %}Aprovada em <b>{{ info.requisicao.data_aprovada_1|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_1.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger"></i>{% endif %}
+                                                    N1 {% if info.requisicao.aprovada_1 == True %}<i class="fa-solid fa-square text-success" title="Aprovada" role="img" aria-label="Aprovada"></i> {% if info.requisicao.data_aprovada_1 %}Aprovada em <b>{{ info.requisicao.data_aprovada_1|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_1.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger" title="Sem aprovação" role="img" aria-label="Sem aprovação"></i>{% endif %}
 
                                                 {% elif info.requisicao.entidade_requisitante.niveis_aprovacao == 2 %}
-                                                    N1 {% if info.requisicao.aprovada_1 == True %}<i class="fa-solid fa-square text-navy"></i> {% if info.requisicao.data_aprovada_1 %}Aprovada em <b>{{ info.requisicao.data_aprovada_1|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_1.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger"></i>{% endif %}
+                                                    N1 {% if info.requisicao.aprovada_1 == True %}<i class="fa-solid fa-square text-success" title="Aprovada" role="img" aria-label="Aprovada"></i> {% if info.requisicao.data_aprovada_1 %}Aprovada em <b>{{ info.requisicao.data_aprovada_1|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_1.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger" title="Sem aprovação" role="img" aria-label="Sem aprovação"></i>{% endif %}
                                                     <br>
-                                                    N2 {% if info.requisicao.aprovada_2 == True %}<i class="fa-solid fa-square text-navy"></i> {% if info.requisicao.data_aprovada_2 %}Aprovada em <b>{{ info.requisicao.data_aprovada_2|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_2.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger"></i>{% endif %}
+                                                    N2 {% if info.requisicao.aprovada_2 == True %}<i class="fa-solid fa-square text-success" title="Aprovada" role="img" aria-label="Aprovada"></i> {% if info.requisicao.data_aprovada_2 %}Aprovada em <b>{{ info.requisicao.data_aprovada_2|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_2.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger" title="Sem aprovação" role="img" aria-label="Sem aprovação"></i>{% endif %}
 
                                                 {% elif info.requisicao.entidade_requisitante.niveis_aprovacao == 3 %}
-                                                    N1 {% if info.requisicao.aprovada_1 == True %}<i class="fa-solid fa-square text-navy"></i> {% if info.requisicao.data_aprovada_1 %}Aprovada em <b>{{ info.requisicao.data_aprovada_1|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_1.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger"></i>{% endif %}
+                                                    N1 {% if info.requisicao.aprovada_1 == True %}<i class="fa-solid fa-square text-success" title="Aprovada" role="img" aria-label="Aprovada"></i> {% if info.requisicao.data_aprovada_1 %}Aprovada em <b>{{ info.requisicao.data_aprovada_1|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_1.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger" title="Sem aprovação" role="img" aria-label="Sem aprovação"></i>{% endif %}
                                                     <br>
-                                                    N2 {% if info.requisicao.aprovada_2 == True %}<i class="fa-solid fa-square text-navy"></i> {% if info.requisicao.data_aprovada_2 %}Aprovada em <b>{{ info.requisicao.data_aprovada_2|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_2.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger"></i>{% endif %}
+                                                    N2 {% if info.requisicao.aprovada_2 == True %}<i class="fa-solid fa-square text-success" title="Aprovada" role="img" aria-label="Aprovada"></i> {% if info.requisicao.data_aprovada_2 %}Aprovada em <b>{{ info.requisicao.data_aprovada_2|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_2.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger" title="Sem aprovação" role="img" aria-label="Sem aprovação"></i>{% endif %}
                                                     <br>
-                                                    N3 {% if info.requisicao.aprovada_3 == True %}<i class="fa-solid fa-square text-navy"></i> {% if info.requisicao.data_aprovada_3 %}Aprovada em <b>{{ info.requisicao.data_aprovada_3|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_3.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger"></i>{% endif %}
+                                                    N3 {% if info.requisicao.aprovada_3 == True %}<i class="fa-solid fa-square text-success" title="Aprovada" role="img" aria-label="Aprovada"></i> {% if info.requisicao.data_aprovada_3 %}Aprovada em <b>{{ info.requisicao.data_aprovada_3|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_3.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger" title="Sem aprovação" role="img" aria-label="Sem aprovação"></i>{% endif %}
                                                 {% endif %}
                                             </td>
 
 
                                             <td style="vertical-align: middle; text-align: right; width: 1%;  white-space: nowrap; padding-right: 10px; padding-left: 10px;">
                                                 {% if request.user|has_group:'ADMIN Administradores' %}
-                                                    <a title="Editar" href="/unidade/requisicoes/{{ info.requisicao.id }}/editar/"><i class="fa-solid fa-square-pen text-navy fa-3x"></i></a>
-                                                    <a title="Apagar" href="/unidade/requisicoes/{{ info.requisicao.id }}/apagar/" onclick="return confirm('Tem a certeza que deseja apagar a requisição n.º {{ info.requisicao.numero_interno }}?');"><i class="fa-solid fa-square-xmark text-danger fa-3x"></i></a>
-                                                    &nbsp;&nbsp;
-                                                    <a title="Imprimir Requisição de Material" onclick="window.open('/unidade/requisicoes/{{ info.requisicao.id }}/imprimir/','_blank');" href="#"><i class="fa-solid fa-print text-success fa-3x"></i></a>
+                                                    <a class="btn btn-soft-primary btn-sm btn-icon" aria-label="Editar" title="Editar" data-requisicoes-modal href="{% url 'unidade_requisicoes_editar' info.requisicao.id %}"><i class="ti ti-edit fs-5" aria-hidden="true"></i></a>
+                                                    <a class="btn btn-soft-danger btn-sm btn-icon" aria-label="Apagar" title="Apagar" href="/unidade/requisicoes/{{ info.requisicao.id }}/apagar/" onclick="return confirm('Tem a certeza que deseja apagar a requisição n.º {{ info.requisicao.numero_interno }}?');"><i class="ti ti-trash fs-5" aria-hidden="true"></i></a>
+
+                                                    <a class="btn btn-soft-secondary btn-sm btn-icon" aria-label="Imprimir" title="Imprimir Requisição de Material" href="{% url 'unidade_requisicoes_imprimir' info.requisicao.id %}" target="_blank" rel="noopener"><i class="ti ti-printer fs-5" aria-hidden="true"></i></a>
                                                 {% else %}
                                                     {% if info.requisicao.para_levantamento == False and info.requisicao.recebida == False and info.requisicao.concluida == False and info.requisicao.cancelada == False %}
-                                                        <a title="Editar" href="/unidade/requisicoes/{{ info.requisicao.id }}/editar/"><i class="fa-solid fa-square-pen text-navy fa-3x"></i></a>
-                                                        <a title="Apagar" href="/unidade/requisicoes/{{ info.requisicao.id }}/apagar/" onclick="return confirm('Tem a certeza que deseja apagar a requisição n.º {{ info.requisicao.numero_interno }}?');"><i class="fa-solid fa-square-xmark text-danger fa-3x"></i></a>
-                                                        &nbsp;&nbsp;
-                                                        <a title="Imprimir Requisição de Material" onclick="window.open('/unidade/requisicoes/{{ info.requisicao.id }}/imprimir/','_blank');" href="#"><i class="fa-solid fa-print text-success fa-3x"></i></a>
+                                                        <a class="btn btn-soft-primary btn-sm btn-icon" aria-label="Editar" title="Editar" data-requisicoes-modal href="{% url 'unidade_requisicoes_editar' info.requisicao.id %}"><i class="ti ti-edit fs-5" aria-hidden="true"></i></a>
+                                                        <a class="btn btn-soft-danger btn-sm btn-icon" aria-label="Apagar" title="Apagar" href="/unidade/requisicoes/{{ info.requisicao.id }}/apagar/" onclick="return confirm('Tem a certeza que deseja apagar a requisição n.º {{ info.requisicao.numero_interno }}?');"><i class="ti ti-trash fs-5" aria-hidden="true"></i></a>
+
+                                                        <a class="btn btn-soft-secondary btn-sm btn-icon" aria-label="Imprimir" title="Imprimir Requisição de Material" href="{% url 'unidade_requisicoes_imprimir' info.requisicao.id %}" target="_blank" rel="noopener"><i class="ti ti-printer fs-5" aria-hidden="true"></i></a>
                                                     {% else %}
                                                         {% if info.requisicao.concluida == False and info.requisicao.cancelada == False %}
-                                                            <a title="Editar" href="/unidade/requisicoes/{{ info.requisicao.id }}/editar/"><i class="fa-solid fa-square-pen text-navy fa-3x"></i></a>
-                                                            <a title="Imprimir Requisição de Material" onclick="window.open('/unidade/requisicoes/{{ info.requisicao.id }}/imprimir/','_blank');" href="#"><i class="fa-solid fa-print text-success fa-3x"></i></a>
+                                                            <a class="btn btn-soft-primary btn-sm btn-icon" aria-label="Editar" title="Editar" data-requisicoes-modal href="{% url 'unidade_requisicoes_editar' info.requisicao.id %}"><i class="ti ti-edit fs-5" aria-hidden="true"></i></a>
+                                                            <a class="btn btn-soft-secondary btn-sm btn-icon" aria-label="Imprimir" title="Imprimir Requisição de Material" href="{% url 'unidade_requisicoes_imprimir' info.requisicao.id %}" target="_blank" rel="noopener"><i class="ti ti-printer fs-5" aria-hidden="true"></i></a>
                                                         {% else %}
-                                                            <a title="Imprimir Requisição de Material" onclick="window.open('/unidade/requisicoes/{{ info.requisicao.id }}/imprimir/','_blank');" href="#"><i class="fa-solid fa-print text-success fa-3x"></i></a>
+                                                            <a class="btn btn-soft-secondary btn-sm btn-icon" aria-label="Imprimir" title="Imprimir Requisição de Material" href="{% url 'unidade_requisicoes_imprimir' info.requisicao.id %}" target="_blank" rel="noopener"><i class="ti ti-printer fs-5" aria-hidden="true"></i></a>
                                                         {% endif %}
                                                     {% endif %}
                                                 {% endif %}
@@ -851,206 +421,83 @@
 
                                         </tr>
                                     {% endfor %}
+                                        <tr data-sem-registos hidden><td colspan="9" class="text-center text-body-secondary py-4">Sem registos para mostrar.</td></tr>
                                     </tbody>
                                 </table>
                             </div>
                             {% if requisicoes.has_other_pages %}
-                                <hr>
-                                <div class="row">
-                                    <div class="col-sm-12">
+                                <div class="card-footer">
 
-                                        <ul class="pagination">
+                                        <ul class="pagination pagination-sm flex-wrap mb-0">
 
                                             {% if requisicoes.has_previous %}
-                                                <li><a href="?page={{ requisicoes.previous_page_number }}">&laquo;</a></li>
+                                                <li class="page-item"><a class="page-link" href="{% querystring page=requisicoes.previous_page_number %}">&laquo;</a></li>
                                             {% else %}
-                                                <li class="disabled"><span>&laquo;</span></li>
+                                                <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
                                             {% endif %}
 
                                             {% for i in requisicoes.paginator.page_range %}
                                                 {% if requisicoes.number == i %}
-                                                    <li class="active"><span style="background-color: rgba(25, 192, 160, 1); font-weight: bold; color: white;">{{ i }} <span class="sr-only">(current)</span></span></li>
+                                                    <li class="page-item active" aria-current="page"><span class="page-link">{{ i }}</span></li>
                                                 {% else %}
-                                                    <li><a href="?page={{ i }}">{{ i }}</a></li>
+                                                    <li class="page-item"><a class="page-link" href="{% querystring page=i %}">{{ i }}</a></li>
                                                 {% endif %}
                                             {% endfor %}
 
                                             {% if requisicoes.has_next %}
-                                                <li><a href="?page={{ requisicoes.next_page_number }}">&raquo;</a></li>
+                                                <li class="page-item"><a class="page-link" href="{% querystring page=requisicoes.next_page_number %}">&raquo;</a></li>
                                             {% else %}
-                                                <li class="disabled"><span>&raquo;</span></li>
+                                                <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
                                             {% endif %}
 
                                         </ul>
-                                    </div>
                                 </div>
                             {% endif %}
 
                         {% else %}
 
-                            <img src="{% static "img/icones/acesso_negado.png" %}" height="50px"> Não tem nenhuma Entidade Requisitante atribuída. Por favor, entre em contacto com a <b>Secção Reabastecimento</b> ou com a administração da aplicação GesRU.
+                            <div class="card-body">
+                                <img src="{% static "img/icones/acesso_negado.png" %}" height="50px"> Não tem nenhuma Entidade Requisitante atribuída. Por favor, entre em contacto com a <b>Secção Reabastecimento</b> ou com a administração da aplicação {{ nome_aplicacao }}.
+                            </div>
 
                         {% endif %}
 
-                    </div>
                 </div>
             </div>
             {% include 'footer.html' %}
         </div>
     </div>
 
-    <script>
-        // Formatting function for row details - modify as you need
-        function format(d) {
-            // `d` is the original data object for the row
-            return (
-                '<dl>' +
-                '<dt>Full name:</dt>' +
-                '<dd>' +
-                d.name +
-                '</dd>' +
-                '<dt>Extension number:</dt>' +
-                '<dd>' +
-                d.extn +
-                '</dd>' +
-                '<dt>Extra info:</dt>' +
-                '<dd>And any further details here (images etc)...</dd>' +
-                '</dl>'
-            );
-        }
-
-        let table = new DataTable('#example', {
-            ajax: '../ajax/data/objects.txt',
-            columns: [
-                {
-                    className: 'dt-control',
-                    orderable: false,
-                    data: null,
-                    defaultContent: ''
-                },
-                {data: 'name'},
-                {data: 'position'},
-                {data: 'office'},
-                {data: 'salary'}
-            ],
-            order: [[1, 'asc']]
-        });
-
-        // Add event listener for opening and closing details
-        table.on('click', 'td.dt-control', function (e) {
-            let tr = e.target.closest('tr');
-            let row = table.row(tr);
-
-            if (row.child.isShown()) {
-                // This row is already open - close it
-                row.child.hide();
-            } else {
-                // Open this row
-                row.child(format(row.data())).show();
-            }
-        });
-    </script>
-
-    <script>
-        $(document).ready(function () {
-            $('#tabela_requisicoes_unidade').DataTable({
-                pageLength: 500,
-                responsive: true,
-                dom: 'fit',
-                "order": [[4, 'desc'], [3, 'desc']],
-                "language": {
-                    "decimal": "",
-                    "emptyTable": "Sem registos para mostrar",
-                    "info": "A mostrar _START_ até _END_ de _TOTAL_ registos",
-                    "infoEmpty": "A mostrar de 0 até 0 de 0 registos",
-                    "infoFiltered": "(filtrado de _MAX_ registos no total)",
-                    "infoPostFix": "",
-                    "thousands": ",",
-                    "lengthMenu": "Mostrar _MENU_ registos",
-                    "loadingRecords": "A carregar...",
-                    "processing": "A processar...",
-                    "search": "Procurar:",
-                    "zeroRecords": "Não foram encontrados registos",
-                    "paginate": {
-                        "first": "Primeiro",
-                        "last": "Último",
-                        "next": "Seguinte",
-                        "previous": "Anterior"
-                    },
-                    "aria": {
-                        "sortAscending": ": Ordenar colunas de forma ascendente",
-                        "sortDescending": ": Ordenar colunas de forma descendente"
-                    }
-                },
-                "searching": true,
-                "info": true,
-                columnDefs: [
-                    {
-                        targets: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-                        orderable: false,
-                    },
-                    {
-                        targets: [0],
-                        visible: false,
-                    },
-                    {type: 'de_date', targets: [4]}
-                ]
-            });
-        });
-    </script>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const formContainer = document.getElementById('form-container');
-            const isAprovada = formContainer.dataset.aprovada === 'True';
-
-            if (isAprovada) {
-                // Seleciona todos os campos do formulário
-                const inputs = formContainer.querySelectorAll('input, textarea, select');
-
-                // Torna os campos somente leitura
-                inputs.forEach(input => {
-                    input.setAttribute('readonly', true);
-                });
-            }
-        });
-    </script>
+    <div class="modal fade requisicoes-modal" id="requisicoes-modal" tabindex="-1" aria-labelledby="requisicoes-modal-titulo" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content"></div>
+        </div>
+    </div>
 
     <script>
         function printModal(modalId, footerId) {
-            var modalContent = document.getElementById(modalId);
-            var modalFooter = document.getElementById(footerId);
+            const content = document.getElementById(modalId);
+            if (!content) return;
 
-            if (!modalContent || !modalFooter) {
-                alert("Erro ao encontrar o conteúdo do modal.");
-                return;
-            }
+            const printWindow = window.open('', '', 'width=900,height=600');
+            if (!printWindow) return;
 
-            // Esconder os botões (remover o footer temporariamente)
-            modalFooter.style.display = "none";
+            const copy = content.cloneNode(true);
+            copy.querySelector('#' + footerId)?.remove();
+            copy.querySelector('.btn-close')?.remove();
 
-            // Criar uma nova janela para impressão
-            var printWindow = window.open('', '', 'width=900,height=600');
-            printWindow.document.write('<html><head><title>Impressão</title>');
-            printWindow.document.write('<style>');
-            printWindow.document.write('body { font-family: Arial, sans-serif; margin: 20px; }');
-            printWindow.document.write('table { width: 100%; border-collapse: collapse; }');
-            printWindow.document.write('th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }');
-            printWindow.document.write('th { background-color: #1ab394; color: white; }');
-            printWindow.document.write('</style></head><body>');
-
-            // Adiciona o conteúdo do modal
-            printWindow.document.write(modalContent.innerHTML);
-
-            printWindow.document.write('</body></html>');
+            printWindow.document.write(`<!doctype html><html lang="pt"><head><meta charset="utf-8">
+                <title>Impressão da requisição</title>
+                <style>
+                    body { font-family: Arial, sans-serif; margin: 20px; }
+                    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+                    th, td { border: 1px solid #dee2e6; padding: 8px; text-align: left; }
+                    th { background-color: #edf2f7; }
+                </style></head><body>${copy.innerHTML}</body></html>`);
             printWindow.document.close();
-
-            // Restaurar os botões após a impressão
-            setTimeout(function () {
-                printWindow.print();
-                printWindow.close();
-                modalFooter.style.display = "block"; // Mostrar novamente os botões
-            }, 500);
+            printWindow.focus();
+            printWindow.print();
+            printWindow.close();
         }
     </script>
 

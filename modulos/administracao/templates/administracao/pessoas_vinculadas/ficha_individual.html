@@ -4,18 +4,23 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="shortcut icon" href="{% static 'img/icones/favicon.ico' %}">
     <title>Ficha Individual · {{ pessoa.nome|default:pessoa.user.username }}</title>
-    <link rel="stylesheet" href="{% static 'administracao/css/ficha-individual.css' %}">
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/vendors.min.css' %}">
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/app.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/impressao-acoes.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'administracao/css/ficha-individual.css' %}?v=9">
+    <style>
+        /* Rodapé de cada página impressa: data e autor (esquerda) · página (direita), com linha por cima */
+        @page {
+            @bottom-left { content: "{{ rodape_css }}"; font: 7.5px Arial, sans-serif; color: #444; border-top: .5pt solid #999; vertical-align: top; padding-top: 2mm; }
+            @bottom-center { content: ""; border-top: .5pt solid #999; }
+            @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 7.5px Arial, sans-serif; color: #444; border-top: .5pt solid #999; vertical-align: top; padding-top: 2mm; }
+        }
+    </style>
 </head>
 <body>
-    <div class="top-bar">
-        <div><strong>Ficha Individual</strong><span class="toolbar-person">{{ pessoa.user.username }} · {{ pessoa.nome|default:'' }}</span></div>
-        <div class="toolbar-actions">
-            <button type="button" class="btn btn-close" onclick="window.close()">Fechar</button>
-            <a class="btn btn-word" href="?formato=word">Exportar Word</a>
-            <button type="button" class="btn btn-print" onclick="window.print()">Imprimir</button>
-        </div>
-    </div>
+    {% include 'impressao/_barra.html' with titulo='Ficha Individual' pessoa=pessoa exportar_word_url='?formato=word' only %}
     <main class="preview-wrapper">
         <article class="page">
             <header class="document-header">
@@ -77,6 +82,22 @@
                     {% endfor %}
                 </section>
             {% endfor %}
+
+            {# Declaração final: a pessoa assina a atestar que a informação está correta #}
+            <section class="ficha-declaracao">
+                <p class="ficha-declaracao-texto">Declaro que a informação constante desta ficha individual está correta.</p>
+                <p>Quartel em Porto, {{ emitido_em|date:'j' }} de {{ emitido_em|date:'F'|lower }} de {{ emitido_em|date:'Y' }}</p>
+                <p>O Declarante,</p>
+                <div class="ficha-declaracao-linha"></div>
+                <div class="ficha-declaracao-linha ficha-declaracao-linha-curta"></div>
+                <p class="ficha-declaracao-nome">{{ assinatura_nome }}</p>
+                <p class="ficha-declaracao-posto">{{ assinatura_posto }}</p>
+            </section>
+
+            <footer class="ficha-rodape" aria-label="Rodapé">
+                <span>{{ rodape }}</span>
+                <span class="text-muted">A numeração das páginas aparece na impressão</span>
+            </footer>
         </article>
     </main>
 </body>

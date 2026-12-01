@@ -1,51 +1,75 @@
-{% extends 'base.html' %}
+{% extends 'gestao/comum/layout.html' %}
 {% load static %}
 {% block content %}
-    <link rel="stylesheet" href="{% static 'administracao/css/administracao-base.css' %}">
-    <link rel="stylesheet" href="{% static 'administracao/css/catalogos.css' %}">
     <link rel="stylesheet" href="{% static 'gestao/css/listagem_formandos.css' %}?v=5">
-    <link rel="stylesheet" href="{% static 'gestao/css/requisicoes_formandos.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'gestao/css/requisicoes_formandos.css' %}?v=3">
 <link rel="stylesheet" href="{% static 'gestao/css/formandos_comum.css' %}?v=2">
     <link rel="stylesheet" href="{% static 'gestao/css/perfil_individual_formando.css' %}?v=2">
     <link rel="stylesheet" href="{% static 'gestao/css/disponibilidade_cartoes.css' %}?v=1">
-<div id="wrapper" class="admin-ui formandos-ui">
+    <style>
+        /* cabeçalho no modelo da casa (o CSS antigo pensava num cabeçalho escuro) */
+        .lg-nim-search { width: 340px; margin: 0; }
+        .lg-nim-search .lg-nim-controls { gap: 0; }
+        .lg-nim-search .lg-nim-controls input { flex: 1 1 auto; padding: .25rem .5rem; border: var(--ins-border-width, 1px) solid var(--ins-border-color); border-radius: 0; background: var(--ins-secondary-bg); color: var(--ins-body-color); font-size: .8125rem; }
+        .lg-nim-search .lg-nim-controls input:focus { border-color: var(--ins-primary); box-shadow: none; }
+        .lg-nim-search #lg-nim-resultado { color: var(--ins-body-color); margin-top: .35rem; font-size: .75rem; }
+        #lg-alerta-requisicoes { display: flex; gap: .5rem; flex-wrap: wrap; }
+        #lg-alerta-requisicoes .dropdown-menu { border-radius: var(--ins-border-radius); }
+        @media (max-width: 767.98px) { .lg-nim-search { width: 100%; } }
+    </style>
+    <div class="wrapper unidade-layout unidade-acoes-coerentes formandos-ui">
         {% include 'gestao/em/secform/formandos/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-12">
-                    <h2>SECÇÃO DE FORMAÇÃO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
-                        <li class="breadcrumb-item active"><strong>Listagem geral de formandos</strong></li>
-                    </ol>
-                </div>
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE FORMAÇÃO</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
+                    <li class="breadcrumb-item active"><strong>Listagem geral de formandos</strong></li>
+                </ol></nav>
             </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="admin-ui-header lg-title-bar"><div class="lg-title-copy"><h1><i class="fa-solid fa-users" aria-hidden="true"></i> Listagem geral de formandos</h1><div class="admin-ui-header-subtitle">Formações em curso e consulta de cursos de PFA ativo.</div></div>
-                <form id="lg-nim-form" class="lg-nim-search" data-url="{% url 'em_secform_formacao_formandos_listagem_geral' %}"><label for="lg-nim">Procurar perfil por NIM</label><div class="lg-nim-controls"><input id="lg-nim" name="nim" type="text" maxlength="150" autocomplete="off" placeholder="NIM..." required><button type="submit" class="btn btn-info btn-sm" id="lg-nim-buscar"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Pesquisar</button></div><div id="lg-nim-resultado" role="status" aria-live="polite"></div></form>
-            </div>
-                <div class="ibox admin-catalogos-ibox">
-                    <div class="ibox-content">
+
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Listagem geral de formandos</h2>
+                            <small class="text-muted">Formações em curso e consulta de cursos de PFA ativo.</small>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-start gap-2">
+                            <div id="lg-alerta-requisicoes" data-total="{{ total_pendentes }}">
+                                <div class="dropdown lg-cartoes-menu">
+                                    <button type="button" class="btn btn-soft-info btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ti ti-id me-1" aria-hidden="true"></i>Gest&atilde;o Cart&otilde;es Acesso</button>
+                                    <div class="dropdown-menu dropdown-menu-end">
+                                        <button type="button" class="dropdown-item lg-cartoes" data-acao="cartoes_gerir"><i class="ti ti-adjustments me-2" aria-hidden="true"></i>Gerir</button>
+                                        <button type="button" class="dropdown-item lg-cartoes" data-acao="cartoes_disponibilidade"><i class="ti ti-layout-grid me-2" aria-hidden="true"></i>Verificar disponibilidade</button>
+                                    </div>
+                                </div>
+                                {% if total_pendentes %}<a class="btn btn-danger btn-sm" id="lg-alerta-pendentes" href="?curso={{ curso_id|urlencode }}&amp;pendentes=1"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>Alerta requisi&ccedil;&otilde;es! <strong>{{ total_pendentes }}</strong></a>{% endif %}
+                            </div>
+                            <form id="lg-nim-form" class="lg-nim-search" data-url="{% url 'em_secform_formacao_formandos_listagem_geral' %}">
+                                <label for="lg-nim" class="visually-hidden">Procurar perfil por NIM</label>
+                                <div class="input-group input-group-sm lg-nim-controls">
+                                    <span class="input-group-text"><i class="ti ti-user-search" aria-hidden="true"></i></span>
+                                    <input id="lg-nim" name="nim" type="text" maxlength="150" autocomplete="off" class="form-control" placeholder="Procurar perfil por NIM…" required>
+                                    <button type="submit" class="btn btn-soft-info" id="lg-nim-buscar"><i class="ti ti-search me-1" aria-hidden="true"></i>Pesquisar</button>
+                                </div>
+                                <div id="lg-nim-resultado" role="status" aria-live="polite"></div>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="card-body">
                         <section id="lg-formandos" class="catalogos-main admin-ui-surface">
-                            <header class="catalogos-hero">
-                                <div class="catalogos-heading"><span class="catalogos-heading-icon"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span>
-                                    <div><h3>Consulta de formandos</h3>
-                                        <p>Consulte as formações em curso ou selecione um curso de um PFA ativo para ver todas as suas inscrições.</p></div>
-                                </div>
-                                <div id="lg-alerta-requisicoes" data-total="{{ total_pendentes }}"><div class="btn-group lg-cartoes-menu"><button type="button" class="btn btn-info btn-sm dropdown-toggle" data-toggle="dropdown"><i class="fa-solid fa-id-card" aria-hidden="true"></i> Gest&atilde;o Cart&otilde;es Acesso</button><div class="dropdown-menu dropdown-menu-right"><button type="button" class="dropdown-item lg-cartoes" data-acao="cartoes_gerir"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Gerir</button><button type="button" class="dropdown-item lg-cartoes" data-acao="cartoes_disponibilidade"><i class="fa-solid fa-table-cells" aria-hidden="true"></i> Verificar disponibilidade</button></div></div>
-                                    {% if total_pendentes %}<a class="btn btn-danger btn-sm" id="lg-alerta-pendentes" href="?curso={{ curso_id|urlencode }}&amp;pendentes=1"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Alerta requisi&ccedil;&otilde;es! <strong>{{ total_pendentes }}</strong></a>{% endif %}
-                                </div>
-                            </header>
+                            
                             <form id="lg-filtros" class="lg-filters" method="get">{% if pendentes %}<input type="hidden" name="pendentes" value="1">{% endif %}
                                 <div><label for="lg-data">Data das formações em curso</label><input id="lg-data" type="date" class="form-control" name="data" value="{{ data_pesquisa }}"{% if curso_id or pendentes %} disabled{% endif %} required></div>
-                                <div class="lg-course"><label for="lg-curso">Curso / Formação</label><select id="lg-curso" class="form-control" name="curso">
+                                <div class="lg-course"><label for="lg-curso">Curso / Formação</label><select id="lg-curso" class="form-select" name="curso">
                                     <option value="">Em curso na data selecionada</option>{% for curso in cursos %}
                                     <option value="{{ curso.id }}"{% if curso.id == curso_id %} selected{% endif %}>{{ curso.titulo }}</option>{% endfor %}</select></div>
                                 <div class="lg-filter-actions">
-                                    <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Pesquisar</button>
-                                    <a href="{% url 'em_secform_formacao_formandos_listagem_geral' %}" class="btn btn-default btn-sm"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Hoje / Limpar</a></div>
+                                    <button type="submit" class="btn btn-soft-primary btn-sm"><i class="ti ti-search me-1" aria-hidden="true"></i>Pesquisar</button>
+                                    <a href="{% url 'em_secform_formacao_formandos_listagem_geral' %}" class="btn btn-soft-secondary btn-sm"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>Hoje / Limpar</a></div>
                             </form>
                     <p class="lg-filter-note" id="lg-filter-note">{% if curso_id %}Curso selecionado: todas as inscrições, independentemente das datas da formação.{% else %}A data aplica-se apenas à opção de formações em curso.{% endif %}</p>
                             {% if erro %}
@@ -55,8 +79,8 @@
                                     <p role="status" aria-live="polite"><span id="lg-visiveis">{{ linhas|length }}</span> de <span id="lg-total">{{ linhas|length }}</span> inscrição(ões)</p></div>
                                 <input type="search" id="lg-pesquisa" class="form-control" placeholder="Pesquisar na tabela..." aria-label="Pesquisar nos formandos da tabela"></div>
                             <div class="table-responsive">
-                                <table class="catalogos-table lg-table">
-                                    <thead>
+                                <table class="table table-sm table-hover align-middle mb-0 lg-table">
+                                    <thead class="table-light">
                                     <tr>
                                         <th>Identificação do formando</th>
                                         <th>Curso / Formação</th>
@@ -77,11 +101,11 @@
                                             <td>{{ linha.subunidade.abreviatura|default:'—' }}</td>
                                             <td>{% if linha.unidade_nome or linha.unidade_abreviatura %}{{ linha.unidade_abreviatura }}{% if linha.unidade_nome != linha.unidade_abreviatura %}<small>{{ linha.unidade_nome }}</small>{% endif %}{% else %}—{% endif %}</td>
                                             <td>{% if linha.material.cartoes %}{% include 'gestao/em/secform/formandos/perfil_individual/_estado_cartoes.html' with resumo=linha.material compacto=True %}{% endif %}{% if linha.perfil.observacoes %}<small>{{ linha.perfil.observacoes }}</small>{% elif not linha.material.cartoes %}—{% endif %}</td>
-                                            <td class="lg-row-actions"><button type="button" class="btn btn-primary btn-sm lg-requisicao" data-inscricao="{{ linha.inscricao.pk }}"><i class="fa-solid fa-id-card" aria-hidden="true"></i> Requisi&ccedil;&atilde;o</button> <a href="{{ linha.perfil_url }}" class="btn btn-info btn-sm"><i class="fa-solid fa-user" aria-hidden="true"></i> Perfil</a></td>
+                                            <td class="lg-row-actions text-end text-nowrap"><button type="button" class="btn btn-soft-primary btn-sm lg-requisicao" data-inscricao="{{ linha.inscricao.pk }}"><i class="ti ti-id me-1" aria-hidden="true"></i>Requisi&ccedil;&atilde;o</button> <a href="{{ linha.perfil_url }}" class="btn btn-soft-info btn-sm"><i class="ti ti-user me-1" aria-hidden="true"></i>Perfil</a></td>
                                         </tr>{% endfor %}</tbody>
                                 </table>
                             </div>
-                            <div id="lg-sem-resultados" class="lg-empty"{% if linhas %} hidden{% endif %}><i class="fa-solid fa-users" aria-hidden="true"></i>
+                            <div id="lg-sem-resultados" class="lg-empty"{% if linhas %} hidden{% endif %}><i class="ti ti-users" aria-hidden="true"></i>
                                 <p>{% if linhas %}Nenhum formando corresponde à pesquisa na tabela.{% else %}{% if curso_id %}Não existem inscrições neste curso.{% else %}Não existem formandos em formação na data selecionada.{% endif %}{% endif %}</p></div>
                         </section>
                     </div>
@@ -90,10 +114,11 @@
             {% include 'footer.html' %}
         </div>
     </div>
-    <div class="modal" id="lg-modal-requisicao" tabindex="-1" role="dialog" aria-labelledby="lg-requisicao-title"><div class="modal-dialog modal-lg" role="document"><div class="modal-content"><div class="modal-header"><h4 id="lg-requisicao-title"><i class="fa-solid fa-id-card" aria-hidden="true"></i> Requisi&ccedil;&atilde;o de material</h4><button type="button" class="close" data-dismiss="modal" aria-label="Fechar">&times;</button></div><div class="modal-body"><div id="lg-req-message" role="status" aria-live="polite"></div><div id="lg-req-content"></div></div></div></div></div>
-    <div class="modal" id="lg-modal-cartoes" tabindex="-1" role="dialog" aria-labelledby="lg-cartoes-title"><div class="modal-dialog modal-lg" role="document"><div class="modal-content"><div class="modal-header"><h4 id="lg-cartoes-title">Gest&atilde;o de cart&otilde;es de acesso</h4><button type="button" class="close" data-dismiss="modal" aria-label="Fechar">&times;</button></div><div class="modal-body" id="lg-cartoes-content"></div></div></div></div>
-    <script defer src="{% static 'gestao/js/gestao_cartoes.js' %}?v=1"></script>
-    <script defer src="{% static 'gestao/js/listagem_requisicoes.js' %}?v=1"></script>
-    <script defer src="{% static 'gestao/js/listagem_formandos.js' %}?v=3"></script>
-<script defer src="{% static 'gestao/js/disponibilidade_cartoes.js' %}?v=1"></script>
+    <div class="modal fade" id="lg-modal-requisicao" tabindex="-1" role="dialog" aria-labelledby="lg-requisicao-title"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document"><div class="modal-content"><div class="modal-header"><h4 class="modal-title" id="lg-requisicao-title"><i class="ti ti-id me-1" aria-hidden="true"></i>Requisi&ccedil;&atilde;o de material</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div><div class="modal-body"><div id="lg-req-message" role="status" aria-live="polite"></div><div id="lg-req-content"></div></div></div></div></div>
+    <div class="modal fade" id="lg-modal-cartoes" tabindex="-1" role="dialog" aria-labelledby="lg-cartoes-title"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document"><div class="modal-content"><div class="modal-header"><h4 class="modal-title" id="lg-cartoes-title">Gest&atilde;o de cart&otilde;es de acesso</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div><div class="modal-body" id="lg-cartoes-content"></div></div></div></div>
+    <script defer src="{% static 'gestao/js/gestao_cartoes.js' %}?v=2"></script>
+    <script defer src="{% static 'gestao/js/listagem_requisicoes.js' %}?v=2"></script>
+    <script defer src="{% static 'gestao/js/listagem_formandos.js' %}?v=4"></script>
+<script defer src="{% static 'gestao/js/disponibilidade_cartoes.js' %}?v=2"></script>
+    <script src="{% static 'gestao/js/secform.js' %}?v=4" defer></script>
 {% endblock content %}

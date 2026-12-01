@@ -1,0 +1,102 @@
+{% load widget_tweaks %}{% comment %}
+    Formulário da Oferta Formativa (partilhado por adicionar.html e editar.html).
+{% endcomment %}
+<style>
+    .of-seccao-titulo { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--ins-secondary-color, #6c757d); margin: 0 0 .75rem; }
+    .of-form textarea.form-control { min-height: 9rem; }
+    .of-form .form-switch .form-check-input { width: 2.25em; height: 1.2em; }
+    .of-opcao { border: 1px solid var(--ins-border-color, #e7e9eb); border-radius: .5rem; padding: .75rem 1rem; height: 100%; }
+    /* listas com pesquisa: mesma altura e aspeto dos outros campos */
+    .of-form .select2-container--default .select2-selection--single { min-height: calc(1.5em + .75rem + 2px); }
+    .of-form .select2-container--default .select2-selection--multiple { min-height: calc(1.5em + .75rem + 2px) !important; height: auto !important; padding: .2rem .4rem;
+        border: var(--ins-border-width, 1px) solid var(--ins-border-color); border-radius: var(--ins-border-radius); background: var(--ins-secondary-bg); }
+    .of-form .select2-container { height: auto !important; }
+    .of-form .select2-selection--multiple .select2-selection__rendered { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0; padding: 0; }
+    .of-form .select2-container--default.select2-container--focus .select2-selection--multiple { border-color: var(--ins-primary); }
+    .of-form .select2-selection--multiple .select2-selection__choice { background: rgba(var(--ins-primary-rgb), .1); border: 0; color: var(--ins-primary); font-size: .75rem; margin-top: .2rem; }
+    .of-form .select2-selection--multiple .select2-selection__choice__remove { color: var(--ins-primary); border-right: 0; }
+</style>
+<form method="post" action="" class="of-form unidade-popup" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger py-2">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+
+    {# ---------- Identificação ---------- #}
+    <p class="of-seccao-titulo">Identificação</p>
+    <div class="row g-3">
+        {% include 'gestao/em/sois/_campo.html' with campo=form.tipo tipo='select' classe='col-md-4 js-of-pesquisa' %}
+        {% include 'gestao/em/sois/_campo.html' with campo=form.gabinete tipo='select' classe='col-md-5 js-of-pesquisa' %}
+        <div class="col-md-3 d-flex align-items-end">
+            <div class="form-check form-switch mb-2">
+                {{ form.ativa|attr:"class:form-check-input"|attr:"role:switch" }}
+                <label class="form-check-label fw-semibold" for="{{ form.ativa.id_for_label }}">Formação ativa</label>
+            </div>
+        </div>
+        {% include 'gestao/em/sois/_campo.html' with campo=form.designacao classe='col-md-8' %}
+        {% include 'gestao/em/sois/_campo.html' with campo=form.designacao_abreviada classe='col-md-4' %}
+    </div>
+
+    {# ---------- Conteúdo ---------- #}
+    <div class="border-top mt-4 pt-3">
+        <p class="of-seccao-titulo">Conteúdo</p>
+        <div class="row g-3">
+            {% include 'gestao/em/sois/_campo.html' with campo=form.finalidade classe='col-lg-6' %}
+            {% include 'gestao/em/sois/_campo.html' with campo=form.objetivos_gerais classe='col-lg-6' ajuda='Na impressão, os dois pontos ( : ) e o travessão ( - ) dão sempre mudança de linha.' %}
+        </div>
+    </div>
+
+    {# ---------- Destinatários ---------- #}
+    <div class="border-top mt-4 pt-3">
+        <p class="of-seccao-titulo">Destinatários e duração</p>
+        <div class="row g-3">
+            {% include 'gestao/em/sois/_campo.html' with campo=form.publico_alvo tipo='select' classe='col-md-8 js-of-pesquisa' %}
+            {% include 'gestao/em/sois/_campo.html' with campo=form.duf classe='col-md-4' %}
+        </div>
+    </div>
+
+    {# ---------- Avaliação ---------- #}
+    <div class="border-top mt-4 pt-3">
+        <p class="of-seccao-titulo">Avaliação</p>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="of-opcao">
+                    <label class="form-label" for="{{ form.com_classificacao.id_for_label }}">Nota classificativa mínima</label>
+                    <div class="input-group">
+                        {{ form.com_classificacao|attr:"style:"|add_class:"form-control" }}
+                        {{ form.tipo_valor|attr:"style:"|attr:"class:form-select"|attr:"style:max-width: 9rem;" }}
+                    </div>
+                    {% for e in form.com_classificacao.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="of-opcao d-flex align-items-center">
+                    <div class="form-check form-switch mb-0">
+                        {{ form.com_certificado_melhor_classificado|attr:"class:form-check-input"|attr:"role:switch" }}
+                        <label class="form-check-label" for="{{ form.com_certificado_melhor_classificado.id_for_label }}">Com certificado de <i>Melhor Classificado</i></label>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="of-opcao d-flex align-items-center">
+                    <div class="form-check form-switch mb-0">
+                        {{ form.dividido|attr:"class:form-check-input"|attr:"role:switch" }}
+                        <label class="form-check-label" for="{{ form.dividido.id_for_label }}">Curso dividido em duas partes (ex.: IB/IC)</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-end gap-2 border-top pt-3 mt-4">
+        <a class="btn btn-light btn-sm" href="/gestao/em/secform/formacao/oferta_formativa/"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</a>
+        <button class="btn btn-primary btn-sm" type="submit" onclick="this.disabled=true,this.form.submit();"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
+    </div>
+</form>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.jQuery && jQuery.fn.select2) {
+            jQuery('.of-form .js-of-pesquisa select').each(function () {
+                jQuery(this).select2({width: '100%', placeholder: 'Escolher…', allowClear: !this.multiple && !this.required});
+            });
+        }
+    });
+</script>

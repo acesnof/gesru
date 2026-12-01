@@ -1,5 +1,4 @@
 from modulos.unidade.forms import *
-from modulos.unidade.filters import *
 from django.template.loader import render_to_string
 from modulos.unidade.utils import *
 from django.views.decorators.http import require_GET, require_POST
@@ -22,104 +21,6 @@ from ..models import (
     GestaoAlojamentoAtribuicao,
     GestaoAlojamentoPlantaMarcacao,
 )
-
-
-@login_required(login_url="/login/")
-def unidade_gestao_alojamentos(request):
-    return render(request, 'unidade/gestao_alojamento/unidade.html')
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_gestao_alojamento, login_url='/acesso_negado/')
-def unidade_gestao_alojamentos_messes(request):
-    return render(request, 'unidade/gestao_alojamento/messes/messes.html')
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_gestao_alojamento, login_url='/acesso_negado/')
-def unidade_gestao_alojamentos_casernas(request):
-    return render(request, 'unidade/gestao_alojamento/casernas/casernas.html')
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_gestao_alojamento, login_url='/acesso_negado/')
-def unidade_gestao_alojamentos_lista_alojamento(request):
-    hoje = timezone.now().date()
-    alojamentos = AtribuicaoAlojamento.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BE")) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-        Q(data_fim__gte=hoje)).order_by('alojamento__andar', 'alojamento__quarto')
-
-    pessoas_vinculadas_filter = AtribuicaoAlojamentoFilter(request.GET, queryset=alojamentos)
-
-    context = {
-        "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
-    }
-    return render(request, 'unidade/gestao_alojamento/alojamentos.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_gestao_alojamento, login_url='/acesso_negado/')
-def unidade_gestao_alojamentos_lista_alojamento_imprimir(request):
-    hoje = timezone.now().date()
-    alojamentos = AtribuicaoAlojamento.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BE")) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-        Q(data_fim__gte=hoje)).order_by('alojamento__andar', 'alojamento__quarto')
-
-    pessoas_vinculadas_filter = AtribuicaoAlojamentoFilter(request.GET, queryset=alojamentos)
-
-    context = {
-        "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
-    }
-    return render(request, 'unidade/gestao_alojamento/imprimir.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_gestao_alojamento, login_url='/acesso_negado/')
-def unidade_gestao_alojamentos_lista_alojamento_global(request):
-    e_global = 1
-    alojamentos = AtribuicaoAlojamento.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BE"))).order_by('alojamento__andar',
-                                                                                      'alojamento__quarto')
-
-    pessoas_vinculadas_filter = AtribuicaoAlojamentoFilter(request.GET, queryset=alojamentos)
-
-    context = {
-        "e_global": e_global,
-        "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
-    }
-    return render(request, 'unidade/gestao_alojamento/alojamentos.html', context)
-
-
-# _____________________________________________________________ NOVA GESTÃO ALOJAMENTO __________________________________________________________________________________________ #
 
 
 @login_required(login_url="/login/")
@@ -1068,7 +969,7 @@ def unidade_gestao_alojamento_planta_piso(request, piso_id):
     # permissão por edifício (igual ao teu padrão)
     edificio = piso.edificio
     if not user_has_acesso_edificio(request.user, edificio):
-        return render(request, "acesso_negado.html", status=403)
+        return render(request, "autenticacao/acesso_negado.html", status=403)
 
     if not piso.planta:
         return render(
@@ -1290,7 +1191,7 @@ def unidade_gestao_alojamento_planta_piso_consulta(request, piso_id):
 
     # permissão por edifício (igual ao teu padrão)
     if not user_has_acesso_edificio(request.user, piso.edificio):
-        return render(request, "acesso_negado.html", status=403)
+        return render(request, "autenticacao/acesso_negado.html", status=403)
 
     if not piso.planta:
         return render(

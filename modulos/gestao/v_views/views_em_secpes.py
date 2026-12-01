@@ -1,4 +1,7 @@
-from modulos.gestao.detalhe_pessoa import contexto_detalhe_pessoa
+from modulos.gestao.forms import EditarSituacaoDiariaForm
+from modulos.gestao.situacoes_diarias_acoes import render_situacao_acao
+from modulos.gestao.situacoes_diarias_varios import atribuicao_varios
+from modulos.gestao.detalhe_pessoa import contexto_detalhe_pessoa, render_justica_perfil
 from modulos.administracao.views.views_ficha_individual import resposta_ficha_individual
 from django.views.decorators.http import require_GET
 from django.contrib import messages
@@ -7,7 +10,12 @@ from modulos.pessoas.vinculadas.ordenacao import ordenar_pessoas_por_situacao
 from django.http import HttpResponseRedirect
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import (
+    admin_adicionar_utilizadores,
+    consulta_mapa_nomeacoes,
+    admin_em_secpes_pessoal,
+    admin_em_secpes_pessoal_sarg_pessoal,
+)
 from modulos.qop.models import QOPCargoPostoPessoal
 from django.db.models import F, Max
 from datetime import timedelta
@@ -41,13 +49,6 @@ from django.db.models.deletion import Collector, ProtectedError
 from modulos.administracao.catalogos import CATALOGOS, obter_catalogo, criar_formulario_catalogo, valor_catalogo
 
 
-# INÍCIO
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes(request):
-    return render(request, 'gestao/em/secpes/index.html')
-
-
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 @require_http_methods(["GET"])
@@ -79,11 +80,8 @@ def em_secpes_administracao_dados_aplicacao_cursos(request):
             'pagina_seguinte': pagina.next_page_number() if pagina.has_next() else None,
             'inicio': pagina.start_index(), 'fim': pagina.end_index(),
         })
-    catalogos = [{
-        'slug': config.slug, 'grupo': config.grupo, 'titulo': config.titulo,
-        'descricao': config.descricao, 'icone': config.icone, 'cor': config.cor,
-        'total': config.model.objects.count(),
-    } for config in CATALOGOS.values() if config.grupo != 'Geral']
+    from modulos.administracao.catalogos import catalogos_para_template
+    catalogos = [catalogo for catalogo in catalogos_para_template() if catalogo['grupo'] != 'Geral']
     return render(request, 'gestao/em/secpes/pessoal/administracao/dados_aplicacao/index.html', {
         'catalogos_administracao': catalogos,
     })
@@ -150,7 +148,7 @@ def em_secpes_pessoal_pessoas_vinculadas_mod16(request, pk=None):
         "funcao_organica": funcao_organica,
         "check_funcao": check_funcao,
     }
-    return render(request, 'gestao/em/secpes/pessoal/pessoas_vinculadas/documentos/modelo16.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas_vinculadas/documentos/modelo16.html', context, area="em_secpes")
 
 
 # UTILIZADORES
@@ -423,73 +421,38 @@ def em_secpes_pessoal_administracao_utilizadores_lista_antiguidades_validar_ajax
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_administracao_utilizadores_lista_guarnicao_colocacao(request):
-    nr_militares_civis_ativos = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__isnull=True))).count()
-
-    nr_militares_civis_ativos_sem_guarnicao_atribuida = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        ~Q(user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__isnull=True)) &
-        Q(user__pessoa_vinculada_colocacao__gmp__isnull=True) &
-        Q(user__pessoa_vinculada_colocacao__agps__isnull=True)).count()
-
-    nr_militares_civis_adidos = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__isnull=True))).count()
-
-    nr_militares_civis_adidos_futuros = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__isnull=True))).count()
-
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__isnull=True)))
-
+    # Só o pessoal ativo e com subunidade (como a lista de Pessoas Vinculadas, mas apenas ativos)
+    pessoas_vinculadas = (
+        PessoaVinculada.objects
+        .filter(
+            conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=["CCS", "CompGE", "BTm/CCS", "BTm/CTm", "BTm/CTmAp"],
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
+        )
+        .select_related(
+            "user",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_identificacao__situacao_atual",
+            "user__pessoa_vinculada_identificacao__situacao_geral",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "user__pessoa_vinculada_colocacao__gmp",
+            "user__pessoa_vinculada_colocacao__agps",
+        )
+        .order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa", "user__username")
+    )
+    nr_militares_civis_ativos_sem_guarnicao_atribuida = (
+        pessoas_vinculadas
+        .exclude(user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil")
+        .filter(user__pessoa_vinculada_colocacao__gmp__isnull=True, user__pessoa_vinculada_colocacao__agps__isnull=True)
+        .count()
+    )
     pessoas_vinculadas_filter = PessoasVinculadasFilter(request.GET, queryset=pessoas_vinculadas)
 
     context = {
         'pessoas_vinculadas': pessoas_vinculadas,
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
-        'nr_militares_civis_ativos': nr_militares_civis_ativos,
-        'nr_militares_civis_adidos': nr_militares_civis_adidos,
-        'nr_militares_civis_adidos_futuros': nr_militares_civis_adidos_futuros,
         'nr_militares_civis_ativos_sem_guarnicao_atribuida': nr_militares_civis_ativos_sem_guarnicao_atribuida,
     }
     return render(request, 'gestao/em/secpes/pessoal/administracao/utilizadores/guarnicao_colocacao.html', context)
@@ -498,6 +461,7 @@ def em_secpes_pessoal_administracao_utilizadores_lista_guarnicao_colocacao(reque
 from django.db.models import F, Q
 from django.core.paginator import Paginator, PageNotAnInteger, EmptyPage
 from django.contrib.auth.decorators import login_required, user_passes_test
+from modulos.gestao.templates_secretarias import render_secretaria
 from django.shortcuts import render
 
 
@@ -550,31 +514,36 @@ def em_secpes_pessoal_administracao_utilizadores_lista_global(request):
     return render(request, 'gestao/em/secpes/pessoal/administracao/utilizadores/lista_global.html', context)
 
 
+PASSWORD_INICIAL_UTILIZADOR = "Porto123#"
+
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
 def em_secpes_pessoal_administracao_utilizadores_adicionar(request):
-    context = {}
-
-    last_id = User.objects.latest('id')
-    last_id_m1 = last_id.id + 1
-
-    if request.method == 'POST':
-        form = UserForm(request.POST)
-        context['titulo'] = 'Adicionar Conta'
-        context['form'] = form
-
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Pessoa vinculada adicionada com sucesso!')
-
-            return HttpResponseRedirect(reverse("em_secpes_pessoal_administracao_utilizadores_dados_biograficos_geral_editar", kwargs={'pk': last_id_m1}))
+    """Adicionar pessoa (modal): só NIM; a palavra-passe inicial é fixa.
+    Se o NIM já existir, avisa e dá a ligação para o perfil; senão cria o utilizador e abre o perfil."""
+    contexto = {"password_inicial": PASSWORD_INICIAL_UTILIZADOR, "nim": "", "erro": "", "existente": None}
+    if request.method == "POST":
+        nim = (request.POST.get("nim") or "").strip()
+        contexto["nim"] = nim
+        if not nim.isdigit() or len(nim) != 8:
+            contexto["erro"] = "O NIM tem de ter 8 dígitos."
         else:
-            return render(request, 'gestao/em/secpes/pessoal/administracao/utilizadores/adicionar.html', context)
-
-    else:
-        form = UserForm()
-        context['form'] = form
-        return render(request, 'gestao/em/secpes/pessoal/administracao/utilizadores/adicionar.html', context)
+            existente = User.objects.filter(username=nim).first()
+            if existente:
+                contexto["existente"] = existente
+                contexto["url_perfil"] = reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={"pk": existente.pk})
+            else:
+                with transaction.atomic():
+                    utilizador = User(username=nim)
+                    utilizador.set_password(PASSWORD_INICIAL_UTILIZADOR)
+                    utilizador.save()  # os sinais criam os registos associados (pessoa vinculada, identificação, ...)
+                return JsonResponse({
+                    "success": True,
+                    "url": reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={"pk": utilizador.pk}),
+                })
+    html = render_to_string("gestao/em/secpes/pessoal/administracao/utilizadores/modals/_adicionar.html", contexto, request=request)
+    return JsonResponse({"success": False, "html": html})
 
 
 @login_required(login_url="/login/")
@@ -582,7 +551,7 @@ def em_secpes_pessoal_administracao_utilizadores_adicionar(request):
 def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_geral_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada_geral = get_object_or_404(PessoaVinculada, id=pk)
+    pessoa_vinculada_geral = get_object_or_404(PessoaVinculada, user_id=pk)
     if request.method == 'POST':
         form = PessoaVinculadaForm(request.POST, instance=pessoa_vinculada_geral)
         if form.is_valid():
@@ -597,9 +566,9 @@ def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_geral_editar(
                 'form': form,
                 "feriados_anuais": feriados_anuais,
             }
-            return render(request,
-                          'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/geral/editar.html',
-                          context)
+            return render_secretaria(request,
+                                     'gestao/comum/pessoas/edicao/dados_biograficos_geral_editar.html',
+                                     context, area="em_secpes")
     else:
         form = PessoaVinculadaForm(instance=pessoa_vinculada_geral)
         context = {
@@ -608,9 +577,9 @@ def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_geral_editar(
             'form': form,
             "feriados_anuais": feriados_anuais,
         }
-        return render(request,
-                      'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/geral/editar.html',
-                      context)
+        return render_secretaria(request,
+                                 'gestao/comum/pessoas/edicao/dados_biograficos_geral_editar.html',
+                                 context, area="em_secpes")
 
 
 @login_required(login_url="/login/")
@@ -624,7 +593,7 @@ def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_identificacao
     - assim, no modal aparece apenas a linha amarela dessa pessoa;
     - evita duplicação: linha normal + linha amarela.
     """
-    template = "gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/identificacao/editar.html"
+    template = "gestao/comum/pessoas/edicao/dados_biograficos_identificacao_editar_secpes.html"
 
     utilizador = get_object_or_404(User, id=pk)
 
@@ -635,7 +604,7 @@ def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_identificacao
             "user__pessoa_vinculada_colocacao__subunidade",
             "user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao",
         ),
-        id=pk
+        user_id=pk
     )
 
     pessoa_vinculada_identificacao = get_object_or_404(
@@ -643,7 +612,7 @@ def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_identificacao
             "situacao_atual",
             "posto_categoria_civil",
         ),
-        id=pk
+        user_id=pk
     )
 
     numero_ordem_mais_alto = (
@@ -737,7 +706,7 @@ def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_identificacao
         "lista_antiguidades": lista_antiguidades,
     }
 
-    return render(request, template, context)
+    return render_secretaria(request, template, context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Naturalidade - Editar
@@ -746,8 +715,8 @@ def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_identificacao
 def em_secpes_pessoal_administracao_utilizadores_naturalidade_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_naturalidade = get_object_or_404(PessoaVinculadaNaturalidade, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_naturalidade = get_object_or_404(PessoaVinculadaNaturalidade, user_id=pk)
     form = PessoaVinculadaNaturalidadeForm(request.POST or None, request.FILES or None,
                                            instance=pessoa_vinculada_naturalidade)
     if form.is_valid():
@@ -762,9 +731,9 @@ def em_secpes_pessoal_administracao_utilizadores_naturalidade_editar(request, pk
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/naturalidade/editar.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_naturalidade_editar.html',
+                             context, area="em_secpes")
 
 
 @login_required(login_url="/login/")
@@ -772,8 +741,8 @@ def em_secpes_pessoal_administracao_utilizadores_naturalidade_editar(request, pk
 def em_secpes_pessoal_administracao_utilizadores_colocacao_geral_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_colocacao_geral = get_object_or_404(PessoaVinculadaColocacaoGeral, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_colocacao_geral = get_object_or_404(PessoaVinculadaColocacaoGeral, user_id=pk)
     if request.method == 'POST':
         form = PessoaVinculadaColocacaoGeralForm(request.POST, instance=pessoa_vinculada_colocacao_geral)
         if form.is_valid():
@@ -787,9 +756,9 @@ def em_secpes_pessoal_administracao_utilizadores_colocacao_geral_editar(request,
                 'form': form,
                 "feriados_anuais": feriados_anuais,
             }
-            return render(request,
-                          'gestao/em/secpes/pessoal/pessoas_vinculadas/colocacao/geral/editar.html',
-                          context)
+            return render_secretaria(request,
+                                     'gestao/comum/pessoas/edicao/colocacao_geral_editar.html',
+                                     context, area="em_secpes")
     else:
         form = PessoaVinculadaColocacaoGeralForm(instance=pessoa_vinculada_colocacao_geral)
         context = {
@@ -797,9 +766,9 @@ def em_secpes_pessoal_administracao_utilizadores_colocacao_geral_editar(request,
             'pessoa_vinculada': pessoa_vinculada,
             'form': form,
         }
-        return render(request,
-                      'gestao/em/secpes/pessoal/pessoas_vinculadas/colocacao/geral/editar.html',
-                      context)
+        return render_secretaria(request,
+                                 'gestao/comum/pessoas/edicao/colocacao_geral_editar.html',
+                                 context, area="em_secpes")
 
 
 @login_required(login_url="/login/")
@@ -807,8 +776,8 @@ def em_secpes_pessoal_administracao_utilizadores_colocacao_geral_editar(request,
 def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_residencia_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_residencia = get_object_or_404(PessoaVinculadaResidencia, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_residencia = get_object_or_404(PessoaVinculadaResidencia, user_id=pk)
     form = PessoaVinculadaResidenciaForm(request.POST or None, request.FILES or None, instance=pessoa_vinculada_residencia)
     if form.is_valid():
         instance = form.save(commit=False)
@@ -822,9 +791,9 @@ def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_residencia_ed
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/residencia/editar.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_residencia_editar.html',
+                             context, area="em_secpes")
 
 
 @login_required(login_url="/login/")
@@ -832,8 +801,8 @@ def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_residencia_ed
 def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_contactos_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_contactos = get_object_or_404(PessoaVinculadaContactos, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_contactos = get_object_or_404(PessoaVinculadaContactos, user_id=pk)
     form = PessoaVinculadaContactosForm(request.POST or None, request.FILES or None, instance=pessoa_vinculada_contactos)
     if form.is_valid():
         instance = form.save(commit=False)
@@ -847,9 +816,9 @@ def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_contactos_edi
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/contactos/editar.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_contactos_editar.html',
+                             context, area="em_secpes")
 
 
 @login_required(login_url="/login/")
@@ -857,8 +826,8 @@ def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_contactos_edi
 def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_formacao_academica_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_formacao_academica = get_object_or_404(PessoaVinculadaFormacaoAcademica, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_formacao_academica = get_object_or_404(PessoaVinculadaFormacaoAcademica, user_id=pk)
     form = PessoaVinculadaFormacaoAcademicaForm(request.POST or None, request.FILES or None, instance=pessoa_vinculada_formacao_academica)
     if form.is_valid():
         instance = form.save(commit=False)
@@ -872,9 +841,9 @@ def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_formacao_acad
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/formacao_academica/editar.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_formacao_academica_editar.html',
+                             context, area="em_secpes")
 
 
 @login_required(login_url="/login/")
@@ -882,8 +851,8 @@ def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_formacao_acad
 def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_outros_dados_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_outros_dados = get_object_or_404(PessoaVinculadaOutrosDados, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_outros_dados = get_object_or_404(PessoaVinculadaOutrosDados, user_id=pk)
     form = PessoaVinculadaOutrosDadosForm(request.POST or None, request.FILES or None, instance=pessoa_vinculada_outros_dados)
     if form.is_valid():
         instance = form.save(commit=False)
@@ -897,9 +866,9 @@ def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_outros_dados_
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/outros_dados/editar.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_outros_dados_editar.html',
+                             context, area="em_secpes")
 
 
 @login_required(login_url="/login/")
@@ -907,8 +876,8 @@ def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_outros_dados_
 def em_secpes_pessoal_administracao_utilizadores_colocacao_gmp_agps_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_colocacao_gmp_agps = get_object_or_404(PessoaVinculadaColocacaoGeral, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_colocacao_gmp_agps = get_object_or_404(PessoaVinculadaColocacaoGeral, user_id=pk)
     if request.method == 'POST':
         form = PessoaVinculadaColocacaoGeralForm(request.POST, instance=pessoa_vinculada_colocacao_gmp_agps)
         if form.is_valid():
@@ -922,9 +891,9 @@ def em_secpes_pessoal_administracao_utilizadores_colocacao_gmp_agps_editar(reque
                 'form': form,
                 "feriados_anuais": feriados_anuais,
             }
-            return render(request,
-                          'gestao/em/secpes/pessoal/pessoas_vinculadas/colocacao/gmp_agps/editar.html',
-                          context)
+            return render_secretaria(request,
+                                     'gestao/comum/pessoas/edicao/colocacao_gmp_agps_editar.html',
+                                     context, area="em_secpes")
     else:
         form = PessoaVinculadaColocacaoGeralForm(instance=pessoa_vinculada_colocacao_gmp_agps)
         context = {
@@ -932,9 +901,9 @@ def em_secpes_pessoal_administracao_utilizadores_colocacao_gmp_agps_editar(reque
             'pessoa_vinculada': pessoa_vinculada,
             'form': form,
         }
-        return render(request,
-                      'gestao/em/secpes/pessoal/pessoas_vinculadas/colocacao/gmp_agps/editar.html',
-                      context)
+        return render_secretaria(request,
+                                 'gestao/comum/pessoas/edicao/colocacao_gmp_agps_editar.html',
+                                 context, area="em_secpes")
 
 
 @login_required(login_url="/login/")
@@ -942,8 +911,8 @@ def em_secpes_pessoal_administracao_utilizadores_colocacao_gmp_agps_editar(reque
 def em_secpes_pessoal_administracao_utilizadores_carreira_qualificacao_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_carreira_qualificacao = get_object_or_404(PessoaVinculadaCarreiraQualificacao, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_carreira_qualificacao = get_object_or_404(PessoaVinculadaCarreiraQualificacao, user_id=pk)
     if request.method == 'POST':
         form = PessoaVinculadaCarreiraQualificacaoForm(request.POST, instance=pessoa_vinculada_carreira_qualificacao)
         if form.is_valid():
@@ -957,9 +926,9 @@ def em_secpes_pessoal_administracao_utilizadores_carreira_qualificacao_editar(re
                 'form': form,
                 "feriados_anuais": feriados_anuais,
             }
-            return render(request,
-                          'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/qualificacao/editar.html',
-                          context)
+            return render_secretaria(request,
+                                     'gestao/comum/pessoas/edicao/carreira_qualificacao_editar.html',
+                                     context, area="em_secpes")
     else:
         form = PessoaVinculadaCarreiraQualificacaoForm(instance=pessoa_vinculada_carreira_qualificacao)
         context = {
@@ -967,9 +936,9 @@ def em_secpes_pessoal_administracao_utilizadores_carreira_qualificacao_editar(re
             'pessoa_vinculada': pessoa_vinculada,
             'form': form,
         }
-        return render(request,
-                      'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/qualificacao/editar.html',
-                      context)
+        return render_secretaria(request,
+                                 'gestao/comum/pessoas/edicao/carreira_qualificacao_editar.html',
+                                 context, area="em_secpes")
 
 
 # SECRETARIA - PESSOAS VINCULADAS
@@ -1141,6 +1110,13 @@ def em_secpes_pessoas_vinculadas_ativas(request):
             'qualificacao': qualificacao_str,
         })
 
+    # Ativos mantêm a ordem de antiguidade; os restantes (Adido, Adido Permanente, Soldado Recruta...)
+    # vêm a seguir, ordenados pela ordem do posto/categoria civil e depois pelo nome.
+    ativos = [p for p in pessoas_info if p['situacao_atual'] == 'Ativo']
+    outros = sorted((p for p in pessoas_info if p['situacao_atual'] != 'Ativo'),
+                    key=lambda p: (p['posto_ordem'] if p['posto_ordem'] is not None else 10 ** 6, (p['nome'] or '').casefold()))
+    pessoas_info = ativos + outros
+
     return render(request, 'gestao/comum/pessoas_vinculadas/lista.html', {
         'pessoas_info': pessoas_info,
         'em_secpes_pessoal': em_secpes_pessoal,
@@ -1148,42 +1124,13 @@ def em_secpes_pessoas_vinculadas_ativas(request):
     })
 
 
-# Pessoas Vinculadas - Adidos - Lista
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoas_vinculadas_adidos(request):
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(
-            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
-        &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp"))
-        &
-        Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido")
-        |
-        Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")
-    )
-    pessoas_vinculadas_filter = PessoasVinculadasFilter(request.GET, queryset=pessoas_vinculadas)
-
-    context = {
-        'pessoas_vinculadas': pessoas_vinculadas,
-        'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/pessoas_vinculadas/adidos/lista.html', context)
-
-
 # Pessoas Vinculadas - Alterar Password
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoas_vinculadas_alterar_password(request, pk=None):
-    context = {}
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
-    context['user'] = get_object_or_404(User, id=pk)
-    user = get_object_or_404(User, id=pk)
+    pessoa = get_object_or_404(PessoaVinculada.objects.select_related("user"), user_id=pk)
+    user = pessoa.user
+    context = {"user": user}
     if request.method == 'POST':
         form = ChangePasswordForm(request.POST, instance=user)
         context['form'] = form
@@ -1192,14 +1139,17 @@ def em_secpes_pessoas_vinculadas_alterar_password(request, pk=None):
             messages.success(request, 'Password alterada com sucesso!')
             return HttpResponseRedirect(reverse("em_secpes_pessoas_vinculadas_ativas"))
         else:
-            return render(request,
-                          'gestao/em/secpes/pessoal/pessoas_vinculadas/alterar_password.html',
-                          context)
+            return render_situacao_acao(request, "_form_password.html", context, area="em_secpes",
+                                     individual=True, pasta="gestao/comum/pessoas_vinculadas/",
+                                     titulo="Alterar password",
+                                     voltar_url=reverse("em_secpes_pessoas_vinculadas_ativas"))
     else:
         form = ChangePasswordForm(instance=user)
         context['form'] = form
-        return render(request, 'gestao/em/secpes/pessoal/pessoas_vinculadas/alterar_password.html',
-                      context)
+        return render_situacao_acao(request, "_form_password.html", context, area="em_secpes",
+                                     individual=True, pasta="gestao/comum/pessoas_vinculadas/",
+                                     titulo="Alterar password",
+                                     voltar_url=reverse("em_secpes_pessoas_vinculadas_ativas"))
 
 
 # Pessoas Vinculadas - Detalhe
@@ -1208,12 +1158,15 @@ def em_secpes_pessoas_vinculadas_alterar_password(request, pk=None):
 def em_secpes_pessoas_vinculadas_detalhe(request, pk=None):
     context = {}
     context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
+    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
     context.update(contexto_detalhe_pessoa(context['pessoa_vinculada'], request.user, 'em_secpes_pessoa_ficha_individual'))
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/detalhe.html',
-                  context)
+    return render_secretaria(
+        request,
+        'gestao/comum/pessoas/detalhe.html',
+        context,
+        area='em_secpes',
+    )
 
 
 @login_required(login_url="/login/")
@@ -1224,20 +1177,6 @@ def em_secpes_pessoa_ficha_individual(request, pk):
     return resposta_ficha_individual(request, pessoa)
 
 
-# Pessoas Vinculadas - Dados Biográficos - Geral
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_dados_biograficos_geral(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
-
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/geral/index.html',
-                  context)
-
-
 # Pessoas Vinculadas - Dados Biográficos - Geral - Editar
 
 @login_required(login_url="/login/")
@@ -1245,14 +1184,14 @@ def em_secpes_dados_biograficos_geral(request, pk=None):
 def em_secpes_dados_biograficos_geral_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada_geral = get_object_or_404(PessoaVinculada, id=pk)
+    pessoa_vinculada_geral = get_object_or_404(PessoaVinculada, user_id=pk)
     if request.method == 'POST':
         form = PessoaVinculadaForm(request.POST, instance=pessoa_vinculada_geral)
         if form.is_valid():
             form.save()
             messages.success(request, 'Dados biográficos gerais editados com sucesso!')
             return HttpResponseRedirect(
-                reverse("em_secpes_dados_biograficos_geral", kwargs={'pk': pk}))
+                reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
         else:
             context = {
                 'user': user,
@@ -1260,9 +1199,9 @@ def em_secpes_dados_biograficos_geral_editar(request, pk=None):
                 'form': form,
                 "feriados_anuais": feriados_anuais,
             }
-            return render(request,
-                          'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/geral/editar.html',
-                          context)
+            return render_secretaria(request,
+                                     'gestao/comum/pessoas/edicao/dados_biograficos_geral_editar.html',
+                                     context, area="em_secpes")
     else:
         form = PessoaVinculadaForm(instance=pessoa_vinculada_geral)
         context = {
@@ -1271,23 +1210,9 @@ def em_secpes_dados_biograficos_geral_editar(request, pk=None):
             'form': form,
             "feriados_anuais": feriados_anuais,
         }
-        return render(request,
-                      'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/geral/editar.html',
-                      context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Elementos de Identificação
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_dados_biograficos_identificacao(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
-
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/identificacao/index.html',
-                  context)
+        return render_secretaria(request,
+                                 'gestao/comum/pessoas/edicao/dados_biograficos_geral_editar.html',
+                                 context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Elementos de Identificação - Editar
@@ -1295,7 +1220,7 @@ def em_secpes_dados_biograficos_identificacao(request, pk=None):
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
 def em_secpes_dados_biograficos_identificacao_editar(request, pk=None):
-    template = "gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/identificacao/editar.html"
+    template = "gestao/comum/pessoas/edicao/dados_biograficos_identificacao_editar_secpes.html"
 
     utilizador = get_object_or_404(User, id=pk)
 
@@ -1306,7 +1231,7 @@ def em_secpes_dados_biograficos_identificacao_editar(request, pk=None):
             "user__pessoa_vinculada_colocacao__subunidade",
             "user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao",
         ),
-        id=pk
+        user_id=pk
     )
 
     pessoa_vinculada_identificacao = get_object_or_404(
@@ -1314,7 +1239,7 @@ def em_secpes_dados_biograficos_identificacao_editar(request, pk=None):
             "situacao_atual",
             "posto_categoria_civil",
         ),
-        id=pk
+        user_id=pk
     )
 
     numero_ordem_mais_alto = (
@@ -1389,7 +1314,7 @@ def em_secpes_dados_biograficos_identificacao_editar(request, pk=None):
             messages.success(request, "Elementos de identificação editados com sucesso!")
             return HttpResponseRedirect(
                 reverse(
-                    "em_secpes_dados_biograficos_identificacao",
+                    "em_secpes_pessoas_vinculadas_detalhe",
                     kwargs={"pk": pk}
                 )
             )
@@ -1409,21 +1334,7 @@ def em_secpes_dados_biograficos_identificacao_editar(request, pk=None):
         "lista_antiguidades": lista_antiguidades,
     }
 
-    return render(request, template, context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Foto
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_dados_biograficos_foto(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
-
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/foto/index.html',
-                  context)
+    return render_secretaria(request, template, context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Foto - Editar
@@ -1432,14 +1343,14 @@ def em_secpes_dados_biograficos_foto(request, pk=None):
 def em_secpes_dados_biograficos_foto_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_foto = get_object_or_404(PessoaVinculadaFoto, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_foto = get_object_or_404(PessoaVinculadaFoto, user_id=pk)
     form = PessoaVinculadaFotoForm(request.POST or None, request.FILES or None, instance=pessoa_vinculada_foto)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Foto editada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_dados_biograficos_foto", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
     context = {
         "user": user,
         "pessoa_vinculada": pessoa_vinculada,
@@ -1447,23 +1358,9 @@ def em_secpes_dados_biograficos_foto_editar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/foto/editar.html',
-                  context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Filiação
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_dados_biograficos_filiacao(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
-
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/filiacao/index.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_foto_editar.html',
+                             context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Filiação - Editar
@@ -1472,14 +1369,14 @@ def em_secpes_dados_biograficos_filiacao(request, pk=None):
 def em_secpes_dados_biograficos_filiacao_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_filiacao = get_object_or_404(PessoaVinculadaFiliacao, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_filiacao = get_object_or_404(PessoaVinculadaFiliacao, user_id=pk)
     form = PessoaVinculadaFiliacaoForm(request.POST or None, request.FILES or None, instance=pessoa_vinculada_filiacao)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Filiação editada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_dados_biograficos_filiacao", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
     context = {
         "user": user,
         "pessoa_vinculada": pessoa_vinculada,
@@ -1487,23 +1384,9 @@ def em_secpes_dados_biograficos_filiacao_editar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/filiacao/editar.html',
-                  context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Naturalidade
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_dados_biograficos_naturalidade(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
-
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/naturalidade/index.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_filiacao_editar.html',
+                             context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Naturalidade - Editar
@@ -1512,15 +1395,15 @@ def em_secpes_dados_biograficos_naturalidade(request, pk=None):
 def em_secpes_dados_biograficos_naturalidade_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_naturalidade = get_object_or_404(PessoaVinculadaNaturalidade, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_naturalidade = get_object_or_404(PessoaVinculadaNaturalidade, user_id=pk)
     form = PessoaVinculadaNaturalidadeForm(request.POST or None, request.FILES or None,
                                            instance=pessoa_vinculada_naturalidade)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Naturalidade editada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_dados_biograficos_naturalidade", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
     context = {
         "user": user,
         "pessoa_vinculada": pessoa_vinculada,
@@ -1528,23 +1411,9 @@ def em_secpes_dados_biograficos_naturalidade_editar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/naturalidade/editar.html',
-                  context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Estado Civil
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_dados_biograficos_estado_civil(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
-
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/estado_civil/index.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_naturalidade_editar.html',
+                             context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Estado Civil - Editar
@@ -1553,15 +1422,15 @@ def em_secpes_dados_biograficos_estado_civil(request, pk=None):
 def em_secpes_dados_biograficos_estado_civil_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_estado_civil = get_object_or_404(PessoaVinculadaEstadoCivil, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_estado_civil = get_object_or_404(PessoaVinculadaEstadoCivil, user_id=pk)
     form = PessoaVinculadaEstadoCivilForm(request.POST or None, request.FILES or None,
                                           instance=pessoa_vinculada_estado_civil)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Estado Civil editado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_dados_biograficos_estado_civil", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
     context = {
         "user": user,
         "pessoa_vinculada": pessoa_vinculada,
@@ -1569,9 +1438,9 @@ def em_secpes_dados_biograficos_estado_civil_editar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/estado_civil/editar.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_estado_civil_editar.html',
+                             context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Descendentes
@@ -1583,9 +1452,9 @@ def em_secpes_dados_biograficos_descendentes(request, pk=None):
     context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
     context['pessoa_vinculada_descendentes'] = PessoaVinculadaDescendentes.objects.filter(user_id=pk)
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/descendentes/lista.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_descendentes_lista.html',
+                             context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Descendentes - Adicionar
@@ -1594,10 +1463,11 @@ def em_secpes_dados_biograficos_descendentes(request, pk=None):
 def em_secpes_dados_biograficos_descendentes_adicionar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
     form = PessoaVinculadaDescendentesForm(request.POST or None, request.FILES or None, initial={'user': pk})
     if form.is_valid():
         instance = form.save(commit=False)
+        instance.user_id = pk
         instance.save()
         messages.success(request, 'Descendente adicionado com sucesso!')
         return HttpResponseRedirect(reverse("em_secpes_dados_biograficos_descendentes", kwargs={'pk': pk}))
@@ -1608,9 +1478,9 @@ def em_secpes_dados_biograficos_descendentes_adicionar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/descendentes/adicionar.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_descendentes_adicionar.html',
+                             context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Descendentes - Editar
@@ -1619,12 +1489,13 @@ def em_secpes_dados_biograficos_descendentes_adicionar(request, pk=None):
 def em_secpes_dados_biograficos_descendentes_editar(request, pk=None, pkk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_descendentes = get_object_or_404(PessoaVinculadaDescendentes, id=pkk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_descendentes = get_object_or_404(PessoaVinculadaDescendentes, id=pkk, user_id=pk)
     form = PessoaVinculadaDescendentesForm(request.POST or None, request.FILES or None,
                                            instance=pessoa_vinculada_descendentes)
     if form.is_valid():
         instance = form.save(commit=False)
+        instance.user_id = pk
         instance.save()
         messages.success(request, 'Descendente editado com sucesso!')
         return HttpResponseRedirect(reverse("em_secpes_dados_biograficos_descendentes", kwargs={'pk': pk}))
@@ -1635,9 +1506,9 @@ def em_secpes_dados_biograficos_descendentes_editar(request, pk=None, pkk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/descendentes/editar.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_descendentes_editar.html',
+                             context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Descendentes - Apagar
@@ -1646,7 +1517,7 @@ def em_secpes_dados_biograficos_descendentes_editar(request, pk=None, pkk=None):
 def em_secpes_dados_biograficos_descendentes_apagar(request, pk=None, pkk=None):
     user = get_object_or_404(User, id=pk)
     pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
-    pessoa_vinculada_descendente = get_object_or_404(PessoaVinculadaDescendentes, id=pkk)
+    pessoa_vinculada_descendente = get_object_or_404(PessoaVinculadaDescendentes, id=pkk, user_id=pk)
 
     if request.method == 'POST':
         pessoa_vinculada_descendente.delete()
@@ -1659,22 +1530,9 @@ def em_secpes_dados_biograficos_descendentes_apagar(request, pk=None, pkk=None):
             "pessoa_vinculada": pessoa_vinculada,
             "pessoa_vinculada_descendente": pessoa_vinculada_descendente,
         }
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/descendentes/apagar.html',
-                  context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Residência
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_dados_biograficos_residencia(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
-
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/residencia/index.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_descendentes_apagar.html',
+                             context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Residência - Editar
@@ -1683,15 +1541,15 @@ def em_secpes_dados_biograficos_residencia(request, pk=None):
 def em_secpes_dados_biograficos_residencia_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_residencia = get_object_or_404(PessoaVinculadaResidencia, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_residencia = get_object_or_404(PessoaVinculadaResidencia, user_id=pk)
     form = PessoaVinculadaResidenciaForm(request.POST or None, request.FILES or None,
                                          instance=pessoa_vinculada_residencia)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Residência editada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_dados_biograficos_residencia", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
     context = {
         "user": user,
         "pessoa_vinculada": pessoa_vinculada,
@@ -1699,22 +1557,9 @@ def em_secpes_dados_biograficos_residencia_editar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/residencia/editar.html',
-                  context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Contactos
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_dados_biograficos_contactos(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
-
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/contactos/index.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_residencia_editar.html',
+                             context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Contactos - Editar
@@ -1723,15 +1568,15 @@ def em_secpes_dados_biograficos_contactos(request, pk=None):
 def em_secpes_dados_biograficos_contactos_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_contactos = get_object_or_404(PessoaVinculadaContactos, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_contactos = get_object_or_404(PessoaVinculadaContactos, user_id=pk)
     form = PessoaVinculadaContactosForm(request.POST or None, request.FILES or None,
                                         instance=pessoa_vinculada_contactos)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Contactos editados com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_dados_biograficos_contactos", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
     context = {
         "user": user,
         "pessoa_vinculada": pessoa_vinculada,
@@ -1739,22 +1584,9 @@ def em_secpes_dados_biograficos_contactos_editar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/contactos/editar.html',
-                  context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Outros Dados
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_dados_biograficos_outros_dados(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
-
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/outros_dados/index.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_contactos_editar.html',
+                             context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Outros Dados - Editar
@@ -1763,15 +1595,15 @@ def em_secpes_dados_biograficos_outros_dados(request, pk=None):
 def em_secpes_dados_biograficos_outros_dados_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_outros_dados = get_object_or_404(PessoaVinculadaOutrosDados, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_outros_dados = get_object_or_404(PessoaVinculadaOutrosDados, user_id=pk)
     form = PessoaVinculadaOutrosDadosForm(request.POST or None, request.FILES or None,
                                           instance=pessoa_vinculada_outros_dados)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Outros dados editados com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_dados_biograficos_outros_dados", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
     context = {
         "user": user,
         "pessoa_vinculada": pessoa_vinculada,
@@ -1779,22 +1611,9 @@ def em_secpes_dados_biograficos_outros_dados_editar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/outros_dados/editar.html',
-                  context)
-
-
-# Pessoas Vinculadas - Dados Biográficos - Formação Académica
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_dados_biograficos_formacao_academica(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
-
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/formacao_academica/index.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_outros_dados_editar.html',
+                             context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Dados Biográficos - Formação Académica - Editar
@@ -1803,14 +1622,14 @@ def em_secpes_dados_biograficos_formacao_academica(request, pk=None):
 def em_secpes_dados_biograficos_formacao_academica_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_outros_dados = get_object_or_404(PessoaVinculadaFormacaoAcademica, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_outros_dados = get_object_or_404(PessoaVinculadaFormacaoAcademica, user_id=pk)
     form = PessoaVinculadaFormacaoAcademicaForm(request.POST or None, request.FILES or None, instance=pessoa_vinculada_outros_dados)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Formação Académica editada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_dados_biograficos_formacao_academica", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
     context = {
         "user": user,
         "pessoa_vinculada": pessoa_vinculada,
@@ -1818,23 +1637,9 @@ def em_secpes_dados_biograficos_formacao_academica_editar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/formacao_academica/editar.html',
-                  context)
-
-
-# Pessoas Vinculadas - Colocação - Geral
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_colocacao_geral(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
-
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/colocacao/geral/index.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/dados_biograficos_formacao_academica_editar.html',
+                             context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Colocação - Geral - Editar
@@ -1844,14 +1649,14 @@ def em_secpes_colocacao_geral(request, pk=None):
 def em_secpes_colocacao_geral_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_colocacao_geral = get_object_or_404(PessoaVinculadaColocacaoGeral, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_colocacao_geral = get_object_or_404(PessoaVinculadaColocacaoGeral, user_id=pk)
     if request.method == 'POST':
         form = PessoaVinculadaColocacaoGeralForm(request.POST, instance=pessoa_vinculada_colocacao_geral)
         if form.is_valid():
             form.save()
             messages.success(request, 'Colocação editada com sucesso!')
-            return HttpResponseRedirect(reverse("em_secpes_colocacao_geral", kwargs={'pk': pk}))
+            return HttpResponseRedirect(reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
         else:
             context = {
                 'user': user,
@@ -1859,9 +1664,9 @@ def em_secpes_colocacao_geral_editar(request, pk=None):
                 'form': form,
                 "feriados_anuais": feriados_anuais,
             }
-            return render(request,
-                          'gestao/em/secpes/pessoal/pessoas_vinculadas/colocacao/geral/editar.html',
-                          context)
+            return render_secretaria(request,
+                                     'gestao/comum/pessoas/edicao/colocacao_geral_editar.html',
+                                     context, area="em_secpes")
     else:
         form = PessoaVinculadaColocacaoGeralForm(instance=pessoa_vinculada_colocacao_geral)
         context = {
@@ -1869,23 +1674,9 @@ def em_secpes_colocacao_geral_editar(request, pk=None):
             'pessoa_vinculada': pessoa_vinculada,
             'form': form,
         }
-        return render(request,
-                      'gestao/em/secpes/pessoal/pessoas_vinculadas/colocacao/geral/editar.html',
-                      context)
-
-
-# Pessoas Vinculadas - Colocação - GMP ou AGPS
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
-def em_secpes_colocacao_gmp_agps(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
-
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/colocacao/gmp_agps/index.html',
-                  context)
+        return render_secretaria(request,
+                                 'gestao/comum/pessoas/edicao/colocacao_geral_editar.html',
+                                 context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Colocação - GMP ou AGPS - Editar
@@ -1895,14 +1686,14 @@ def em_secpes_colocacao_gmp_agps(request, pk=None):
 def em_secpes_colocacao_gmp_agps_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_colocacao_geral = get_object_or_404(PessoaVinculadaColocacaoGeral, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_colocacao_geral = get_object_or_404(PessoaVinculadaColocacaoGeral, user_id=pk)
     if request.method == 'POST':
         form = PessoaVinculadaColocacaoGeralForm(request.POST, instance=pessoa_vinculada_colocacao_geral)
         if form.is_valid():
             form.save()
             messages.success(request, 'Guarnição/Área editada com sucesso!')
-            return HttpResponseRedirect(reverse("em_secpes_colocacao_gmp_agps", kwargs={'pk': pk}))
+            return HttpResponseRedirect(reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
         else:
             context = {
                 'user': user,
@@ -1910,9 +1701,9 @@ def em_secpes_colocacao_gmp_agps_editar(request, pk=None):
                 'form': form,
                 "feriados_anuais": feriados_anuais,
             }
-            return render(request,
-                          'gestao/em/secpes/pessoal/pessoas_vinculadas/colocacao/gmp_agps/editar.html',
-                          context)
+            return render_secretaria(request,
+                                     'gestao/comum/pessoas/edicao/colocacao_gmp_agps_editar.html',
+                                     context, area="em_secpes")
     else:
         form = PessoaVinculadaColocacaoGeralForm(instance=pessoa_vinculada_colocacao_geral)
         context = {
@@ -1920,23 +1711,9 @@ def em_secpes_colocacao_gmp_agps_editar(request, pk=None):
             'pessoa_vinculada': pessoa_vinculada,
             'form': form,
         }
-        return render(request,
-                      'gestao/em/secpes/pessoal/pessoas_vinculadas/colocacao/gmp_agps/editar.html',
-                      context)
-
-
-# Pessoas Vinculadas - Carreira - Geral
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_carreira_geral(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
-
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/geral/index.html',
-                  context)
+        return render_secretaria(request,
+                                 'gestao/comum/pessoas/edicao/colocacao_gmp_agps_editar.html',
+                                 context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Carreira - Geral - Editar
@@ -1946,14 +1723,14 @@ def em_secpes_carreira_geral(request, pk=None):
 def em_secpes_carreira_geral_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_carreira_geral = get_object_or_404(PessoaVinculadaCarreiraGeral, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_carreira_geral = get_object_or_404(PessoaVinculadaCarreiraGeral, user_id=pk)
     if request.method == 'POST':
         form = PessoaVinculadaCarreiraGeralForm(request.POST, instance=pessoa_vinculada_carreira_geral)
         if form.is_valid():
             form.save()
             messages.success(request, 'Elementos gerais da carreira editados com sucesso!')
-            return HttpResponseRedirect(reverse("em_secpes_carreira_geral", kwargs={'pk': pk}))
+            return HttpResponseRedirect(reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
         else:
             context = {
                 'user': user,
@@ -1961,9 +1738,9 @@ def em_secpes_carreira_geral_editar(request, pk=None):
                 'form': form,
                 "feriados_anuais": feriados_anuais,
             }
-            return render(request,
-                          'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/geral/editar.html',
-                          context)
+            return render_secretaria(request,
+                                     'gestao/comum/pessoas/edicao/carreira_geral_editar.html',
+                                     context, area="em_secpes")
     else:
         form = PessoaVinculadaCarreiraGeralForm(instance=pessoa_vinculada_carreira_geral)
         context = {
@@ -1971,23 +1748,9 @@ def em_secpes_carreira_geral_editar(request, pk=None):
             'pessoa_vinculada': pessoa_vinculada,
             'form': form,
         }
-        return render(request,
-                      'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/geral/editar.html',
-                      context)
-
-
-# Pessoas Vinculadas - Carreira - Qualificação
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_carreira_qualificacao(request, pk=None):
-    context = {}
-    context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
-
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/qualificacao/index.html',
-                  context)
+        return render_secretaria(request,
+                                 'gestao/comum/pessoas/edicao/carreira_geral_editar.html',
+                                 context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Carreira - Qualificação - Editar
@@ -1997,14 +1760,14 @@ def em_secpes_carreira_qualificacao(request, pk=None):
 def em_secpes_carreira_qualificacao_editar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_carreira_qualificacao = get_object_or_404(PessoaVinculadaCarreiraQualificacao, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
+    pessoa_vinculada_carreira_qualificacao = get_object_or_404(PessoaVinculadaCarreiraQualificacao, user_id=pk)
     if request.method == 'POST':
         form = PessoaVinculadaCarreiraQualificacaoForm(request.POST, instance=pessoa_vinculada_carreira_qualificacao)
         if form.is_valid():
             form.save()
             messages.success(request, 'Qualificação editada com sucesso!')
-            return HttpResponseRedirect(reverse("em_secpes_carreira_qualificacao", kwargs={'pk': pk}))
+            return HttpResponseRedirect(reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
         else:
             context = {
                 'user': user,
@@ -2012,9 +1775,9 @@ def em_secpes_carreira_qualificacao_editar(request, pk=None):
                 'form': form,
                 "feriados_anuais": feriados_anuais,
             }
-            return render(request,
-                          'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/qualificacao/editar.html',
-                          context)
+            return render_secretaria(request,
+                                     'gestao/comum/pessoas/edicao/carreira_qualificacao_editar.html',
+                                     context, area="em_secpes")
     else:
         form = PessoaVinculadaCarreiraQualificacaoForm(instance=pessoa_vinculada_carreira_qualificacao)
         context = {
@@ -2022,9 +1785,9 @@ def em_secpes_carreira_qualificacao_editar(request, pk=None):
             'pessoa_vinculada': pessoa_vinculada,
             'form': form,
         }
-        return render(request,
-                      'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/qualificacao/editar.html',
-                      context)
+        return render_secretaria(request,
+                                 'gestao/comum/pessoas/edicao/carreira_qualificacao_editar.html',
+                                 context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Carreira - Cursos
@@ -2034,12 +1797,12 @@ def em_secpes_carreira_qualificacao_editar(request, pk=None):
 def em_secpes_carreira_cursos(request, pk=None):
     context = {}
     context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
+    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
     context['carreira_cursos'] = PessoaVinculadaCarreiraCursos.objects.filter(user_id=pk)
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/cursos/lista.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/carreira_cursos_lista.html',
+                             context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Carreira - Cursos - Adicionar
@@ -2049,10 +1812,11 @@ def em_secpes_carreira_cursos_adicionar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     carreira_cursos = PessoaVinculadaCarreiraCursos.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
     form = PessoaVinculadaCarreiraCursosForm(request.POST or None, request.FILES or None, initial={'user': pk})
     if form.is_valid():
         instance = form.save(commit=False)
+        instance.user_id = pk
         instance.save()
         messages.success(request, 'Curso adicionado com sucesso!')
         return HttpResponseRedirect(reverse("em_secpes_carreira_cursos", kwargs={'pk': pk}))
@@ -2065,7 +1829,7 @@ def em_secpes_carreira_cursos_adicionar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/cursos/adicionar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas/edicao/carreira_cursos_adicionar.html', context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Carreira - Cursos - Editar
@@ -2074,11 +1838,12 @@ def em_secpes_carreira_cursos_adicionar(request, pk=None):
 def em_secpes_carreira_cursos_editar(request, pk=None, pkk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    carreira_cursos = get_object_or_404(PessoaVinculadaCarreiraCursos, id=pkk)
+    carreira_cursos = get_object_or_404(PessoaVinculadaCarreiraCursos, id=pkk, user_id=pk)
     form = PessoaVinculadaCarreiraCursosForm(request.POST or None, request.FILES or None, instance=carreira_cursos)
 
     if form.is_valid():
         instance = form.save(commit=False)
+        instance.user_id = pk
         instance.save()
         messages.success(request, 'Curso editado com sucesso!')
         return HttpResponseRedirect(reverse("em_secpes_carreira_cursos", kwargs={'pk': pk}))
@@ -2090,7 +1855,7 @@ def em_secpes_carreira_cursos_editar(request, pk=None, pkk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/cursos/editar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas/edicao/carreira_cursos_editar.html', context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Carreira - Cursos - Apagar
@@ -2098,7 +1863,7 @@ def em_secpes_carreira_cursos_editar(request, pk=None, pkk=None):
 @user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
 def em_secpes_carreira_cursos_apagar(request, pk=None, pkk=None):
     user = get_object_or_404(User, id=pk)
-    carreira_cursos = get_object_or_404(PessoaVinculadaCarreiraCursos, id=pkk)
+    carreira_cursos = get_object_or_404(PessoaVinculadaCarreiraCursos, id=pkk, user_id=pk)
 
     if request.method == 'POST':
         carreira_cursos.delete()
@@ -2111,7 +1876,7 @@ def em_secpes_carreira_cursos_apagar(request, pk=None, pkk=None):
             "carreira_cursos": carreira_cursos,
         }
 
-    return render(request, 'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/cursos/apagar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas/edicao/carreira_cursos_apagar.html', context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Carreira - Certificacoes
@@ -2121,12 +1886,12 @@ def em_secpes_carreira_cursos_apagar(request, pk=None, pkk=None):
 def em_secpes_carreira_certificacoes(request, pk=None):
     context = {}
     context['user'] = get_object_or_404(User, id=pk)
-    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
+    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, user_id=pk)
     context['carreira_certificacoes'] = PessoaVinculadaCarreiraCertificacoes.objects.filter(user_id=pk)
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/certificacoes/lista.html',
-                  context)
+    return render_secretaria(request,
+                             'gestao/comum/pessoas/edicao/carreira_certificacoes_lista.html',
+                             context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Carreira - Certificacoes - Adicionar
@@ -2136,10 +1901,11 @@ def em_secpes_carreira_certificacoes_adicionar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     carreira_certificacoes = PessoaVinculadaCarreiraCertificacoes.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
     form = PessoaVinculadaCarreiraCertificacoesForm(request.POST or None, request.FILES or None, initial={'user': pk})
     if form.is_valid():
         instance = form.save(commit=False)
+        instance.user_id = pk
         instance.save()
         messages.success(request, 'Certificação adicionada com sucesso!')
         return HttpResponseRedirect(reverse("em_secpes_carreira_certificacoes", kwargs={'pk': pk}))
@@ -2152,7 +1918,7 @@ def em_secpes_carreira_certificacoes_adicionar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/certificacoes/adicionar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas/edicao/carreira_certificacoes_adicionar.html', context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Carreira - Certificacoes - Editar
@@ -2161,11 +1927,12 @@ def em_secpes_carreira_certificacoes_adicionar(request, pk=None):
 def em_secpes_carreira_certificacoes_editar(request, pk=None, pkk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    carreira_certificacoes = get_object_or_404(PessoaVinculadaCarreiraCertificacoes, id=pkk)
+    carreira_certificacoes = get_object_or_404(PessoaVinculadaCarreiraCertificacoes, id=pkk, user_id=pk)
     form = PessoaVinculadaCarreiraCertificacoesForm(request.POST or None, request.FILES or None, instance=carreira_certificacoes)
 
     if form.is_valid():
         instance = form.save(commit=False)
+        instance.user_id = pk
         instance.save()
         messages.success(request, 'Certificação editada com sucesso!')
         return HttpResponseRedirect(reverse("em_secpes_carreira_certificacoes", kwargs={'pk': pk}))
@@ -2177,7 +1944,7 @@ def em_secpes_carreira_certificacoes_editar(request, pk=None, pkk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/certificacoes/editar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas/edicao/carreira_certificacoes_editar.html', context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Carreira - Certificacoes - Apagar
@@ -2185,7 +1952,7 @@ def em_secpes_carreira_certificacoes_editar(request, pk=None, pkk=None):
 @user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
 def em_secpes_carreira_certificacoes_apagar(request, pk=None, pkk=None):
     user = get_object_or_404(User, id=pk)
-    carreira_certificacoes = get_object_or_404(PessoaVinculadaCarreiraCertificacoes, id=pkk)
+    carreira_certificacoes = get_object_or_404(PessoaVinculadaCarreiraCertificacoes, id=pkk, user_id=pk)
 
     if request.method == 'POST':
         carreira_certificacoes.delete()
@@ -2198,7 +1965,7 @@ def em_secpes_carreira_certificacoes_apagar(request, pk=None, pkk=None):
             "carreira_certificacoes": carreira_certificacoes,
         }
 
-    return render(request, 'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/certificacoes/apagar.html', context)
+    return render_secretaria(request, 'gestao/comum/pessoas/edicao/carreira_certificacoes_apagar.html', context, area="em_secpes")
 
 
 # Pessoas Vinculadas - Carreira - Justiça e Disciplina
@@ -2250,10 +2017,11 @@ def _json_sucesso_jd(mensagem):
 def em_secpes_carreira_justica_disciplina(request, pk=None):
     context = construir_contexto_carreira_jd(pk)
 
-    return render(
+    return render_justica_perfil(
         request,
         "gestao/comum/pessoas_vinculadas/carreira/justica_disciplina/louvores_condecoracoes.html",
-        context
+        context,
+        area="em_secpes",
     )
 
 
@@ -2563,23 +2331,32 @@ def em_secpes_carreira_jd_louvores_analisar_ajax(request, pk=None):
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_gestao_efetivos_formacao_academica(request):
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
-        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"))
-
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=pessoas_vinculadas)
+    pessoas_vinculadas = (
+        PessoaVinculada.objects
+        .filter(
+            conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=["CCS", "CompGE", "BTm/CCS", "BTm/CTm", "BTm/CTmAp"],
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
+        )
+        .select_related(
+            "user",
+            "user__pessoa_vinculada_foto",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "user__pessoa_vinculada_formacao_academica",
+            "user__pessoa_vinculada_identificacao__situacao_geral",
+        )
+        .order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa", "user__username")
+    )
 
     context = {
-        'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
+        'pessoas_vinculadas': pessoas_vinculadas,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/formacao_academica/lista.html', context)
+    return render(request, 'gestao/comum/gestao_efetivos/formacao_academica/lista.html', context)
 
 
 @login_required(login_url="/login/")
@@ -2594,8 +2371,11 @@ def em_secpes_pessoal_gestao_efetivos_formacao_academica_estatuto(request):
             "user__pessoa_vinculada",
             "user__pessoa_vinculada_identificacao__situacao_atual",
             "user__pessoa_vinculada_colocacao__subunidade",
-            # se tiveres este modelo:
             "user__pessoa_vinculada_foto",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_identificacao__situacao_geral",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
         )
         .filter(
             estatuto_trabalhador_estudante=True,
@@ -2655,7 +2435,7 @@ def em_secpes_pessoal_gestao_efetivos_formacao_academica_estatuto(request):
 
     return render(
         request,
-        'gestao/em/secpes/pessoal/gestao_efetivos/formacao_academica/estatuto.html',
+        'gestao/comum/gestao_efetivos/formacao_academica/estatuto.html',
         context
     )
 
@@ -2766,7 +2546,7 @@ def ajax_listar_pessoas_estatuto(request):
     )
 
     html = render_to_string(
-        "gestao/em/secpes/pessoal/gestao_efetivos/formacao_academica/modal_listar_pessoas.html",
+        "gestao/comum/gestao_efetivos/formacao_academica/modal_listar_pessoas.html",
         {"pessoas": pessoas},
         request=request
     )
@@ -2846,6 +2626,9 @@ def em_secpes_situacoes_diarias_lista(request):
     em_secpes_pessoal = 1
     subunidades_permitidas = ["CCS", "CompGE", "BTm/CCS", "BTm/CTm", "BTm/CTmAp"]
     situacoes_atuais_permitidas = ["Ativo", "Adido", "Adido Permanente", "Soldado Recruta"]
+
+    if request.GET.get("atribuicao_varios") == "1":
+        return atribuicao_varios(request, subunidades_permitidas, situacoes_atuais_permitidas, mostrar_formacao=True)
 
     data_inicio_str = request.GET.get('data_inicio')
     data_fim_str = request.GET.get('data_fim')
@@ -3001,7 +2784,7 @@ def em_secpes_situacoes_diarias_autorizar_verificar(request, pk=None, pkk=None):
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/situacoes_diarias/autorizar_verificar.html', context)
+    return render_situacao_acao(request, "autorizar_verificar_em_secpes.html", context, area="em_secpes")
 
 
 # Situações Diárias - Editar
@@ -3019,7 +2802,7 @@ def em_secpes_situacoes_diarias_editar(request, pk=None, pkk=None):
     situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     user = get_object_or_404(User, id=pk)
     situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pkk)
-    form = PessoaVinculadaSituacaoDiariaIndividualForm(request.POST or None, request.FILES or None, instance=situacao)
+    form = EditarSituacaoDiariaForm(request.POST or None, request.FILES or None, instance=situacao)
 
     ferias = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(Q(id=pk) & Q(user__id=pk) & Q(situacao_diaria__codigo_situacao="L001"))
 
@@ -3049,7 +2832,7 @@ def em_secpes_situacoes_diarias_editar(request, pk=None, pkk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/situacoes_diarias/editar.html', context)
+    return render_situacao_acao(request, "editar_em_secpes.html", context, area="em_secpes")
 
 
 # Situações Diárias - Apagar
@@ -3110,9 +2893,7 @@ def em_secpes_situacoes_diarias_apagar(request, pk=None, pkk=None):
             'dias_uteis_comeca_proprio_dia': dias_uteis_comeca_proprio_dia,
             'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
         }
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/apagar.html',
-                  context)
+    return render_situacao_acao(request, "apagar.html", context, area="em_secpes")
 
 
 # Situações Diárias - Licenças - Passaporte
@@ -3156,7 +2937,7 @@ def em_secpes_situacoes_diarias_licenca_passaporte(request, pk=None, pkk=None):
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/passaporte/licenca.html',
+                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/passaporte/licenca.html',
                   context)
 
 
@@ -3165,118 +2946,43 @@ def em_secpes_situacoes_diarias_licenca_passaporte(request, pk=None, pkk=None):
 # Situações Diárias - Individual - Lista
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_situacoes_diarias_individual_lista(request, pk=None):
+def em_secpes_situacoes_diarias_individual_lista(request, pk=None, vista_anterior=None):
+    if vista_anterior:
+        parametros = request.GET.copy()
+        parametros["vista"] = vista_anterior
+        lista_url = reverse("em_secpes_situacoes_diarias_individual_lista", kwargs={"pk": pk})
+        return HttpResponseRedirect(f"{lista_url}?{parametros.urlencode()}")
+
     estado_marcacao_ferias = get_object_or_404(ControloMarcacaoFerias, id=1)
-
     user = get_object_or_404(User, id=pk)
+    vista = request.GET.get("vista", "atuais")
+    if vista not in {"atuais", "global", "anuladas"}:
+        vista = "atuais"
 
-    situacoes = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user_id=pk)
-        &
-        Q(data_hora_fim__gte=timezone.now())
-        &
-        Q(anulado=False)
-        &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
-        &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp"))
-        & (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    )
+    situacoes = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(user_id=pk)
+    if vista != "global":
+        situacoes = situacoes.filter(
+            user__pessoa_vinculada__conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmiss\u00f5es",
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=(
+                "CCS", "CompGE", "BTm/CCS", "BTm/CTm", "BTm/CTmAp",
+            ),
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=(
+                "Ativo", "Adido", "Adido Permanente", "Soldado Recruta",
+            ),
+            anulado=vista == "anuladas",
+        )
+    if vista == "atuais":
+        situacoes = situacoes.filter(data_hora_fim__gte=timezone.now())
 
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=situacoes)
-
+    situacoes = situacoes.select_related("situacao_diaria", "artigo", "artigo_faltas_civis", "gestao_dia_merito")
     context = {
-        'estado_marcacao_ferias': estado_marcacao_ferias,
-        'user': user,
-        'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
+        "estado_marcacao_ferias": estado_marcacao_ferias,
+        "user": user,
+        "vista": vista,
+        "pessoas_vinculadas_filter": PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=situacoes),
     }
-
-    return render(request, 'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/lista.html', context)
-
-
-# Situações Diárias - Individual - Lista Global
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_situacoes_diarias_individual_lista_global(request, pk=None):
-    estado_marcacao_ferias = get_object_or_404(ControloMarcacaoFerias, id=1)
-
-    user = get_object_or_404(User, id=pk)
-
-    dias_uteis_comeca_dia_anterior = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(artigo__observacoes="Artigo referidos a toque de ordem do dia útil anterior")
-        &
-        Q(user_id=pk)
-    )
-
-    dias_uteis_comeca_proprio_dia = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(
-            artigo__observacoes="Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)")
-        &
-        Q(user_id=pk)
-    )
-
-    dias_corridos_comeca_proprio_dia = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(artigo__observacoes="Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)")
-        &
-        Q(user_id=pk)
-    )
-
-    situacoes = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(Q(user_id=pk))
-
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=situacoes)
-
-    context = {
-        'estado_marcacao_ferias': estado_marcacao_ferias,
-        'user': user,
-        'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
-
-        'dias_uteis_comeca_dia_anterior': dias_uteis_comeca_dia_anterior,
-        'dias_uteis_comeca_proprio_dia': dias_uteis_comeca_proprio_dia,
-        'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/lista_global.html',
-                  context)
-
-
-# Situações Diárias - Individual - Licenças Anuladas
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_situacoes_diarias_individual_lista_licencas_anuladas(request, pk=None):
-    estado_marcacao_ferias = get_object_or_404(ControloMarcacaoFerias, id=1)
-
-    user = get_object_or_404(User, id=pk)
-
-    situacoes = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user_id=pk)
-        &
-        Q(anulado=True)
-        &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
-        &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp"))
-        & (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    )
-
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=situacoes)
-
-    context = {
-        'estado_marcacao_ferias': estado_marcacao_ferias,
-        'user': user,
-        'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/lista_licencas_anuladas.html', context)
+    return render(request, "gestao/comum/situacoes_diarias/gestao/individual/situacao/lista_em_secpes.html", context)
 
 
 # Situações Diárias - Individual - Autorização/Verificação
@@ -3327,9 +3033,7 @@ def em_secpes_situacoes_diarias_individual_autorizar_verificar(request, pk=None,
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/autorizar_verificar.html',
-                  context)
+    return render_situacao_acao(request, "autorizar_verificar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Editar
@@ -3352,7 +3056,7 @@ def em_secpes_situacoes_diarias_individual_editar(request, pk=None, pkk=None):
 
     situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pkk)
 
-    form = PessoaVinculadaSituacaoDiariaIndividualForm(request.POST or None, request.FILES or None, instance=situacao)
+    form = EditarSituacaoDiariaForm(request.POST or None, request.FILES or None, instance=situacao)
 
     ferias = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(Q(id=pk) & Q(user__id=pk) & Q(situacao_diaria__codigo_situacao="L001"))
 
@@ -3382,9 +3086,7 @@ def em_secpes_situacoes_diarias_individual_editar(request, pk=None, pkk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/editar.html',
-                  context)
+    return render_situacao_acao(request, "editar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Individual - Apagar
@@ -3445,9 +3147,7 @@ def em_secpes_situacoes_diarias_individual_apagar(request, pk=None, pkk=None):
             'dias_uteis_comeca_proprio_dia': dias_uteis_comeca_proprio_dia,
             'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
         }
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/apagar.html',
-                  context)
+    return render_situacao_acao(request, "apagar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Serviço - Externo - Adicionar
@@ -3472,9 +3172,7 @@ def em_secpes_situacoes_diarias_individual_servico_externo(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/servico/externo/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "servico/externo/adicionar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Serviço - Interno - Adicionar
@@ -3497,9 +3195,7 @@ def em_secpes_situacoes_diarias_individual_servico_interno(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/servico/interno/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "servico/interno/adicionar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Para Férias - Adicionar
@@ -3547,9 +3243,7 @@ def em_secpes_situacoes_diarias_individual_licenca_para_ferias_adicionar(request
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/para_ferias/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Para Férias - Civis - Adicionar
@@ -3597,9 +3291,7 @@ def em_secpes_situacoes_diarias_individual_licenca_para_ferias_civis_adicionar(r
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/para_ferias/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Secretaria- Situações Diárias - Individual - Licença - Por Mérito (Com Dispensa de Serviços) - Adicionar
@@ -3626,9 +3318,7 @@ def em_secpes_situacoes_diarias_licenca_por_merito_com_dispensa_adicionar(reques
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/por_merito/com_dispensa_servicos/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/por_merito/com_dispensa_servicos/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Por Mérito (Sem Dispensa de Serviços) - Adicionar
@@ -3655,9 +3345,7 @@ def em_secpes_situacoes_diarias_licenca_por_merito_sem_dispensa_adicionar(reques
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/por_merito/sem_dispensa_servicos/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/por_merito/sem_dispensa_servicos/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Licença - De Junta Médica (JHI) - Adicionar
@@ -3684,9 +3372,7 @@ def em_secpes_situacoes_diarias_licenca_junta_medica_jhi(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/junta_medica_jhi/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/junta_medica_jhi/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Falecimento de Familiar - Adicionar
@@ -3713,9 +3399,7 @@ def em_secpes_situacoes_diarias_licenca_falecimento_familiar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/falecimento_familiar/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/falecimento_familiar/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Por Casamento - Adicionar
@@ -3742,9 +3426,7 @@ def em_secpes_situacoes_diarias_licenca_casamento(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/por_casamento/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/por_casamento/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Registada - Adicionar
@@ -3771,9 +3453,7 @@ def em_secpes_situacoes_diarias_licenca_registada(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/registada/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/registada/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Por Proteção na Parentalidade - Adicionar
@@ -3800,9 +3480,7 @@ def em_secpes_situacoes_diarias_licenca_protecao_parentalidade(request, pk=None)
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/protecao_na_parentalidade/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/protecao_na_parentalidade/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Por Motivo de Transferência - Adicionar
@@ -3829,9 +3507,7 @@ def em_secpes_situacoes_diarias_licenca_motivo_transferencia(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/por_motivo_transferencia/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/por_motivo_transferencia/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Para Estudos - Adicionar
@@ -3858,9 +3534,7 @@ def em_secpes_situacoes_diarias_licenca_para_estudos(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/para_estudos/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/para_estudos/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Especial - Adicionar
@@ -3887,9 +3561,7 @@ def em_secpes_situacoes_diarias_licenca_especial(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/especial/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/especial/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Ilimitada - Adicionar
@@ -3916,9 +3588,7 @@ def em_secpes_situacoes_diarias_licenca_ilimitada(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/ilimitada/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/ilimitada/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Licença - Outras - Adicionar
@@ -3945,9 +3615,7 @@ def em_secpes_situacoes_diarias_licenca_outras(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/outras/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "licenca/outras/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Licenças - Passaporte Manual
@@ -3971,7 +3639,7 @@ def em_secpes_situacoes_diarias_individual_licenca_passaporte(request, pk=None, 
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/passaporte/licenca.html',
+                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/passaporte/licenca.html',
                   context)
 
 
@@ -3998,9 +3666,7 @@ def em_secpes_situacoes_diarias_individual_dispensa_com(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/dispensa/com_dispensa_servicos/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "dispensa/com_dispensa_servicos/adicionar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Dispensa - Com Dispensa de Serviços - Adicionar
@@ -4026,9 +3692,7 @@ def em_secpes_situacoes_diarias_individual_dispensa_sem(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/dispensa/sem_dispensa_servicos/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "dispensa/sem_dispensa_servicos/adicionar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Guia de Marcha - Adicionar
@@ -4053,9 +3717,7 @@ def em_secpes_situacoes_diarias_individual_guia_marcha(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/guia_marcha/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "guia_marcha/adicionar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Diligência - Adicionar
@@ -4080,9 +3742,7 @@ def em_secpes_situacoes_diarias_individual_diligencia_outras(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/diligencia/outras/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "diligencia/outras/adicionar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Diligência - FND - Adicionar
@@ -4107,9 +3767,7 @@ def em_secpes_situacoes_diarias_individual_diligencia_fnd(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/diligencia/fnd/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "diligencia/fnd/adicionar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Diligência - Curso/Estágio - Adicionar
@@ -4134,9 +3792,7 @@ def em_secpes_situacoes_diarias_individual_diligencia_curso_estagio(request, pk=
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/diligencia/curso_estagio/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "diligencia/curso_estagio/adicionar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Curso/Estágio Externo - Adicionar
@@ -4161,9 +3817,7 @@ def em_secpes_situacoes_diarias_individual_curso_estagio_externo(request, pk=Non
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/curso_estagio/externo/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "curso_estagio/externo/adicionar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Curso/Estágio Interno - Adicionar
@@ -4188,9 +3842,7 @@ def em_secpes_situacoes_diarias_individual_curso_estagio_interno(request, pk=Non
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/curso_estagio/interno/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "curso_estagio/interno/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - FND - Adicionar
@@ -4215,9 +3867,7 @@ def em_secpes_situacoes_diarias_individual_fnd(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/fnd/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "fnd/adicionar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Convalescença - Domicílio - Adicionar
@@ -4242,9 +3892,7 @@ def em_secpes_situacoes_diarias_individual_convalescenca_domicilio(request, pk=N
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/convalescenca/domicilio/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "convalescenca/domicilio/adicionar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Convalescença - Unidade - Adicionar
@@ -4269,9 +3917,7 @@ def em_secpes_situacoes_diarias_individual_convalescenca_unidade(request, pk=Non
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/convalescenca/unidade/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "convalescenca/unidade/adicionar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - CIT - Adicionar
@@ -4296,12 +3942,12 @@ def em_secpes_situacoes_diarias_individual_cit(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/cit/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "cit/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - CIT - Civis - Adicionar
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_situacoes_diarias_individual_cit_civis(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
@@ -4323,9 +3969,7 @@ def em_secpes_situacoes_diarias_individual_cit_civis(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/cit/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "cit/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Consulta - Externa - Adicionar
@@ -4350,9 +3994,7 @@ def em_secpes_situacoes_diarias_individual_consulta_externa(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/consulta_externa/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "consulta_externa/adicionar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Baixa Hospitalar
@@ -4378,9 +4020,7 @@ def em_secpes_situacoes_diarias_individual_baixa_hospitalar(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/baixa_hospitalar/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "baixa_hospitalar/adicionar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Ausente - Sem Licença - Adicionar
@@ -4405,9 +4045,7 @@ def em_secpes_situacoes_diarias_individual_ausente_sem_licenca(request, pk=None)
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/ausente_sem_licenca/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "ausente_sem_licenca/adicionar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Presente - Preso/Detido - Adicionar
@@ -4431,9 +4069,7 @@ def em_secpes_situacoes_diarias_individual_preso_detido(request, pk=None):
         "situacao": situacao,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/preso_detido/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "preso_detido/adicionar.html", context, area="em_secpes", individual=True)
 
 
 # Situações Diárias - Individual - Ausente - Faltas (Civis) - Adicionar
@@ -4458,9 +4094,7 @@ def em_secpes_situacoes_diarias_individual_faltas_civis(request, pk=None):
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/faltas_civis/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "faltas_civis/adicionar_em_secpes.html", context, area="em_secpes", individual=True)
 
 
 # LICENÇAS QUE COMEÇAM DENTRO DE 10 DIAS
@@ -4498,7 +4132,7 @@ def em_secpes_situacoes_diarias_proximas_licencas_lista(request):
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/licenca/proximas_licencas.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/proximas_licencas.html',
                   context)
 
 
@@ -4551,7 +4185,7 @@ def em_secpes_situacoes_diarias_proximas_licencas_autorizar_verificar(request, p
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/licenca/autorizar_verificar.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/autorizar_verificar_em_secpes.html',
                   context)
 
 
@@ -4589,7 +4223,7 @@ def em_secpes_situacoes_diarias_lancamento_os_inicio_lista(request):
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/inicio/inicio.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/inicio/inicio.html',
                   context)
 
 
@@ -4642,7 +4276,7 @@ def em_secpes_situacoes_diarias_lancamento_os_inicio_autorizar_verificar(request
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/inicio/autorizar_verificar.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/inicio/autorizar_verificar_em_secpes.html',
                   context)
 
 
@@ -4676,7 +4310,7 @@ def em_secpes_situacoes_diarias_lancamento_os_apresentacao_lista(request):
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/apresentacao/apresentacao.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/apresentacao/apresentacao.html',
                   context)
 
 
@@ -4729,7 +4363,7 @@ def em_secpes_situacoes_diarias_lancamento_os_apresentacao_autorizar_verificar(r
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/apresentacao/autorizar_verificar.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/apresentacao/autorizar_verificar_em_secpes.html',
                   context)
 
 
@@ -4826,7 +4460,7 @@ def em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias(request, p
 
     return render(
         request,
-        "gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/index.html",
+        "gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/index_em_secpes.html",
         context
     )
 
@@ -4856,9 +4490,8 @@ def em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias_controlo_a
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/controlo_anual/adicionar.html',
-                  context)
+    return render_situacao_acao(request, "adicionar.html", context, area="em_secpes",
+                                 pasta="gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/controlo_anual/", titulo="Controlo anual de f\u00e9rias", individual=True, voltar_url=reverse("em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={"pk": pk}))
 
 
 # Situações Diárias - Gestão - Licenças Para Férias - Dias de Férias Anual - Editar
@@ -4886,9 +4519,8 @@ def em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias_controlo_a
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/controlo_anual/editar.html',
-                  context)
+    return render_situacao_acao(request, "editar.html", context, area="em_secpes",
+                                 pasta="gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/controlo_anual/", titulo="Editar dias de f\u00e9rias", individual=True, voltar_url=reverse("em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={"pk": pk}))
 
 
 # Situações Diárias - Gestão - Licenças Para Férias - Dias de Férias Anual - Apagar
@@ -4912,9 +4544,8 @@ def em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias_controlo_a
         "dias_de_ferias": dias_de_ferias,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/controlo_anual/apagar.html',
-                  context)
+    return render_situacao_acao(request, "apagar.html", context, area="em_secpes",
+                                 pasta="gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/controlo_anual/", titulo="Apagar dias de f\u00e9rias", individual=True, voltar_url=reverse("em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={"pk": pk}))
 
 
 # Situações Diárias - Individual - Gestão - Licenças Para Férias - Adicionar
@@ -4963,7 +4594,7 @@ def em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias_adicionar(
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/gestao_licenca_ferias_adicionar.html',
+                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/gestao_licenca_ferias_adicionar_em_secpes.html',
                   context)
 
 
@@ -4991,7 +4622,7 @@ def em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias_civis_adic
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/gestao_licenca_ferias_adicionar.html',
+                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/gestao_licenca_ferias_adicionar_em_secpes.html',
                   context)
 
 
@@ -5045,9 +4676,9 @@ def em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias_autorizar_
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/autorizar_verificar.html',
-                  context)
+    context["user"] = get_object_or_404(User, id=pk)
+    return render_situacao_acao(request, "autorizar_verificar_em_secpes.html", context, area="em_secpes",
+                                voltar_url=reverse("em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
 
 # Situações Diárias - Individual - Gestão - Licenças Para Férias - Editar
@@ -5102,9 +4733,9 @@ def em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias_editar(req
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/editar.html',
-                  context)
+    context["user"] = get_object_or_404(User, id=pk)
+    return render_situacao_acao(request, "editar_em_secpes.html", context, area="em_secpes",
+                                voltar_url=reverse("em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
 
 # Situações Diárias - Individual - Gestão - Licenças Para Férias - Apagar
@@ -5165,104 +4796,38 @@ def em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias_apagar(req
             'dias_uteis_comeca_proprio_dia': dias_uteis_comeca_proprio_dia,
             'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
         }
-    return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/apagar.html',
-                  context)
+    return render_situacao_acao(request, "apagar.html", context, area="em_secpes",
+                                voltar_url=reverse("em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
+
+
+from modulos.gestao import impedimentos  # noqa: E402
+
+IMPEDIMENTOS_SUBUNIDADES = ('CCS', 'CompGE', 'BTm/CCS', 'BTm/CTm', 'BTm/CTmAp')
 
 
 # GESTÃO DE IMPEDIMENTOS
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_gestao_impedimentos(request):
-    impedimentos = ImpedimentoFuncaoCargo.objects.all().order_by('ordem')
-
-    impedidos = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))).order_by('user__pessoa_vinculada_identificacao__situacao_atual__ordem', 'user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')
-
-    context = {
-        "impedimentos": impedimentos,
-        "impedidos": impedidos,
-
-    }
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/impedimentos_funcoes_cargos/index.html', context)
+    return impedimentos.pagina(request, IMPEDIMENTOS_SUBUNIDADES)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_gestao_impedimentos_adicionar(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    user = get_object_or_404(User, id=pk)
-
-    impedimentos = ImpedimentoFuncaoCargo.objects.all().order_by('ordem')
-
-    form = PessoaVinculadaImpedimentoFuncaoCargoForm(request.POST or None, request.FILES or None, initial={'user': pk})
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Impedimento/Função/Cargo adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_pessoal_gestao_impedimentos"))
-
-    context = {
-        "form": form,
-        "impedimentos": impedimentos,
-        "user": user,
-        "feriados_anuais": feriados_anuais,
-
-    }
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/impedimentos_funcoes_cargos/adicionar.html', context)
+    return impedimentos.adicionar(request, IMPEDIMENTOS_SUBUNIDADES, pk)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_gestao_impedimentos_editar(request, pk=None, pkk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    user = get_object_or_404(User, id=pk)
-
-    impedidos = get_object_or_404(PessoaVinculadaImpedimentoFuncaoCargo, user_id=pk, id=pkk)
-
-    impedimentos = ImpedimentoFuncaoCargo.objects.all().order_by('ordem')
-
-    form = PessoaVinculadaImpedimentoFuncaoCargoForm(request.POST or None, request.FILES or None, instance=impedidos)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Impedimento/Função Não Orgânica editada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_pessoal_gestao_impedimentos"))
-
-    context = {
-        "form": form,
-        "impedimentos": impedimentos,
-        "impedidos": impedidos,
-        "user": user,
-        "feriados_anuais": feriados_anuais,
-
-    }
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/impedimentos_funcoes_cargos/editar.html', context)
+    return impedimentos.editar(request, IMPEDIMENTOS_SUBUNIDADES, pk, pkk)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_gestao_impedimentos_apagar(request, pk=None, pkk=None):
-    user = get_object_or_404(User, id=pk)
-    impedimento_apagar = get_object_or_404(PessoaVinculadaImpedimentoFuncaoCargo, user_id=pk, id=pkk).delete()
-
-    context = {
-        'user': user,
-        'impedimento_apagar': impedimento_apagar,
-    }
-    return HttpResponseRedirect(reverse("em_secpes_pessoal_gestao_impedimentos"))
+    return impedimentos.apagar(request, IMPEDIMENTOS_SUBUNIDADES, pk, pkk)
 
 
 from django.utils.timezone import now
@@ -5272,12 +4837,6 @@ from datetime import datetime
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_gestao_efetivos_requerimentos(request):
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False),
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões"),
-        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=["CCS", "CompGE", "BTm/CCS", "BTm/CTm", "BTm/CTmAp"]),
-        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=["Ativo", "Adido", "Adido Permanente", "Soldado Recruta"])
-    )
     ano_atual = now().year
     data_inicio = request.GET.get('data_inicio')
     data_fim = request.GET.get('data_fim')
@@ -5339,8 +4898,7 @@ def em_secpes_pessoal_gestao_efetivos_requerimentos(request):
             'id': req.id,
             'user_id': req.user.id,
             'numero': f"{req.numero}/{req.ano}" if req.numero and req.ano else (str(req.numero) if req.numero else str(req.ano) if req.ano else "-"),
-            'nim': user.username,
-            'nome': getattr(user.pessoa_vinculada, 'nome', ''),
+            'identificacao': user.pessoa_vinculada.nim_posto_forma_arma_nome_completo if hasattr(user, 'pessoa_vinculada') else user.username,
             'posto': posto,
             'posto_ordem': posto_ordem,
             'fps': fps,
@@ -5361,177 +4919,98 @@ def em_secpes_pessoal_gestao_efetivos_requerimentos(request):
             'data_fim_curso': req.data_fim_curso if req.data_fim_curso else '',
         })
 
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/requerimentos/lista.html', {
+    return render(request, 'gestao/comum/gestao_efetivos/requerimentos/lista.html', {
         'requerimentos': requerimentos,
-        'colunas_filtro': range(7),
         'ano_atual': ano_atual,
-        'pessoas_vinculadas': pessoas_vinculadas,
     })
 
 
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_gestao_efetivos_requerimentos_bak(request):
-    nr_total_por_tratar = PessoaVinculadaRequerimentos.objects.filter(
-        Q(saida=False) & Q(nao_saiu=False)
-    ).count()
+REQUERIMENTOS_TEMPLATE_BASE = 'gestao/comum/gestao_efetivos/requerimentos'
 
-    get_ano = request.GET.get('get_ano')
-    get_nim = request.GET.get('get_nim')
 
-    if get_nim != '' and get_nim is not None:
-        nim = get_nim
-        if get_ano != '' and get_ano is not None:
-            if get_ano == "Geral":
-                ano_escolhido = 0
-                requerimentos = PessoaVinculadaRequerimentos.objects.filter(Q(user__username__icontains=get_nim))
-            else:
-                ano_escolhido = int(get_ano)
-                requerimentos = PessoaVinculadaRequerimentos.objects.filter(Q(ano=ano_escolhido) & Q(user__username__icontains=get_nim))
-        else:
-            ano_escolhido = int(timezone.now().year)
-            requerimentos = PessoaVinculadaRequerimentos.objects.filter(Q(ano=ano_escolhido) & Q(user__username__icontains=get_nim))
-
-    else:
-        nim = ""
-        if get_ano != '' and get_ano is not None:
-            if get_ano == "Geral":
-                ano_escolhido = 0
-                requerimentos = PessoaVinculadaRequerimentos.objects.all()
-            else:
-                ano_escolhido = int(get_ano)
-                requerimentos = PessoaVinculadaRequerimentos.objects.filter(Q(ano=ano_escolhido))
-        else:
-            ano_escolhido = int(timezone.now().year)
-            requerimentos = PessoaVinculadaRequerimentos.objects.filter(Q(ano=ano_escolhido))
-
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
+def _requerimentos_pessoas_unidade():
+    return PessoaVinculada.objects.filter(
+        Q(user__pessoa_vinculada__conta_administrativa=False),
+        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões"),
+        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=["CCS", "CompGE", "BTm/CCS", "BTm/CTm", "BTm/CTmAp"]),
+        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=["Ativo", "Adido", "Adido Permanente", "Soldado Recruta"])
     )
 
-    context = {
-        "pessoas_vinculadas": pessoas_vinculadas,
-        "requerimentos": requerimentos,
-        "ano_escolhido": ano_escolhido,
-        "nim": nim,
-        "nr_total_por_tratar": nr_total_por_tratar,
-    }
 
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/requerimentos/lista.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_gestao_efetivos_requerimentos_global(request):
-    lista_global = 1
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp"))
+def _requerimentos_utilizadores(requerimento=None):
+    """Pessoas que podem ser escolhidas no formulário (mantém o requerente atual ao editar)."""
+    filtro = Q(pessoa_vinculada__in=_requerimentos_pessoas_unidade())
+    if requerimento:
+        filtro |= Q(pk=requerimento.user_id)
+    return (
+        User.objects.filter(filtro).distinct()
+        .select_related(
+            'pessoa_vinculada',
+            'pessoa_vinculada_identificacao__posto_categoria_civil',
+            'pessoa_vinculada_identificacao__forma_prestacao_servico',
+            'pessoa_vinculada_carreira_qualificacao__arma_servico',
+        )
+        .order_by('pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'username')
     )
 
-    context = {
-        "lista_global": lista_global,
-        "pessoas_vinculadas": pessoas_vinculadas,
-    }
 
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/requerimentos/lista.html', context)
+def _requerimentos_proximo_numero():
+    ultimo = PessoaVinculadaRequerimentos.objects.order_by('-ano', '-numero').values_list('numero', flat=True).first()
+    return (ultimo or 0) + 1
+
+
+def _requerimentos_resposta_form(request, form, requerimento=None):
+    html = render_to_string(f'{REQUERIMENTOS_TEMPLATE_BASE}/modals/_form.html', {
+        'form': form,
+        'requerimento': requerimento,
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html})
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_gestao_efetivos_requerimentos_adicionar(request, pk=None):
-    nr_requerimentos = PessoaVinculadaRequerimentos.objects.all().count()
-
-    if nr_requerimentos > 0:
-        field_name_numero = 'numero'
-        obj_numero = PessoaVinculadaRequerimentos.objects.all().order_by('-ano', '-numero').first()
-        field_object_numero = PessoaVinculadaRequerimentos._meta.get_field(field_name_numero)
-        numero = field_object_numero.value_from_object(obj_numero)
-        numero_plus_one = numero + 1
+def em_secpes_pessoal_gestao_efetivos_requerimentos_adicionar(request):
+    utilizadores = _requerimentos_utilizadores()
+    if request.method == 'POST':
+        form = PessoaVinculadaRequerimentosForm(request.POST, utilizadores=utilizadores)
+        if form.is_valid():
+            form.save()
+            return JsonResponse({'success': True, 'message': 'Requerimento adicionado com sucesso.'})
     else:
-        numero_plus_one = 0 + 1
-
-    feriados_anuais = FeriadosGlobal.objects.all()
-    user = get_object_or_404(User, id=pk)
-    requerimentos = PessoaVinculadaRequerimentos.objects.all().order_by('-numero', '-ano')
-
-    get_ano = timezone.now().year
-    ano = int(get_ano)
-
-    form = PessoaVinculadaRequerimentosForm(request.POST or None, request.FILES or None, initial={'user': pk})
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Requerimento adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_pessoal_gestao_efetivos_requerimentos"))
-
-    context = {
-        "user": user,
-        "form": form,
-        "requerimentos": requerimentos,
-        "feriados_anuais": feriados_anuais,
-        "ano": ano,
-        "numero_plus_one": numero_plus_one,
-
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/requerimentos/adicionar.html', context)
+        form = PessoaVinculadaRequerimentosForm(utilizadores=utilizadores, initial={
+            'numero': _requerimentos_proximo_numero(),
+            'ano': timezone.localdate().year,
+            'data_entrada': timezone.localdate(),
+        })
+    return _requerimentos_resposta_form(request, form)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_gestao_efetivos_requerimentos_editar(request, pk=None, pkk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    user = get_object_or_404(User, id=pk)
-
-    requerimento = get_object_or_404(PessoaVinculadaRequerimentos, id=pkk)
-
-    form = PessoaVinculadaRequerimentosForm(request.POST or None, request.FILES or None, instance=requerimento)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Requerimento editado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_pessoal_gestao_efetivos_requerimentos"))
-
-    context = {
-        "user": user,
-        "form": form,
-        "requerimento": requerimento,
-        "feriados_anuais": feriados_anuais,
-
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/requerimentos/editar.html', context)
+    requerimento = get_object_or_404(PessoaVinculadaRequerimentos, user_id=pk, id=pkk)
+    utilizadores = _requerimentos_utilizadores(requerimento)
+    if request.method == 'POST':
+        form = PessoaVinculadaRequerimentosForm(request.POST, instance=requerimento, utilizadores=utilizadores)
+        if form.is_valid():
+            form.save()
+            return JsonResponse({'success': True, 'message': 'Requerimento atualizado com sucesso.'})
+    else:
+        form = PessoaVinculadaRequerimentosForm(instance=requerimento, utilizadores=utilizadores)
+    return _requerimentos_resposta_form(request, form, requerimento)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_gestao_efetivos_requerimentos_apagar(request, pk=None, pkk=None):
-    user = get_object_or_404(User, id=pk)
-    requerimento = get_object_or_404(PessoaVinculadaRequerimentos, user_id=pk, id=pkk).delete()
-
-    context = {
-        'user': user,
+    requerimento = get_object_or_404(PessoaVinculadaRequerimentos, user_id=pk, id=pkk)
+    if request.method == 'POST':
+        requerimento.delete()
+        return JsonResponse({'success': True, 'message': 'Requerimento apagado com sucesso.'})
+    html = render_to_string(f'{REQUERIMENTOS_TEMPLATE_BASE}/modals/_apagar.html', {
         'requerimento': requerimento,
-    }
-    return HttpResponseRedirect(reverse("em_secpes_pessoal_gestao_efetivos_requerimentos"))
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html})
 
 
 @login_required(login_url="/login/")
@@ -5541,297 +5020,340 @@ def em_secpes_pessoal_gestao_efetivos_requerimentos_mod16_geral(request, pk=None
     user = get_object_or_404(User, id=pk)
     requerimento = get_object_or_404(PessoaVinculadaRequerimentos, id=pkk)
 
-    nome_quem_assina = NomeEntidadeGuiasMarcha.objects.all()
+    from modulos.administracao.models import AssinaturaRequerimento
+    from modulos.gestao.requerimentos_pdf import (
+        CAMPOS_FUNCOES, dados_assinatura, funcoes_requerente, linhas_campos,
+    )
+    linhas_funcoes = linhas_campos(funcoes_requerente(requerimento.user), CAMPOS_FUNCOES)
+    assinaturas = [
+        dict(zip(('funcao', 'nome', 'posto'), dados_assinatura(assinatura)))
+        for assinatura in AssinaturaRequerimento.objects.select_related('user')
+    ]
 
     context = {
         "user": user,
         "requerimento": requerimento,
         "feriados_anuais": feriados_anuais,
-        "nome_quem_assina": nome_quem_assina,
+        "assinaturas": assinaturas,
+        "linhas_funcoes": linhas_funcoes,
 
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/requerimentos/mod16_geral.html', context)
+    return render(request, 'gestao/comum/gestao_efetivos/requerimentos/mod16_geral.html', context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+def em_secpes_pessoal_gestao_efetivos_requerimentos_mod16_pdf(request, pk=None, pkk=None):
+    from django.http import HttpResponse
+    from modulos.administracao.models import ModeloPropostaRequerimento
+    from modulos.gestao.requerimentos_pdf import SEM_PROPOSTA, gerar_modelo_d5, nome_ficheiro_modelo_d5
+
+    requerimento = get_object_or_404(PessoaVinculadaRequerimentos, user_id=pk, id=pkk)
+    # ?proposta=<id> usa esse modelo; ?proposta= (vazio) gera sem proposta;
+    # sem o parâmetro mantém-se a proposta automática dos requerimentos de curso.
+    proposta = None
+    if 'proposta' in request.GET:
+        proposta_id = request.GET['proposta']
+        proposta = (
+            get_object_or_404(ModeloPropostaRequerimento, pk=proposta_id).texto
+            if proposta_id.isdigit() else SEM_PROPOSTA
+        )
+    from modulos.administracao.models import AssinaturaRequerimento
+    assinatura_id = request.GET.get('assinatura', '')
+    assinatura = (
+        get_object_or_404(AssinaturaRequerimento.objects.select_related('user'), pk=assinatura_id)
+        if assinatura_id.isdigit() else None
+    )
+    resposta = HttpResponse(gerar_modelo_d5(requerimento, proposta, assinatura), content_type='application/pdf')
+    resposta['Content-Disposition'] = f'attachment; filename="{nome_ficheiro_modelo_d5(requerimento)}"'
+    return resposta
+
+
+PROPOSTAS_TEMPLATE_BASE = 'gestao/comum/gestao_efetivos/requerimentos/modals/propostas'
+
+
+def _propostas_lista_html(request, proposta=None, assinatura=None):
+    """Conteúdo do modal «Gerar Modelo D5»: quem assina e proposta."""
+    from modulos.administracao.models import AssinaturaRequerimento, ModeloPropostaRequerimento
+    from modulos.gestao.requerimentos_pdf import dados_assinatura
+    assinaturas = list(AssinaturaRequerimento.objects.select_related('user'))
+    for item in assinaturas:
+        _, item.nome, item.posto_final = dados_assinatura(item)
+    assinatura = str(assinatura or '')
+    if not any(str(item.pk) == assinatura for item in assinaturas):
+        assinatura = str(assinaturas[0].pk) if assinaturas else ''
+    return render_to_string(f'{PROPOSTAS_TEMPLATE_BASE}/_lista.html', {
+        'propostas': ModeloPropostaRequerimento.objects.all(),
+        'assinaturas': assinaturas,
+        'selecionada': str(proposta or ''),
+        'assinatura_selecionada': assinatura,
+    }, request=request)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+def em_secpes_pessoal_gestao_efetivos_requerimentos_propostas(request):
+    return JsonResponse({'success': False, 'html': _propostas_lista_html(
+        request, request.GET.get('selecionada'), request.GET.get('assinatura'),
+    )})
+
+
+def _modal_formulario(request, form_class, template, instancia, guardado, chave):
+    """Formulário dentro do modal; ao gravar devolve a lista com o registo selecionado."""
+    if request.method == 'POST':
+        form = form_class(request.POST, instance=instancia)
+        if form.is_valid():
+            objeto = form.save()
+            return JsonResponse({'success': True, 'message': guardado,
+                                 'html': _propostas_lista_html(request, **{chave: objeto.pk})})
+    else:
+        form = form_class(instance=instancia)
+    html = render_to_string(f'{PROPOSTAS_TEMPLATE_BASE}/{template}', {
+        'form': form, 'objeto': instancia,
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html})
+
+
+def _modal_apagar(request, instancia, template, apagado):
+    if request.method == 'POST':
+        instancia.delete()
+        return JsonResponse({'success': True, 'message': apagado, 'html': _propostas_lista_html(request)})
+    html = render_to_string(f'{PROPOSTAS_TEMPLATE_BASE}/{template}', {'objeto': instancia}, request=request)
+    return JsonResponse({'success': False, 'html': html})
+
+
+def _form_proposta():
+    from modulos.gestao.forms import ModeloPropostaRequerimentoForm
+    return ModeloPropostaRequerimentoForm
+
+
+def _form_assinatura():
+    from modulos.gestao.forms import AssinaturaRequerimentoForm
+    return AssinaturaRequerimentoForm
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+def em_secpes_pessoal_gestao_efetivos_requerimentos_propostas_adicionar(request):
+    return _modal_formulario(request, _form_proposta(), '_form.html', None, 'Modelo de proposta guardado.', 'proposta')
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+def em_secpes_pessoal_gestao_efetivos_requerimentos_propostas_editar(request, pk):
+    from modulos.administracao.models import ModeloPropostaRequerimento
+    return _modal_formulario(request, _form_proposta(), '_form.html',
+                             get_object_or_404(ModeloPropostaRequerimento, pk=pk), 'Modelo de proposta guardado.', 'proposta')
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+def em_secpes_pessoal_gestao_efetivos_requerimentos_propostas_apagar(request, pk):
+    from modulos.administracao.models import ModeloPropostaRequerimento
+    return _modal_apagar(request, get_object_or_404(ModeloPropostaRequerimento, pk=pk),
+                         '_apagar.html', 'Modelo de proposta apagado.')
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+def em_secpes_pessoal_gestao_efetivos_requerimentos_assinaturas_adicionar(request):
+    return _modal_formulario(request, _form_assinatura(), '_form_assinatura.html', None, 'Assinatura guardada.', 'assinatura')
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+def em_secpes_pessoal_gestao_efetivos_requerimentos_assinaturas_editar(request, pk):
+    from modulos.administracao.models import AssinaturaRequerimento
+    return _modal_formulario(request, _form_assinatura(), '_form_assinatura.html',
+                             get_object_or_404(AssinaturaRequerimento, pk=pk), 'Assinatura guardada.', 'assinatura')
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+def em_secpes_pessoal_gestao_efetivos_requerimentos_assinaturas_apagar(request, pk):
+    from modulos.administracao.models import AssinaturaRequerimento
+    return _modal_apagar(request, get_object_or_404(AssinaturaRequerimento, pk=pk),
+                         '_apagar_assinatura.html', 'Assinatura apagada.')
+
+
+CURSOS_TEMPLATE_BASE = 'gestao/comum/gestao_efetivos/cursos_formacoes'
+CURSOS_SUBUNIDADES = ["CCS", "CompGE", "BTm/CCS", "BTm/CTm", "BTm/CTmAp"]
+CURSOS_SITUACOES = ["Ativo", "Adido", "Adido Permanente", "Soldado Recruta"]
+
+
+def _cursos_anos():
+    """Anos dos filtros: de 2020 até ao ano atual + 10, do mais baixo para o mais alto."""
+    return list(range(2020, timezone.localdate().year + 11))
+
+
+def _cursos_ano_pedido(request, predefinido=None):
+    try:
+        ano = int(request.GET.get('ano', ''))
+    except ValueError:
+        ano = predefinido or timezone.localdate().year
+    return ano
+
+
+def _cursos_oferecimentos_unidade():
+    return PessoaVinculadaOferecimentoCursosFormacoes.objects.filter(
+        user__conta_administrativa=False,
+        user__user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
+        user__user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=CURSOS_SUBUNIDADES,
+        user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=CURSOS_SITUACOES,
+    )
+
+
+CURSOS_DIAS_LIMITE_SIG_FORM = 61   # limite SIG-Form = início do curso - 61 dias
+CURSOS_TOLERANCIA_PRAZO = 15       # no ano atual, mostra também até D + 15
+
+
+def _cursos_lista(request, global_):
+    hoje = timezone.localdate()
+    ano = _cursos_ano_pedido(request)
+    cursos = ControloCursosFormacoes.objects.all()
+    if global_:
+        # Global: todos os cursos com início no ano escolhido
+        cursos = cursos.filter(data_inicio__year=ano)
+    else:
+        # Principal: cursos cujo limite SIG-Form é no ano escolhido
+        desvio = timedelta(days=CURSOS_DIAS_LIMITE_SIG_FORM)
+        no_ano = Q(data_inicio__gte=date(ano, 1, 1) + desvio, data_inicio__lte=date(ano, 12, 31) + desvio)
+        if ano == hoje.year:
+            # ...e, no ano atual, os que ainda estão no prazo (D - n) ou até D + 15, sejam de que ano forem
+            no_ano |= Q(data_inicio__gte=hoje - timedelta(days=CURSOS_TOLERANCIA_PRAZO) + desvio)
+        cursos = cursos.filter(no_ano)
+    # N.º de oferecimentos de cada curso (contados na base de dados)
+    contagens = dict(
+        _cursos_oferecimentos_unidade()
+        .filter(curso__in=cursos)
+        .values_list('curso_id')
+        .annotate(total=Count('id'))
+        .values_list('curso_id', 'total')
+    )
+    cursos = list(cursos.order_by('data_inicio', 'curso'))
+    for curso in cursos:
+        curso.total_oferecimentos = contagens.get(curso.pk, 0)
+        # Prazo face ao limite SIG-Form: negativo = faltam dias (D - n), 0 = D, positivo = ultrapassado (D + n)
+        curso.prazo = (hoje - curso.data_limite_sig_form).days if curso.data_inicio else None
+    cursos.sort(key=lambda c: (c.prazo is None, c.prazo if c.prazo is not None else 0, c.data_inicio or hoje, c.curso or ''))
+    return {
+        'cursos_formacoes': cursos,
+        'cf_global': 1 if global_ else 0,
+        'ano': ano,
+        'anos': _cursos_anos(),
+        'hoje': hoje,
+    }
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_controlo_cursos_formacoes(request):
-    oferecimentos_global = PessoaVinculadaOferecimentoCursosFormacoes.objects.filter(
-        Q(curso__data_fim__gte=timezone.now().date()) &
-        (Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp"))
-    )
-
-    page = request.GET.get('page', 1)
-
-    paginator = Paginator(oferecimentos_global, 200)
-
-    try:
-        lista_oferecimentos_global = paginator.page(page)
-    except PageNotAnInteger:
-        lista_oferecimentos_global = paginator.page(1)
-    except EmptyPage:
-        lista_oferecimentos_global = paginator.page(paginator.num_pages)
-
-    cursos_global = ControloCursosFormacoes.objects.filter(
-        Q(data_fim__gte=timezone.now().date())
-    )
-
-    page = request.GET.get('page', 1)
-
-    paginator = Paginator(cursos_global, 200)
-
-    try:
-        lista_cursos_global = paginator.page(page)
-    except PageNotAnInteger:
-        lista_cursos_global = paginator.page(1)
-    except EmptyPage:
-        lista_cursos_global = paginator.page(paginator.num_pages)
-
-    oferecimentos = PessoaVinculadaOferecimentoCursosFormacoes.objects.filter(
-        Q(curso__data_fim__gte=timezone.now().date()) &
-        (Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp"))
-    )
-
-    cursos = ControloCursosFormacoes.objects.filter(
-        Q(data_fim__gte=timezone.now().date())
-    )
-
-    page = request.GET.get('page', 1)
-
-    paginator = Paginator(cursos, 200)
-
-    try:
-        cursos_formacoes = paginator.page(page)
-    except PageNotAnInteger:
-        cursos_formacoes = paginator.page(1)
-    except EmptyPage:
-        cursos_formacoes = paginator.page(paginator.num_pages)
-
-    context = {
-        "lista_oferecimentos_global": lista_oferecimentos_global,
-        "lista_cursos_global": lista_cursos_global,
-        "oferecimentos": oferecimentos,
-        "cursos_formacoes": cursos_formacoes,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/cursos_formacoes/lista.html', context)
+    return render(request, f'{CURSOS_TEMPLATE_BASE}/lista_em_secpes.html', _cursos_lista(request, False))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_controlo_cursos_formacoes_global(request):
-    cf_global = 1
-    oferecimentos_global = PessoaVinculadaOferecimentoCursosFormacoes.objects.filter(
-        Q(curso__data_fim__gte=timezone.now().date()) &
-        (Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp"))
-    )
+    return render(request, f'{CURSOS_TEMPLATE_BASE}/lista_em_secpes.html', _cursos_lista(request, True))
 
-    page = request.GET.get('page', 1)
 
-    paginator = Paginator(oferecimentos_global, 200)
-
-    try:
-        lista_oferecimentos_global = paginator.page(page)
-    except PageNotAnInteger:
-        lista_oferecimentos_global = paginator.page(1)
-    except EmptyPage:
-        lista_oferecimentos_global = paginator.page(paginator.num_pages)
-
-    cursos_global = ControloCursosFormacoes.objects.filter(
-        Q(data_fim__gte=timezone.now().date())
-    )
-
-    page = request.GET.get('page', 1)
-
-    paginator = Paginator(cursos_global, 200)
-
-    try:
-        lista_cursos_global = paginator.page(page)
-    except PageNotAnInteger:
-        lista_cursos_global = paginator.page(1)
-    except EmptyPage:
-        lista_cursos_global = paginator.page(paginator.num_pages)
-
-    oferecimentos = PessoaVinculadaOferecimentoCursosFormacoes.objects.filter(
-        Q(curso__data_fim__gte=timezone.now().date()) &
-        (Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp"))
-    )
-
-    cursos = ControloCursosFormacoes.objects.filter(
-        Q(data_fim__gte=timezone.now().date())
-    )
-
-    page = request.GET.get('page', 1)
-
-    paginator = Paginator(cursos, 200)
-
-    try:
-        cursos_formacoes = paginator.page(page)
-    except PageNotAnInteger:
-        cursos_formacoes = paginator.page(1)
-    except EmptyPage:
-        cursos_formacoes = paginator.page(paginator.num_pages)
-
-    context = {
-        "cf_global": cf_global,
-        "lista_oferecimentos_global": lista_oferecimentos_global,
-        "lista_cursos_global": lista_cursos_global,
-        "oferecimentos": oferecimentos,
-        "cursos_formacoes": cursos_formacoes,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/cursos_formacoes/lista.html', context)
+def _curso_modal_form(request, instancia):
+    """Adicionar/editar curso/formação no modal (JSON {success, html})."""
+    if request.method == 'POST':
+        form = ControloCursosFormacoesForm(request.POST, instance=instancia)
+        if form.is_valid():
+            form.save()
+            return JsonResponse({'success': True, 'message': 'Curso/Formação guardado.'})
+    else:
+        form = ControloCursosFormacoesForm(instance=instancia)
+    html = render_to_string(f'{CURSOS_TEMPLATE_BASE}/modals/_form.html', {'form': form, 'curso': instancia}, request=request)
+    return JsonResponse({'success': False, 'html': html})
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_controlo_cursos_formacoes_adicionar(request):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    form = ControloCursosFormacoesForm(request.POST or None, request.FILES or None)
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Curso/Formação adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_pessoal_controlo_cursos_formacoes"))
-
-    context = {
-        "form": form,
-        "feriados_anuais": feriados_anuais,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/cursos_formacoes/adicionar.html', context)
+    return _curso_modal_form(request, None)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_controlo_cursos_formacoes_editar(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    curso_formacao = get_object_or_404(ControloCursosFormacoes, id=pk)
-    form = ControloCursosFormacoesForm(request.POST or None, request.FILES or None, instance=curso_formacao)
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Curso/Formação editado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_pessoal_controlo_cursos_formacoes"))
-
-    context = {
-        "form": form,
-        "feriados_anuais": feriados_anuais,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/cursos_formacoes/editar.html', context)
+    return _curso_modal_form(request, get_object_or_404(ControloCursosFormacoes, id=pk))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_controlo_cursos_formacoes_apagar(request, pk=None):
-    curso_formacao = get_object_or_404(ControloCursosFormacoes, id=pk).delete()
-
-    context = {
-        'curso_formacao': curso_formacao,
-    }
-    return HttpResponseRedirect(reverse("em_secpes_pessoal_controlo_cursos_formacoes"))
+    curso = get_object_or_404(ControloCursosFormacoes, id=pk)
+    if request.method == 'POST':
+        curso.delete()
+        return JsonResponse({'success': True, 'message': 'Curso/Formação apagado.'})
+    html = render_to_string(f'{CURSOS_TEMPLATE_BASE}/modals/_apagar.html', {
+        'curso': curso,
+        'total_oferecimentos': curso.pessoavinculadaoferecimentocursosformacoes_set.count(),
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html})
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_controlo_cursos_formacoes_pre_requisitos(request, pk=None):
+    """Pré-requisitos do curso num modal (JSON {success, html}), com botão para imprimir."""
+    import re as _re
     curso_formacao = get_object_or_404(ControloCursosFormacoes, id=pk)
-
-    context = {
-        "curso_formacao": curso_formacao,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/cursos_formacoes/pre_requisitos.html', context)
+    texto = curso_formacao.pre_requisitos or ''
+    # Muda de linha depois de «:» e antes de « - » (os hífenes dentro das palavras ficam)
+    texto = _re.sub(r':\s*', ':\n', texto)
+    texto = _re.sub(r'(?:^|\s+)-\s*', '\n- ', texto)
+    linhas = [linha.strip() for linha in texto.split('\n') if linha.strip()]
+    html = render_to_string(f'{CURSOS_TEMPLATE_BASE}/modals/_pre_requisitos.html', {
+        'curso': curso_formacao, 'linhas': linhas,
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html})
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_controlo_cursos_formacoes_oferecimentos_lista(request):
-    get_curso = request.GET.get('curso')
+    hoje = timezone.localdate()
+    curso_escolhido = None
+    get_curso = request.GET.get('curso') or ''
+    if get_curso.isdigit():
+        curso_escolhido = ControloCursosFormacoes.objects.filter(pk=int(get_curso)).first()
+    # Com um curso escolhido (ex.: vindo da lista de cursos), o ano é o do início desse curso
+    predefinido = curso_escolhido.data_inicio.year if curso_escolhido and curso_escolhido.data_inicio else None
+    ano = _cursos_ano_pedido(request, predefinido) if 'ano' in request.GET else (predefinido or hoje.year)
 
-    if get_curso != '' and get_curso is not None:
-        filtro = 1
-        curso_id = int(get_curso)
-        oferecimentos_total = PessoaVinculadaOferecimentoCursosFormacoes.objects.filter(
-            Q(user__conta_administrativa=False) &
-            Q(user__user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            (Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-             Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-             Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-             Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-             Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
-            (Q(user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            Q(curso_id=curso_id))
-
-        page = request.GET.get('page', 1)
-
-        paginator = Paginator(oferecimentos_total, 200)
-
-        try:
-            oferecimentos = paginator.page(page)
-        except PageNotAnInteger:
-            oferecimentos = paginator.page(1)
-        except EmptyPage:
-            oferecimentos = paginator.page(paginator.num_pages)
-
-    else:
-        filtro = 0
-        curso_id = 0
-        oferecimentos_total = PessoaVinculadaOferecimentoCursosFormacoes.objects.filter(
-            Q(user__conta_administrativa=False) &
-            Q(user__user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            (Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-             Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-             Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-             Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-             Q(user__user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
-            (Q(user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")))
-
-        page = request.GET.get('page', 1)
-
-        paginator = Paginator(oferecimentos_total, 200)
-
-        try:
-            oferecimentos = paginator.page(page)
-        except PageNotAnInteger:
-            oferecimentos = paginator.page(1)
-        except EmptyPage:
-            oferecimentos = paginator.page(paginator.num_pages)
-
-    hoje = timezone.now().date()
-    cursos = ControloCursosFormacoes.objects.filter(
-        Q(data_fim__gte=hoje) & Q(aprovado=True)
+    oferecimentos = (
+        _cursos_oferecimentos_unidade()
+        .filter(curso__data_inicio__year=ano)
+        .select_related(
+            'curso',
+            'user__user__pessoa_vinculada_identificacao__posto_categoria_civil',
+            'user__user__pessoa_vinculada_identificacao__forma_prestacao_servico',
+            'user__user__pessoa_vinculada_identificacao__situacao_geral',
+            'user__user__pessoa_vinculada_carreira_qualificacao__arma_servico',
+            'user__user__pessoa_vinculada_colocacao__subunidade',
+        )
+        .order_by('curso__data_inicio', 'curso__curso', 'prioridade', 'data_oferecimento')
     )
+    if curso_escolhido:
+        oferecimentos = oferecimentos.filter(curso=curso_escolhido)
+
+    cursos = ControloCursosFormacoes.objects.filter(data_inicio__year=ano).order_by('data_inicio', 'curso')
 
     context = {
         "hoje": hoje,
+        "ano": ano,
+        "anos": _cursos_anos(),
         "cursos": cursos,
+        "curso_escolhido": curso_escolhido,
         "oferecimentos": oferecimentos,
-        "get_curso": get_curso,
-        "filtro": filtro,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/cursos_formacoes/lista_oferecimentos.html', context)
+    return render(request, f'{CURSOS_TEMPLATE_BASE}/lista_oferecimentos_em_secpes.html', context)
 
 
 @login_required(login_url="/login/")
@@ -5956,8 +5478,8 @@ def em_secpes_pessoal_gestao_efetivos_condutores(request):
     )
     ids_categorias_disponiveis = {categoria.id for categoria in categorias}
     categorias_selecionadas = {
-        int(valor) for valor in request.GET.getlist("categoria") if valor.isdigit()
-    } & ids_categorias_disponiveis
+                                  int(valor) for valor in request.GET.getlist("categoria") if valor.isdigit()
+                              } & ids_categorias_disponiveis
     subunidades_selecionadas = [
         valor for valor in request.GET.getlist("subunidade")
         if valor in subunidades_rtm
@@ -6040,36 +5562,36 @@ def em_secpes_pessoal_gestao_efetivos_condutores(request):
         "agora": inicio_situacoes,
         "data_inicio": data_inicio_texto,
         "todas_categorias_selecionadas": (
-            not categorias_selecionadas
-            or len(categorias_selecionadas) == len(categorias)
+                not categorias_selecionadas
+                or len(categorias_selecionadas) == len(categorias)
         ),
         "categorias": [
             {
                 "curso": categoria,
                 "selecionada": (
-                    not categorias_selecionadas
-                    or categoria.id in categorias_selecionadas
+                        not categorias_selecionadas
+                        or categoria.id in categorias_selecionadas
                 ),
                 "total": totais[categoria.id],
             }
             for categoria in categorias
         ],
         "todas_subunidades_selecionadas": (
-            not subunidades_selecionadas
-            or len(subunidades_selecionadas) == len(subunidades_rtm)
+                not subunidades_selecionadas
+                or len(subunidades_selecionadas) == len(subunidades_rtm)
         ),
         "subunidades": [
             {
                 "abreviatura": subunidade,
                 "selecionada": (
-                    not subunidades_selecionadas
-                    or subunidade in subunidades_selecionadas
+                        not subunidades_selecionadas
+                        or subunidade in subunidades_selecionadas
                 ),
             }
             for subunidade in subunidades_rtm
         ],
         "todas_classes_selecionadas": (
-            len(classes_selecionadas) == len(classes_militares)
+                len(classes_selecionadas) == len(classes_militares)
         ),
         "classes": [
             {
@@ -6087,102 +5609,6 @@ def em_secpes_pessoal_gestao_efetivos_condutores(request):
         'gestao/comum/gestao_efetivos/condutores/condutores.html',
         context,
     )
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
-def em_secpes_administracao_controlo_licencas(request):
-    ano = request.GET.get('ano')
-
-    if ano != '' and ano is not None:
-        ano_total = datetime.datetime.strptime(ano, "%Y")
-        ano_escolhido = ano_total.year
-        ano_escolhido_limpo = ano
-    else:
-        ano_escolhido = timezone.now().year
-        ano_total = timezone.now().year
-        ano_escolhido_limpo = timezone.now().year
-
-    dias_ferias_anuais = PessoaVinculadaGestaoLicencaParaFeriasDiasAnuais.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
-        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-        Q(ano=ano_escolhido_limpo)
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-
-    ano_atual = ano_escolhido
-
-    agora = timezone.now()
-
-    ano_agora = int(timezone.now().year)
-
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=dias_ferias_anuais)
-
-    context = {
-        'ano_total': ano_total,
-        'ano_escolhido': ano_escolhido,
-        'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
-        'ano_atual': ano_atual,
-        'ano_agora': ano_agora,
-        'agora': agora,
-        'ano_escolhido_limpo': ano_escolhido_limpo,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/controlo/licencas/../templates/gestao/em/secpes/pessoal/administracao/utilizadores/controlo.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
-def em_secpes_administracao_controlo_licencas_ferias(request):
-    ferias = 1
-    ano = request.GET.get('ano')
-
-    if ano != '' and ano is not None:
-        ano_total = datetime.datetime.strptime(ano, "%Y")
-        ano_escolhido = ano_total.year
-        ano_escolhido_limpo = ano
-    else:
-        ano_escolhido = timezone.now().year
-        ano_total = timezone.now().year
-        ano_escolhido_limpo = timezone.now().year
-
-    dias_ferias_anuais = PessoaVinculadaGestaoLicencaParaFeriasDiasAnuais.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
-        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-        Q(ano=ano_escolhido_limpo)
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-
-    ano_atual = ano_escolhido
-
-    agora = timezone.now()
-
-    ano_agora = int(timezone.now().year)
-
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=dias_ferias_anuais)
-
-    context = {
-        'ferias': ferias,
-        'ano_total': ano_total,
-        'ano_escolhido': ano_escolhido,
-        'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
-        'ano_atual': ano_atual,
-        'ano_agora': ano_agora,
-        'agora': agora,
-        'ano_escolhido_limpo': ano_escolhido_limpo,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/administracao/utilizadores/controlo_licencas.html', context)
 
 
 # CONTROLO DE LICENÇAS EM SIG #
@@ -6478,6 +5904,7 @@ def em_secpes_administracao_controlo_licencas_para_ferias_sig(request):
         request,
         apenas_por_lancar=False
     )
+    context["sig_pode_verificar"] = bool(admin_em_secpes_pessoal(request.user))
 
     return render(
         request,
@@ -6493,12 +5920,51 @@ def em_secpes_administracao_controlo_licencas_para_ferias_por_lancar_sig(request
         request,
         apenas_por_lancar=True
     )
+    context["sig_pode_verificar"] = bool(admin_em_secpes_pessoal(request.user))
 
     return render(
         request,
         "gestao/em/secpes/pessoal/controlo/licencas/sig.html",
         context
     )
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+@require_POST
+def em_secpes_licencas_sig_verificar_lote(request):
+    ano = _get_ano_sig(request)
+    por_lancar = request.POST.get("por_lancar") == "1"
+    estado = request.POST.get("estado")
+    separador_id = request.POST.get("separador", "")
+    try:
+        separador_pk = int(separador_id)
+        ids = {int(valor) for valor in request.POST.get("licencas", "").split(",") if valor}
+    except ValueError:
+        ids = set()
+        separador_pk = None
+
+    separador = SeparadorLicencasSIG.objects.filter(pk=separador_pk).first()
+    if separador and ids and estado in {"lancado", "por_lancar"}:
+        licencas = _query_base_licencas_sig(
+            ano, separador.artigos.values_list("id", flat=True)
+        ).filter(pk__in=ids)
+        if por_lancar:
+            licencas = licencas.filter(Q(lancado_sig=False) | Q(lancado_sig__isnull=True))
+        lancado = estado == "lancado"
+        atualizadas = licencas.exclude(lancado_sig=lancado).update(lancado_sig=lancado)
+        messages.success(request, f"Estado SIG atualizado em {atualizadas} licença(s).", extra_tags="sig-lote")
+    else:
+        messages.error(request, "Selecione as licenças e o estado a aplicar.", extra_tags="sig-lote")
+
+    rota = (
+        "em_secpes_administracao_controlo_licencas_para_ferias_por_lancar_sig"
+        if por_lancar else "em_secpes_administracao_controlo_licencas_para_ferias_sig"
+    )
+    destino = f"{reverse(rota)}?get_ano={ano}"
+    if separador:
+        destino += f"&separador={separador.pk}"
+    return HttpResponseRedirect(destino)
 
 
 @login_required(login_url="/login/")
@@ -6540,6 +6006,7 @@ def em_secpes_administracao_controlo_licencas_para_ferias_sig_verificar(request,
     situacao = _preparar_licenca_sig(situacao)
 
     if request.method == "POST":
+        estado_anterior = bool(situacao.lancado_sig)
         situacao.lancado_sig = request.POST.get("lancado_sig") == "on"
         situacao.save(update_fields=["lancado_sig"])
 
@@ -6569,6 +6036,7 @@ def em_secpes_administracao_controlo_licencas_para_ferias_sig_verificar(request,
             {
                 "licenca": situacao,
                 "por_lancar": int(request.POST.get("por_lancar", "0")),
+                "sig_pode_verificar": True,
             },
             request=request
         )
@@ -6584,6 +6052,7 @@ def em_secpes_administracao_controlo_licencas_para_ferias_sig_verificar(request,
             "licenca_id": situacao.id,
             "user_id": situacao.user_id,
             "lancado_sig": situacao.lancado_sig,
+            "estado_alterado": estado_anterior != situacao.lancado_sig,
             "row_html": row_html,
             "remover_linha": remover_linha,
         })
@@ -6628,88 +6097,178 @@ def _json_success_reload(message="Operação realizada com sucesso."):
 # -------------------------------
 # Páginas principais
 # -------------------------------
+from django.db.models import Prefetch  # noqa: E402
+
+NOMEACAO_TEMPLATE_BASE = "gestao/comum/gestao_efetivos/nomeacao_pessoal"
+NOMEACAO_RELACOES_PESSOA = (
+    "pessoa__user",
+    "pessoa__user__pessoa_vinculada_identificacao__situacao_atual",
+    "pessoa__user__pessoa_vinculada_identificacao__posto_categoria_civil",
+    "pessoa__user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+    "pessoa__user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+)
+
+
+def _nomeacao_em_funcoes(atribuicao, hoje):
+    """Ocupa a posição enquanto não tiver data de fim (ou enquanto a data de fim não passar)."""
+    return not atribuicao.data_fim or atribuicao.data_fim >= hoje
+
+
+def _nomeacao_pessoa_ativa(atribuicao):
+    # «Ignorar Situação Atual»: nomeação válida de quem não é elemento ativo da Unidade (sem alerta).
+    if atribuicao.ignorar_situacao_atual:
+        return True
+    ident = getattr(getattr(atribuicao.pessoa, "user", None), "pessoa_vinculada_identificacao", None) if atribuicao.pessoa else None
+    return getattr(getattr(ident, "situacao_atual", None), "situacao_atual", None) == "Ativo"
+
+
+def _nomeacao_ordem(atribuicao, hoje):
+    """Primeiro quem está em funções, depois quem já terminou; dentro de cada grupo,
+    os ativos pelo código de antiguidade relativa e os restantes pela ordem do posto."""
+    ident = getattr(getattr(atribuicao.pessoa, "user", None), "pessoa_vinculada_identificacao", None) if atribuicao.pessoa else None
+    ativo = _nomeacao_pessoa_ativa(atribuicao)
+    if ativo:
+        chave = float(getattr(ident, "codigo_antiguidade_relativa", None) or 999999)
+    else:
+        chave = float(getattr(getattr(ident, "posto_categoria_civil", None), "ordem", None) or 999999)
+    return (not _nomeacao_em_funcoes(atribuicao, hoje), not ativo, chave, atribuicao.pk)
+
+
+def _nomeacao_designacoes(incluir_desativados=False):
+    qs = (
+        NomeacaoPessoaDesignacao.objects
+        .select_related("tipo")
+        .prefetch_related(Prefetch(
+            "atribuicoes",
+            queryset=NomeacaoPessoaAtribuicao.objects.select_related(*NOMEACAO_RELACOES_PESSOA),
+        ))
+        .order_by("tipo__tipo", "designacao")
+    )
+    if not incluir_desativados:
+        qs = qs.filter(desativado=False).exclude(tipo__desativado=True)
+    return qs
+
+
+# -------------------------------
+# Páginas principais
+# -------------------------------
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
 def em_secpes_gestao_efetivos_nomeacao_pessoal(request):
-    designacoes = (
-        NomeacaoPessoaDesignacao.objects
-        .select_related("tipo")
-        .prefetch_related(
-            "atribuicoes__pessoa__user__pessoa_vinculada_identificacao__situacao_atual"
-        )
-        .all()
-    )
-
+    hoje = timezone.localdate()
     rows = []
     count_nao_ativos = 0
+    count_ignorar = 0
     count_designacoes_incompletas = 0
 
-    for d in designacoes:
-        atribuicoes = list(d.atribuicoes.all())
-
-        # não ativos (se já tens esta lógica, mantém)
-        has_nao_ativo = False
+    for d in _nomeacao_designacoes():
+        # Só quem ocupa a posição: a nomeação termina apenas com data de fim.
+        atribuicoes = sorted(
+            (a for a in d.atribuicoes.all() if _nomeacao_em_funcoes(a, hoje)),
+            key=lambda a: _nomeacao_ordem(a, hoje),
+        )
+        nao_ativos = 0
         for a in atribuicoes:
-            if a.pessoa:
-                ident = getattr(a.pessoa.user, "pessoa_vinculada_identificacao", None)
-                situ = getattr(getattr(ident, "situacao_atual", None), "situacao_atual", None)
-                if situ != "Ativo":
-                    has_nao_ativo = True
-                    count_nao_ativos += 1
+            a.pessoa_ativa = not a.pessoa or _nomeacao_pessoa_ativa(a)
+            nao_ativos += not a.pessoa_ativa
+        count_nao_ativos += nao_ativos
+        ignorar = sum(1 for a in atribuicoes if a.pessoa_id and a.ignorar_situacao_atual)
+        count_ignorar += ignorar
 
-        # incompletas (mantém a tua lógica)
         total_nomeados = sum(1 for a in atribuicoes if a.pessoa_id)
-        is_incompleta = False
-        if d.nr_elementos and d.nr_elementos > 0 and total_nomeados < d.nr_elementos:
-            is_incompleta = True
-            count_designacoes_incompletas += 1
+        is_incompleta = bool(d.nr_elementos and total_nomeados < d.nr_elementos)
+        count_designacoes_incompletas += is_incompleta
 
         rows.append({
             "designacao": d,
             "atribuicoes": atribuicoes,
-            "has_nao_ativo": has_nao_ativo,
+            "has_nao_ativo": nao_ativos > 0,
+            "has_ignorar": ignorar > 0,
             "is_incompleta": is_incompleta,
         })
-
-    # ✅ pessoas ativas para o filtro (mesma regra do teu form)
-    pessoas_ativas = (
-        PessoaVinculada.objects
-        .select_related(
-            "user",
-            "user__pessoa_vinculada_identificacao",
-            "user__pessoa_vinculada_identificacao__situacao_atual",
-        )
-        .filter(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
-            user__pessoa_vinculada_identificacao__em_formacao=False,
-            conta_administrativa=False,
-        )
-        .order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
-    )
 
     context = {
         "rows": rows,
         "count_nao_ativos": count_nao_ativos,
+        "count_ignorar": count_ignorar,
         "count_designacoes_incompletas": count_designacoes_incompletas,
-        "pessoas_ativas": pessoas_ativas,  # ✅ NOVO
     }
-    return render(request, "gestao/em/secpes/pessoal/gestao_efetivos/nomeacao_pessoal/index.html", context)
+    return render(request, f"{NOMEACAO_TEMPLATE_BASE}/index.html", context)
+
+
+def _nomeacao_historico_contexto(request):
+    hoje = timezone.localdate()
+    incluir_desativados = request.GET.get("desativados") == "1"
+    tipo_id = request.GET.get("tipo", "")
+    designacao_id = request.GET.get("designacao", "")
+
+    tipos = NomeacaoPessoaTipo.objects.order_by("tipo")
+    designacoes_filtro = NomeacaoPessoaDesignacao.objects.select_related("tipo").order_by("tipo__tipo", "designacao")
+    if not incluir_desativados:
+        tipos = tipos.filter(desativado=False)
+        designacoes_filtro = designacoes_filtro.filter(desativado=False).exclude(tipo__desativado=True)
+
+    designacoes = _nomeacao_designacoes(incluir_desativados)
+    if tipo_id.isdigit():
+        designacoes = designacoes.filter(tipo_id=tipo_id)
+    if designacao_id.isdigit():
+        designacoes = designacoes.filter(pk=designacao_id)
+
+    rows = []
+    total_registos = 0
+    for d in designacoes:
+        atribuicoes = sorted(d.atribuicoes.all(), key=lambda a: _nomeacao_ordem(a, hoje))
+        for a in atribuicoes:
+            a.em_funcoes = _nomeacao_em_funcoes(a, hoje)
+            a.pessoa_ativa = not a.pessoa or _nomeacao_pessoa_ativa(a)
+        total_registos += len(atribuicoes)
+        rows.append({
+            "designacao": d,
+            "atribuicoes": atribuicoes,
+            "desativada": d.desativado or bool(d.tipo and d.tipo.desativado),
+        })
+
+    return {
+        "rows": rows,
+        "tipos": tipos,
+        "designacoes_filtro": designacoes_filtro,
+        "tipo_id": tipo_id,
+        "designacao_id": designacao_id,
+        "incluir_desativados": incluir_desativados,
+        "total_registos": total_registos,
+        "tipo_escolhido": tipos.filter(pk=tipo_id).first() if tipo_id.isdigit() else None,
+        "designacao_escolhida": designacoes_filtro.filter(pk=designacao_id).first() if designacao_id.isdigit() else None,
+    }
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
+def em_secpes_gestao_efetivos_nomeacao_pessoal_historico(request):
+    contexto = _nomeacao_historico_contexto(request)
+    contexto["query_string"] = request.GET.urlencode()
+    return render(request, f"{NOMEACAO_TEMPLATE_BASE}/historico.html", contexto)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
+def em_secpes_gestao_efetivos_nomeacao_pessoal_historico_imprimir(request):
+    contexto = _nomeacao_historico_contexto(request)
+    contexto["hoje"] = timezone.localdate()
+    return render(request, f"{NOMEACAO_TEMPLATE_BASE}/historico_imprimir.html", contexto)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
 def em_secpes_gestao_efetivos_nomeacao_pessoal_administracao(request):
     """
-    Administração: lista Tipos e, dentro, Designações.
+    Administração: lista Tipos e, dentro, Designações (incluindo as desativadas).
     """
-    tipos = NomeacaoPessoaTipo.objects.prefetch_related("designacoes").all()
+    tipos = NomeacaoPessoaTipo.objects.prefetch_related(
+        Prefetch("designacoes", queryset=NomeacaoPessoaDesignacao.objects.order_by("designacao"))
+    ).order_by("tipo")
 
     context = {"tipos": tipos}
-    return render(
-        request,
-        "gestao/em/secpes/pessoal/gestao_efetivos/nomeacao_pessoal/administracao.html",
-        context,
-    )
+    return render(request, f"{NOMEACAO_TEMPLATE_BASE}/administracao.html", context)
 
 
 # -------------------------------
@@ -6723,10 +6282,10 @@ def ajax_nomeacao_tipo_create(request):
         if form.is_valid():
             form.save()
             return _json_success_reload("Tipo criado com sucesso.")
-        return _json_modal_form(request, form, "gestao/em/secpes/pessoal/gestao_efetivos/nomeacao_pessoal/modals/tipo_form.html")
+        return _json_modal_form(request, form, "gestao/comum/gestao_efetivos/nomeacao_pessoal/modals/tipo_form.html")
 
     form = NomeacaoPessoaTipoForm()
-    return _json_modal_form(request, form, "gestao/em/secpes/pessoal/gestao_efetivos/nomeacao_pessoal/modals/tipo_form.html")
+    return _json_modal_form(request, form, "gestao/comum/gestao_efetivos/nomeacao_pessoal/modals/tipo_form.html")
 
 
 @login_required(login_url="/login/")
@@ -6739,10 +6298,10 @@ def ajax_nomeacao_tipo_update(request, pk):
         if form.is_valid():
             form.save()
             return _json_success_reload("Tipo atualizado com sucesso.")
-        return _json_modal_form(request, form, "gestao/em/secpes/pessoal/gestao_efetivos/nomeacao_pessoal/modals/tipo_form.html")
+        return _json_modal_form(request, form, "gestao/comum/gestao_efetivos/nomeacao_pessoal/modals/tipo_form.html")
 
     form = NomeacaoPessoaTipoForm(instance=obj)
-    return _json_modal_form(request, form, "gestao/em/secpes/pessoal/gestao_efetivos/nomeacao_pessoal/modals/tipo_form.html")
+    return _json_modal_form(request, form, "gestao/comum/gestao_efetivos/nomeacao_pessoal/modals/tipo_form.html")
 
 
 @login_required(login_url="/login/")
@@ -6772,10 +6331,10 @@ def ajax_nomeacao_designacao_create(request, tipo_pk=None):
         if form.is_valid():
             form.save()
             return _json_success_reload("Designação criada com sucesso.")
-        return _json_modal_form(request, form, "gestao/em/secpes/pessoal/gestao_efetivos/nomeacao_pessoal/modals/designacao_form.html")
+        return _json_modal_form(request, form, "gestao/comum/gestao_efetivos/nomeacao_pessoal/modals/designacao_form.html")
 
     form = NomeacaoPessoaDesignacaoForm(initial=initial)
-    return _json_modal_form(request, form, "gestao/em/secpes/pessoal/gestao_efetivos/nomeacao_pessoal/modals/designacao_form.html")
+    return _json_modal_form(request, form, "gestao/comum/gestao_efetivos/nomeacao_pessoal/modals/designacao_form.html")
 
 
 @login_required(login_url="/login/")
@@ -6788,10 +6347,10 @@ def ajax_nomeacao_designacao_update(request, pk):
         if form.is_valid():
             form.save()
             return _json_success_reload("Designação atualizada com sucesso.")
-        return _json_modal_form(request, form, "gestao/em/secpes/pessoal/gestao_efetivos/nomeacao_pessoal/modals/designacao_form.html")
+        return _json_modal_form(request, form, "gestao/comum/gestao_efetivos/nomeacao_pessoal/modals/designacao_form.html")
 
     form = NomeacaoPessoaDesignacaoForm(instance=obj)
-    return _json_modal_form(request, form, "gestao/em/secpes/pessoal/gestao_efetivos/nomeacao_pessoal/modals/designacao_form.html")
+    return _json_modal_form(request, form, "gestao/comum/gestao_efetivos/nomeacao_pessoal/modals/designacao_form.html")
 
 
 @login_required(login_url="/login/")
@@ -6807,12 +6366,269 @@ def ajax_nomeacao_designacao_delete(request, pk):
 # AJAX CRUD - ATRIBUIÇÕES (NOMEAÇÕES)
 # -------------------------------
 @login_required(login_url="/login/")
+@user_passes_test(consulta_mapa_nomeacoes, login_url="/acesso_negado/")
+def em_secpes_gestao_efetivos_nomeacao_pessoal_mapa(request):
+    """Distribuição dos militares da Unidade no mundo (FND/END/Cargos no Estrangeiro)."""
+    return render(request, NOMEACAO_TEMPLATE_BASE + "/mapa.html", _mapa_nomeacoes_contexto(request))
+
+
+NOMES_CATEGORIAS_MAPA = {1: "Oficial", 2: "Sargento", 3: "Praça"}
+
+
+def _mapa_nomeacoes_contexto(request):
+    """Dados do mapa e do relatório: forças destacadas (no terreno) e em aprontamento.
+    Uma designação só conta como destacada depois da data de chegada ao TO (comparada com o dia escolhido)."""
+    from datetime import date as _date
+    from django.templatetags.static import static as _static
+    from modulos.administracao.models import CategoriasMilitares
+
+    try:
+        dia = _date.fromisoformat(request.GET.get("data", ""))
+    except ValueError:
+        dia = timezone.localdate()
+
+    # posto -> 1 Oficial, 2 Sargento, 3 Praça
+    categoria_por_posto = {}
+    for categoria in CategoriasMilitares.objects.prefetch_related("postos_categorias_civis"):
+        for posto in categoria.postos_categorias_civis.all():
+            categoria_por_posto.setdefault(posto.pk, int(categoria.ordem or 0))
+
+    designacoes = (
+        NomeacaoPessoaDesignacao.objects
+        .filter(tipo__fnd_end_cargos_estrangeiro=True, tipo__desativado=False, desativado=False)
+        .exclude(pais="")
+        .select_related("tipo", "unidade_aprontadora")
+        .prefetch_related(Prefetch(
+            "atribuicoes",
+            queryset=NomeacaoPessoaAtribuicao.objects.select_related(*NOMEACAO_RELACOES_PESSOA, "pessoa__user__pessoa_vinculada_colocacao__subunidade"),
+        ))
+        .order_by("pais", "designacao")
+    )
+
+    def entrada(d, militares, chegada, fnd):
+        militares = sorted(militares, key=lambda a: _nomeacao_ordem(a, dia))
+        contagem = {1: 0, 2: 0, 3: 0}
+        pessoas, militares_info = [], []
+        for a in militares:
+            ident = getattr(a.pessoa.user, "pessoa_vinculada_identificacao", None)
+            cat = categoria_por_posto.get(getattr(ident, "posto_categoria_civil_id", None), 0)
+            if cat in contagem:
+                contagem[cat] += 1
+            chegada_propria = a.data_chegada_pais if (not fnd and a.data_chegada_pais and a.data_chegada_pais != chegada) else None
+            texto = a.pessoa.nim_posto_forma_arma_primeiro_e_ultimo_nome
+            if chegada_propria:
+                texto += f" · chegada a {chegada_propria:%d/%m/%Y}"
+            pessoas.append(texto)
+            # END / Cargo Internacional: cada militar tem a sua data de chegada (sem ela, vale a da designação)
+            chegada_militar = None if fnd else (a.data_chegada_pais or d.data_chegada_to)
+            militares_info.append({
+                "identificacao": a.pessoa.nim_posto_forma_arma_nome_completo,
+                "categoria": NOMES_CATEGORIAS_MAPA.get(cat, "—"),
+                "chegada": chegada_militar.strftime("%d/%m/%Y") if chegada_militar else "",
+            })
+        return {
+            "id": d.pk,
+            "pais": d.pais.upper(),
+            "pais_nome": d.get_pais_display(),
+            "bandeira": _static(d.bandeira),
+            "designacao": d.designacao,
+            "tipo": d.tipo.tipo if d.tipo else "",
+            "categoria": d.get_categoria_estrangeiro_display() or "FND",
+            "militares": militares_info,
+            "fnd": fnd,
+            "chegada": chegada.strftime("%d/%m/%Y") if chegada else "",
+            "unidade": (d.unidade_aprontadora.abreviatura or d.unidade_aprontadora.nome) if fnd and d.unidade_aprontadora else "",
+            "oficiais": contagem[1], "sargentos": contagem[2], "pracas": contagem[3],
+            "pessoas": pessoas,
+        }
+
+    no_terreno, aprontamento = [], []
+    for d in designacoes:
+        # Nomeações em funções no dia escolhido (designações sem ninguém não aparecem no mapa)
+        em_funcoes = [
+            a for a in d.atribuicoes.all()
+            if a.pessoa_id and (not a.data or a.data <= dia) and (not a.data_fim or a.data_fim >= dia)
+        ]
+        if not em_funcoes:
+            continue
+        if d.categoria_estrangeiro in (NomeacaoPessoaDesignacao.CATEGORIA_END, NomeacaoPessoaDesignacao.CATEGORIA_CARGO):
+            # END / Cargo Internacional: conta cada militar a partir da sua data de chegada ao País
+            # (sem data na nomeação, vale a data de chegada ao TO da designação)
+            chegada_de = lambda a: a.data_chegada_pais or d.data_chegada_to
+            militares = [a for a in em_funcoes if chegada_de(a) and chegada_de(a) <= dia]
+            if militares:
+                no_terreno.append(entrada(d, militares, min(chegada_de(a) for a in militares), False))
+        elif d.data_chegada_to and d.data_chegada_to <= dia:
+            # FND no Teatro de Operações
+            no_terreno.append(entrada(d, em_funcoes, d.data_chegada_to, True))
+        else:
+            # FND em aprontamento: ainda não chegou ao TO (ligada a Portugal)
+            aprontamento.append(entrada(d, em_funcoes, d.data_chegada_to, True))
+
+    def resumo(lista):
+        return {
+            "designacoes": len(lista),
+            "paises": len({x["pais"] for x in lista}),
+            "oficiais": sum(x["oficiais"] for x in lista),
+            "sargentos": sum(x["sargentos"] for x in lista),
+            "pracas": sum(x["pracas"] for x in lista),
+            "total": sum(x["oficiais"] + x["sargentos"] + x["pracas"] for x in lista),
+        }
+
+    context = {
+        "dia": dia,
+        "mapa_dados": {"terreno": no_terreno, "aprontamento": aprontamento},
+        "resumo_terreno": resumo(no_terreno),
+        "resumo_aprontamento": resumo(aprontamento),
+    }
+    context["resumos"] = [("terreno", context["resumo_terreno"]), ("aprontamento", context["resumo_aprontamento"])]
+    r_t, r_a = context["resumo_terreno"], context["resumo_aprontamento"]
+    context["resumo_total"] = {
+        chave: r_t[chave] + r_a[chave] for chave in ("designacoes", "oficiais", "sargentos", "pracas", "total")
+    }
+    # Quadros por país (de destino): forças destacadas e forças em aprontamento
+    def quadro_por_pais(lista):
+        por_pais = {}
+        for x in lista:
+            linha = por_pais.setdefault(x["pais"], {"pais_nome": x["pais_nome"], "designacoes": 0, "oficiais": 0, "sargentos": 0, "pracas": 0})
+            linha["designacoes"] += 1
+            for chave in ("oficiais", "sargentos", "pracas"):
+                linha[chave] += x[chave]
+        for linha in por_pais.values():
+            linha["total"] = linha["oficiais"] + linha["sargentos"] + linha["pracas"]
+        return sorted(por_pais.values(), key=lambda l: l["pais_nome"])
+
+    context["quadro_paises"] = quadro_por_pais(no_terreno)
+    context["quadro_paises_aprontamento"] = quadro_por_pais(aprontamento)
+    return context
+
+
+@login_required(login_url="/login/")
+@user_passes_test(consulta_mapa_nomeacoes, login_url="/acesso_negado/")
+def em_secpes_gestao_efetivos_nomeacao_pessoal_mapa_imprimir(request):
+    """Relatório para imprimir: quadro quantitativo e lista nominal das forças destacadas e em aprontamento."""
+    context = _mapa_nomeacoes_contexto(request)
+    context["agora"] = timezone.localtime()
+    return render(request, NOMEACAO_TEMPLATE_BASE + "/mapa_imprimir.html", context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(consulta_mapa_nomeacoes, login_url="/acesso_negado/")
+def em_secpes_gestao_efetivos_nomeacao_pessoal_mapa_excel(request):
+    """O mesmo relatório em Excel: folha «Resumo» (quantitativos) e folha «Nominal»."""
+    from django.http import HttpResponse
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+
+    context = _mapa_nomeacoes_contexto(request)
+    dia = context["dia"]
+    livro = Workbook()
+    negrito = Font(bold=True)
+    cabecalho = PatternFill("solid", fgColor="E9ECEF")
+    fino = Side(style="thin", color="BBBBBB")
+    caixa = Border(left=fino, right=fino, top=fino, bottom=fino)
+
+    def tabela(folha, linha, titulos, linhas, larguras=None):
+        for coluna, titulo in enumerate(titulos, start=1):
+            celula = folha.cell(row=linha, column=coluna, value=titulo)
+            celula.font, celula.fill, celula.border = negrito, cabecalho, caixa
+        for valores in linhas:
+            linha += 1
+            for coluna, valor in enumerate(valores, start=1):
+                celula = folha.cell(row=linha, column=coluna, value=valor)
+                celula.border = caixa
+                celula.alignment = Alignment(vertical="top", wrap_text=True)
+        return linha + 2
+
+    def classificar(folha):
+        """Classificação de segurança: RESERVADO na 1.ª linha e no cabeçalho/rodapé de impressão."""
+        folha["A1"] = "RESERVADO"
+        folha["A1"].font = Font(bold=True, size=12, color="D00000")
+        for cabecalho_impressao in (folha.oddHeader, folha.oddFooter, folha.evenHeader, folha.evenFooter):
+            cabecalho_impressao.center.text = "RESERVADO"
+            cabecalho_impressao.center.font = "Arial,Bold"
+            cabecalho_impressao.center.color = "D00000"
+
+    # Folha 1: quantitativos
+    resumo = livro.active
+    resumo.title = "Resumo"
+    classificar(resumo)
+    resumo["A2"] = f"FND/END/Cargos Internacionais - situação em {dia:%d/%m/%Y}"
+    resumo["A2"].font = Font(bold=True, size=13)
+    r_t, r_a, r_tot = context["resumo_terreno"], context["resumo_aprontamento"], context["resumo_total"]
+    linha = tabela(resumo, 4, ["Situação", "Forças", "Oficiais", "Sargentos", "Praças", "Total"], [
+        ["Destacadas", r_t["designacoes"], r_t["oficiais"], r_t["sargentos"], r_t["pracas"], r_t["total"]],
+        ["Em aprontamento", r_a["designacoes"], r_a["oficiais"], r_a["sargentos"], r_a["pracas"], r_a["total"]],
+        ["Total fora da unidade", r_tot["designacoes"], r_tot["oficiais"], r_tot["sargentos"], r_tot["pracas"], r_tot["total"]],
+    ])
+    for coluna in range(1, 7):
+        resumo.cell(row=7, column=coluna).font = negrito
+    for titulo, quadro in (("Forças destacadas por país", context["quadro_paises"]),
+                           ("Forças em aprontamento por país (destino)", context["quadro_paises_aprontamento"])):
+        if quadro:
+            resumo.cell(row=linha, column=1, value=titulo).font = negrito
+            linha = tabela(resumo, linha + 1, ["País", "Forças", "Oficiais", "Sargentos", "Praças", "Total"], [
+                [p["pais_nome"], p["designacoes"], p["oficiais"], p["sargentos"], p["pracas"], p["total"]]
+                for p in quadro
+            ])
+    for coluna, largura in enumerate([28, 10, 10, 11, 10, 10], start=1):
+        resumo.column_dimensions[get_column_letter(coluna)].width = largura
+
+    # Folha 2: nominal
+    nominal = livro.create_sheet("Nominal")
+    classificar(nominal)
+    linhas = []
+    for situacao, lista in (("Destacada", context["mapa_dados"]["terreno"]), ("Em aprontamento", context["mapa_dados"]["aprontamento"])):
+        for forca in lista:
+            for militar in forca["militares"]:
+                linhas.append([
+                    situacao, forca["categoria"], forca["designacao"], forca["pais_nome"],
+                    militar["chegada"] or forca["chegada"], forca["unidade"],
+                    militar["categoria"], militar["identificacao"],
+                ])
+    tabela(nominal, 2, ["Situação", "Tipo", "Força/Designação", "Destino", "Chegada ao TO", "Un aprontadora", "Categoria", "Identificação"], linhas)
+    for coluna, largura in enumerate([16, 18, 26, 22, 14, 14, 11, 55], start=1):
+        nominal.column_dimensions[get_column_letter(coluna)].width = largura
+    nominal.freeze_panes = "A3"
+
+    resposta = HttpResponse(content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    resposta["Content-Disposition"] = f'attachment; filename="FND_END_Cargos_{dia:%Y%m%d}.xlsx"'
+    livro.save(resposta)
+    return resposta
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
+def ajax_nomeacao_pessoas(request):
+    """Pesquisa de pessoas (todas, ativas ou não) para «Ignorar Situação Atual». Formato Select2."""
+    from modulos.gestao.forms import NOMEACAO_PESSOA_RELACOES, nomeacao_pessoas_ativas
+
+    termos = (request.GET.get("q") or "").split()
+    if not termos or len("".join(termos)) < 2:
+        return JsonResponse({"results": []})
+    pessoas = PessoaVinculada.objects.filter(conta_administrativa=False)
+    for termo in termos:
+        pessoas = pessoas.filter(
+            Q(user__username__icontains=termo) | Q(nome__icontains=termo) | Q(apelido_em_uso__icontains=termo)
+        )
+    pessoas = list(
+        pessoas.select_related(*NOMEACAO_PESSOA_RELACOES)
+        .order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa", "user__username")[:30]
+    )
+    ativos = set(nomeacao_pessoas_ativas().filter(pk__in=[p.pk for p in pessoas]).values_list("pk", flat=True))
+    return JsonResponse({"results": [
+        {"id": p.pk, "text": str(p) + ("" if p.pk in ativos else " (não ativo)")} for p in pessoas
+    ]})
+
+
+@login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
 def ajax_nomeacao_atribuicao_create(request, designacao_pk):
     designacao = get_object_or_404(NomeacaoPessoaDesignacao, pk=designacao_pk)
 
     if request.method == "POST":
-        form = NomeacaoPessoaAtribuicaoForm(request.POST)
+        form = NomeacaoPessoaAtribuicaoForm(request.POST, designacao=designacao)
         if form.is_valid():
             obj = form.save(commit=False)
             obj.designacao = designacao  # ✅ força sempre
@@ -6822,16 +6638,16 @@ def ajax_nomeacao_atribuicao_create(request, designacao_pk):
         return _json_modal_form(
             request,
             form,
-            "gestao/em/secpes/pessoal/gestao_efetivos/nomeacao_pessoal/modals/atribuicao_form.html",
+            "gestao/comum/gestao_efetivos/nomeacao_pessoal/modals/atribuicao_form.html",
             context_extra={"designacao": designacao},
         )
 
     # GET
-    form = NomeacaoPessoaAtribuicaoForm()
+    form = NomeacaoPessoaAtribuicaoForm(designacao=designacao)
     return _json_modal_form(
         request,
         form,
-        "gestao/em/secpes/pessoal/gestao_efetivos/nomeacao_pessoal/modals/atribuicao_form.html",
+        "gestao/comum/gestao_efetivos/nomeacao_pessoal/modals/atribuicao_form.html",
         context_extra={"designacao": designacao},
     )
 
@@ -6852,7 +6668,7 @@ def ajax_nomeacao_atribuicao_update(request, pk):
         return _json_modal_form(
             request,
             form,
-            "gestao/em/secpes/pessoal/gestao_efetivos/nomeacao_pessoal/modals/atribuicao_form.html",
+            "gestao/comum/gestao_efetivos/nomeacao_pessoal/modals/atribuicao_form.html",
             context_extra={"designacao": obj.designacao},
         )
 
@@ -6860,7 +6676,7 @@ def ajax_nomeacao_atribuicao_update(request, pk):
     return _json_modal_form(
         request,
         form,
-        "gestao/em/secpes/pessoal/gestao_efetivos/nomeacao_pessoal/modals/atribuicao_form.html",
+        "gestao/comum/gestao_efetivos/nomeacao_pessoal/modals/atribuicao_form.html",
         context_extra={"designacao": obj.designacao},
     )
 
@@ -7109,6 +6925,7 @@ def em_secpes_pessoal_controlo_atavio_apresentacao_modal_edit(request, infracao_
             "obj": obj,
             "pessoa": obj.user,
             "identificacao": _identificacao_display(obj.user),
+            "all": request.GET.get("all") == "1",
         },
         request=request,
     )
@@ -7126,7 +6943,8 @@ def em_secpes_pessoal_controlo_atavio_apresentacao_edit(request, infracao_id):
     if not form.is_valid():
         html = render_to_string(
             "gestao/em/secpes/pessoal/controlo/atavio_apresentacao/partials/modal_edit.html",
-            {"form": form, "obj": obj, "pessoa": pessoa, "identificacao": _identificacao_display(pessoa)},
+            {"form": form, "obj": obj, "pessoa": pessoa, "identificacao": _identificacao_display(pessoa),
+             "all": request.POST.get("all") == "1"},
             request=request,
         )
         return JsonResponse({"ok": False, "html": html}, status=400)
@@ -7150,12 +6968,21 @@ def em_secpes_pessoal_controlo_atavio_apresentacao_edit(request, infracao_id):
     return JsonResponse({"ok": True, "html_infracoes": html_infracoes, "html_modal_listar": html_modal_listar})
 
 
-@require_POST
+@require_http_methods(["GET", "POST"])
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
 def em_secpes_pessoal_controlo_atavio_apresentacao_delete(request, infracao_id):
     obj = get_object_or_404(PessoaVinculadaControloAtavioApresentacao, id=infracao_id)
     pessoa = obj.user
+
+    if request.method == "GET":
+        html = render_to_string(
+            "gestao/em/secpes/pessoal/controlo/atavio_apresentacao/partials/modal_apagar.html",
+            {"obj": obj, "pessoa": pessoa, "identificacao": _identificacao_display(pessoa),
+             "all": request.GET.get("all") == "1"},
+            request=request,
+        )
+        return JsonResponse({"ok": True, "html": html})
 
     # para saber se o modal estava a mostrar arquivadas
     incluir_arquivadas = request.POST.get("all") == "1"
@@ -7484,7 +7311,7 @@ from django.db.models import Count, F
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render
 
-from modulos.gestao.decorators import admin_em_secpes_pessoal
+from modulos.permissoes import admin_em_secpes_pessoal
 from modulos.gestao.models import (
     PessoaVinculadaCarreiraJDLouvores,
     PostosCategoriasCivis,

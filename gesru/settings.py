@@ -79,6 +79,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'gesru.identidade_aplicacao.identidade_aplicacao',
                 'modulos.gestao.context_processors.pessoas_nao_vinculadas',
                 'modulos.gestao.context_processors.notificacoes',
                 'modulos.gestao.context_processors.notificacoes_context_processor',

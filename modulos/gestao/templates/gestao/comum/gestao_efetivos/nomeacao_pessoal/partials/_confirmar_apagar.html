@@ -1,0 +1,34 @@
+{# Confirmação de apagar no modal (substitui o confirm() do browser). Usa o #ajaxModal da página. #}
+<script>
+    window.confirmarApagarNomeacao = function (url, descricao, csrftoken) {
+        const conteudo = document.querySelector('#ajaxModal .modal-content');
+        const escapar = texto => String(texto || '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+        conteudo.innerHTML =
+            '<div class="modal-header"><h4 class="modal-title">Apagar registo</h4>' +
+            '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>' +
+            '<div class="modal-body"><p class="mb-2">Confirma que pretende apagar este registo?</p>' +
+            (descricao ? '<p class="mb-0 fw-semibold">' + escapar(descricao) + '</p>' : '') +
+            '<div class="alert alert-danger py-2 mt-3 mb-0" data-erro-apagar hidden></div></div>' +
+            '<div class="modal-footer">' +
+            '<button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>' +
+            '<button type="button" class="btn btn-danger btn-sm" data-confirmar-apagar><i class="ti ti-trash me-1" aria-hidden="true"></i>Apagar</button>' +
+            '</div>';
+        const modalEl = document.getElementById('ajaxModal');
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        conteudo.querySelector('[data-confirmar-apagar]').addEventListener('click', function () {
+            const botao = this;
+            botao.disabled = true;
+            fetch(url, {method: 'POST', headers: {'X-CSRFToken': csrftoken, 'X-Requested-With': 'XMLHttpRequest'}})
+                .then(resposta => {
+                    if (!resposta.ok) throw new Error();
+                    window.location.reload();
+                })
+                .catch(() => {
+                    const erro = conteudo.querySelector('[data-erro-apagar]');
+                    erro.textContent = 'Não foi possível apagar. Tente novamente.';
+                    erro.hidden = false;
+                    botao.disabled = false;
+                });
+        });
+    };
+</script>

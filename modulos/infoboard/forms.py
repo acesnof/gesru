@@ -7,6 +7,13 @@ from django.core.exceptions import ValidationError
 from .models import Noticias, Fotos
 
 
+class SeletorImagem(forms.ClearableFileInput):
+    template_name = "infoboard/administracao/_seletor_imagem.html"
+
+    def __init__(self):
+        super().__init__(attrs={"class": "form-control", "accept": ".jpg,.jpeg,.png,.webp"})
+
+
 def _validar_imagem(file):
     if not file:
         return
@@ -37,10 +44,10 @@ class NoticiasForm(forms.ModelForm):
         model = Noticias
         fields = ["atividade", "noticia_titulo", "noticia_texto", "foto1", "foto2", "foto3"]
         widgets = {
-            "atividade": forms.Select(attrs={"class": "form-control"}),
-            "foto1": forms.ClearableFileInput(attrs={"class": "form-control"}),
-            "foto2": forms.ClearableFileInput(attrs={"class": "form-control"}),
-            "foto3": forms.ClearableFileInput(attrs={"class": "form-control"}),
+            "atividade": forms.Select(attrs={"class": "form-select"}),
+            "foto1": SeletorImagem(),
+            "foto2": SeletorImagem(),
+            "foto3": SeletorImagem(),
         }
 
     def clean_foto1(self):
@@ -63,7 +70,7 @@ class FotosForm(forms.ModelForm):
     class Meta:
         model = Fotos
         fields = ["foto"]
-        widgets = {"foto": forms.ClearableFileInput(attrs={"class": "form-control"})}
+        widgets = {"foto": SeletorImagem()}
 
 
 from django import forms
@@ -86,32 +93,22 @@ class ControloVisualizacaoFotosForm(forms.ModelForm):
         fields = ["controlo"]
 
 
+class SeletorEscalas(forms.ClearableFileInput):
+    template_name = "infoboard/administracao/servicos/_seletor_escalas.html"
+
+
 class ServicosForm(forms.ModelForm):
-    escalas_servico = forms.FileField(label=False, required=True)
+    escalas_servico = forms.FileField(
+        label="Ficheiro de escalas",
+        required=True,
+        widget=SeletorEscalas(
+            attrs={"class": "form-control", "accept": ".xlsx"},
+        ),
+    )
 
     class Meta:
         model = Servicos
         fields = ['escalas_servico']
-
-
-class ServicosAtivosForm(forms.ModelForm):
-    class Meta:
-        model = ServicosAtivos
-        fields = [
-            'of_sup_ass',
-            'of_dia',
-            'grad_dia',
-            'cmdt_guarda',
-            'sarg_dia',
-            'cb_guarda',
-            'praca1_guarda',
-            'praca2_guarda',
-            'reforco1_guarda',
-            'reforco2_guarda',
-            'reforco3_guarda',
-            'cb_dia',
-            'condutor_dia',
-        ]
 
 
 class EmentaForm(forms.ModelForm):
@@ -180,7 +177,10 @@ class EmentaForm(forms.ModelForm):
     ))
 
     data = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                           widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                           widget=forms.DateInput(format='%d/%m/%Y', attrs={
+                               'autocomplete': 'off', 'class': 'form-control',
+                               'data-gesrud-data-portugues': '',
+                           }),
                            label=False)
 
     class Meta:

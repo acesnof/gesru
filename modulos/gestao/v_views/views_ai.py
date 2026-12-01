@@ -1,12 +1,14 @@
+from django.core.exceptions import ValidationError
+from modulos.gestao.verificacao_licencas import dados_verificacao_licenca
+
 from django.contrib import messages
 from django.http import HttpResponseRedirect, JsonResponse
 from django.db import transaction
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
-from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth import password_validation, update_session_auth_hash
 from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.decorators import user_passes_test, login_required
-from modulos.gestao.decorators import *
 
 
 # Tema da Aplicaçãor - Editar
@@ -50,284 +52,22 @@ def area_individual_perfil(request):
 # Área Individual - Perfil - Alterar Password
 @login_required(login_url="/login/")
 def area_individual_perfil_alterar_password(request):
-    if request.method == 'POST':
-        form = AlterarPasswordForm(data=request.POST, user=request.user)
-        if form.is_valid():
-            form.save()
-            update_session_auth_hash(request, form.user)
-            messages.success(request, 'Password alterada com sucesso!')
-            return HttpResponseRedirect(reverse("area_individual_perfil"))
-        else:
-            messages.error(request, 'Algo está errado! A password não foi alterada.')
-            return HttpResponseRedirect(reverse("area_individual_perfil_alterar_password"))
-    else:
-        form = AlterarPasswordForm(user=request.user)
-
-        context = {'form': form}
-        return render(request, 'gestao/ai/perfil/alterar_password.html', context)
-
-
-# Alimentação - Semanas
-def ai_alimentacao_semanas(request):
-    user = request.user.id
-    controlo_semanal_global = AlimentacaoSemanas.objects.all()
-    controlo_semanal = AlimentacaoSemanas.objects.filter(Q(data_fim__gte=timezone.now()))
-    marcacoes_semanais = AlimentacaoMarcacoesSemanais.objects.filter(Q(semana__data_fim__gte=timezone.now()))
-    marcacoes_semanais_global = AlimentacaoMarcacoesSemanais.objects.all()
+    form = AlterarPasswordForm(
+        user=request.user,
+        data=request.POST if request.method == 'POST' else None,
+    )
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        update_session_auth_hash(request, form.user)
+        messages.success(request, 'Password alterada com sucesso!')
+        return HttpResponseRedirect(reverse("area_individual_perfil"))
 
     context = {
-        'user': user,
-        'controlo_semanal': controlo_semanal,
-        'controlo_semanal_global': controlo_semanal_global,
-        'marcacoes_semanais': marcacoes_semanais,
-        'marcacoes_semanais_global': marcacoes_semanais_global,
+        'form': form,
+        'regras_password': password_validation.password_validators_help_texts(),
+        'limite_password': form.fields['new_password1'].max_length,
     }
-
-    return render(request, 'gestao/ai/gestao/alimentacao/controlo_semanal/semanas.html', context)
-
-
-# Alimentação - Semanas - ementa
-def ai_alimentacao_ementa(request, pk=None):
-    user = request.user.id
-    controlo_semanal = get_object_or_404(AlimentacaoSemanas, id=pk)
-    semana_ativa = AlimentacaoSemanas.objects.filter(id=pk, ativa=True)
-    marcacao_semanal = AlimentacaoMarcacoesSemanais.objects.filter(semana_id=pk, user_id=user)
-
-    feriados = FeriadosGlobal.objects.values_list('data', flat=True)
-
-    feriado_data_inicio = AlimentacaoSemanas.objects.filter(id=pk, data_inicio__in=feriados)
-    feriado_data_inicio_mais_um = AlimentacaoSemanas.objects.filter(id=pk, data_inicio_mais_um__in=feriados)
-    feriado_data_inicio_mais_dois = AlimentacaoSemanas.objects.filter(id=pk, data_inicio_mais_dois__in=feriados)
-    feriado_data_inicio_mais_tres = AlimentacaoSemanas.objects.filter(id=pk, data_inicio_mais_tres__in=feriados)
-    feriado_data_inicio_mais_quatro = AlimentacaoSemanas.objects.filter(id=pk, data_inicio_mais_quatro__in=feriados)
-    feriado_data_inicio_mais_cinco = AlimentacaoSemanas.objects.filter(id=pk, data_inicio_mais_cinco__in=feriados)
-    feriado_data_fim = AlimentacaoSemanas.objects.filter(id=pk, data_fim__in=feriados)
-
-    fim_de_semana_data_inicio = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio__week_day=7) | Q(data_inicio__week_day=1)))
-    fim_de_semana_data_inicio_mais_um = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio__week_day=7) | Q(data_inicio__week_day=1)))
-    fim_de_semana_data_inicio_mais_dois = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio_mais_dois__week_day=7) | Q(data_inicio_mais_dois__week_day=1)))
-    fim_de_semana_data_inicio_mais_tres = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio_mais_tres__week_day=7) | Q(data_inicio_mais_tres__week_day=1)))
-    fim_de_semana_data_inicio_mais_quatro = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio_mais_quatro__week_day=7) | Q(data_inicio_mais_quatro__week_day=1)))
-    fim_de_semana_data_inicio_mais_cinco = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio_mais_cinco__week_day=7) | Q(data_inicio_mais_cinco__week_day=1)))
-    fim_de_semana_data_fim = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_fim__week_day=7) | Q(data_fim__week_day=1)))
-
-    form = AlimentacaoMarcacoesSemanaisForm(request.POST or None, request.FILES or None,
-                                            initial={'user': user, 'semana': controlo_semanal.id})
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Marcação semanal efetuada com sucesso!')
-        return HttpResponseRedirect(reverse("ai_alimentacao_controlo_semanal_marcacao", kwargs={'pk': pk}))
-
-    context = {
-        "form": form,
-        "controlo_semanal": controlo_semanal,
-        "semana_ativa": semana_ativa,
-        "marcacao_semanal": marcacao_semanal,
-
-        "feriado_data_inicio": feriado_data_inicio,
-        "feriado_data_inicio_mais_um": feriado_data_inicio_mais_um,
-        "feriado_data_inicio_mais_dois": feriado_data_inicio_mais_dois,
-        "feriado_data_inicio_mais_tres": feriado_data_inicio_mais_tres,
-        "feriado_data_inicio_mais_quatro": feriado_data_inicio_mais_quatro,
-        "feriado_data_inicio_mais_cinco": feriado_data_inicio_mais_cinco,
-        "feriado_data_fim": feriado_data_fim,
-
-        "fim_de_semana_data_inicio": fim_de_semana_data_inicio,
-        "fim_de_semana_data_inicio_mais_um": fim_de_semana_data_inicio_mais_um,
-        "fim_de_semana_data_inicio_mais_dois": fim_de_semana_data_inicio_mais_dois,
-        "fim_de_semana_data_inicio_mais_tres": fim_de_semana_data_inicio_mais_tres,
-        "fim_de_semana_data_inicio_mais_quatro": fim_de_semana_data_inicio_mais_quatro,
-        "fim_de_semana_data_inicio_mais_cinco": fim_de_semana_data_inicio_mais_cinco,
-        "fim_de_semana_data_fim": fim_de_semana_data_fim,
-    }
-
-    return render(request, 'gestao/ai/gestao/alimentacao/controlo_semanal/ementa.html', context)
-
-
-# Alimentação - Controlo Semanal
-@login_required(login_url="/login/")
-def ai_alimentacao_controlo_semanal(request):
-    user = request.user.id
-    controlo_semanal_global = AlimentacaoSemanas.objects.all()
-    controlo_semanal = AlimentacaoSemanas.objects.filter(Q(data_fim__gte=timezone.now()))
-    marcacoes_semanais = AlimentacaoMarcacoesSemanais.objects.filter(Q(semana__data_fim__gte=timezone.now()))
-    marcacoes_semanais_global = AlimentacaoMarcacoesSemanais.objects.all()
-
-    context = {
-        'user': user,
-        'controlo_semanal': controlo_semanal,
-        'controlo_semanal_global': controlo_semanal_global,
-        'marcacoes_semanais': marcacoes_semanais,
-        'marcacoes_semanais_global': marcacoes_semanais_global,
-    }
-
-    return render(request, 'gestao/ai/gestao/alimentacao/controlo_semanal/lista.html', context)
-
-
-# Alimentação - Controlo Semanal - Global
-@login_required(login_url="/login/")
-def ai_alimentacao_controlo_semanal_global(request):
-    user = request.user.id
-    controlo_semanal_global = AlimentacaoSemanas.objects.all()
-    controlo_semanal = AlimentacaoSemanas.objects.all()
-    marcacoes_semanais = AlimentacaoMarcacoesSemanais.objects.all()
-    marcacoes_semanais_global = AlimentacaoMarcacoesSemanais.objects.all()
-
-    context = {
-        'user': user,
-        'controlo_semanal': controlo_semanal,
-        'controlo_semanal_global': controlo_semanal_global,
-        'marcacoes_semanais': marcacoes_semanais,
-        'marcacoes_semanais_global': marcacoes_semanais_global,
-    }
-
-    return render(request, 'gestao/ai/gestao/alimentacao/controlo_semanal/lista_global.html', context)
-
-
-@login_required(login_url="/login/")
-def ai_alimentacao_controlo_semanal_marcacao(request, pk=None):
-    user = request.user.id
-    controlo_semanal = get_object_or_404(AlimentacaoSemanas, id=pk)
-    semana_ativa = AlimentacaoSemanas.objects.filter(id=pk, ativa=True)
-    marcacao_semanal = AlimentacaoMarcacoesSemanais.objects.filter(semana_id=pk, user_id=user)
-
-    feriados = FeriadosGlobal.objects.values_list('data', flat=True)
-
-    feriado_data_inicio = AlimentacaoSemanas.objects.filter(id=pk, data_inicio__in=feriados)
-    feriado_data_inicio_mais_um = AlimentacaoSemanas.objects.filter(id=pk, data_inicio_mais_um__in=feriados)
-    feriado_data_inicio_mais_dois = AlimentacaoSemanas.objects.filter(id=pk, data_inicio_mais_dois__in=feriados)
-    feriado_data_inicio_mais_tres = AlimentacaoSemanas.objects.filter(id=pk, data_inicio_mais_tres__in=feriados)
-    feriado_data_inicio_mais_quatro = AlimentacaoSemanas.objects.filter(id=pk, data_inicio_mais_quatro__in=feriados)
-    feriado_data_inicio_mais_cinco = AlimentacaoSemanas.objects.filter(id=pk, data_inicio_mais_cinco__in=feriados)
-    feriado_data_fim = AlimentacaoSemanas.objects.filter(id=pk, data_fim__in=feriados)
-
-    fim_de_semana_data_inicio = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio__week_day=7) | Q(data_inicio__week_day=1)))
-    fim_de_semana_data_inicio_mais_um = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio__week_day=7) | Q(data_inicio__week_day=1)))
-    fim_de_semana_data_inicio_mais_dois = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio_mais_dois__week_day=7) | Q(data_inicio_mais_dois__week_day=1)))
-    fim_de_semana_data_inicio_mais_tres = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio_mais_tres__week_day=7) | Q(data_inicio_mais_tres__week_day=1)))
-    fim_de_semana_data_inicio_mais_quatro = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio_mais_quatro__week_day=7) | Q(data_inicio_mais_quatro__week_day=1)))
-    fim_de_semana_data_inicio_mais_cinco = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio_mais_cinco__week_day=7) | Q(data_inicio_mais_cinco__week_day=1)))
-    fim_de_semana_data_fim = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_fim__week_day=7) | Q(data_fim__week_day=1)))
-
-    form = AlimentacaoMarcacoesSemanaisForm(request.POST or None, request.FILES or None,
-                                            initial={'user': user, 'semana': controlo_semanal.id})
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Marcação semanal efetuada com sucesso!')
-        return HttpResponseRedirect(reverse("ai_alimentacao_controlo_semanal_marcacao", kwargs={'pk': pk}))
-
-    context = {
-        "form": form,
-        "controlo_semanal": controlo_semanal,
-        "semana_ativa": semana_ativa,
-        "marcacao_semanal": marcacao_semanal,
-
-        "feriado_data_inicio": feriado_data_inicio,
-        "feriado_data_inicio_mais_um": feriado_data_inicio_mais_um,
-        "feriado_data_inicio_mais_dois": feriado_data_inicio_mais_dois,
-        "feriado_data_inicio_mais_tres": feriado_data_inicio_mais_tres,
-        "feriado_data_inicio_mais_quatro": feriado_data_inicio_mais_quatro,
-        "feriado_data_inicio_mais_cinco": feriado_data_inicio_mais_cinco,
-        "feriado_data_fim": feriado_data_fim,
-
-        "fim_de_semana_data_inicio": fim_de_semana_data_inicio,
-        "fim_de_semana_data_inicio_mais_um": fim_de_semana_data_inicio_mais_um,
-        "fim_de_semana_data_inicio_mais_dois": fim_de_semana_data_inicio_mais_dois,
-        "fim_de_semana_data_inicio_mais_tres": fim_de_semana_data_inicio_mais_tres,
-        "fim_de_semana_data_inicio_mais_quatro": fim_de_semana_data_inicio_mais_quatro,
-        "fim_de_semana_data_inicio_mais_cinco": fim_de_semana_data_inicio_mais_cinco,
-        "fim_de_semana_data_fim": fim_de_semana_data_fim,
-    }
-
-    return render(request, 'gestao/ai/gestao/alimentacao/controlo_semanal/marcacao.html', context)
-
-
-@login_required(login_url="/login/")
-def ai_alimentacao_controlo_semanal_marcacao_editar(request, pk=None, pkk=None):
-    user = request.user.id
-    controlo_semanal = get_object_or_404(AlimentacaoSemanas, id=pk)
-    marcacao_semanal = get_object_or_404(AlimentacaoMarcacoesSemanais, id=pkk)
-    form = AlimentacaoMarcacoesSemanaisForm(request.POST or None, request.FILES or None, instance=marcacao_semanal)
-
-    feriados = FeriadosGlobal.objects.values_list('data', flat=True)
-
-    feriado_data_inicio = AlimentacaoSemanas.objects.filter(id=pk, data_inicio__in=feriados)
-    feriado_data_inicio_mais_um = AlimentacaoSemanas.objects.filter(id=pk, data_inicio_mais_um__in=feriados)
-    feriado_data_inicio_mais_dois = AlimentacaoSemanas.objects.filter(id=pk, data_inicio_mais_dois__in=feriados)
-    feriado_data_inicio_mais_tres = AlimentacaoSemanas.objects.filter(id=pk, data_inicio_mais_tres__in=feriados)
-    feriado_data_inicio_mais_quatro = AlimentacaoSemanas.objects.filter(id=pk, data_inicio_mais_quatro__in=feriados)
-    feriado_data_inicio_mais_cinco = AlimentacaoSemanas.objects.filter(id=pk, data_inicio_mais_cinco__in=feriados)
-    feriado_data_fim = AlimentacaoSemanas.objects.filter(id=pk, data_fim__in=feriados)
-
-    fim_de_semana_data_inicio = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio__week_day=7) | Q(data_inicio__week_day=1)))
-    fim_de_semana_data_inicio_mais_um = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio__week_day=7) | Q(data_inicio__week_day=1)))
-    fim_de_semana_data_inicio_mais_dois = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio_mais_dois__week_day=7) | Q(data_inicio_mais_dois__week_day=1)))
-    fim_de_semana_data_inicio_mais_tres = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio_mais_tres__week_day=7) | Q(data_inicio_mais_tres__week_day=1)))
-    fim_de_semana_data_inicio_mais_quatro = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio_mais_quatro__week_day=7) | Q(data_inicio_mais_quatro__week_day=1)))
-    fim_de_semana_data_inicio_mais_cinco = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_inicio_mais_cinco__week_day=7) | Q(data_inicio_mais_cinco__week_day=1)))
-    fim_de_semana_data_fim = AlimentacaoSemanas.objects.filter(
-        Q(id=pk) & (Q(data_fim__week_day=7) | Q(data_fim__week_day=1)))
-
-    if request.user.id == marcacao_semanal.user_id and form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Marcação semanal efetuada com sucesso!')
-        return HttpResponseRedirect(reverse("ai_alimentacao_controlo_semanal_marcacao", kwargs={'pk': pk}))
-
-    context = {
-        "user": user,
-        "form": form,
-        "marcacao_semanal": marcacao_semanal,
-        "controlo_semanal": controlo_semanal,
-
-        "feriado_data_inicio": feriado_data_inicio,
-        "feriado_data_inicio_mais_um": feriado_data_inicio_mais_um,
-        "feriado_data_inicio_mais_dois": feriado_data_inicio_mais_dois,
-        "feriado_data_inicio_mais_tres": feriado_data_inicio_mais_tres,
-        "feriado_data_inicio_mais_quatro": feriado_data_inicio_mais_quatro,
-        "feriado_data_inicio_mais_cinco": feriado_data_inicio_mais_cinco,
-        "feriado_data_fim": feriado_data_fim,
-
-        "fim_de_semana_data_inicio": fim_de_semana_data_inicio,
-        "fim_de_semana_data_inicio_mais_um": fim_de_semana_data_inicio_mais_um,
-        "fim_de_semana_data_inicio_mais_dois": fim_de_semana_data_inicio_mais_dois,
-        "fim_de_semana_data_inicio_mais_tres": fim_de_semana_data_inicio_mais_tres,
-        "fim_de_semana_data_inicio_mais_quatro": fim_de_semana_data_inicio_mais_quatro,
-        "fim_de_semana_data_inicio_mais_cinco": fim_de_semana_data_inicio_mais_cinco,
-        "fim_de_semana_data_fim": fim_de_semana_data_fim,
-    }
-
-    return render(request, 'gestao/ai/gestao/alimentacao/controlo_semanal/marcacao_editar.html', context)
-
-
-# Área Individual - Gestão
-@login_required(login_url="/login/")
-def area_individual_gestao(request):
-    return render(request, 'gestao/ai/gestao/index.html')
+    return render(request, 'gestao/ai/perfil/alterar_password.html', context)
 
 
 import calendar
@@ -462,26 +202,26 @@ def _ferias_urls(licenca, is_militar: bool):
     if is_militar:
         if codigo == "FAAM":
             base = f"/gestao/area_individual/gestao/ferias/ano_anterior/{licenca.id}/"
-            return base + "editar/", base + "apagar/", print_url
+            return base + "editar/", f"/gestao/area_individual/gestao/ferias/{licenca.id}/apagar/", print_url
         if codigo == "FACM":
             base = f"/gestao/area_individual/gestao/ferias/ano_corrente/{licenca.id}/"
-            return base + "editar/", base + "apagar/", print_url
+            return base + "editar/", f"/gestao/area_individual/gestao/ferias/{licenca.id}/apagar/", print_url
         if codigo == "FTSM":
             base = f"/gestao/area_individual/gestao/ferias/tempo_servico/{licenca.id}/"
-            return base + "editar/", base + "apagar/", print_url
+            return base + "editar/", f"/gestao/area_individual/gestao/ferias/{licenca.id}/apagar/", print_url
         if codigo in ("FRVM", "ACTM"):
             base = f"/gestao/area_individual/gestao/ferias/outros/{licenca.id}/"
-            return base + "editar/", base + "apagar/", print_url
+            return base + "editar/", f"/gestao/area_individual/gestao/ferias/{licenca.id}/apagar/", print_url
     else:
         if codigo == "FAAC":
             base = f"/gestao/area_individual/gestao/ferias/ano_anterior/civis/{licenca.id}/"
-            return base + "editar/", base + "apagar/", print_url
+            return base + "editar/", f"/gestao/area_individual/gestao/ferias/{licenca.id}/apagar/", print_url
         if codigo == "FACC":
             base = f"/gestao/area_individual/gestao/ferias/ano_corrente/civis/{licenca.id}/"
-            return base + "editar/", base + "apagar/", print_url
+            return base + "editar/", f"/gestao/area_individual/gestao/ferias/{licenca.id}/apagar/", print_url
         if codigo == "FTSC":
             base = f"/gestao/area_individual/gestao/ferias/tempo_servico/civis/{licenca.id}/"
-            return base + "editar/", base + "apagar/", print_url
+            return base + "editar/", f"/gestao/area_individual/gestao/ferias/{licenca.id}/apagar/", print_url
 
     return None, None, print_url
 
@@ -585,8 +325,7 @@ def _calendario_com_licencas(user_id: int, ano: int, feriados_qs):
     return _build_year_calendar(ano, feriados_qs, leave_map=leave_map)
 
 
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias(request):
+def _ferias_contexto(request):
     # ✅ anos: 2019 até ano atual + 10
     ano_atual = timezone.now().year
     lista_anos = list(range(2019, ano_atual + 11))
@@ -766,7 +505,12 @@ def area_individual_gestao_ferias(request):
         "stats": stats,
     }
 
-    return render(request, "gestao/ai/gestao/ferias/index.html", context)
+    return context
+
+
+@login_required(login_url="/login/")
+def area_individual_gestao_ferias(request):
+    return render(request, "gestao/ai/gestao/ferias/index.html", _ferias_contexto(request))
 
 
 # ============================================================
@@ -1570,181 +1314,6 @@ def area_individual_gestao_ferias_tempo_servico_civis_editar(request, pk=None):
     return render(request, "gestao/ai/gestao/ferias/civis/tempo_servico/editar.html", context)
 
 
-# Área Individual - Gestão - Férias - Civis -  Tempo Serviço - Apagar
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_tempo_servico_civis_apagar(request, pk=None):
-    user = request.user.id
-    situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pk)
-    form = SituacaoDiariaLicencaParaFeriasTempoDeServicoCivisForm(request.POST or None, request.FILES or None,
-                                                                  instance=situacao)
-
-    if request.user.id == situacao.user_id and request.method == 'POST':
-        situacao.delete()
-        messages.success(request, 'Licença Para Férias apagada com sucesso!')
-
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-    else:
-        context = {
-            "user": user,
-            "form": form,
-            "situacao": situacao,
-        }
-
-    return render(request,
-                  'gestao/ai/gestao/ferias/civis/tempo_servico/apagar.html',
-                  context)
-
-
-# Área Individual - Gestão - Férias - Civis -  Ano Corrente - Apagar
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_ano_corrente_civis_apagar(request, pk=None):
-    user = request.user.id
-    situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pk)
-    form = SituacaoDiariaLicencaParaFeriasAnoCorrenteCivisForm(request.POST or None, request.FILES or None,
-                                                               instance=situacao)
-
-    if request.user.id == situacao.user_id and request.method == 'POST':
-        situacao.delete()
-        messages.success(request, 'Licença Para Férias apagada com sucesso!')
-
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-    else:
-        context = {
-            "user": user,
-            "form": form,
-            "situacao": situacao,
-        }
-
-    return render(request,
-                  'gestao/ai/gestao/ferias/civis/ano_corrente/apagar.html',
-                  context)
-
-
-# Área Individual - Gestão - Férias - Civis -  Ano Anterior - Apagar
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_ano_anterior_civis_apagar(request, pk=None):
-    user = request.user.id
-    situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pk)
-    form = SituacaoDiariaLicencaParaFeriasAnoAnteriorCivisForm(request.POST or None, request.FILES or None,
-                                                               instance=situacao)
-
-    if request.user.id == situacao.user_id and request.method == 'POST':
-        situacao.delete()
-        messages.success(request, 'Licença Para Férias apagada com sucesso!')
-
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-    else:
-        context = {
-            "user": user,
-            "form": form,
-            "situacao": situacao,
-        }
-
-    return render(request,
-                  'gestao/ai/gestao/ferias/civis/ano_anterior/apagar.html',
-                  context)
-
-
-# Área Individual - Gestão - Férias - Outros - Apagar
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_outros_apagar(request, pk=None):
-    user = request.user.id
-    situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pk)
-    form = SituacaoDiariaLicencaParaFeriasOutrosForm(request.POST or None, request.FILES or None,
-                                                     instance=situacao)
-
-    if request.user.id == situacao.user_id and request.method == 'POST':
-        situacao.delete()
-        messages.success(request, 'Licença Para Férias apagada com sucesso!')
-
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-    else:
-        context = {
-            "user": user,
-            "form": form,
-            "situacao": situacao,
-        }
-
-    return render(request,
-                  'gestao/ai/gestao/ferias/militares/outros/apagar.html',
-                  context)
-
-
-# Área Individual - Gestão - Férias - Tempo Serviço - Apagar
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_tempo_servico_apagar(request, pk=None):
-    user = request.user.id
-    situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pk)
-    form = SituacaoDiariaLicencaParaFeriasTempoDeServicoForm(request.POST or None, request.FILES or None,
-                                                             instance=situacao)
-
-    if request.user.id == situacao.user_id and request.method == 'POST':
-        situacao.delete()
-        messages.success(request, 'Licença Para Férias apagada com sucesso!')
-
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-    else:
-        context = {
-            "user": user,
-            "form": form,
-            "situacao": situacao,
-        }
-
-    return render(request,
-                  'gestao/ai/gestao/ferias/militares/tempo_servico/apagar.html',
-                  context)
-
-
-# Área Individual - Gestão - Férias - Ano Corrente - Apagar
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_ano_corrente_apagar(request, pk=None):
-    user = request.user.id
-    situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pk)
-    form = SituacaoDiariaLicencaParaFeriasAnoCorrenteForm(request.POST or None, request.FILES or None,
-                                                          instance=situacao)
-
-    if request.user.id == situacao.user_id and request.method == 'POST':
-        situacao.delete()
-        messages.success(request, 'Licença Para Férias apagada com sucesso!')
-
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-    else:
-        context = {
-            "user": user,
-            "form": form,
-            "situacao": situacao,
-        }
-
-    return render(request,
-                  'gestao/ai/gestao/ferias/militares/ano_corrente/apagar.html',
-                  context)
-
-
-# Área Individual - Gestão - Férias - Ano Anterior - Apagar
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_ano_anterior_apagar(request, pk=None):
-    user = request.user.id
-    situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pk)
-    form = SituacaoDiariaLicencaParaFeriasAnoAnteriorForm(request.POST or None, request.FILES or None,
-                                                          instance=situacao)
-
-    if request.user.id == situacao.user_id and request.method == 'POST':
-        situacao.delete()
-        messages.success(request, 'Licença Para Férias apagada com sucesso!')
-
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-    else:
-        context = {
-            "user": user,
-            "form": form,
-            "situacao": situacao,
-        }
-
-    return render(request,
-                  'gestao/ai/gestao/ferias/militares/ano_anterior/apagar.html',
-                  context)
-
-
 # Área Individual - Gestão - Mérito/Dispensa - Lista
 @login_required(login_url="/login/")
 def area_individual_gestao_merito_dispensa_individual(request):
@@ -1800,20 +1369,13 @@ def area_individual_gestao_merito_individual_verificacao(request, pkk=None):
     pk = request.user.id
     user = get_object_or_404(User, id=pk)
     merito = get_object_or_404(PessoaVinculadaGestaoDiasMerito, id=pkk)
-    licencas_associadas = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user_id=pk)
-        &
-        Q(gestao_dia_merito_id=pkk)
-    )
-
     context = {
         "user": user,
-        "merito": merito,
-        "licencas_associadas": licencas_associadas,
+        **dados_verificacao_licenca(merito, pk, "merito"),
     }
 
     return render(request,
-                  'gestao/ai/gestao/dias_merito_dispensa/merito/verificacao.html',
+                  'gestao/ai/gestao/dias_merito_dispensa/_verificacao.html',
                   context)
 
 
@@ -1823,20 +1385,13 @@ def area_individual_gestao_merito_fnd_individual_verificacao(request, pkk=None):
     pk = request.user.id
     user = get_object_or_404(User, id=pk)
     merito = get_object_or_404(PessoaVinculadaGestaoDiasMerito, id=pkk)
-    licencas_associadas = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user_id=pk)
-        &
-        Q(gestao_dia_merito_id=pkk)
-    )
-
     context = {
         "user": user,
-        "merito": merito,
-        "licencas_associadas": licencas_associadas,
+        **dados_verificacao_licenca(merito, pk, "merito_fnd"),
     }
 
     return render(request,
-                  'gestao/ai/gestao/dias_merito_dispensa/merito_fnd/verificacao.html',
+                  'gestao/ai/gestao/dias_merito_dispensa/_verificacao.html',
                   context)
 
 
@@ -1846,20 +1401,13 @@ def area_individual_gestao_dispensa_individual_verificacao(request, pkk=None):
     pk = request.user.id
     user = get_object_or_404(User, id=pk)
     dispensa = get_object_or_404(PessoaVinculadaGestaoDiasMerito, id=pkk)
-    licencas_associadas = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user_id=pk)
-        &
-        Q(gestao_dia_merito_id=pkk)
-    )
-
     context = {
         "user": user,
-        "dispensa": dispensa,
-        "licencas_associadas": licencas_associadas,
+        **dados_verificacao_licenca(dispensa, pk, "dispensa"),
     }
 
     return render(request,
-                  'gestao/ai/gestao/dias_merito_dispensa/dispensa/verificacao.html',
+                  'gestao/ai/gestao/dias_merito_dispensa/_verificacao.html',
                   context)
 
 
@@ -1868,6 +1416,9 @@ def area_individual_gestao_dispensa_individual_verificacao(request, pkk=None):
 def area_individual_licenca_ferias_passaporte(request, pkk=None):
     pk = request.user.id
     user = get_object_or_404(User, id=pk)
+    if PessoaVinculadaSituacaoDiariaIndividual.objects.filter(id=pkk, user_id=pk, anulado=True).exists():
+        messages.error(request, 'Esta licença está anulada: o passaporte não pode ser impresso.')
+        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
 
     hoje = timezone.now()
 
@@ -2159,3 +1710,318 @@ def area_individual_pedido_autorizacao_decidir(request, pk):
             update_fields=('estado', 'decidido_por', 'decidido_em', 'observacoes_decisao'),
         )
     return JsonResponse({'success': True})
+
+
+# Área Individual - Gestão - Férias - Apagar (modal; todos os tipos de férias)
+@login_required(login_url="/login/")
+def area_individual_gestao_ferias_apagar(request, pk=None):
+    from django.http import JsonResponse, HttpResponseForbidden
+    from django.template.loader import render_to_string
+    situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pk)
+    if situacao.user_id != request.user.id:
+        return HttpResponseForbidden()
+    if request.method == 'POST':
+        if not situacao.anulado:
+            situacao.delete()
+            messages.success(request, 'Licença Para Férias apagada com sucesso!')
+        return JsonResponse({'success': True})
+    inicio = f'{situacao.data_hora_inicio:%d/%m/%Y}' if situacao.data_hora_inicio else ''
+    fim = f'{situacao.data_hora_fim:%d/%m/%Y}' if situacao.data_hora_fim else ''
+    html = render_to_string('gestao/em/seclog/modals/_apagar.html', {
+        'titulo': 'Apagar férias',
+        'pergunta': f'Tem a certeza que pretende apagar o talão n.º {situacao.id} ({situacao.artigo.tipo if situacao.artigo_id else "férias"}, {inicio} a {fim})?',
+        'bloquear': situacao.anulado,
+        'aviso': 'Esta licença está anulada e não pode ser apagada.' if situacao.anulado else '',
+        'action_url': reverse('area_individual_gestao_ferias_apagar', kwargs={'pk': pk}),
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html})
+
+
+# ============================================================
+# FÉRIAS 2 (teste): marcação de férias de militares no calendário
+# ============================================================
+# Tipos de férias de militares, pela ordem de apresentação: (chave das stats, código do artigo, nome)
+FERIAS2_TIPOS = (
+    ("faam", "FAAM", "Férias do ano anterior"),
+    ("ftsm", "FTSM", "Férias do tempo de serviço"),
+    ("facm", "FACM", "Férias do ano corrente"),
+    ("fout", "ACTM", "Férias tipo outras"),
+)
+FERIAS2_UTILIZADORES = ("01508298", "00000000")  # em teste: só visível para estes utilizadores
+
+
+def _f2_acesso(user):
+    return user.is_authenticated and user.username in FERIAS2_UTILIZADORES
+
+
+FERIAS2_ARTIGO_ID = {"FAAM": 3, "FTSM": 2, "FACM": 1, "ACTM": 5}
+# civis: mesmos tipos (sem «tipo outras"), artigos próprios
+FERIAS2_ARTIGO_ID_CIVIS = {"faam": 9, "ftsm": 10, "facm": 8}
+
+
+def _f2_civil(user):
+    ident = getattr(user, "pessoa_vinculada_identificacao", None)
+    return getattr(getattr(ident, "situacao_geral", None), "situacao_geral", None) == "Civil"
+
+
+def _f2_militar(user):
+    ident = getattr(user, "pessoa_vinculada_identificacao", None)
+    return getattr(getattr(ident, "situacao_geral", None), "situacao_geral", None) == "Militar"
+
+
+FERIAS2_ORDEM = [t[0] for t in FERIAS2_TIPOS]
+FERIAS2_NOMES = {t[0]: t[2] for t in FERIAS2_TIPOS}
+
+
+def _f2_bloqueio_ordem(tipo, stats):
+    """Um tipo só pode ser planeado quando os tipos anteriores (pela ordem obrigatória) estão totalmente planeados."""
+    for anterior in FERIAS2_ORDEM[:FERIAS2_ORDEM.index(tipo)]:
+        st = stats.get(anterior, {})
+        if st.get("total", 0) > 0 and st.get("por_planear", 0) > 0:
+            return f"Primeiro tem de planear as {FERIAS2_NOMES[anterior]} (faltam {st['por_planear']} dia(s))."
+    return ""
+
+
+def _f2_feriados():
+    return set(FeriadosGlobal.objects.values_list("data", flat=True))
+
+
+def _f2_util(d, feriados):
+    return d.isoweekday() not in (6, 7) and d not in feriados
+
+
+def _f2_calcular(user, tipo, d1, d2, stats, feriados, excluir=None):
+    """Calcula a licença a partir do 1.º e do último dia de férias (datas).
+    Devolve dict com inicio, fim, dias, continuacao e erros (lista)."""
+    from datetime import datetime as _dt, time as _t, timedelta as _td
+    erros = []
+    if d2 < d1:
+        d1, d2 = d2, d1
+    if not _f2_util(d1, feriados) or not _f2_util(d2, feriados):
+        erros.append("O primeiro e o último dia têm de ser dias úteis.")
+    dias = 0
+    d = d1
+    while d <= d2:
+        if _f2_util(d, feriados):
+            dias += 1
+        d += _td(days=1)
+    if dias == 0:
+        erros.append("O período escolhido não tem dias úteis.")
+
+    tz = timezone.get_current_timezone()
+    inicio_d1 = timezone.make_aware(_dt.combine(d1, _t(8, 30)), tz)
+    # continuação: outra situação acaba às 08h30 do 1.º dia -> começa aí e fica marcada como continuação
+    outras = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(user=user, anulado=False)
+    if excluir is not None:
+        outras = outras.exclude(pk=excluir.pk)
+    if _f2_civil(user):
+        # civis: começam sempre às 08h30 do 1.º dia; continuação quando outra situação acaba nessa hora
+        inicio = inicio_d1
+        continuacao = outras.filter(data_hora_fim=inicio_d1).exists()
+    else:
+        # militares: toque de ordem do último dia útil anterior (sexta às 16h00, restantes dias às 17h00)
+        anterior = d1 - _td(days=1)
+        while not _f2_util(anterior, feriados):
+            anterior -= _td(days=1)
+        inicio = timezone.make_aware(_dt.combine(anterior, _t(16, 0) if anterior.isoweekday() == 5 else _t(17, 0)), tz)
+        # continuação: se outra situação acaba depois do toque de ordem e até às 08h30 do 1.º dia,
+        # a licença começa no fim dessa situação e fica marcada como continuação de licença
+        fim_anterior = outras.filter(data_hora_fim__gt=inicio, data_hora_fim__lte=inicio_d1,
+                                     data_hora_inicio__lt=inicio_d1).order_by("-data_hora_fim").values_list("data_hora_fim", flat=True).first()
+        continuacao = fim_anterior is not None
+        if continuacao:
+            inicio = fim_anterior
+    # apresentação às 08h30 do dia útil seguinte ao último dia
+    seguinte = d2 + _td(days=1)
+    while not _f2_util(seguinte, feriados):
+        seguinte += _td(days=1)
+    fim = timezone.make_aware(_dt.combine(seguinte, _t(8, 30)), tz)
+
+    # ordem obrigatória: ano anterior -> tempo de serviço -> ano corrente -> tipo outras
+    bloqueio = _f2_bloqueio_ordem(tipo, stats)
+    if bloqueio:
+        erros.append(bloqueio)
+    # ... também no tempo: depois das férias dos tipos anteriores e antes das dos tipos seguintes
+    indice = FERIAS2_ORDEM.index(tipo)
+    ano_ref = d1.year
+    inicio_ano = timezone.make_aware(_dt(ano_ref, 1, 1), tz)
+    fim_ano = timezone.make_aware(_dt(ano_ref, 12, 31, 23, 59), tz)
+    for l in outras.filter(artigo__isnull=False, data_hora_inicio__lte=fim_ano, data_hora_fim__gte=inicio_ano).select_related("artigo"):
+        chave_l = _f2_chave(l)
+        if not chave_l or chave_l == tipo:
+            continue
+        if FERIAS2_ORDEM.index(chave_l) < indice and l.data_hora_fim > inicio:
+            erros.append(f"As {FERIAS2_NOMES[tipo]} têm de ser depois das {FERIAS2_NOMES[chave_l]} (talão n.º {l.id}, até {timezone.localtime(l.data_hora_fim):%d/%m/%Y %H:%M}).")
+        elif FERIAS2_ORDEM.index(chave_l) > indice and l.data_hora_inicio < fim:
+            erros.append(f"As {FERIAS2_NOMES[tipo]} têm de ser antes das {FERIAS2_NOMES[chave_l]} (talão n.º {l.id}, a partir de {timezone.localtime(l.data_hora_inicio):%d/%m/%Y %H:%M}).")
+    saldo = stats.get(tipo, {}).get("por_planear", 0)
+    if excluir is not None:
+        saldo += _dias_efetivos_licenca(excluir)  # ao editar, os dias da própria licença voltam ao saldo
+    if dias > saldo:
+        erros.append(f"Só tem {saldo} dia(s) por planear neste tipo de férias (escolheu {dias}).")
+    if excluir is not None and fim != excluir.data_hora_fim:
+        seguinte_cont = outras.filter(continuacao_licenca=True, data_hora_inicio=excluir.data_hora_fim).first()
+        if seguinte_cont:
+            erros.append(f"A licença n.º {seguinte_cont.id} é continuação desta: a apresentação tem de manter-se a {timezone.localtime(excluir.data_hora_fim):%d/%m/%Y %H:%M} (ou altere/apague primeiro a n.º {seguinte_cont.id}).")
+    sobrepostas = outras.filter(data_hora_inicio__lt=fim, data_hora_fim__gt=inicio).select_related("situacao_diaria")
+    for o in sobrepostas[:3]:
+        erros.append(f"Sobrepõe-se a uma situação já marcada ({o.situacao_diaria or 'situação'}: {timezone.localtime(o.data_hora_inicio):%d/%m/%Y %H:%M} a {timezone.localtime(o.data_hora_fim):%d/%m/%Y %H:%M}).")
+    return {"d1": d1, "d2": d2, "inicio": inicio, "fim": fim, "dias": dias, "continuacao": continuacao, "erros": erros}
+
+
+def _f2_chave(licenca):
+    codigo = getattr(getattr(licenca, "artigo", None), "codigo_artigo", "") or ""
+    for chave, cods in (("faam", ("FAAM", "FAAC")), ("ftsm", ("FTSM", "FTSC")), ("facm", ("FACM", "FACC")), ("fout", ("FRVM", "ACTM"))):
+        if codigo in cods:
+            return chave
+    return None
+
+
+def _f2_licenca_editavel(request, pk, contexto):
+    """Licença de férias do próprio, não anulada, ainda não autorizada nem com passaporte, com o prazo aberto."""
+    try:
+        licenca = PessoaVinculadaSituacaoDiariaIndividual.objects.select_related("artigo").get(pk=int(pk), user=request.user)
+    except (ValueError, PessoaVinculadaSituacaoDiariaIndividual.DoesNotExist):
+        return None, "Licença inexistente."
+    if not _f2_chave(licenca):
+        return None, "Só é possível editar licenças para férias."
+    if licenca.anulado or licenca.autorizacao or licenca.verificacao:
+        return None, "Esta licença já não pode ser alterada (anulada, autorizada ou com passaporte)."
+    if not contexto["prazo_aberto"]:
+        return None, "O prazo para a marcação das férias está fechado."
+    return licenca, None
+
+
+def _f2_pedido(request, contexto):
+    """Lê e valida tipo/datas do pedido; devolve (calculo, erro)."""
+    from datetime import date as _date
+    excluir = None
+    editar = request.POST.get("editar") or request.GET.get("editar")
+    if editar:
+        excluir, erro = _f2_licenca_editavel(request, editar, contexto)
+        if erro:
+            return None, erro
+    tipo = _f2_chave(excluir) if excluir else (request.POST.get("tipo") or request.GET.get("tipo"))
+    if tipo == "fout" and _f2_civil(request.user):
+        return None, "As «Férias tipo outras» não se aplicam a civis."
+    if tipo not in dict((t[0], t) for t in FERIAS2_TIPOS):
+        return None, "Escolha o tipo de férias."
+    try:
+        d1 = _date.fromisoformat(request.POST.get("inicio") or request.GET.get("inicio"))
+        d2 = _date.fromisoformat(request.POST.get("fim") or request.GET.get("fim"))
+    except (TypeError, ValueError):
+        return None, "Escolha o primeiro e o último dia no calendário."
+    if d1.year != contexto["ano_escolhido"] and d2.year != contexto["ano_escolhido"]:
+        return None, "Os dias têm de ser do ano escolhido."
+    return _f2_calcular(request.user, tipo, d1, d2, contexto["stats"], _f2_feriados(), excluir=excluir), None
+
+
+def _f2_resposta(calc):
+    return {
+        "dias": calc["dias"], "continuacao": calc["continuacao"], "erros": calc["erros"],
+        "inicio": f"{timezone.localtime(calc['inicio']):%d/%m/%Y %H:%M}",
+        "fim": f"{timezone.localtime(calc['fim']):%d/%m/%Y %H:%M}",
+    }
+
+
+@login_required(login_url="/login/")
+@user_passes_test(_f2_acesso, login_url='/acesso_negado/')
+def area_individual_gestao_ferias2(request):
+    contexto = _ferias_contexto(request)
+    user = contexto["user"]
+    ident = getattr(user, "pessoa_vinculada_identificacao", None)
+    contexto["ferias2_civil"] = _f2_civil(user)
+    contexto["ferias2_militar"] = _f2_militar(user) or contexto["ferias2_civil"]  # pode marcar no calendário
+    contexto["ferias2_tipos"] = [
+        {"chave": c, "nome": n, "stats": contexto["stats"][c]} for c, _codigo, n in FERIAS2_TIPOS if contexto["stats"][c]["total"] > 0
+    ]
+    # dias já ocupados por qualquer situação (não só férias): não se podem escolher
+    from datetime import datetime as _dt, time as _t, timedelta as _td
+    ano = contexto["ano_escolhido"]
+    tzc = timezone.get_current_timezone()
+    ocupados = {}
+    for o in PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
+            user=user, anulado=False, data_hora_inicio__year__lte=ano, data_hora_fim__year__gte=ano).select_related("situacao_diaria"):
+        d = max(timezone.localtime(o.data_hora_inicio).date(), _dt(ano, 1, 1).date())
+        ultimo = min(timezone.localtime(o.data_hora_fim).date(), _dt(ano, 12, 31).date())
+        while d <= ultimo:
+            meio = timezone.make_aware(_dt.combine(d, _t(12, 0)), tzc)
+            if o.data_hora_inicio < meio < o.data_hora_fim:
+                ocupados.setdefault(d.isoformat(), {"s": str(o.situacao_diaria or "Situação"), "id": o.pk})
+            d += _td(days=1)
+    contexto["ferias2_ocupados"] = ocupados
+    contexto["ferias2_bloqueios"] = {c: _f2_bloqueio_ordem(c, contexto["stats"]) for c in FERIAS2_ORDEM}
+    for l in contexto["licencas_ferias"]:
+        l.f2_chave = _f2_chave(l)
+        l.f2_editavel = bool(l.f2_chave) and not (l.anulado or l.autorizacao or l.verificacao) and contexto["prazo_aberto"]
+    return render(request, "gestao/ai/gestao/ferias2/index.html", contexto)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(_f2_acesso, login_url='/acesso_negado/')
+def area_individual_gestao_ferias2_simular(request):
+    contexto = _ferias_contexto(request)
+    calc, erro = _f2_pedido(request, contexto)
+    if erro:
+        return JsonResponse({"erros": [erro]})
+    return JsonResponse(_f2_resposta(calc))
+
+
+@login_required(login_url="/login/")
+@user_passes_test(_f2_acesso, login_url='/acesso_negado/')
+def area_individual_gestao_ferias2_marcar(request):
+    if request.method != "POST":
+        return JsonResponse({"erros": ["Pedido inválido."]}, status=405)
+    contexto = _ferias_contexto(request)
+    user = contexto["user"]
+    ident = getattr(user, "pessoa_vinculada_identificacao", None)
+    if not (_f2_militar(user) or _f2_civil(user)):
+        return JsonResponse({"erros": ["A marcação no calendário está disponível apenas para militares e civis."]})
+    if not contexto["prazo_aberto"]:
+        return JsonResponse({"erros": ["O prazo para a marcação das férias está fechado."]})
+    calc, erro = _f2_pedido(request, contexto)
+    if erro:
+        return JsonResponse({"erros": [erro]})
+    if calc["erros"]:
+        return JsonResponse(_f2_resposta(calc))
+    codigo = dict((t[0], t[1]) for t in FERIAS2_TIPOS)[request.POST["tipo"]]
+    licenca = PessoaVinculadaSituacaoDiariaIndividual(
+        user=user, situacao_diaria_id=1,
+        artigo_id=FERIAS2_ARTIGO_ID_CIVIS[request.POST["tipo"]] if _f2_civil(user) else FERIAS2_ARTIGO_ID[codigo],
+        data_hora_inicio=calc["inicio"], data_hora_fim=calc["fim"], continuacao_licenca=calc["continuacao"],
+    )
+    try:
+        with transaction.atomic():
+            licenca.clean()  # mesma verificação de sobreposição do formulário
+            licenca.save()
+    except ValidationError as e:
+        return JsonResponse({"erros": list(e.messages)})
+    messages.success(request, f"Licença Para Férias adicionada com sucesso! (talão n.º {licenca.id})")
+    return JsonResponse({"success": True})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(_f2_acesso, login_url='/acesso_negado/')
+def area_individual_gestao_ferias2_editar(request, pk=None):
+    if request.method != "POST":
+        return JsonResponse({"erros": ["Pedido inválido."]}, status=405)
+    contexto = _ferias_contexto(request)
+    licenca, erro = _f2_licenca_editavel(request, pk, contexto)
+    if erro:
+        return JsonResponse({"erros": [erro]})
+    calc, erro = _f2_pedido(request, contexto)
+    if erro:
+        return JsonResponse({"erros": [erro]})
+    if calc["erros"]:
+        return JsonResponse(_f2_resposta(calc))
+    licenca.data_hora_inicio = calc["inicio"]
+    licenca.data_hora_fim = calc["fim"]
+    licenca.continuacao_licenca = calc["continuacao"]
+    try:
+        with transaction.atomic():
+            licenca.clean()
+            licenca.save(update_fields=["data_hora_inicio", "data_hora_fim", "continuacao_licenca"])
+    except ValidationError as e:
+        return JsonResponse({"erros": list(e.messages)})
+    messages.success(request, f"Licença n.º {licenca.id} alterada com sucesso!")
+    return JsonResponse({"success": True})

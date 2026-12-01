@@ -6,418 +6,64 @@
 
     {% csrf_token %}
 
-    <div class="cartoes-modal-header cartoes-modal-success">
-
-        <div class="cartoes-modal-icon">
-
-            {% if pedido %}
-
-                <i class="fa-solid fa-pen-to-square"></i>
-
-            {% else %}
-
-                <i class="fa-solid fa-plus"></i>
-
-            {% endif %}
-
-        </div>
-
-        <div class="cartoes-modal-title">
-
-            <h4>
-
-                {% if pedido %}
-
-                    EDITAR CARTÃO DE ACESSO
-
-                {% else %}
-
-                    ADICIONAR CARTÃO DE ACESSO
-
-                {% endif %}
-
-            </h4>
-
-            <small>
-                Preenche os dados do pedido de cartão magnético.
-            </small>
-
-        </div>
-
-        <div class="cartoes-modal-header-actions">
-            <button
-                type="button"
-                class="cartoes-modal-close"
-                data-dismiss="modal"
-                aria-label="Fechar"
-                title="Fechar"
-            >
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-        </div>
-
+    <div class="modal-header">
+        <h4 class="modal-title">{% if pedido %}Editar cartão de acesso{% else %}Adicionar cartão de acesso{% endif %}</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
     </div>
 
     <div class="modal-body cartoes-modal-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger py-2">{% for erro in form.non_field_errors %}<div>{{ erro }}</div>{% endfor %}</div>{% endif %}
 
-        {% if form.non_field_errors %}
+        {# Pessoa (como nas situações diárias): linha discreta por cima #}
+        <p class="small text-muted mb-1">
+            {% if pessoa_vinculada %}{{ pessoa_vinculada.nim_posto_forma_arma_nome_completo }}{% elif pessoa_nao_vinculada %}{{ pessoa_nao_vinculada.nim|default:"" }} {{ pessoa_nao_vinculada.nome|default:"" }}{% endif %}
+        </p>
+        <h5 class="mb-3">{% if pedido %}Cartão {{ pedido.numero_formatado|default:pedido.numero }}{% else %}Novo pedido de cartão de acesso{% endif %}</h5>
 
-            <div class="alert alert-danger">
+        <div class="d-none">{{ form.user_interno }}{{ form.user_externo }}</div>
 
-                {% for erro in form.non_field_errors %}
-
-                    <div>
-                        <i class="fa-solid fa-triangle-exclamation"></i>
-                        {{ erro }}
-                    </div>
-
-                {% endfor %}
-
-            </div>
-
-        {% endif %}
-
-        <div class="alert alert-info">
-
-            <i class="fa-solid fa-user"></i>
-
-            {% if pessoa_vinculada %}
-
-                <strong>
-                    {{ pessoa_vinculada.nim_posto_forma_arma_nome_completo }}
-                </strong>
-
-            {% elif pessoa_nao_vinculada %}
-
-                <strong>
-                    {{ pessoa_nao_vinculada.nim|default:"" }}
-                    {{ pessoa_nao_vinculada.nome|default:"" }}
-                </strong>
-
-            {% endif %}
-
+        <div class="row g-3">
+            {% include 'gestao/em/sois/_campo.html' with campo=form.data rotulo='Data do pedido' classe='col-sm-6 col-lg-3' %}
+            {% include 'gestao/em/sois/_campo.html' with campo=form.numero rotulo='N.º do cartão' ajuda='0 se ainda não existir cartão.' classe='col-sm-6 col-lg-3' %}
+            {% include 'gestao/em/sois/_campo.html' with campo=form.cartao_iden rotulo='Cartão ID' classe='col-sm-6 col-lg-3' %}
+            {% include 'gestao/em/sois/_campo.html' with campo=form.sicave_iden rotulo='SICAVE ID' classe='col-sm-6 col-lg-3' %}
         </div>
 
-        <div style="display:none;">
-            {{ form.user_interno }}
-            {{ form.user_externo }}
-        </div>
-
-        <div class="row">
-
-            <div class="col-lg-3">
-
-                <div class="form-group">
-
-                    <label>
-                        Data do pedido
-                    </label>
-
-                    {{ form.data }}
-
-                    {% if form.data.errors %}
-
-                        <span class="cartoes-errors">
-                            {{ form.data.errors }}
-                        </span>
-
-                    {% endif %}
-
-                </div>
-
-            </div>
-
-            <div class="col-lg-3">
-
-                <div class="form-group">
-
-                    <label>
-                        N.º do cartão
-                    </label>
-
-                    {{ form.numero }}
-
-                    <small class="text-muted">
-                        Coloca 0 se ainda não existir cartão.
-                    </small>
-
-                    {% if form.numero.errors %}
-
-                        <span class="cartoes-errors">
-                            {{ form.numero.errors }}
-                        </span>
-
-                    {% endif %}
-
-                </div>
-
-            </div>
-
-            <div class="col-lg-3">
-
-                <div class="form-group">
-
-                    <label>
-                        Cartão ID
-                    </label>
-
-                    {{ form.cartao_iden }}
-
-                    {% if form.cartao_iden.errors %}
-
-                        <span class="cartoes-errors">
-                            {{ form.cartao_iden.errors }}
-                        </span>
-
-                    {% endif %}
-
-                </div>
-
-            </div>
-
-            <div class="col-lg-3">
-
-                <div class="form-group">
-
-                    <label>
-                        SICAVE ID
-                    </label>
-
-                    {{ form.sicave_iden }}
-
-                    {% if form.sicave_iden.errors %}
-
-                        <span class="cartoes-errors">
-                            {{ form.sicave_iden.errors }}
-                        </span>
-
-                    {% endif %}
-
-                </div>
-
-            </div>
-
-        </div>
-
-        <hr>
-
-        <div class="row">
-
-            <div class="col-lg-6">
-
-                <label class="cartoes-check-label">
-
-                    {{ form.frequencia_curso }}
-
-                    <span>
-                        Frequência de Curso
-                    </span>
-
-                </label>
-
-                <div class="row">
-
+        <div class="border-top mt-3 pt-3">
+            <div class="bg-primary-subtle rounded px-3 py-2" role="group" aria-labelledby="cartaoMotivoTitulo">
+                <p id="cartaoMotivoTitulo" class="fw-semibold mb-2">Motivo do pedido</p>
+                <div class="row g-3">
                     <div class="col-lg-6">
-
-                        <div class="form-group">
-
-                            <label>
-                                Data de início
-                            </label>
-
-                            {{ form.frequencia_curso_data_inicio }}
-
-                            {% if form.frequencia_curso_data_inicio.errors %}
-
-                                <span class="cartoes-errors">
-                                    {{ form.frequencia_curso_data_inicio.errors }}
-                                </span>
-
-                            {% endif %}
-
+                        {% include 'gestao/em/sois/_opcao.html' with campo=form.frequencia_curso rotulo='Frequência de curso' classe='mb-2' %}
+                        <div class="row g-2">
+                            {% include 'gestao/em/sois/_campo.html' with campo=form.frequencia_curso_data_inicio rotulo='Data de início' classe='col-6' %}
+                            {% include 'gestao/em/sois/_campo.html' with campo=form.frequencia_curso_data_fim rotulo='Data de fim' classe='col-6' %}
                         </div>
-
                     </div>
-
                     <div class="col-lg-6">
-
-                        <div class="form-group">
-
-                            <label>
-                                Data de fim
-                            </label>
-
-                            {{ form.frequencia_curso_data_fim }}
-
-                            {% if form.frequencia_curso_data_fim.errors %}
-
-                                <span class="cartoes-errors">
-                                    {{ form.frequencia_curso_data_fim.errors }}
-                                </span>
-
-                            {% endif %}
-
+                        {% include 'gestao/em/sois/_opcao.html' with campo=form.diligencia rotulo='Diligência' classe='mb-2' %}
+                        <div class="row g-2">
+                            {% include 'gestao/em/sois/_campo.html' with campo=form.diligencia_data_inicio rotulo='Data de início' classe='col-6' %}
+                            {% include 'gestao/em/sois/_campo.html' with campo=form.diligencia_data_fim rotulo='Data de fim' classe='col-6' %}
                         </div>
-
                     </div>
-
+                    <div class="col-lg-6">
+                        {% include 'gestao/em/sois/_opcao.html' with campo=form.colocacao_unidade rotulo='Colocação na unidade' %}
+                    </div>
+                    <div class="col-lg-6">
+                        {% include 'gestao/em/sois/_opcao.html' with campo=form.outra_situacao rotulo='Outra situação' classe='mb-2' %}
+                        {% include 'gestao/em/sois/_campo.html' with campo=form.outra_situacao_descricao rotulo='Descrição' %}
+                    </div>
                 </div>
-
             </div>
-
-            <div class="col-lg-6">
-
-                <label class="cartoes-check-label">
-
-                    {{ form.diligencia }}
-
-                    <span>
-                        Diligência
-                    </span>
-
-                </label>
-
-                <div class="row">
-
-                    <div class="col-lg-6">
-
-                        <div class="form-group">
-
-                            <label>
-                                Data de início
-                            </label>
-
-                            {{ form.diligencia_data_inicio }}
-
-                            {% if form.diligencia_data_inicio.errors %}
-
-                                <span class="cartoes-errors">
-                                    {{ form.diligencia_data_inicio.errors }}
-                                </span>
-
-                            {% endif %}
-
-                        </div>
-
-                    </div>
-
-                    <div class="col-lg-6">
-
-                        <div class="form-group">
-
-                            <label>
-                                Data de fim
-                            </label>
-
-                            {{ form.diligencia_data_fim }}
-
-                            {% if form.diligencia_data_fim.errors %}
-
-                                <span class="cartoes-errors">
-                                    {{ form.diligencia_data_fim.errors }}
-                                </span>
-
-                            {% endif %}
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
         </div>
 
-        <div class="row">
-
-            <div class="col-lg-6">
-
-                <label class="cartoes-check-label">
-
-                    {{ form.colocacao_unidade }}
-
-                    <span>
-                        Colocação na Unidade
-                    </span>
-
-                </label>
-
-            </div>
-
-            <div class="col-lg-6">
-
-                <label class="cartoes-check-label">
-
-                    {{ form.outra_situacao }}
-
-                    <span>
-                        Outra situação
-                    </span>
-
-                </label>
-
-                <div class="form-group">
-
-                    <label>
-                        Descrição
-                    </label>
-
-                    {{ form.outra_situacao_descricao }}
-
-                    {% if form.outra_situacao_descricao.errors %}
-
-                        <span class="cartoes-errors">
-                            {{ form.outra_situacao_descricao.errors }}
-                        </span>
-
-                    {% endif %}
-
-                </div>
-
-            </div>
-
-        </div>
-
-        <div class="form-group">
-
-            <label>
-                Observações
-            </label>
-
-            {{ form.observacoes }}
-
-            {% if form.observacoes.errors %}
-
-                <span class="cartoes-errors">
-                    {{ form.observacoes.errors }}
-                </span>
-
-            {% endif %}
-
-        </div>
-
+        <div class="mt-3">{% include 'gestao/em/sois/_campo.html' with campo=form.observacoes rotulo='Observações' %}</div>
     </div>
 
-    <div class="modal-footer cartoes-modal-footer">
-
-        <button
-            type="button"
-            class="btn btn-white"
-            data-dismiss="modal"
-        >
-            <i class="fa-solid fa-xmark"></i>
-            Fechar
-        </button>
-
-        <button
-            type="submit"
-            class="btn btn-primary"
-        >
-            <i class="fa-solid fa-floppy-disk"></i>
-            Gravar
-        </button>
-
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
     </div>
 
 </form>

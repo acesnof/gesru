@@ -6,7 +6,7 @@ import datetime as dt
 from datetime import timedelta
 
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_ccs_secretaria
 
 ARTIGO_DIA_UTIL_ANTERIOR = "Artigo referidos a toque de ordem do dia útil anterior"
 ARTIGO_SEM_FDS_FERIADOS = "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)"

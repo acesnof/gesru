@@ -1,183 +1,50 @@
+{% load crispy_forms_tags %}
 <div class="modal-header">
-    <h4 class="modal-title">Editar Colocação em Massa</h4>
-    <button type="button" class="close" data-dismiss="modal">×</button>
+    <h4 class="modal-title">Editar colocação em massa</h4>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
 </div>
 
 <div class="modal-body">
-    <form id="form-editar-colocacao" method="post">
+    <form id="form-editar-colocacao" method="post" onsubmit="event.preventDefault(); guardarColocacao();">
         {% csrf_token %}
-
-        {% for id in ids %}
-            <input type="hidden" name="ids" value="{{ id }}">
-        {% endfor %}
-
-        <div class="alert alert-info">
-            <strong>Utilizadores selecionados:</strong>
-            <br>
-            {% for pessoa in pessoas %}
-                - {{ pessoa.nim_posto_forma_arma_nome_completo }}<br>
-            {% endfor %}
-        </div>
-
+        {% for id in ids %}<input type="hidden" name="ids" value="{{ id }}">{% endfor %}
         {{ form.user }}
-
-        <div class="row">
-            <div class="col-md-6">
-                <div class="form-group">
-                    <label>{{ form.unidade_estabelecimento_orgao.label }}</label>
-                    {{ form.unidade_estabelecimento_orgao }}
-                    {{ form.unidade_estabelecimento_orgao.errors }}
-                </div>
-            </div>
-
-            <div class="col-md-3">
-                <div class="form-group">
-                    <label>{{ form.data_colocacao_unidade_estabelecimento_orgao.label }}</label>
-                    {{ form.data_colocacao_unidade_estabelecimento_orgao }}
-                    {{ form.data_colocacao_unidade_estabelecimento_orgao.errors }}
-                </div>
-            </div>
-
-            <div class="col-md-3">
-                <div class="form-group">
-                    <label>{{ form.ordem_servico_colocacao_unidade_estabelecimento_orgao.label }}</label>
-                    {{ form.ordem_servico_colocacao_unidade_estabelecimento_orgao }}
-                    {{ form.ordem_servico_colocacao_unidade_estabelecimento_orgao.errors }}
-                </div>
-            </div>
+        <div class="mb-3">
+            <div class="small fw-semibold mb-1">Utilizadores selecionados ({{ pessoas|length }})</div>
+            <ul class="list-unstyled small border rounded p-2 mb-0" style="max-height: 9rem; overflow-y: auto;">
+                {% for pessoa in pessoas %}<li>{{ pessoa.nim_posto_forma_arma_nome_completo }}</li>{% endfor %}
+            </ul>
         </div>
-
-        <div class="row">
-            <div class="col-md-6">
-                <div class="form-group">
-                    <label>{{ form.subunidade.label }}</label>
-                    {{ form.subunidade }}
-                    {{ form.subunidade.errors }}
-                </div>
-            </div>
-
-            <div class="col-md-3">
-                <div class="form-group">
-                    <label>{{ form.data_colocacao_subunidade.label }}</label>
-                    {{ form.data_colocacao_subunidade }}
-                    {{ form.data_colocacao_subunidade.errors }}
-                </div>
-            </div>
-
-            <div class="col-md-3">
-                <div class="form-group">
-                    <label>{{ form.ordem_servico_colocacao_subunidade.label }}</label>
-                    {{ form.ordem_servico_colocacao_subunidade }}
-                    {{ form.ordem_servico_colocacao_subunidade.errors }}
-                </div>
-            </div>
+        {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="row g-3">
+            <div class="col-md-6">{{ form.unidade_estabelecimento_orgao|as_crispy_field }}</div>
+            <div class="col-md-3">{{ form.data_colocacao_unidade_estabelecimento_orgao|as_crispy_field }}</div>
+            <div class="col-md-3">{{ form.ordem_servico_colocacao_unidade_estabelecimento_orgao|as_crispy_field }}</div>
+            <div class="col-md-6">{{ form.subunidade|as_crispy_field }}</div>
+            <div class="col-md-3">{{ form.data_colocacao_subunidade|as_crispy_field }}</div>
+            <div class="col-md-3">{{ form.ordem_servico_colocacao_subunidade|as_crispy_field }}</div>
+            <div class="col-md-3">{{ form.data_colocacao_btm|as_crispy_field }}</div>
+            <div class="col-md-3">{{ form.ordem_servico_colocacao_btm|as_crispy_field }}</div>
+            <div class="col-md-3">{{ form.gmp|as_crispy_field }}</div>
+            <div class="col-md-3">{{ form.agps|as_crispy_field }}</div>
         </div>
-
-        <div class="row">
-            <div class="col-md-3">
-                <div class="form-group">
-                    <label>{{ form.data_colocacao_btm.label }}</label>
-                    {{ form.data_colocacao_btm }}
-                    {{ form.data_colocacao_btm.errors }}
+        <hr class="my-3">
+        <div class="small fw-semibold mb-2">Colocação interna</div>
+        <div class="row g-2">
+            {% for campo in form %}{% if campo.name in "cmd_seccmd cenge compge_cmd_seccmd compge_pel1 compge_pel2 compge_pel3" %}
+                <div class="col-sm-6 col-md-4">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" name="{{ campo.html_name }}" id="{{ campo.id_for_label }}"{% if campo.value %} checked{% endif %}>
+                        <label class="form-check-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                    </div>
+                    {% for erro in campo.errors %}<div class="invalid-feedback d-block">{{ erro }}</div>{% endfor %}
                 </div>
-            </div>
-
-            <div class="col-md-3">
-                <div class="form-group">
-                    <label>{{ form.ordem_servico_colocacao_btm.label }}</label>
-                    {{ form.ordem_servico_colocacao_btm }}
-                    {{ form.ordem_servico_colocacao_btm.errors }}
-                </div>
-            </div>
-
-            <div class="col-md-3">
-                <div class="form-group">
-                    <label>{{ form.gmp.label }}</label>
-                    {{ form.gmp }}
-                    {{ form.gmp.errors }}
-                </div>
-            </div>
-
-            <div class="col-md-3">
-                <div class="form-group">
-                    <label>{{ form.agps.label }}</label>
-                    {{ form.agps }}
-                    {{ form.agps.errors }}
-                </div>
-            </div>
+            {% endif %}{% endfor %}
         </div>
-
-        <hr>
-
-        <div class="row">
-            <div class="col-md-3">
-                <div class="form-group">
-                    <label for="{{ form.cmd_seccmd.id_for_label }}">
-                        {{ form.cmd_seccmd }} {{ form.cmd_seccmd.label }}
-                    </label>
-                    {{ form.cmd_seccmd.errors }}
-                </div>
-            </div>
-
-            <div class="col-md-3">
-                <div class="form-group">
-                    <label for="{{ form.cenge.id_for_label }}">
-                        {{ form.cenge }} {{ form.cenge.label }}
-                    </label>
-                    {{ form.cenge.errors }}
-                </div>
-            </div>
-
-            <div class="col-md-3">
-                <div class="form-group">
-                    <label for="{{ form.compge_cmd_seccmd.id_for_label }}">
-                        {{ form.compge_cmd_seccmd }} {{ form.compge_cmd_seccmd.label }}
-                    </label>
-                    {{ form.compge_cmd_seccmd.errors }}
-                </div>
-            </div>
-
-            <div class="col-md-3">
-                <div class="form-group">
-                    <label for="{{ form.compge_pel1.id_for_label }}">
-                        {{ form.compge_pel1 }} {{ form.compge_pel1.label }}
-                    </label>
-                    {{ form.compge_pel1.errors }}
-                </div>
-            </div>
-        </div>
-
-        <div class="row">
-            <div class="col-md-3">
-                <div class="form-group">
-                    <label for="{{ form.compge_pel2.id_for_label }}">
-                        {{ form.compge_pel2 }} {{ form.compge_pel2.label }}
-                    </label>
-                    {{ form.compge_pel2.errors }}
-                </div>
-            </div>
-
-            <div class="col-md-3">
-                <div class="form-group">
-                    <label for="{{ form.compge_pel3.id_for_label }}">
-                        {{ form.compge_pel3 }} {{ form.compge_pel3.label }}
-                    </label>
-                    {{ form.compge_pel3.errors }}
-                </div>
-            </div>
-        </div>
-
-        {% if form.non_field_errors %}
-            <div class="alert alert-danger">
-                {{ form.non_field_errors }}
-            </div>
-        {% endif %}
     </form>
 </div>
 
 <div class="modal-footer">
-    <button type="button" class="btn btn-white" data-dismiss="modal">Cancelar</button>
-    <button type="button" class="btn btn-warning" onclick="guardarColocacao();">
-        <i class="fa fa-save"></i> Guardar
-    </button>
+    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+    <button type="button" class="btn btn-primary btn-sm" onclick="guardarColocacao();"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
 </div>

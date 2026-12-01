@@ -1,7 +1,10 @@
 from modulos.pessoas.vinculadas.ordenacao import ordenar_pessoas_por_situacao
 from modulos.administracao.forms import *
-from modulos.administracao.filters import *
-from modulos.administracao.decorators import *
+from modulos.permissoes import (
+    admin,
+    admin_adicionar_pessoas_nao_vinculadas,
+    admin_adicionar_utilizadores,
+)
 from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
@@ -640,40 +643,37 @@ from django.contrib.auth.models import Group
 @login_required(login_url="/login/")
 @user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
 def admin_pessoas_vinculadas_adicionar(request):
-    last_id = User.objects.latest('id')
-    last_id_m1 = last_id.id + 1
-
-    organizacoes_grupos = OrganizacaoGruposSeguranca.objects.prefetch_related(
-        Prefetch('grupos_seguranca', queryset=Group.objects.order_by('name'))
-    ).order_by('ordem')
-
+    """Fluxo «Adicionar pessoa» (modal): NIM -> já existe / confirmar -> cria o utilizador e devolve os 3 passos de edição
+    (Dados gerais, Identificação, Colocação geral) da Secção de Pessoal, abertos em modal na lista."""
+    from django.db import transaction
+    from django.http import JsonResponse
+    from django.template.loader import render_to_string
+    from modulos.gestao.v_views.views_em_secpes import PASSWORD_INICIAL_UTILIZADOR
+    contexto = {'password_inicial': PASSWORD_INICIAL_UTILIZADOR, 'nim': '', 'erro': '', 'existente': None, 'confirmar': False}
     if request.method == 'POST':
-        form = UserForm(request.POST)
-
-        context = {
-            'titulo': 'Adicionar Conta',
-            'form': form,
-            'organizacoes_grupos': organizacoes_grupos,
-        }
-
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Pessoa vinculada adicionada com sucesso!')
-
-            return HttpResponseRedirect(
-                reverse("admin_dados_biograficos_geral_editar", kwargs={'pk': last_id_m1})
-            )
-
-        return render(request, 'administracao/pessoas_vinculadas/adicionar.html', context)
-
-    form = UserForm()
-
-    context = {
-        'form': form,
-        'organizacoes_grupos': organizacoes_grupos,
-    }
-
-    return render(request, 'administracao/pessoas_vinculadas/adicionar.html', context)
+        nim = (request.POST.get('nim') or '').strip()
+        contexto['nim'] = nim
+        if not nim.isdigit() or len(nim) != 8:
+            contexto['erro'] = 'O NIM tem de ter 8 dígitos.'
+        else:
+            existente = User.objects.filter(username=nim).first()
+            if existente:
+                contexto['existente'] = existente
+            elif request.POST.get('confirmar') != '1':
+                contexto['confirmar'] = True
+            else:
+                with transaction.atomic():
+                    utilizador = User(username=nim)
+                    utilizador.set_password(PASSWORD_INICIAL_UTILIZADOR)
+                    utilizador.save()  # os sinais criam os registos associados (pessoa vinculada, identificação, colocação...)
+                return JsonResponse({'estado': 'criado', 'passos': [
+                    {'titulo': 'Dados gerais', 'url': reverse('em_secpes_dados_biograficos_geral_editar', kwargs={'pk': utilizador.pk})},
+                    {'titulo': 'Identificação', 'url': reverse('em_secpes_dados_biograficos_identificacao_editar', kwargs={'pk': utilizador.pk})},
+                    {'titulo': 'Colocação geral', 'url': reverse('em_secpes_colocacao_geral_editar', kwargs={'pk': utilizador.pk})},
+                ]})
+    html = render_to_string('administracao/pessoas_vinculadas/modals/_adicionar.html', contexto, request=request)
+    estado = 'existe' if contexto['existente'] else ('confirmar' if contexto['confirmar'] else 'nim')
+    return JsonResponse({'estado': estado, 'html': html})
 
 
 # Administração - Pessoas - Editar
@@ -1041,8 +1041,19 @@ def auditoria_login_utilizadores(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin, login_url='/acesso_negado/')
+@require_http_methods(["GET", "POST"])
 def auditoria_grupos_utilizadores(request):
     grupo_id = request.GET.get("grupo")
+    grupo_selecionado = None
+    if grupo_id or request.method == "POST":
+        try:
+            grupo_id = int(grupo_id)
+            if not 0 < grupo_id < 2**63:
+                raise ValueError
+        except (TypeError, ValueError):
+            raise Http404("Grupo inválido.")
+        grupo_selecionado = get_object_or_404(Group, id=grupo_id)
+
     pesquisa_grupo = (request.GET.get("pesquisa_grupo") or "").strip()
     sem_grupo = request.GET.get("sem_grupo") == "1"
 
@@ -1091,6 +1102,32 @@ def auditoria_grupos_utilizadores(request):
         Prefetch("user__groups", queryset=Group.objects.order_by("name"))
     )
 
+    if request.method == "POST":
+        destino = reverse("auditoria_grupos_utilizadores", query={"grupo": grupo_selecionado.pk})
+        try:
+            ids = {int(valor) for valor in request.POST.getlist("pessoas")}
+            if any(not 0 < pk < 2**63 for pk in ids):
+                raise ValueError
+        except ValueError:
+            messages.error(request, "A seleção contém utilizadores inválidos.")
+            return HttpResponseRedirect(destino)
+
+        if not ids:
+            messages.warning(request, "Seleciona pelo menos um utilizador para retirar do grupo.")
+            return HttpResponseRedirect(destino)
+
+        with transaction.atomic():
+            membros = list(pessoas_vinculadas_base.filter(
+                pk__in=ids, user__groups=grupo_selecionado,
+            ).values_list("user_id", flat=True))
+            if membros:
+                grupo_selecionado.user_set.remove(*membros)
+        if membros:
+            messages.success(request, f"Utilizadores retirados de «{grupo_selecionado.name}»: {len(membros)}.")
+        else:
+            messages.info(request, "A seleção já não contém membros elegíveis deste grupo.")
+        return HttpResponseRedirect(destino)
+
     grupos = Group.objects.all().order_by("name")
 
     grupos_resumo = []
@@ -1101,11 +1138,9 @@ def auditoria_grupos_utilizadores(request):
             "total": pessoas_vinculadas_base.filter(user__groups=grupo).count(),
         })
 
-    grupo_selecionado = None
     pessoas_vinculadas = pessoas_vinculadas_base
 
-    if grupo_id:
-        grupo_selecionado = get_object_or_404(Group, id=grupo_id)
+    if grupo_selecionado:
         pessoas_vinculadas = pessoas_vinculadas.filter(
             user__groups=grupo_selecionado
         )
@@ -1159,7 +1194,7 @@ from django.contrib.auth.models import User
 from django.db.models import F
 from django.shortcuts import render
 
-from modulos.administracao.decorators import admin
+from modulos.permissoes import admin
 from modulos.pessoas.vinculadas.models import (
     PessoaVinculada,
     PessoaVinculadaIdentificacao,
@@ -1309,49 +1344,65 @@ def pessoas_nao_vinculadas_lista(request):
                   'administracao/pessoas_nao_vinculadas/lista.html', context)
 
 
+def _pnv_ajax(request):
+    return request.headers.get('x-requested-with') == 'XMLHttpRequest'
+
+
+def _pnv_modal(request, form, titulo, action_url, subtitulo=''):
+    from django.template.loader import render_to_string
+    from django.http import JsonResponse
+    html = render_to_string('administracao/pessoas_nao_vinculadas/modals/_form.html', {
+        'form': form, 'titulo': titulo, 'subtitulo': subtitulo, 'action_url': action_url,
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html}, status=400 if request.method == 'POST' else 200)
+
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_adicionar_pessoas_nao_vinculadas, login_url='/acesso_negado/')
 def pessoas_nao_vinculadas_adicionar(request):
+    from django.http import JsonResponse
+    if not _pnv_ajax(request):
+        return HttpResponseRedirect(reverse("pessoas_nao_vinculadas_lista") + '?adicionar=1')
     form = PessoaNaoVinculadaForm(request.POST or None, request.FILES or None)
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Pessoa Não Vinculada adicionada com sucesso!')
-        return HttpResponseRedirect(reverse("pessoas_nao_vinculadas_lista"))
-
-    context = {
-        "form": form,
-    }
-
-    return render(request, 'administracao/pessoas_nao_vinculadas/adicionar.html', context)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _pnv_modal(request, form, 'Adicionar pessoa não vinculada', reverse('pessoas_nao_vinculadas_adicionar'))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_adicionar_pessoas_nao_vinculadas, login_url='/acesso_negado/')
 def pessoas_nao_vinculadas_editar(request, pk=None):
+    from django.http import JsonResponse
     pessoa_nao_vinculada = get_object_or_404(PessoaNaoVinculada, id=pk)
-    form = PessoaNaoVinculadaForm(request.POST or None, request.FILES or None, instance=pessoa_nao_vinculada)
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Pessoa Não Vinculada editada com sucesso!')
+    if not _pnv_ajax(request):
         return HttpResponseRedirect(reverse("pessoas_nao_vinculadas_lista"))
-
-    context = {
-        "form": form,
-    }
-
-    return render(request, 'administracao/pessoas_nao_vinculadas/editar.html', context)
+    form = PessoaNaoVinculadaForm(request.POST or None, request.FILES or None, instance=pessoa_nao_vinculada)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _pnv_modal(request, form, 'Editar pessoa não vinculada', reverse('pessoas_nao_vinculadas_editar', kwargs={'pk': pk}),
+                      subtitulo=f'{pessoa_nao_vinculada.nim or ""} {pessoa_nao_vinculada.nome or ""}'.strip())
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_adicionar_pessoas_nao_vinculadas, login_url='/acesso_negado/')
 def pessoas_nao_vinculadas_apagar(request, pk=None):
-    pessoa_nao_vinculada = get_object_or_404(PessoaNaoVinculada, id=pk).delete()
-    context = {
-        'pessoa_nao_vinculada': pessoa_nao_vinculada,
-    }
-    return HttpResponseRedirect(reverse("pessoas_nao_vinculadas_lista"))
+    from django.http import JsonResponse
+    from django.template.loader import render_to_string
+    pessoa = get_object_or_404(PessoaNaoVinculada, id=pk)
+    if request.method == 'POST':
+        pessoa.delete()
+        return JsonResponse({'success': True}) if _pnv_ajax(request) else HttpResponseRedirect(reverse("pessoas_nao_vinculadas_lista"))
+    if not _pnv_ajax(request):
+        return HttpResponseRedirect(reverse("pessoas_nao_vinculadas_lista"))
+    html = render_to_string('gestao/em/seclog/modals/_apagar.html', {
+        'titulo': 'Apagar pessoa não vinculada',
+        'pergunta': f'Tem a certeza que pretende apagar {pessoa.nim or ""} {pessoa.nome or ""}?'.replace('  ', ' '),
+        'aviso': 'Confirme previamente que não existem dados associados a esta pessoa.',
+        'action_url': reverse('pessoas_nao_vinculadas_apagar', kwargs={'pk': pk}),
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html})
 
 
 @login_required(login_url="/login/")

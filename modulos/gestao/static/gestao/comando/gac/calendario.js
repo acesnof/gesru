@@ -95,8 +95,10 @@
                     if (e.extendedProps.convite_decisao) button.append(node('small', 'Comandante: ' + decisionLabel(e.extendedProps.convite_decisao)));
                 }
                 if (e.extendedProps.cancelado) { button.classList.add('gac-day-cancelled'); button.append(node('small', 'CANCELADO', 'gac-cancelled-label')); }
-                const totalPeople = (e.extendedProps.participantes || []).length + (e.extendedProps.participantes_externos || '').split('\n').filter(s => s.trim()).length;
-                if (totalPeople) button.append(node('small', `${totalPeople} participante${totalPeople === 1 ? '' : 's'}`));
+                // participantes: a identificação de cada um por linha (cortada com reticências se não couber)
+                [...(e.extendedProps.participantes || []).map(p => p.nome),
+                 ...(e.extendedProps.participantes_externos || '').split('\n').map(x => x.trim()).filter(Boolean)]
+                    .forEach(nome => { const linha = node('small', nome, 'gac-linha-pessoa'); linha.title = nome; button.append(linha); });
                 if (e.extendedProps.tipo === 'prazo_resposta') button.classList.add('gac-day-deadline');
                 if (e.extendedProps.tipo === 'prazo_resposta' || e.extendedProps.guia_marcha_pendente) button.querySelector('strong').prepend(warningIcon());
                 button.onclick = () => openEvent(e.extendedProps.evento_origem || e); container.append(button);
@@ -105,8 +107,14 @@
         }
         function selectDay(day) { selectedDay = day.slice(0, 10); renderDay(); }
         function colorText(color) {
-            const rgb = color.replace('#', '').match(/.{2}/g).map(c => parseInt(c, 16));
-            return (rgb[0] * .299 + rgb[1] * .587 + rgb[2] * .114) > 155 ? '#233445' : '#ffffff';
+            const rgb = /^#?([0-9a-f]{6})$/i.exec(color || '')?.[1].match(/../g);
+            if (!rgb) return '#ffffff';
+            const [r, g, b] = rgb.map(hex => {
+                const channel = parseInt(hex, 16) / 255;
+                return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+            });
+            const luminance = .2126 * r + .7152 * g + .0722 * b;
+            return luminance > .179 ? '#000000' : '#ffffff';
         }
         function warningIcon() {
             const icon = node('i', '', 'fa fa-exclamation-triangle gac-event-warning');
@@ -186,6 +194,14 @@
             previewAnchor = info.el; previewAnchor.setAttribute('aria-describedby', preview.id); preview.hidden = false;
             positionPreview();
         }
+        const holidayData = $id('gesrud-feriados-calendario');
+        const holidays = holidayData ? JSON.parse(holidayData.textContent) : {};
+        function nonWorkingDayClasses({date}) {
+            const day = date.getUTCDay();
+            const isoDate = date.toISOString().slice(0, 10);
+            return day === 0 || day === 6 || Object.hasOwn(holidays, isoDate) ? ['gac-non-working-day'] : [];
+        }
+
         const calendar = new FullCalendar.Calendar($id('gac-calendar'), {
             locale: 'pt', timeZone: 'Europe/Lisbon', initialDate: selectedDay, initialView: 'dayGridMonth', firstDay: 1,
             headerToolbar: {left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth'},
@@ -194,6 +210,8 @@
             selectable: true, selectMinDistance: 5, editable: true, eventResizableFromStart: true,
             eventDisplay: 'block', slotDuration: '00:30:00', scrollTime: '08:00:00',
             displayEventTime: false,
+            dayCellClassNames: nonWorkingDayClasses,
+            dayHeaderClassNames: nonWorkingDayClasses,
             eventContent: info => {
                 const title = node('span', '', 'fc-event-title fc-sticky');
                 if (info.event.extendedProps.tipo === 'prazo_resposta' || info.event.extendedProps.guia_marcha_pendente) title.append(warningIcon());
@@ -233,6 +251,10 @@
             eventWillUnmount: info => { if (previewAnchor === info.el) hidePreview(); },
             eventDidMount: info => {
                 info.el.removeAttribute('title');
+                info.el.classList.add('gac-calendar-event');
+                const categoryColor = info.event.backgroundColor || info.event.borderColor || '#64748b';
+                info.el.style.setProperty('--gac-category-color', categoryColor);
+                info.el.style.setProperty('--gac-category-ink', colorText(categoryColor));
                 if (info.event.extendedProps.tipo === 'prazo_resposta') info.el.style.setProperty('--deadline-color', info.event.borderColor);
                 info.el.tabIndex = 0; info.el.setAttribute('role', 'button');
                 info.el.setAttribute('aria-label', 'Editar evento: ' + info.event.title);
@@ -255,10 +277,41 @@
             catch (error) { info.revert(); notice(error.message, true); }
             finally { busy = false; calendar.setOption('editable', true); }
         }
+        // Data/hora de início e de fim: um só campo cada (calendário da aplicação); em dia inteiro só a data
+        // cada extremo tem um campo com hora e outro só com data (dia inteiro); mostra-se um de cada vez
+        const camposData = {inicio: [$id('gac-start'), $id('gac-start-dia')], fim: [$id('gac-end'), $id('gac-end-dia')]};
+        const campoAtivo = (qual, allDay) => camposData[qual][allDay ? 1 : 0];
+        const campoInicio = {addEventListener: (t, f) => camposData.inicio.forEach(c => c.addEventListener(t, f))};
+        function lerCampo(campo) {
+            const fp = campo._flatpickr;
+            if (fp) { const d = fp.selectedDates[0]; return d ? {data: fp.formatDate(d, 'Y-m-d'), hora: fp.formatDate(d, 'H:i')} : null; }
+            return campo.value ? {data: campo.value.slice(0, 10), hora: campo.value.slice(11, 16) || ''} : null;
+        }
+        function lerData(qual) { return lerCampo(campoAtivo(qual, $id('gac-all-day').checked)); }
+        function escreverData(qual, data, hora, allDay) {
+            const campo = campoAtivo(qual, allDay);
+            if (!data) { if (campo._flatpickr) campo._flatpickr.clear(false); else campo.value = ''; return; }
+            if (hora) camposData[qual][0].dataset.gacHora = hora;
+            const valor = allDay ? data : data + 'T' + (hora || camposData[qual][0].dataset.gacHora || '09:00');
+            if (campo._flatpickr) campo._flatpickr.setDate(valor, false);
+            else campo.value = valor;
+        }
+        function configurarCampos(allDay) {
+            ['inicio', 'fim'].forEach(qual => {
+                const [comHora, dia] = camposData[qual];
+                const anterior = lerCampo(allDay ? comHora : dia);
+                if (!allDay && anterior && !anterior.hora) anterior.hora = comHora.dataset.gacHora || '';
+                if (allDay && anterior?.hora) comHora.dataset.gacHora = anterior.hora;
+                comHora.hidden = allDay; comHora.required = !allDay;
+                dia.hidden = !allDay; dia.required = allDay;
+                if (anterior) escreverData(qual, anterior.data, allDay ? '' : anterior.hora, allDay);
+            });
+        }
         function toggleAllDay() {
             const allDay = $id('gac-all-day').checked;
-            $id('gac-time-fields').classList.toggle('d-none', allDay);
-            $id('gac-start-time').required = !allDay; $id('gac-end-time').required = !allDay;
+            configurarCampos(allDay);
+            $id('gac-start-label').textContent = allDay ? 'Data de início *' : 'Data/hora de início *';
+            $id('gac-end-label').textContent = allDay ? 'Data de fim *' : 'Data/hora de fim *';
             $id('gac-date-help').textContent = allDay ? 'O evento inclui a data de fim escolhida.' : 'Horas de Portugal continental. O fim deve ser posterior ao início.';
         }
         function openEvent(event, start, end, allDay) {
@@ -287,18 +340,29 @@
             isCancelled = Boolean(e.extendedProps.cancelado);
             $id('gac-cancelled-status').classList.toggle('d-none', !isCancelled);
             $id('gac-cancel-event').textContent = isCancelled ? 'Reativar evento' : 'Cancelar evento';
-            $id('gac-start-date').value = e.start.slice(0, 10);
-            $id('gac-end-date').value = e.end ? (e.allDay ? addDays(e.end, -1) : e.end.slice(0, 10)) : e.start.slice(0, 10);
-            $id('gac-start-time').value = e.start.slice(11, 16) || '09:00';
-            if (e.end && !e.allDay) $id('gac-end-time').value = e.end.slice(11, 16);
-            else if (!e.allDay) {
-                const d = new Date(e.start.slice(0, 10) + 'T' + ($id('gac-start-time').value || '09:00') + ':00Z'); d.setUTCHours(d.getUTCHours() + 1);
-                $id('gac-end-date').value = d.toISOString().slice(0, 10); $id('gac-end-time').value = d.toISOString().slice(11, 16);
+            const inicioData = e.start.slice(0, 10), inicioHora = e.start.slice(11, 16) || '09:00';
+            let fimData = e.end ? (e.allDay ? addDays(e.end, -1) : e.end.slice(0, 10)) : inicioData;
+            let fimHora = e.end && !e.allDay ? e.end.slice(11, 16) : '';
+            if (!e.allDay && !fimHora) {
+                const d = new Date(inicioData + 'T' + inicioHora + ':00Z'); d.setUTCHours(d.getUTCHours() + 1);
+                fimData = d.toISOString().slice(0, 10); fimHora = d.toISOString().slice(11, 16);
             }
+            // o reset do formulário repõe os calendários num setTimeout: os valores aplicam-se a seguir
+            const outrasDatas = [...form.querySelectorAll('input[data-gesru-calendario-nativo]')]
+                .filter(c => !camposData.inicio.includes(c) && !camposData.fim.includes(c)).map(c => [c, c.value]);
+            setTimeout(() => {
+                toggleAllDay();
+                escreverData('inicio', inicioData, inicioHora, e.allDay);
+                escreverData('fim', fimData, fimHora, e.allDay);
+                outrasDatas.forEach(([c, v]) => {
+                    if (!c._flatpickr) { c.value = v; return; }
+                    if (v) c._flatpickr.setDate(v, false); else c._flatpickr.clear(false);
+                });
+            }, 0);
             $id('gac-event-heading').textContent = e.id ? 'Editar evento' : 'Novo evento';
             $id('gac-cancel-event').classList.toggle('d-none', !e.id); toggleAllDay();
             $id('gac-delete-event').classList.toggle('d-none', !e.id);
-            window.jQuery('#gac-event-modal').modal('show');
+            bootstrap.Modal.getOrCreateInstance($id('gac-event-modal')).show();
         }
         window.jQuery('#gac-event-modal').on('shown.bs.modal', () => $id('gac-title').focus());
         $id('gac-all-day').onchange = toggleAllDay;
@@ -376,14 +440,26 @@
                 label.append(check, node('span', p.nome)); options.append(label);
             });
             if (!options.childElementCount) options.append(node('p', 'Não foram encontradas pessoas ativas.', 'gac-muted p-2'));
-            $id('gac-people-count').textContent = `${selectedPeople.size} pessoa(s) da unidade selecionada(s)`;
+            // identificação de cada pessoa selecionada, uma por linha (pela ordem da lista)
+            const selecionadas = all.filter(p => selectedPeople.has(String(p.id)));
+            $id('gac-people-count').replaceChildren(...selecionadas.map(p => node('span', p.nome, 'gac-linha-pessoa')));
         }
         $id('gac-people-search').oninput = renderPeople;
-        $id('gac-start-date').onchange = function () { if ($id('gac-end-date').value < this.value) $id('gac-end-date').value = this.value; };
+        // o fim acompanha o início quando ficaria antes dele (1 hora depois; em dia inteiro, o mesmo dia)
+        campoInicio.addEventListener('change', () => {
+            const a = lerData('inicio'), b = lerData('fim'), allDay = $id('gac-all-day').checked;
+            if (!a) return;
+            if (allDay) { if (!b || b.data < a.data) escreverData('fim', a.data, '', true); return; }
+            if (!b || b.data + 'T' + b.hora <= a.data + 'T' + a.hora) {
+                const d = new Date(a.data + 'T' + a.hora + ':00Z'); d.setUTCHours(d.getUTCHours() + 1);
+                escreverData('fim', d.toISOString().slice(0, 10), d.toISOString().slice(11, 16), false);
+            }
+        });
         function eventPayload() {
             const data = new FormData(form), allDay = $id('gac-all-day').checked;
-            data.set('inicio', $id('gac-start-date').value + 'T' + (allDay ? '00:00:00' : $id('gac-start-time').value + ':00'));
-            data.set('fim', (allDay ? addDays($id('gac-end-date').value, 1) : $id('gac-end-date').value) + 'T' + (allDay ? '00:00:00' : $id('gac-end-time').value + ':00'));
+            const a = lerData('inicio'), b = lerData('fim');
+            data.set('inicio', a ? a.data + 'T' + (allDay ? '00:00' : a.hora) + ':00' : '');
+            data.set('fim', b ? (allDay ? addDays(b.data, 1) : b.data) + 'T' + (allDay ? '00:00' : b.hora) + ':00' : '');
             return data;
         }
         form.addEventListener('input', () => { $id('gac-reply-preview').classList.add('d-none'); $id('gac-copy-reply-status').textContent = ''; });
@@ -418,20 +494,20 @@
             const data = eventPayload();
             busy = true; $id('gac-save-event').disabled = true; $id('gac-save-event').textContent = 'A guardar…';
             errors('gac-event-errors', ''); saveStatus('');
-            try { await api(data.get('id') ? urls.events + data.get('id') + '/' : urls.events, data); window.jQuery('#gac-event-modal').modal('hide'); notice('Evento guardado.'); await refreshCalendarAndAlerts(); }
+            try { await api(data.get('id') ? urls.events + data.get('id') + '/' : urls.events, data); bootstrap.Modal.getOrCreateInstance($id('gac-event-modal')).hide(); notice('Evento guardado.'); await refreshCalendarAndAlerts(); }
             catch (error) { showSaveError(error.message); }
-            finally { busy = false; $id('gac-save-event').disabled = false; $id('gac-save-event').textContent = 'Guardar evento'; }
+            finally { busy = false; $id('gac-save-event').disabled = false; $id('gac-save-event').innerHTML = '<i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Gravar evento'; }
         };
         $id('gac-cancel-event').onclick = async function () {
             if (busy || !window.confirm(isCancelled ? 'Reativar este evento?' : 'Cancelar este evento? Todos os detalhes e participantes serão mantidos. Alterações por guardar não serão aplicadas.')) return;
             busy = true; const data = new FormData(); data.set('acao', isCancelled ? 'reativar' : 'cancelar');
-            try { await api(urls.events + form.elements.id.value + '/', data); window.jQuery('#gac-event-modal').modal('hide'); notice(isCancelled ? 'Evento reativado.' : 'Evento cancelado. O registo foi mantido.'); await refreshCalendarAndAlerts(); }
+            try { await api(urls.events + form.elements.id.value + '/', data); bootstrap.Modal.getOrCreateInstance($id('gac-event-modal')).hide(); notice(isCancelled ? 'Evento reativado.' : 'Evento cancelado. O registo foi mantido.'); await refreshCalendarAndAlerts(); }
             catch (error) { errors('gac-event-errors', error.message); } finally { busy = false; }
         };
         $id('gac-delete-event').onclick = async function () {
             if (busy || !window.confirm('Apagar definitivamente este evento, os seus detalhes e a indicação de prazo? Esta ação não pode ser anulada.')) return;
             busy = true; const data = new FormData(); data.set('acao', 'apagar');
-            try { await api(urls.events + form.elements.id.value + '/', data); window.jQuery('#gac-event-modal').modal('hide'); notice('Evento apagado.'); await refreshCalendarAndAlerts(); }
+            try { await api(urls.events + form.elements.id.value + '/', data); bootstrap.Modal.getOrCreateInstance($id('gac-event-modal')).hide(); notice('Evento apagado.'); await refreshCalendarAndAlerts(); }
             catch (error) { errors('gac-event-errors', error.message); } finally { busy = false; }
         };
         function renderCategories() {
@@ -490,7 +566,7 @@
         };
         $id('gac-commander-search').oninput = renderCommanderOptions;
         $id('gac-clear-commander').onclick = () => setCommander(null);
-        function manageCategories() { categoryForm.reset(); setCommander(null); errors('gac-category-errors', ''); window.jQuery('#gac-category-modal').modal('show'); }
+        function manageCategories() { categoryForm.reset(); setCommander(null); errors('gac-category-errors', ''); bootstrap.Modal.getOrCreateInstance($id('gac-category-modal')).show(); }
         $id('gac-category-reset').onclick = () => { categoryForm.reset(); setCommander(null); errors('gac-category-errors', ''); };
         categoryForm.onsubmit = async function (e) {
             e.preventDefault(); if (busy) return;

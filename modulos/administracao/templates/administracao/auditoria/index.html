@@ -1,316 +1,56 @@
-{% extends 'base.html' %}
+{% extends 'administracao/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
 
-{% block content %}
-
+{% block administracao_estilos %}
     <style>
-        .audit-page {
-            --theme-green: #2eb395;
-            --theme-green-dark: #24977d;
-            --theme-dark: #2f4050;
-            --theme-border: #d7dde2;
-            --theme-soft: #f8fafc;
-            --theme-danger: #ed5565;
-            --theme-warning: #f8ac59;
-            --theme-blue: #1c84c6;
-        }
-
-        .audit-header {
-            background: linear-gradient(135deg, var(--theme-dark) 0%, var(--theme-green) 100%);
-            color: #ffffff;
-            padding: 18px 22px;
-            margin-bottom: 16px;
-            border-left: 5px solid var(--theme-green);
-            box-shadow: 0 6px 18px rgba(47, 64, 80, 0.18);
-        }
-
-        .audit-header h1 {
-            margin: 0;
-            font-size: 22px;
-            font-weight: 900;
-            letter-spacing: .2px;
-            color: #ffffff;
-        }
-
-        .audit-header p {
-            margin: 4px 0 0 0;
-            font-size: 12px;
-            opacity: .92;
-            color: #ffffff;
-        }
-
-        .audit-card {
-            background: #ffffff;
-            border: 1px solid var(--theme-border);
-            box-shadow: 0 4px 13px rgba(0, 0, 0, .055);
-            margin-bottom: 16px;
-        }
-
-        .audit-card-header {
-            background: #fbfcfd;
-            border-bottom: 1px solid var(--theme-border);
-            padding: 14px 16px;
-            display: grid;
-            grid-template-columns: 1fr auto;
-            gap: 12px;
-            align-items: center;
-        }
-
-        .audit-card-title {
-            margin: 0;
-            font-size: 16px;
-            font-weight: 900;
-            color: var(--theme-dark);
-        }
-
-        .audit-card-title i {
-            color: var(--theme-green);
-        }
-
-        .audit-card-subtitle {
-            font-size: 11px;
-            color: #7a8792;
-            margin-top: 3px;
-        }
-
-        .audit-card-body {
-            padding: 14px;
-        }
-
-        .audit-tools-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 12px;
-        }
-
-        .audit-tool-card {
-            background: #ffffff;
-            border: 1px solid var(--theme-border);
-            padding: 15px;
-            display: grid;
-            grid-template-columns: 44px 1fr;
-            gap: 12px;
-            align-items: start;
-            transition: .16s;
-            min-height: 116px;
-        }
-
-        .audit-tool-card:hover {
-            border-color: rgba(46, 179, 149, .55);
-            background: rgba(46, 179, 149, .035);
-            box-shadow: 0 4px 12px rgba(46, 179, 149, .10);
-            transform: translateY(-1px);
-        }
-
-        .audit-tool-icon {
-            width: 44px;
-            height: 44px;
-            background: rgba(46, 179, 149, .12);
-            border: 1px solid rgba(46, 179, 149, .35);
-            color: #1f6f60;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 17px;
-        }
-
-        .audit-tool-title {
-            font-size: 14px;
-            font-weight: 900;
-            color: var(--theme-dark);
-            margin: 0 0 4px 0;
-        }
-
-        .audit-tool-text {
-            color: #7a8792;
-            font-size: 12px;
-            font-weight: 700;
-            line-height: 1.4;
-            margin-bottom: 12px;
-        }
-
-        .audit-actions {
-            display: flex;
-            gap: 7px;
-            justify-content: flex-start;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        .audit-btn {
-            border: 1px solid transparent;
-            padding: 8px 11px;
-            font-size: 12px;
-            font-weight: 800;
-            cursor: pointer;
-            transition: .18s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            line-height: 1;
-        }
-
-        .audit-btn-green {
-            background: var(--theme-green);
-            color: #ffffff;
-            border-color: var(--theme-green);
-        }
-
-        .audit-btn-green:hover {
-            background: var(--theme-green-dark);
-            border-color: var(--theme-green-dark);
-            color: #ffffff;
-        }
-
-        .audit-btn-light {
-            background: #eef3f7;
-            color: var(--theme-dark);
-            border-color: var(--theme-border);
-        }
-
-        .audit-btn-light:hover {
-            background: #e2e8ed;
-            color: var(--theme-dark);
-        }
-
-        .audit-note {
-            background: rgba(46, 179, 149, 0.08);
-            border-left: 4px solid var(--theme-green);
-            color: #1f6f60;
-            padding: 10px 12px;
-            font-size: 12px;
-            font-weight: 800;
-            margin-bottom: 14px;
-        }
-
-        .audit-page .form-control,
-        .audit-page input,
-        .audit-page select,
-        .audit-page textarea,
-        .audit-page .btn,
-        .audit-page .label,
-        .audit-page .badge,
-        .audit-page .alert,
-        .audit-page .ibox,
-        .audit-page .ibox-title,
-        .audit-page .ibox-content,
-        .audit-page .audit-header,
-        .audit-page .audit-card,
-        .audit-page .audit-card-header,
-        .audit-page .audit-card-body,
-        .audit-page .audit-tool-card,
-        .audit-page .audit-tool-icon,
-        .audit-page .audit-btn,
-        .audit-page .audit-note {
-            border-radius: 0 !important;
-        }
-
-        @media (max-width: 991px) {
-            .audit-card-header {
-                grid-template-columns: 1fr;
-            }
-        }
+        .aud-ferramentas { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; }
+        .aud-ferramenta { display: flex; gap: 1rem; align-items: flex-start; border: 1px solid var(--ins-border-color); border-radius: .5rem; padding: 1rem 1.25rem; background: var(--ins-tertiary-bg, #f6f7fb); transition: border-color .15s, box-shadow .15s; }
+        .aud-ferramenta:hover { border-color: rgba(var(--ins-primary-rgb), .45); box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .05); }
+        .aud-ferramenta-icone { display: grid; place-items: center; flex: 0 0 44px; height: 44px; border-radius: .5rem; background: rgba(var(--ins-primary-rgb), .12); color: var(--ins-primary); font-size: 1.375rem; }
+        .aud-ferramenta h3 { font-size: .9375rem; font-weight: 600; margin: 0 0 .25rem; }
+        .aud-ferramenta p { font-size: .8125rem; color: var(--ins-secondary-color); margin: 0 0 .75rem; }
+        .aud-tabela td { vertical-align: middle; }
+        .aud-tabela tr.aud-hoje td { background: rgba(var(--ins-warning-rgb), .10); }
+        .aud-tabela tr.aud-colaborador td { background: rgba(var(--ins-danger-rgb), .08); }
     </style>
+{% endblock administracao_estilos %}
 
-    <div id="wrapper" class="audit-page">
-        {% include 'administracao/auditoria/barra_lateral.html' %}
+{% block administracao_classes %}audit-page{% endblock %}
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
+{% block administracao_titulo %}
+    {% include 'titulo_pagina.html' with titulo_pagina='Auditoria' %}
+{% endblock administracao_titulo %}
+
+{% block administracao_conteudo %}
+    <div class="card">
+        <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <div class="me-auto">
+                <h2 class="card-title h5 mb-0">Auditoria</h2>
+                <small class="text-muted">Consultar a atividade e verificar o último acesso dos utilizadores</small>
             </div>
-
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>ADMINISTRAÇÃO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="#">Administração</a></li>
-                        <li class="breadcrumb-item active"><strong>Auditoria</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2"></div>
-            </div>
-
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="audit-header">
-                    <h1><i class="fa fa-shield-alt"></i> Auditoria</h1>
-                    <p>Ferramentas de auditoria e controlo da aplicação.</p>
-                </div>
-
-                {% if messages %}
-                    <div class="alert alert-success alert-dismissable">
-                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>
-                        {% for message in messages %}
-                            <div><i class="fas fa-check"></i> {{ message }}</div>
-                        {% endfor %}
+            {% for message in messages %}<span class="badge badge-soft-success fs-xs"><i class="ti ti-check me-1" aria-hidden="true"></i>{{ message }}</span>{% endfor %}
+        </div>
+        <div class="card-body">
+            <div class="aud-ferramentas">
+                <div class="aud-ferramenta">
+                    <span class="aud-ferramenta-icone" aria-hidden="true"><i class="ti ti-database"></i></span>
+                    <div>
+                        <h3>Registo de Atividade</h3>
+                        <p>Registo completo de atividade guardado pelo auditlog.</p>
+                        <a href="/admin/auditlog/logentry/" target="_blank" rel="noopener" class="btn btn-soft-primary btn-sm"><i class="ti ti-database me-1" aria-hidden="true"></i>Abrir registo</a>
                     </div>
-                {% endif %}
-
-                <div class="audit-card">
-                    <div class="audit-card-header">
-                        <div>
-                            <h3 class="audit-card-title">
-                                <i class="fa fa-tools"></i> Ferramentas disponíveis
-                            </h3>
-                            <div class="audit-card-subtitle">
-                                Acesso rápido às áreas de controlo e verificação.
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="audit-card-body">
-                        <div class="audit-note">
-                            <i class="fa fa-info-circle"></i>
-                            Utilize estas opções para consultar atividade e verificar o último acesso dos utilizadores.
-                        </div>
-
-                        <div class="audit-tools-grid">
-                            <div class="audit-tool-card">
-                                <div class="audit-tool-icon">
-                                    <i class="fas fa-database"></i>
-                                </div>
-                                <div>
-                                    <h4 class="audit-tool-title">Registo de Atividade</h4>
-                                    <div class="audit-tool-text">
-                                        Abre o registo completo de atividade guardado pelo auditlog.
-                                    </div>
-                                    <div class="audit-actions">
-                                        <button class="audit-btn audit-btn-green"
-                                                type="button"
-                                                onclick="window.open('/admin/auditlog/logentry/','_blank');">
-                                            <i class="fas fa-database"></i> Abrir registo
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="audit-tool-card">
-                                <div class="audit-tool-icon">
-                                    <i class="fas fa-clock"></i>
-                                </div>
-                                <div>
-                                    <h4 class="audit-tool-title">Login dos Utilizadores</h4>
-                                    <div class="audit-tool-text">
-                                        Consulta o último login efetuado pelos utilizadores da base de dados.
-                                    </div>
-                                    <div class="audit-actions">
-                                        <button class="audit-btn audit-btn-green"
-                                                type="button"
-                                                onclick="location.href = '/administracao/auditoria/login_utilizadores/';">
-                                            <i class="fas fa-clock"></i> Consultar logins
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                </div>
+                <div class="aud-ferramenta">
+                    <span class="aud-ferramenta-icone" aria-hidden="true"><i class="ti ti-clock"></i></span>
+                    <div>
+                        <h3>Login dos Utilizadores</h3>
+                        <p>Último login efetuado pelos utilizadores da base de dados.</p>
+                        <a href="/administracao/auditoria/login_utilizadores/" class="btn btn-soft-primary btn-sm"><i class="ti ti-clock me-1" aria-hidden="true"></i>Consultar logins</a>
                     </div>
                 </div>
             </div>
-
-            {% include 'footer.html' %}
         </div>
     </div>
-{% endblock content %}
+{% endblock administracao_conteudo %}

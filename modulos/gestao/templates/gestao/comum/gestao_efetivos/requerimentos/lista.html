@@ -1,0 +1,316 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+{% load admin_tags %}
+
+
+{% load perfil_secretaria %}
+
+{% block content %}
+
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+<div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                    <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE PESSOAL</h4>
+                    <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item">Estado Maior</li>
+                        <li class="breadcrumb-item">Secção de Pessoal</li>
+                        <li class="breadcrumb-item "><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                        <li class="breadcrumb-item active"><strong>Requerimentos</strong></li>
+                    </ol></nav>
+            </div>
+            <div class="container-fluid">
+                {% card_perfil_secretaria user %}
+
+                <style>
+                    .req-barra .req-data { width: 9.5rem; }
+                    .req-barra :is(.form-control, .btn, .badge[role="status"]) { min-height: 32px; }
+                    #tabela-requerimentos th { white-space: nowrap; }
+                    #tabela-requerimentos td { font-size: .75rem; }
+                    #tabela-requerimentos .req-nowrap { white-space: nowrap; }
+                    #tabela-requerimentos .req-assunto { min-width: 18rem; }
+                    #req-filtro-saida[data-estado="Saiu"] { color: var(--ins-success); }
+                    #req-filtro-saida[data-estado="Não saiu"] { color: var(--ins-danger); }
+                    #req-filtro-saida[data-estado="Anulado"] { color: var(--ins-warning); }
+                </style>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title h5 mb-0">Requerimentos</h2>
+                        <small class="text-muted">Gestão dos requerimentos do pessoal da unidade</small>
+                    </div>
+
+                    <div class="card-body">
+
+                        <div class="req-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                            <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+                                <label for="data-inicio" class="mb-0 small fw-medium">De</label>
+                                <input type="date" name="data_inicio" id="data-inicio" class="form-control form-control-sm req-data" value="{{ request.GET.data_inicio }}">
+                                <label for="data-fim" class="mb-0 small fw-medium">até</label>
+                                <input type="date" name="data_fim" id="data-fim" class="form-control form-control-sm req-data" value="{{ request.GET.data_fim }}">
+                                <button type="submit" class="btn btn-soft-success btn-sm">
+                                    <i class="ti ti-filter me-1" aria-hidden="true"></i>Filtrar
+                                </button>
+                            </form>
+
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='filtro-global' pesquisa_placeholder='Pesquisar por número, NIM, nome, assunto...' %}
+
+                            <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" id="req-filtro-saida" data-estado=""
+                                    title="Alternar filtro de saída: Todas, Saiu, Não saiu, Anulado">
+                                <i class="ti ti-arrows-exchange" aria-hidden="true"></i><span>Saída: Todas</span>
+                            </button>
+
+                            <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" id="req-limpar-filtros">
+                                <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
+                            </button>
+
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" id="total-situacoes" role="status">{{ requerimentos|length }} registos</span>
+
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <button type="button" class="btn btn-soft-primary btn-sm js-req-modal" data-url="{% url 'em_secpes_pessoal_gestao_efetivos_requerimentos_adicionar' %}">
+                                    <i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar requerimento
+                                </button>
+                                <a href="{% static 'pdf/Modelo_D5.pdf' %}" target="_blank" class="btn btn-soft-success btn-sm">
+                                    <i class="ti ti-file-type-pdf me-1" aria-hidden="true"></i>Modelo D5 Limpo
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table id="tabela-requerimentos" class="table table-sm table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                <tr>
+                                    <th>Número</th>
+                                    <th>Identificação</th>
+                                    <th>FPS</th>
+                                    <th>SubUn</th>
+                                    <th>Data</th>
+                                    <th>Entrada</th>
+                                    <th>Assunto</th>
+                                    <th class="text-center">Saída</th>
+                                    <th>Data saída</th>
+                                    <th class="text-center">Obs.</th>
+                                    <th class="text-end"><span class="visually-hidden">Ações</span></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for r in requerimentos %}
+                                    <tr class="req-linha"
+                                        data-saida="{% if r.nao_saiu %}Anulado{% elif r.saida %}Saiu{% else %}Não saiu{% endif %}"
+                                        data-data="{{ r.data_requerimento }}">
+                                        <td class="req-nowrap">{{ r.numero }}</td>
+                                        <td class="req-nowrap fw-semibold">{{ r.identificacao }}</td>
+                                        <td class="req-nowrap">{{ r.fps }}</td>
+                                        <td class="req-nowrap">{{ r.subun }}</td>
+                                        <td class="req-nowrap">{{ r.data_requerimento }}</td>
+                                        <td class="req-nowrap">{{ r.data_entrada }}</td>
+                                        <td class="req-assunto">
+                                            {{ r.assunto }}
+                                            {% if r.curso %}
+                                                <div class="small text-muted">
+                                                    <i class="ti ti-player-play text-success" aria-hidden="true"></i> {{ r.data_inicio_curso|date:'d/m/Y' }}
+                                                    <i class="ti ti-player-stop text-danger ms-2" aria-hidden="true"></i> {{ r.data_fim_curso|date:'d/m/Y' }}
+                                                </div>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-center req-nowrap">
+                                            {% if r.nao_saiu %}
+                                                <span class="badge badge-soft-warning"><i class="ti ti-ban" aria-hidden="true"></i> Anulado</span>
+                                            {% elif r.saida %}
+                                                <span class="badge badge-soft-success"><i class="ti ti-check" aria-hidden="true"></i> Saiu</span>
+                                            {% else %}
+                                                <span class="badge badge-soft-danger"><i class="ti ti-x" aria-hidden="true"></i> Não saiu</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="req-nowrap">{{ r.data_saida }}</td>
+                                        <td class="text-center">
+                                            {% if r.observacoes %}
+                                                <i class="ti ti-info-circle fs-lg text-info" title="{{ r.observacoes }}" aria-label="{{ r.observacoes }}"></i>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end req-nowrap">
+                                            <a class="btn btn-soft-success btn-sm" title="Modelo D5 Geral" aria-label="Modelo D5 Geral" target="_blank"
+                                               href="/gestao/em/secpes/pessoal/gestao_efetivos/{{ r.user_id }}/requerimentos/{{ r.id }}/mod16_geral/">
+                                                <i class="ti ti-file-text" aria-hidden="true"></i>
+                                            </a>
+                                            <a class="btn btn-soft-info btn-sm" title="Exportar Modelo D5 em PDF editável" aria-label="Exportar Modelo D5 em PDF editável"
+                                               href="{% url 'em_secpes_pessoal_gestao_efetivos_requerimentos_mod16_pdf' r.user_id r.id %}">
+                                                <i class="ti ti-file-type-pdf" aria-hidden="true"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-soft-primary btn-sm js-req-modal" title="Editar" aria-label="Editar"
+                                                    data-url="{% url 'em_secpes_pessoal_gestao_efetivos_requerimentos_editar' r.user_id r.id %}">
+                                                <i class="ti ti-edit" aria-hidden="true"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-soft-danger btn-sm js-req-modal" title="Apagar" aria-label="Apagar"
+                                                    data-url="{% url 'em_secpes_pessoal_gestao_efetivos_requerimentos_apagar' r.user_id r.id %}">
+                                                <i class="ti ti-trash" aria-hidden="true"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="11" class="text-center text-muted py-3">Nenhum requerimento encontrado.</td>
+                                    </tr>
+                                {% endfor %}
+                                <tr id="req-sem-resultados" hidden>
+                                    <td colspan="11" class="text-center text-muted py-3">Nenhum requerimento corresponde aos filtros.</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <script>
+                            document.addEventListener("DOMContentLoaded", function () {
+                                const pesquisa = document.getElementById("filtro-global");
+                                const botaoSaida = document.getElementById("req-filtro-saida");
+                                const contagem = document.getElementById("total-situacoes");
+                                const semResultados = document.getElementById("req-sem-resultados");
+                                const dataInicio = document.getElementById("data-inicio");
+                                const dataFim = document.getElementById("data-fim");
+                                const estadosSaida = ["", "Saiu", "Não saiu", "Anulado"];
+                                const normalizar = texto => (texto || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+
+                                function dataBrParaIso(texto) {
+                                    const partes = (texto || "").split("/");
+                                    return partes.length === 3 ? `${partes[2]}-${partes[1]}-${partes[0]}` : "";
+                                }
+
+                                function filtrarTabela() {
+                                    const termo = normalizar(pesquisa.value);
+                                    const saida = botaoSaida.dataset.estado;
+                                    const linhas = document.querySelectorAll("#tabela-requerimentos tbody tr.req-linha");
+                                    let total = 0;
+
+                                    linhas.forEach(linha => {
+                                        const data = dataBrParaIso(linha.dataset.data);
+                                        const mostrar = (!termo || normalizar(linha.textContent).includes(termo))
+                                            && (!saida || linha.dataset.saida === saida)
+                                            && (!dataInicio.value || (data && data >= dataInicio.value))
+                                            && (!dataFim.value || (data && data <= dataFim.value));
+                                        linha.hidden = !mostrar;
+                                        if (mostrar) total++;
+                                    });
+
+                                    semResultados.hidden = linhas.length === 0 || total > 0;
+                                    contagem.textContent = total + (total === 1 ? " registo" : " registos");
+                                }
+
+                                botaoSaida.addEventListener("click", function () {
+                                    const seguinte = estadosSaida[(estadosSaida.indexOf(botaoSaida.dataset.estado) + 1) % estadosSaida.length];
+                                    botaoSaida.dataset.estado = seguinte;
+                                    botaoSaida.querySelector("span").textContent = "Saída: " + (seguinte || "Todas");
+                                    filtrarTabela();
+                                });
+
+                                document.getElementById("req-limpar-filtros").addEventListener("click", function () {
+                                    if (window.location.search) {
+                                        window.location.href = window.location.pathname;
+                                        return;
+                                    }
+                                    pesquisa.value = "";
+                                    botaoSaida.dataset.estado = "Anulado";
+                                    botaoSaida.click();
+                                });
+
+                                pesquisa.addEventListener("input", filtrarTabela);
+                                dataInicio.addEventListener("change", filtrarTabela);
+                                dataFim.addEventListener("change", filtrarTabela);
+                                filtrarTabela();
+
+                                // ---------------- Adicionar / Editar / Apagar em modal AJAX
+                                const modalEl = document.getElementById("modal-requerimento");
+                                const conteudo = document.getElementById("modal-requerimento-conteudo");
+                                const csrf = () => (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || "";
+
+                                function mostrarConteudo(html) {
+                                    const anterior = conteudo.querySelector("#id_user");
+                                    if (anterior && $(anterior).data("select2")) $(anterior).select2("destroy");
+                                    conteudo.innerHTML = html;
+                                    const campoUser = conteudo.querySelector("#id_user");
+                                    // Formulário (com campos) vs. confirmação de apagar: o modelo de modais decide o estilo.
+                                    modalEl.toggleAttribute("data-modelo-modal-formulario", !!campoUser);
+                                    iniciarCalendarioComando(conteudo.querySelectorAll(".campo-data-requerimento"), {formato: "d/m/Y"});
+                                    if (campoUser && $.fn.select2) {
+                                        $(campoUser).select2({
+                                            dropdownParent: $(modalEl),
+                                            width: "100%",
+                                            placeholder: "Pesquisar por NIM, posto ou nome...",
+                                        });
+                                    }
+                                }
+
+                                }
+
+                                async function atualizarTabela() {
+                                    const resposta = await fetch(window.location.href, {headers: {"X-Requested-With": "XMLHttpRequest"}});
+                                    const pagina = new DOMParser().parseFromString(await resposta.text(), "text/html");
+                                    const novoCorpo = pagina.querySelector("#tabela-requerimentos tbody");
+                                    if (novoCorpo) document.querySelector("#tabela-requerimentos tbody").replaceWith(novoCorpo);
+                                    filtrarTabela();
+                                }
+
+                                async function abrirModal(url) {
+                                    try {
+                                        const resposta = await fetch(url, {headers: {"X-Requested-With": "XMLHttpRequest"}});
+                                        const dados = await resposta.json();
+                                        mostrarConteudo(dados.html);
+                                        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                                    } catch (erro) {
+                                        alert("Não foi possível abrir o formulário.");
+                                    }
+                                }
+
+                                document.addEventListener("click", function (evento) {
+                                    const botao = evento.target.closest(".js-req-modal");
+                                    if (!botao) return;
+                                    evento.preventDefault();
+                                    abrirModal(botao.dataset.url);
+                                });
+
+                                conteudo.addEventListener("submit", async function (evento) {
+                                    const form = evento.target.closest("#form-requerimento");
+                                    if (!form) return;
+                                    evento.preventDefault();
+                                    const submeter = form.querySelector("button[type='submit']");
+                                    if (submeter) submeter.disabled = true;
+                                    try {
+                                        const resposta = await fetch(form.action, {
+                                            method: "POST",
+                                            body: new FormData(form),
+                                            headers: {"X-Requested-With": "XMLHttpRequest", "X-CSRFToken": csrf()},
+                                        });
+                                        const dados = await resposta.json();
+                                        if (dados.success) {
+                                            bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                                            await atualizarTabela();
+                                        } else if (dados.html) {
+                                            mostrarConteudo(dados.html);
+                                        }
+                                    } catch (erro) {
+                                        alert("Não foi possível gravar.");
+                                    } finally {
+                                        if (submeter && submeter.isConnected) submeter.disabled = false;
+                                    }
+                                });
+                            });
+                        </script>
+
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="modal-requerimento" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
+            <div class="modal-content" id="modal-requerimento-conteudo"></div>
+        </div>
+    </div>
+
+    {% include 'gestao/comum/gestao_efetivos/requerimentos/_modal_gerar_d5.html' %}
+
+{% endblock content %}

@@ -1,0 +1,70 @@
+{% extends 'impressao/layout.html' %}
+
+{% block titulo_janela %}Histórico das Nomeações{% endblock %}
+
+{% block estilos_documento %}
+    <style>
+        @page { size: A4 landscape; margin: 10mm; }
+        .impressao-folha { --impressao-largura-folha: 297mm; --impressao-altura-folha: 210mm; font-size: 10px; }
+        .hist-titulo { margin: 6mm 0 4mm; text-align: center; }
+        .hist-titulo h2 { margin: 0; font-size: 15px; font-weight: 700; text-transform: uppercase; }
+        .hist-titulo p { margin: 2px 0 0; font-size: 11px; }
+        table.hist-tabela { width: 100%; border-collapse: collapse; }
+        table.hist-tabela th, table.hist-tabela td { border: 1px solid #000; padding: 3px 5px; vertical-align: top; }
+        table.hist-tabela thead th { background: #e9ecef; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        table.hist-tabela td.hist-designacao { background: #f6f7f8; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        table.hist-tabela td.hist-nao-ativo { background: #fbd2d7; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        table.hist-tabela tr { page-break-inside: avoid; }
+        @media print { thead { display: table-header-group; } }
+    </style>
+{% endblock %}
+
+{% block titulo_documento %}
+    Histórico das Nomeações
+    <span>{% if designacao_escolhida %}{{ designacao_escolhida.designacao }}{% elif tipo_escolhido %}{{ tipo_escolhido.tipo }}{% else %}Todos os tipos/designações{% endif %}{% if incluir_desativados %} · inclui desativados{% endif %}</span>
+{% endblock %}
+
+{% block documento %}
+    <div class="impressao-folha">
+        <div class="hist-titulo">
+            <h2>Histórico das Nomeações de Pessoal</h2>
+            <p>{% if designacao_escolhida %}{{ designacao_escolhida.tipo.tipo }} · {{ designacao_escolhida.designacao }}{% elif tipo_escolhido %}{{ tipo_escolhido.tipo }}{% else %}Todos os tipos/designações{% endif %} · {{ hoje|date:'d/m/Y' }}</p>
+        </div>
+
+        <table class="hist-tabela">
+            <thead>
+            <tr>
+                <th style="width: 34%;">Identificação</th>
+                <th>Início</th>
+                <th>Fim</th>
+                <th>Estado</th>
+                <th>O.S.</th>
+                <th>Observações</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for r in rows %}
+                <tr>
+                    <td colspan="6" class="hist-designacao">
+                        {{ r.designacao.tipo.tipo|default:'Sem tipo' }} · {{ r.designacao.designacao }}{% if r.designacao.pais %} · {{ r.designacao.get_pais_display }}{% endif %}{% if r.desativada %} (desativada){% endif %}
+                    </td>
+                </tr>
+                {% for a in r.atribuicoes %}
+                    <tr>
+                        <td{% if not a.pessoa_ativa %} class="hist-nao-ativo"{% endif %}>{{ a.pessoa|default:'—' }}</td>
+                        <td>{{ a.data|date:'d/m/Y'|default:'—' }}</td>
+                        <td>{{ a.data_fim|date:'d/m/Y'|default:'—' }}</td>
+                        <td>{% if a.em_funcoes %}Em funções{% else %}Terminada{% endif %}</td>
+                        <td>{{ a.ordem_servico|default:'—' }}</td>
+                        <td>{{ a.observacoes|default:'—' }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6">Sem nomeações registadas.</td></tr>
+                {% endfor %}
+            {% empty %}
+                <tr><td colspan="6">Sem tipos/designações para os filtros escolhidos.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

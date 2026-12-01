@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'qop/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
@@ -7,23 +7,6 @@
 {% block content %}
 
     <style>
-        .qop-atribuicao-buttons {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 15px;
-        }
-
-        .qop-atribuicao-buttons .btn {
-            border-radius: 0;
-        }
-
-        .qop-atribuicao-buttons .btn.active {
-            background-color: #1ab394;
-            color: #fff;
-            border-color: #1ab394;
-        }
-
         #qop-tabela-container {
             margin-top: 10px;
         }
@@ -46,17 +29,7 @@
             vertical-align: middle;
         }
 
-        table.tabela_qop_compge th.th-red {
-            background-color: #ed5565;
-            color: white;
-            vertical-align: middle;
-        }
 
-        table.tabela_qop_compge th.th-green {
-            background-color: #19c0a0;
-            color: white;
-            vertical-align: middle;
-        }
 
         td.td-ref {
             height: 50px;
@@ -77,7 +50,6 @@
         td.td-actions {
             width: 1%;
             white-space: nowrap;
-            padding-left: 5px;
             vertical-align: middle;
         }
 
@@ -93,28 +65,6 @@
             background: rgba(200, 200, 200, 0.35);
         }
 
-        .qop-tools {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-
-        .qop-tools .left {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .qop-tools .right {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            justify-content: flex-end;
-            width: 100%;
-        }
-
         #pesquisa-rapida-qop {
             width: 260px;
             display: inline-block;
@@ -123,80 +73,28 @@
         .zzz:hover {
             transform: scale(200%);
         }
-
-        .qop-modal .modal-dialog {
-            width: 90%;
-            max-width: 1200px;
-        }
-
-        .qop-modal .modal-content {
-            border-radius: 0;
-        }
-
-        .qop-modal .modal-header {
-            background: #1ab394;
-            color: #fff;
-            border-radius: 0;
-        }
-
-        .qop-modal .modal-title {
-            font-weight: bold;
-        }
-
-        .qop-modal .close {
-            color: #fff;
-            opacity: 1;
-        }
     </style>
 
-    <div id="wrapper">
+    <div class="wrapper qop-layout unidade-layout unidade-acoes-coerentes">
         {% include 'qop/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
-            </div>
+            {% include 'titulo_pagina.html' with titulo_pagina='Atribuição' %}
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>QUADROS ORGÂNICOS DE PESSOAL</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/qop/resumo/">QOP</a></li>
-                        <li class="breadcrumb-item active"><strong>Atribuição</strong></li>
-                    </ol>
-                </div>
-            </div>
-
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header">
                         <h4>
                             ATRIBUIÇÃO DE FUNÇÕES ORGÂNICAS
-                            <small class="m-l-sm">Escolha o quadro orgânico a consultar/atribuir.</small>
-                            <span id="qop-atribuicao-msg" class="text-navy float-right"></span>
+                            <small class="ms-2">Escolha o quadro orgânico a consultar/atribuir.</small>
+                            <span id="qop-atribuicao-msg" class="text-primary float-end"></span>
                         </h4>
                     </div>
 
-                    <div class="ibox-content">
+                    <div class="card-body">
 
-                        <div class="qop-atribuicao-buttons">
-                            {% for qop in qops %}
-                                <button type="button"
-                                        class="btn btn-primary btn-outline btn-sm btn-qop-carregar"
-                                        data-url="{% url 'ajax_qop_atribuicao_tabela' qop.id %}"
-                                        data-qop-id="{{ qop.id }}">
-                                    {% if qop.referencia %}
-                                        [{{ qop.referencia }}]
-                                    {% endif %}
-                                    {{ qop.nome }}
-                                </button>
-                                {% empty %}
-                                <div class="alert alert-warning">
-                                    Não existem QOP ativos configurados.
-                                </div>
-                            {% endfor %}
-                        </div>
+                        {% include 'qop/includes/seletor_quadros.html' with rota_qop='ajax_qop_atribuicao_tabela' %}
 
                         <div id="qop-tabela-container">
                             <div class="alert alert-info" style="border-radius: 0;">
@@ -212,10 +110,30 @@
         </div>
     </div>
 
-    <div class="modal fade qop-modal" id="modal-qop-editar" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal fade unidade-modelo-modal qop-modal" id="modal-qop-editar" tabindex="-1" role="dialog" aria-hidden="true">
         <div class="modal-dialog modal-lg">
             <div class="modal-content" id="modal-qop-editar-content">
             </div>
+        </div>
+    </div>
+
+    <div class="modal fade unidade-modelo-modal qop-modal" id="qop-remover-atribuicao" tabindex="-1" aria-labelledby="qop-remover-titulo" aria-hidden="true">
+        <div class="modal-dialog">
+            <form class="modal-content" method="post">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h4 class="modal-title" id="qop-remover-titulo">Remover atribuição</h4>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0">Confirmas que pretendes remover a pessoa atribuída à posição <strong data-posicao></strong>?</p>
+                    <div class="alert alert-danger mt-3 mb-0 d-none" role="alert"></div>
+                </div>
+                <div class="modal-footer justify-content-end">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+                    <button type="submit" class="btn btn-danger btn-sm"><i class="ti ti-user-minus me-1" aria-hidden="true"></i>Remover atribuição</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -237,7 +155,7 @@
                 beforeSend: function () {
                     $("#qop-tabela-container").html(
                         '<div class="text-center" style="padding: 40px;">' +
-                        '<i class="fa fa-spinner fa-spin fa-2x text-navy"></i><br><br>' +
+                        '<i class="fa fa-spinner fa-spin fa-2x text-primary"></i><br><br>' +
                         'A carregar QOP...' +
                         '</div>'
                     );
@@ -245,6 +163,7 @@
                 success: function (data) {
                     if (data.success) {
                         $("#qop-tabela-container").html(data.html);
+                        aplicarPesquisaRapidaQop();
                         $("#qop-atribuicao-msg").html("");
                     } else {
                         $("#qop-tabela-container").html(
@@ -261,8 +180,8 @@
         }
 
         $(document).on("click", ".btn-qop-carregar", function () {
-            $(".btn-qop-carregar").removeClass("active");
-            $(this).addClass("active");
+            $(".btn-qop-carregar").removeClass("active").attr("aria-pressed", "false");
+            $(this).addClass("active").attr("aria-pressed", "true");
 
             carregarTabelaQop(
                 $(this).data("url"),
@@ -421,13 +340,19 @@
         function aplicarPesquisaRapidaQop() {
             const q = normalizarTextoQop($("#pesquisa-rapida-qop").val());
             const rows = $("#tabela-qop-atribuicao tbody tr");
+            const atualizarTotal = linhas => {
+                const total = linhas.filter((_, linha) => !linhaQopSemNumeroOrdem($(linha).find("td"))).length;
+                $("#qop-total-posicoes").text(total + (total === 1 ? " posição" : " posições"));
+            };
 
             if (!rows.length) {
+                atualizarTotal(rows);
                 return;
             }
 
             if (!q && !mostrarApenasVagasQop) {
                 rows.show();
+                atualizarTotal(rows);
                 $("#total-posicoes-vagas-qop").hide().text("Total: 0");
                 return;
             }
@@ -502,6 +427,7 @@
 
                 tr.toggle(mostrarLinhaPrincipal || mostrarRefSuperior);
             });
+            atualizarTotal(rows.filter((_, linha) => linhasParaMostrar.has(linha)));
 
             if (mostrarApenasVagasQop) {
                 $("#total-posicoes-vagas-qop")
@@ -514,23 +440,30 @@
             }
         }
 
-        $(document).on("keyup", "#pesquisa-rapida-qop", function () {
+        $(document).on("input", "#pesquisa-rapida-qop", function () {
             aplicarPesquisaRapidaQop();
+        });
+
+        $(document).on("click", "#qop-pesquisa-limpar", function () {
+            $("#pesquisa-rapida-qop").val("").trigger("focus");
+            if (mostrarApenasVagasQop) $("#btn-posicoes-vagas-qop").trigger("click");
+            else aplicarPesquisaRapidaQop();
         });
 
         $(document).on("click", "#btn-posicoes-vagas-qop", function () {
             mostrarApenasVagasQop = !mostrarApenasVagasQop;
+            this.setAttribute("aria-pressed", String(mostrarApenasVagasQop));
 
             if (mostrarApenasVagasQop) {
                 $(this)
-                    .removeClass("btn-outline")
+                    .removeClass("btn-outline-primary").addClass("btn-primary")
                     .addClass("active")
-                    .html('<i class="fa fa-user-times"></i> Mostrar tudo');
+                    .html('<i class="ti ti-user-off me-1"></i> Mostrar tudo');
             } else {
                 $(this)
-                    .addClass("btn-outline")
+                    .removeClass("btn-primary").addClass("btn-outline-primary")
                     .removeClass("active")
-                    .html('<i class="fa fa-user-times"></i> Posições não ocupadas');
+                    .html('<i class="ti ti-user-off me-1"></i> Posições não ocupadas');
             }
 
             atualizarVisibilidadeFiltrosVagasQop();
@@ -548,23 +481,11 @@
                 width: "100%",
                 dropdownParent: modal
             });
-
-            const campoData = modal.find("#id_data_inicio_funcoes");
-
-            if (campoData.length) {
-                campoData.datetimepicker({
-                    format: "d/m/Y",
-                    timepicker: false,
-                    scrollMonth: false,
-                    scrollInput: false,
-                    dayOfWeekStart: 1,
-                    lang: "pt"
-                });
-            }
         }
 
         function limparCamposQopModal() {
             $("#modal-qop-editar #id_pessoa_vinculada").val(null).trigger("change");
+            document.getElementById("id_data_inicio_funcoes")?._flatpickr?.clear();
             $("#modal-qop-editar #id_data_inicio_funcoes").val("");
             $("#modal-qop-editar #id_os_data_inicio_funcoes").val("");
             $("#modal-qop-editar #id_tipo_funcao_organica").val("");
@@ -598,12 +519,12 @@
                 beforeSend: function () {
                     $("#modal-qop-editar-content").html(
                         '<div class="modal-body text-center" style="padding: 40px;">' +
-                        '<i class="fa fa-spinner fa-spin fa-2x text-navy"></i><br><br>' +
+                        '<i class="fa fa-spinner fa-spin fa-2x text-primary"></i><br><br>' +
                         'A carregar...' +
                         '</div>'
                     );
 
-                    $("#modal-qop-editar").modal("show");
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById("modal-qop-editar")).show();
                 },
                 success: function (data) {
                     $("#modal-qop-editar-content").html(data.html);
@@ -612,7 +533,7 @@
                 error: function () {
                     $("#modal-qop-editar-content").html(
                         '<div class="modal-header">' +
-                        '<button type="button" class="close" data-dismiss="modal">&times;</button>' +
+                        '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>' +
                         '<h4 class="modal-title">Erro</h4>' +
                         '</div>' +
                         '<div class="modal-body">' +
@@ -638,12 +559,12 @@
                 contentType: false,
                 beforeSend: function () {
                     form.find("button[type='submit']").prop("disabled", true).html(
-                        '<i class="fa fa-spinner fa-spin"></i> A atualizar...'
+                        '<i class="fa fa-spinner fa-spin me-1"></i> A atualizar...'
                     );
                 },
                 success: function (data) {
                     if (data.success) {
-                        $("#modal-qop-editar").modal("hide");
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById("modal-qop-editar")).hide();
                         $("#qop-atribuicao-msg").html(data.message);
 
                         if (qopAtualUrl && qopAtualId) {
@@ -656,7 +577,7 @@
                 },
                 error: function () {
                     form.find("button[type='submit']").prop("disabled", false).html(
-                        '<i class="fa fa-save"></i> Atualizar'
+                        '<i class="fa fa-save me-1"></i> Atualizar'
                     );
 
                     $("#qop-modal-alertas").html(
@@ -677,12 +598,12 @@
                 beforeSend: function () {
                     $("#modal-qop-editar-content").html(
                         '<div class="modal-body text-center" style="padding: 40px;">' +
-                        '<i class="fa fa-spinner fa-spin fa-2x text-navy"></i><br><br>' +
+                        '<i class="fa fa-spinner fa-spin fa-2x text-primary"></i><br><br>' +
                         'A carregar...' +
                         '</div>'
                     );
 
-                    $("#modal-qop-editar").modal("show");
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById("modal-qop-editar")).show();
                 },
                 success: function (data) {
                     $("#modal-qop-editar-content").html(data.html);
@@ -715,12 +636,12 @@
                 contentType: false,
                 beforeSend: function () {
                     form.find("button[type='submit']").prop("disabled", true).html(
-                        '<i class="fa fa-spinner fa-spin"></i> A guardar...'
+                        '<i class="fa fa-spinner fa-spin me-1"></i> A guardar...'
                     );
                 },
                 success: function (data) {
                     if (data.success) {
-                        $("#modal-qop-editar").modal("hide");
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById("modal-qop-editar")).hide();
                         $("#qop-atribuicao-msg").html(data.message);
 
                         if (qopAtualUrl && qopAtualId) {
@@ -732,7 +653,7 @@
                 },
                 error: function () {
                     form.find("button[type='submit']").prop("disabled", false).html(
-                        '<i class="fa fa-save"></i> Guardar'
+                        '<i class="fa fa-save me-1"></i> Guardar'
                     );
 
                     $("#qop-modal-alertas").html(
@@ -832,52 +753,42 @@
             return cookieValue;
         }
 
-        function apagarPosicaoQOP(id) {
+        const removerModal = document.getElementById("qop-remover-atribuicao");
+        const removerForm = removerModal.querySelector("form");
+        const removerErro = removerModal.querySelector("[role='alert']");
+        const removerBotao = removerForm.querySelector("[type='submit']");
 
-            if (!confirm("Tem a certeza que pretende apagar esta posição do QOP?")) {
-                return;
+        $(document).on("click", "[data-remover-atribuicao]", function () {
+            removerForm.action = this.dataset.removerAtribuicao;
+            removerModal.querySelector("[data-posicao]").textContent = this.dataset.posicao;
+            removerErro.classList.add("d-none");
+            bootstrap.Modal.getOrCreateInstance(removerModal).show(this);
+        });
+
+        removerModal.addEventListener("hide.bs.modal", evento => {
+            if (removerBotao.disabled) evento.preventDefault();
+        });
+
+        removerForm.addEventListener("submit", async evento => {
+            evento.preventDefault();
+            if (removerBotao.disabled) return;
+            removerBotao.disabled = true;
+            removerErro.classList.add("d-none");
+            try {
+                const resposta = await fetch(removerForm.action, {method: "POST", body: new FormData(removerForm)});
+                if (!resposta.ok || resposta.redirected) throw new Error();
+                const dados = await resposta.json();
+                if (!dados.success) throw new Error();
+                removerBotao.disabled = false;
+                bootstrap.Modal.getInstance(removerModal).hide();
+                carregarTabelaQop(qopAtualUrl, qopAtualId);
+            } catch {
+                removerErro.textContent = "Não foi possível remover a atribuição.";
+                removerErro.classList.remove("d-none");
+            } finally {
+                removerBotao.disabled = false;
             }
-
-            $.ajax({
-                url: "/qop/atribuicao/ajax/atribuicao/" + id + "/apagar/",
-                type: "POST",
-                data: {
-                    csrfmiddlewaretoken: getCookieQOP("csrftoken")
-                },
-
-                beforeSend: function () {
-                    $("#qop-atribuicao-msg").html(
-                        '<span class="text-danger">' +
-                        '<i class="fa fa-spinner fa-spin"></i> A apagar posição...' +
-                        '</span>'
-                    );
-                },
-
-                success: function (data) {
-                    if (data.success) {
-                        $("#qop-atribuicao-msg").html(
-                            '<span class="text-success">' + data.message + '</span>'
-                        );
-
-                        if (qopAtualUrl && qopAtualId) {
-                            carregarTabelaQop(qopAtualUrl, qopAtualId);
-                        }
-                    } else {
-                        $("#qop-atribuicao-msg").html(
-                            '<span class="text-danger">Não foi possível apagar a posição.</span>'
-                        );
-                    }
-                },
-
-                error: function (xhr) {
-                    $("#qop-atribuicao-msg").html(
-                        '<span class="text-danger">' +
-                        'Erro ao apagar a posição. Código: ' + xhr.status +
-                        '</span>'
-                    );
-                }
-            });
-        }
+        });
 
         $(document).on("click", "#btn-exportar-qop-excel", function () {
             exportarTabelaQopExcel();
@@ -892,12 +803,12 @@
                 beforeSend: function () {
                     $("#modal-qop-editar-content").html(
                         '<div class="modal-body text-center" style="padding: 40px;">' +
-                        '<i class="fa fa-spinner fa-spin fa-2x text-navy"></i><br><br>' +
+                        '<i class="fa fa-spinner fa-spin fa-2x text-primary"></i><br><br>' +
                         'A carregar posições...' +
                         '</div>'
                     );
 
-                    $("#modal-qop-editar").modal("show");
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById("modal-qop-editar")).show();
                 },
                 success: function (data) {
                     if (data.success) {
@@ -939,12 +850,12 @@
                 contentType: false,
                 beforeSend: function () {
                     form.find("button[type='submit']").prop("disabled", true).html(
-                        '<i class="fa fa-spinner fa-spin"></i> A limpar...'
+                        '<i class="fa fa-spinner fa-spin me-1"></i> A limpar...'
                     );
                 },
                 success: function (data) {
                     if (data.success) {
-                        $("#modal-qop-editar").modal("hide");
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById("modal-qop-editar")).hide();
                         $("#qop-atribuicao-msg").html(
                             '<span class="text-success">' + data.message + '</span>'
                         );
@@ -960,7 +871,7 @@
                 },
                 error: function () {
                     form.find("button[type='submit']").prop("disabled", false).html(
-                        '<i class="fa fa-trash"></i> Limpar posições'
+                        '<i class="fa fa-trash me-1"></i> Limpar posições'
                     );
 
                     $("#qop-modal-alertas").html(

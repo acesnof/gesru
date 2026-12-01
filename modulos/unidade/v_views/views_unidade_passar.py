@@ -6,8 +6,8 @@ from modulos.infoboard.v_views.visualizacao_views import get_infoboard_escalas_s
 
 @login_required(login_url="/login/")
 def unidade_passar(request):
-    context = get_infoboard_escalas_servico_context()
-    return render(request, 'unidade/passar/index.html', context)
+    """Visão geral do PASSAR: acessos."""
+    return render(request, 'unidade/passar/index.html')
 
 
 @login_required(login_url="/login/")

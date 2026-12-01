@@ -5,14 +5,14 @@
 <html lang="pt">
 
 <head>
+    {% include "favicon.html" %}
 
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Relatório Semanal - {{ data_seg|data_curta_militar|upper }} a {{ data_sex|data_curta_militar|upper }}</title>
 
-    <link rel="stylesheet" href="{% static 'templates/inspinia/css/bootstrap.min.css' %}">
-    <link rel="stylesheet" href="{% static 'assets/xdsoft-jquery-datetimepicker/build/jquery.datetimepicker.min.css' %}">
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/plugins/bootstrap/bootstrap.min.css' %}">
 
     <link rel="stylesheet" href="{% static 'administracao/css/ficha-individual.css' %}">
 
@@ -394,6 +394,7 @@
         .page { width: 290mm; flex-shrink: 0; min-height: 297mm; padding: 10mm; }
         @media screen {
             .preview-wrapper { overflow-x: auto; }
+            .page { margin: 0 auto 45px; }
         }
         .tbx { table-layout: fixed; }
         .report-week-title { color: #008cff; }
@@ -418,22 +419,16 @@
         }
     </style>
 
+    {% include 'componentes/calendario_autonomo.html' %}
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/vendors.min.css' %}">
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/app.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/impressao-acoes.css' %}?v=4">
 </head>
 
 <body>
 
-<div class="top-bar">
-    <form method="get" id="RelatorioSemanalForm" class="report-filter">
-        <label for="id_data_filtro">Data de referência</label>
-        <input type="text" name="data" id="id_data_filtro" autocomplete="off"
-               value="{{ sf_data_convertida|date:'d/m/Y' }}" placeholder="dd/mm/aaaa">
-        <button type="submit" class="btn btn-word">Filtrar</button>
-    </form>
-    <div class="toolbar-actions">
-        <button type="button" class="btn btn-close" onclick="window.close()">Fechar</button>
-        <button type="button" class="btn btn-print" onclick="window.print()">Imprimir</button>
-    </div>
-</div>
+{% include 'impressao/_barra.html' with titulo='Relatório Semanal' filtros_template='gestao/em/secform/impressao/_semanal_filtros.html' data_convertida=None %}
+{% include 'impressao/_compat_barra.html' %}
 <main class="preview-wrapper">
 <article class="page" style="text-align: center;">
     <header class="document-header">
@@ -826,28 +821,9 @@
 </main>
 
 <script src="{% static 'assets/datatables/jQuery-3.3.1/jquery-3.3.1.min.js' %}"></script>
-<script src="{% static 'assets/xdsoft-jquery-datetimepicker/build/jquery.datetimepicker.full.min.js' %}"></script>
 <script>
-    $(document).ready(function () {
-        jQuery.datetimepicker.setLocale('pt');
-        jQuery('#id_data_filtro').datetimepicker({
-            onGenerate: function (ct) {
-                jQuery(this).find('.xdsoft_date.xdsoft_weekend')
-                    .addClass('xdsoft_highlighted_fim_de_semana');
-            },
-            timepicker: false, scrollMonth: false, scrollInput: false,
-            lang: 'pt',
-            step: 30,
-            defaultSelect: false,
-            format: "d/m/Y",
-            formatDate: "d/m/Y",
-            dayOfWeekStart: 1,
-            highlightedDates: [
-                {% for feriado in feriados_anuais %}
-                    "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
-                {% endfor %}
-            ]
-        });
+    document.addEventListener('DOMContentLoaded', function () {
+        GesruCalendario.inicializar('#id_data_filtro', {dateFormat: 'd/m/Y'});
 
     });
 </script>

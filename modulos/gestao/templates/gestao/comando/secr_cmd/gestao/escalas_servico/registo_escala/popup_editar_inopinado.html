@@ -1,5 +1,6 @@
 <form id="formEditarInopinado" method="post" action="{{ request.path }}" novalidate>
     {% csrf_token %}
+    <div class="modal-body">
 
     <div class="mb-3 form-check">
         {{ form.lancado_em_os }}
@@ -19,11 +20,10 @@
         <div class="invalid-feedback d-block" data-error-for="numero_os"></div>
     </div>
 
-    <div class="text-end">
-        <button type="submit" class="btn btn-success btn-sm">
-            <i class="fa fa-save"></i> Guardar
-        </button>
-        <button type="button" class="btn btn-default btn-outline btn-sm" data-dismiss="modal">Cancelar</button>
+    </div>
+    <div class="modal-footer justify-content-end">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Gravar</button>
     </div>
 </form>
 
@@ -57,7 +57,7 @@
                 success: function (resp) {
                     if (resp && resp.success) {
                         // Fecha o modal e atualiza a linha (ou a página toda)
-                        $('#modalInopinado').modal('hide');   // ✅ fecha
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalInopinado')).hide();   // ✅ fecha
                         location.reload();
                     }
                 },
@@ -78,35 +78,5 @@
 </script>
 
 <script>
-    // ✅ Configura o mesmo datepicker que já usas para o resto da app
-    $(document).ready(function () {
-        jQuery.datetimepicker.setLocale('pt');
-        jQuery('#id_data_os').datetimepicker({
-            onGenerate: function (ct) {
-                jQuery(this).find('.xdsoft_date.xdsoft_weekend')
-                    .addClass('xdsoft_highlighted_fim_de_semana');
-            },
-            timepicker: false,
-            scrollMonth: false,
-            scrollInput: false,
-            lang: 'pt',
-            step: 30,
-            format: "d/m/Y",
-            formatDate: "d/m/Y",
-            dayOfWeekStart: 1,
-            highlightedDates: [
-                {% for feriado in feriados_anuais %}
-                    "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
-                {% endfor %}
-            ],
-            onSelectDate: function (ct) {
-                const ano = ct.getFullYear();
-                const mes = String(ct.getMonth() + 1).padStart(2, '0');
-                const dia = String(ct.getDate()).padStart(2, '0');
-                const dataIso = `${ano}-${mes}-${dia}`;
-                mudarDiaBase(dataIso);
-            },
-        });
-    });
+    iniciarCalendarioComando(document.querySelectorAll('#modalInopinado #id_data_os'), {formato: 'd/m/Y', passo: 30});
 </script>
-

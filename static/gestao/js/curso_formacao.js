@@ -165,7 +165,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('cf-guia-pessoa').textContent = row.querySelector('.cf-identificacao').textContent;
             guide.querySelectorAll('[name]').forEach(el => el.value = field(row, el.name).value);
             document.getElementById('cf-guia-erros').textContent = '';
-            $('#cf-modal-guia').modal('show');
+            bootstrap.Modal.getOrCreateInstance(document.querySelector('#cf-modal-guia')).show();
         }
     });
     guide.addEventListener('submit', event => {
@@ -177,7 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         guide.querySelectorAll('[name]').forEach(el => field(guideRow, el.name).value = el.value);
         guideRow.querySelector('.cf-guia-resumo').textContent = field(guide, 'nr_guia_marcha').value || 'Sem número';
-        dirty(guideRow); $('#cf-modal-guia').modal('hide'); guideRow = null;
+        dirty(guideRow); bootstrap.Modal.getOrCreateInstance(document.querySelector('#cf-modal-guia')).hide(); guideRow = null;
     });
     root.querySelectorAll('.cf-massa').forEach(control => control.addEventListener('change', () => {
         if (busy || !control.value || !control.checkValidity()) return;

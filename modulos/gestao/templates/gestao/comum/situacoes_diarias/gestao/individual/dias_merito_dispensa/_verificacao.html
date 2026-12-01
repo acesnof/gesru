@@ -1,0 +1,132 @@
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-info" role="status">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<div class="card mb-3">
+    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <h5 class="card-title">{{ licenca_titulo }}</h5>
+            {% if registo.fechado %}
+                <span class="badge badge-soft-secondary">Fechado</span>
+            {% endif %}
+            {% if expirado %}
+                <span class="badge badge-soft-danger">Expirado</span>
+            {% endif %}
+        </div>
+        <a class="btn btn-light btn-sm" href="{{ voltar_url }}">
+            <i class="ti ti-arrow-left me-1" aria-hidden="true"></i>Voltar à lista
+        </a>
+    </div>
+    <div class="card-body">
+        <dl class="row g-3 mb-0">
+            <div class="col-12 col-sm-4">
+                <dt class="small text-body-secondary">Dias concedidos</dt>
+                <dd class="fs-4 fw-semibold mb-0">{{ registo.numero_dias|default_if_none:'—' }}</dd>
+            </div>
+            <div class="col-12 col-sm-4">
+                <dt class="small text-body-secondary">Dias planeados ou gozados</dt>
+                <dd class="fs-4 fw-semibold mb-0">{{ dias_planeados }}</dd>
+            </div>
+            <div class="col-12 col-sm-4">
+                <dt class="small text-body-secondary">Dias por planear ou gozar</dt>
+                <dd class="fs-4 fw-semibold mb-0">{{ dias_por_planear }}</dd>
+            </div>
+        </dl>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-xl-4">
+        <div class="card h-100">
+            <div class="card-header"><h5 class="card-title">Dados da concessão</h5></div>
+            <div class="card-body">
+                <dl class="row gy-2 mb-0">
+                    <dt class="col-sm-5 text-body-secondary">Data</dt>
+                    <dd class="col-sm-7 mb-0">{{ registo.data|date:'d/m/Y'|default:'—' }}</dd>
+                    <dt class="col-sm-5 text-body-secondary">Ordem de serviço</dt>
+                    <dd class="col-sm-7 mb-0">{{ registo.ordem_servico|default:'—' }}</dd>
+                    {% if data_limite %}
+                        <dt class="col-sm-5 text-body-secondary">Data limite</dt>
+                        <dd class="col-sm-7 mb-0">{{ data_limite|date:'d/m/Y' }}</dd>
+                    {% endif %}
+                    <dt class="col-12 text-body-secondary">Observações</dt>
+                    <dd class="col-12 mb-0">{{ registo.observacoes|default:'—'|linebreaksbr }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-8">
+        <div class="card h-100">
+            <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <h5 class="card-title">Períodos associados</h5>
+                {% if form and not registo.fechado %}
+                    <a href="adicionar/" class="btn btn-soft-primary btn-sm" data-situacao-modal="adicionar">
+                        <i class="ti ti-calendar-plus me-1" aria-hidden="true"></i>Adicionar Período
+                    </a>
+                {% endif %}
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">N.º</th>
+                                <th scope="col">Tipo</th>
+                                <th scope="col">Início</th>
+                                <th scope="col">Apresentação</th>
+                                <th scope="col" class="text-center">N.º de dias</th>
+                                {% if form %}<th scope="col"><span class="visually-hidden">Ações</span></th>{% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for periodo in periodos %}
+                                {% with licenca=periodo.licenca %}
+                                    <tr>
+                                        <td>
+                                            {% if form %}<a data-situacao-modal="autorizar_verificar" data-situacao-modal-largo href="{{ licenca.id }}/autorizar_verificar/">{{ licenca.id }}</a>
+                                            {% else %}{{ licenca.id }}{% endif %}
+                                        </td>
+                                        <td>
+                                            {{ licenca.situacao_diaria.situacao|default_if_none:'' }}
+                                            {{ licenca.situacao_diaria.tipo|default_if_none:'' }}
+                                            {% if licenca.continuacao_licenca %}
+                                                <i class="ti ti-info-circle" title="Continuação de licença" aria-label="Continuação de licença"></i>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-nowrap">{{ licenca.data_hora_inicio|date:'d/m/Y' }}</td>
+                                        <td class="text-nowrap">{{ licenca.data_hora_fim|date:'d/m/Y' }}</td>
+                                        <td class="text-center">{{ periodo.dias|default_if_none:"—" }}</td>
+                                        {% if form %}
+                                            <td class="text-end text-nowrap">
+                                                <a data-situacao-modal="autorizar_verificar" data-situacao-modal-largo href="{{ licenca.id }}/autorizar_verificar/" class="btn btn-soft-info btn-icon btn-sm"
+                                                   title="Autorizar/Verificar" aria-label="Autorizar/Verificar"><i class="ti ti-check" aria-hidden="true"></i></a>
+                                                {% if not registo.fechado %}
+                                                    <a data-situacao-modal="editar" href="{{ licenca.id }}/editar/" class="btn btn-soft-primary btn-icon btn-sm"
+                                                       title="Editar" aria-label="Editar"><i class="ti ti-edit" aria-hidden="true"></i></a>
+                                                    <a data-situacao-modal="apagar" data-situacao-modal-padrao href="{{ licenca.id }}/apagar/" class="btn btn-soft-danger btn-icon btn-sm"
+                                                       title="Apagar" aria-label="Apagar"><i class="ti ti-trash" aria-hidden="true"></i></a>
+                                                {% endif %}
+                                            </td>
+                                        {% endif %}
+                                    </tr>
+                                {% endwith %}
+                            {% empty %}
+                                <tr><td colspan="{% if form %}6{% else %}5{% endif %}" class="text-center text-body-secondary py-3">Sem períodos associados.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<details class="card mt-3">
+    <summary class="card-header d-block">Enquadramento legal</summary>
+    <div class="card-body">
+        {% include enquadramento_template %}
+    </div>
+</details>

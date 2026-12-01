@@ -1,0 +1,63 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static admin_tags %}
+
+{% load perfil_secretaria %}
+
+{% block content %}
+<div class="wrapper unidade-layout unidade-acoes-coerentes">
+    {% include 'gestao/comum/barra_lateral.html' %}
+    {% include 'cabecalho_principal.html' %}
+    <div class="content-page">
+        <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+            <h4 class="fs-sm fw-bold mb-0 me-auto">{{ secretaria.titulo }}</h4>
+            <nav aria-label="Percurso da página">
+                <ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    {% if secretaria.rota == "em_secpes" %}
+                        <li class="breadcrumb-item">Estado Maior</li>
+                        <li class="breadcrumb-item"><a href="{{ secretaria.url_superior }}">Secção de Pessoal</a></li>
+                        <li class="breadcrumb-item"><a href="{{ secretaria.url }}">Pessoal</a></li>
+                    {% else %}
+                        {% if secretaria.subunidade_btm %}
+                            <li class="breadcrumb-item"><a href="/gestao/btm/secretaria/">BTm</a></li>
+                        {% endif %}
+                        <li class="breadcrumb-item"><a href="{{ secretaria.url_superior }}">{{ secretaria.sigla }}</a></li>
+                        <li class="breadcrumb-item"><a href="{{ secretaria.url }}">Secretaria</a></li>
+                    {% endif %}
+                    <li class="breadcrumb-item"><a href="{{ secretaria.url }}pessoas_vinculadas/lista/">Pessoas Vinculadas</a></li>
+
+                    {% if justica_em_edicao %}
+                        <li class="breadcrumb-item"><a href="{{ detalhe_url }}">Detalhe</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Justiça e Disciplina</li>
+                    {% else %}
+                        <li class="breadcrumb-item active" aria-current="page">Detalhe</li>
+                    {% endif %}
+                </ol>
+            </nav>
+        </div>
+
+        {# Aviso de sucesso depois de gravar/apagar no perfil (fora da ficha, que é substituída ao atualizar) #}
+        <div class="container-fluid perfil-mensagem-wrap">
+            <div class="alert alert-success alert-dismissible d-flex align-items-center gap-2 py-2 mb-3" id="perfil-mensagem" role="status" aria-live="polite" hidden>
+                <i class="ti ti-circle-check fs-5" aria-hidden="true"></i><span data-perfil-mensagem-texto></span>
+                <button type="button" class="btn-close" aria-label="Fechar" data-perfil-mensagem-fechar></button>
+            </div>
+        </div>
+        <style>
+            .perfil-mensagem-wrap { position: sticky; top: calc(var(--ins-topbar-height, 70px) + .5rem); z-index: 20; }
+            .perfil-mensagem-wrap:has(#perfil-mensagem[hidden]) { display: none; }
+        </style>
+        <div class="container-fluid" id="perfil-detalhe-conteudo">
+            {% card_perfil_secretaria user %}
+            {% block perfil_informacao %}{% include 'gestao/comum/pessoas/detalhe_informacao.html' %}{% endblock %}
+        </div>
+        {% include 'footer.html' %}
+    </div>
+</div>
+{% block perfil_scripts %}
+{% include 'gestao/comum/pessoas/_modal_edicao_detalhe.html' %}
+<script src="{% static 'smart-selects/admin/js/chainedm2m.js' %}" defer></script>
+<script src="{% static 'gestao/comum/perfil_antiguidade.js' %}?v=5" defer></script>
+<script src="{% static 'gestao/comum/perfil_detalhe.js' %}?v=12" defer></script>
+{% endblock %}
+{% endblock %}

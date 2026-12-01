@@ -1,0 +1,60 @@
+{% extends situacao_layout %}
+{% load static admin_tags %}
+
+{% block situacao_conteudo %}
+<div class="row g-4">
+    <div class="col-lg-4">
+        <section class="ca-area h-100">
+            <h5 class="ca-titulo"><i class="ti ti-calendar-plus me-1" aria-hidden="true"></i>Adicionar ano</h5>
+            <form method="post" action="{{ request.path }}" data-situacao-submissao data-situacao-atualizar-modal enctype="multipart/form-data">
+                {% csrf_token %}
+                {% include 'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/controlo_anual/_campos.html' %}
+                <div class="d-flex gap-2 mt-3" data-situacao-botoes>
+                    <button class="btn btn-primary btn-sm" type="submit"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar</button>
+                </div>
+            </form>
+        </section>
+    </div>
+    <div class="col-lg-8">
+        <h5 class="ca-titulo"><i class="ti ti-list-details me-1" aria-hidden="true"></i>Dias de férias por ano</h5>
+        <div class="table-responsive">
+            <table id="lista_gestao_individual_licencas_ferias_controlo_anual_subunidade" class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Ano</th>
+                    <th class="text-center">Ano anterior</th>
+                    <th class="text-center">Ano corrente</th>
+                    <th class="text-center">Tempo de serviço</th>
+                    <th class="text-center">Outros</th>
+                    <th class="text-center">Total</th>
+                    <th class="text-end" style="width: 1%;">Ações</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for d in dias_de_ferias|dictsortreversed:"ano" %}
+                    <tr>
+                        <td class="fw-semibold">{{ d.ano }}</td>
+                        <td class="text-center">{{ d.dias_ferias_ano_anterior }}</td>
+                        <td class="text-center">{{ d.dias_ferias_ano_corrente }}</td>
+                        <td class="text-center">{{ d.dias_ferias_tempo_servico }}</td>
+                        <td class="text-center">{{ d.dias_ferias_outros }}</td>
+                        <td class="text-center"><span class="badge bg-light text-body">{{ d.dias_ferias_ano_anterior|add:d.dias_ferias_ano_corrente|add:d.dias_ferias_tempo_servico|add:d.dias_ferias_outros }}</span></td>
+                        <td class="text-end text-nowrap">
+                            <a title="Editar" aria-label="Editar" class="btn btn-soft-primary btn-icon btn-sm" data-situacao-modal="editar" data-situacao-modal-largo href="{{ secretaria.url }}{{ d.user_id }}/situacoes_diarias/individual/gestao/licenca_para_ferias/controlo_anual/{{ d.id }}/editar/"><i class="ti ti-edit" aria-hidden="true"></i></a>
+                            <a title="Apagar" aria-label="Apagar" class="btn btn-soft-danger btn-icon btn-sm" data-situacao-modal="apagar" data-situacao-modal-padrao href="{{ secretaria.url }}{{ d.user_id }}/situacoes_diarias/individual/gestao/licenca_para_ferias/controlo_anual/{{ d.id }}/apagar/"><i class="ti ti-trash" aria-hidden="true"></i></a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="text-center text-muted py-4 small">Sem dias de férias registados.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<style>
+    .ca-area { border: 1px solid var(--ins-border-color); border-top: 3px solid var(--ins-primary); border-radius: .5rem; padding: 1rem; background: var(--ins-tertiary-bg, #f6f7fb); }
+    .ca-area .form-control, .ca-area .form-select { background-color: #fff; }
+    .ca-titulo { font-size: .9375rem; font-weight: 600; margin-bottom: .75rem; }
+</style>
+{% endblock %}

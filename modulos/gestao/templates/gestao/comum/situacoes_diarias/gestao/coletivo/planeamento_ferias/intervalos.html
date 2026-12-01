@@ -1,0 +1,210 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+
+{% block content %}
+    <style>
+        .planeamento-barra :is(.form-control, .btn, .badge[role="status"]) { min-height: 32px; }
+        #tabelaIntervalos td { font-size: .8rem; }
+        #tabelaIntervalos .planeamento-ano { font-size: 1rem; font-weight: 600; color: var(--ins-primary); }
+    </style>
+
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE PESSOAL</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção de Pessoal</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                    <li class="breadcrumb-item">Férias</li>
+                    <li class="breadcrumb-item active"><strong>Planeamento</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                {% if messages %}<div class="alert alert-success py-2">{% for message in messages %}<div>{{ message }}</div>{% endfor %}</div>{% endif %}
+                <div class="row g-3">
+                    <div class="col-xl-8">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h2 class="card-title h5 mb-0">Intervalos de planeamento</h2>
+                                <small class="text-muted">Intervalos anuais em que as subunidades planeiam as férias</small>
+                            </div>
+                            <div class="card-body">
+                                <div class="planeamento-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                                    <div style="flex: 1 1 14rem; max-width: 22rem;">{% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='intervalosPesquisa' pesquisa_placeholder='Pesquisar por ano, estado...' %}</div>
+                                    <button id="intervalosLimpar" type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1">
+                                        <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
+                                    </button>
+                                    <span id="intervalosContador" class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status"></span>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                        <button type="button" class="btn btn-soft-primary btn-sm js-modal-planeamento" data-url="{% url 'em_secpes_situacoes_diarias_planeamento_ferias_intervalos_adicionar' %}">
+                                            <i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar intervalo
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table id="tabelaIntervalos" class="table table-sm table-hover align-middle mb-0">
+                                        <thead class="table-light">
+                                        <tr>
+                                            <th>Ano</th>
+                                            <th class="text-nowrap">Início do planeamento</th>
+                                            <th class="text-nowrap">Fim do planeamento</th>
+                                            <th>Estado</th>
+                                            <th>Observações</th>
+                                            <th class="text-end" style="width: 1%;"><span class="visually-hidden">Ações</span></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for intervalo in intervalos %}
+                                            <tr class="intervalo-linha">
+                                                <td class="planeamento-ano">{{ intervalo.data_hora_inicio|date:'Y' }}</td>
+                                                <td class="text-nowrap">{{ intervalo.data_hora_inicio|date:'j \d\e F \à\s H:i' }}</td>
+                                                <td class="text-nowrap">{{ intervalo.data_hora_fim|date:'j \d\e F \à\s H:i' }}</td>
+                                                <td>{% if intervalo.aprovado %}<span class="badge badge-soft-success">Aprovado</span>{% else %}<span class="badge badge-soft-danger">Não aprovado</span>{% endif %}</td>
+                                                <td class="small text-muted">{{ intervalo.observacoes|default:'' }}</td>
+                                                <td class="text-end text-nowrap">
+                                                    <button type="button" class="btn btn-soft-primary btn-icon btn-sm js-modal-planeamento" title="Editar" aria-label="Editar intervalo de {{ intervalo.data_hora_inicio|date:'Y' }}"
+                                                            data-url="{% url 'em_secpes_situacoes_diarias_planeamento_ferias_intervalos_editar' intervalo.pk %}"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                                    <button type="button" class="btn btn-soft-danger btn-icon btn-sm js-modal-planeamento" title="Apagar" aria-label="Apagar intervalo de {{ intervalo.data_hora_inicio|date:'Y' }}"
+                                                            data-url="{% url 'em_secpes_situacoes_diarias_planeamento_ferias_intervalos_apagar' intervalo.pk %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                                </td>
+                                            </tr>
+                                        {% empty %}
+                                            <tr><td colspan="6" class="text-center text-muted py-3">Sem intervalos registados.</td></tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-4 d-flex flex-column gap-3">
+                        <div class="card mb-0">
+                            <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                                <div class="me-auto">
+                                    <h2 class="card-title h5 mb-0">Percentagens atuais</h2>
+                                    <small class="text-muted">Mínimo de efetivo presente</small>
+                                </div>
+                                <button type="button" class="btn btn-soft-primary btn-sm js-modal-planeamento" id="btnEditarPercentagens"
+                                        data-url="{% url 'em_secpes_situacoes_diarias_planeamento_ferias_percentagens_editar' %}">
+                                    <i class="ti ti-edit me-1" aria-hidden="true"></i>Editar
+                                </button>
+                            </div>
+                            <div class="card-body d-flex gap-4">
+                                <div><div class="small text-muted">Graduados</div><div class="fs-4 fw-semibold">{{ minimo_graduados }}%</div></div>
+                                <div><div class="small text-muted">Praças</div><div class="fs-4 fw-semibold">{{ minimo_pracas }}%</div></div>
+                            </div>
+                        </div>
+
+                        <div class="card mb-0">
+                            <div class="card-header">
+                                <h2 class="card-title h5 mb-0">Controlo geral de férias</h2>
+                                <small class="text-muted">Permite ou bloqueia a marcação de férias pelas subunidades</small>
+                            </div>
+                            <div class="card-body">
+                                <form id="ControloGestaoFerias" method="post" action="">
+                                    {% csrf_token %}
+                                    <div class="form-check form-switch mb-3">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="id_estado" name="estado"{% if estado_controlo_ferias.estado %} checked{% endif %}>
+                                        <label class="form-check-label" for="id_estado">Desativar a marcação de férias</label>
+                                    </div>
+                                </form>
+                                {% if estado_controlo_ferias.estado %}
+                                    <div class="alert alert-danger d-flex align-items-start gap-2 py-2 mb-0">
+                                        <i class="ti ti-circle-x fs-4" aria-hidden="true"></i>
+                                        <div><strong>Desativado</strong><div class="small">As subunidades não conseguem adicionar, editar ou apagar licenças para férias.</div></div>
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-success d-flex align-items-start gap-2 py-2 mb-0">
+                                        <i class="ti ti-circle-check fs-4" aria-hidden="true"></i>
+                                        <div><strong>Ativado</strong><div class="small">As subunidades conseguem adicionar, editar e apagar licenças para férias.</div></div>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalPlaneamento" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" id="modalPlaneamentoConteudo"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Pesquisa e contagem
+            const pesquisa = document.getElementById('intervalosPesquisa');
+            const contador = document.getElementById('intervalosContador');
+            const linhas = Array.from(document.querySelectorAll('tr.intervalo-linha'));
+            function filtrar() {
+                const termo = pesquisa.value.trim().toLowerCase();
+                let visiveis = 0;
+                linhas.forEach(linha => {
+                    const mostrar = !termo || linha.textContent.toLowerCase().includes(termo);
+                    linha.hidden = !mostrar;
+                    if (mostrar) visiveis++;
+                });
+                contador.textContent = (visiveis === linhas.length ? linhas.length : visiveis + ' de ' + linhas.length) + (linhas.length === 1 ? ' intervalo' : ' intervalos');
+            }
+            pesquisa.addEventListener('input', filtrar);
+            document.getElementById('intervalosLimpar').addEventListener('click', () => { pesquisa.value = ''; filtrar(); pesquisa.focus(); });
+            filtrar();
+
+            // Controlo geral: grava ao mudar
+            document.getElementById('id_estado').addEventListener('change', () => document.getElementById('ControloGestaoFerias').submit());
+
+            // Modais (adicionar, editar, apagar, percentagens)
+            const modalEl = document.getElementById('modalPlaneamento');
+            const conteudo = document.getElementById('modalPlaneamentoConteudo');
+            const csrf = () => (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || '';
+            function mostrar(html) {
+                conteudo.innerHTML = html;
+                modalEl.toggleAttribute('data-modelo-modal-formulario', !!conteudo.querySelector('input:not([type=hidden]), select, textarea'));
+            }
+            async function abrir(url) {
+                try {
+                    const resposta = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                    mostrar((await resposta.json()).html);
+                    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                } catch (erro) {
+                    alert('Não foi possível abrir o formulário.');
+                }
+            }
+            document.addEventListener('click', evento => {
+                const botao = evento.target.closest('.js-modal-planeamento');
+                if (botao) abrir(botao.dataset.url);
+            });
+            conteudo.addEventListener('submit', async evento => {
+                const form = evento.target.closest('form');
+                if (!form) return;
+                evento.preventDefault();
+                const submeter = form.querySelector('button[type="submit"]');
+                if (submeter) submeter.disabled = true;
+                try {
+                    const resposta = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'X-CSRFToken': csrf(), 'X-Requested-With': 'XMLHttpRequest'}});
+                    const dados = await resposta.json();
+                    if (dados.success) {
+                        location.href = location.pathname;  // atualiza (sem ?percentagens=1)
+                        return;
+                    }
+                    mostrar(dados.html);
+                } catch (erro) {
+                    alert('Não foi possível guardar.');
+                    if (submeter && submeter.isConnected) submeter.disabled = false;
+                }
+            });
+            if (new URLSearchParams(location.search).get('percentagens') === '1') document.getElementById('btnEditarPercentagens').click();
+        });
+    </script>
+{% endblock content %}

@@ -1,41 +1,28 @@
-{% extends 'base.html' %}
+{% extends 'unidade/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 
 {% block content %}
-    <div id="wrapper">
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes">
         {% include 'unidade/plano_geral_manutencao_unidade/administracao/barra_lateral.html' %}
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
+        {% include 'cabecalho_principal.html' %}
 
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+        <div id="page-wrapper" class="content-page">
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>UNIDADE</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
-                        <li class="breadcrumb-item"><a href="/unidade/pgmun/">Plano Geral de Manutenção</a></li>
-                        <li class="breadcrumb-item"><a href="/unidade/pgmun/administracao/">Administração</a></li>
-                        <li class="breadcrumb-item active"><strong>Utilizadores</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2"></div>
-            </div>
-
-            <div class="wrapper wrapper-content animated fadeInRight">
+            <div class="unidade-conteudo wrapper-content container-fluid">
+                {% include 'titulo_pagina.html' with titulo_pagina='Utilizadores' %}
                 <div class="row">
                     <div class="col-lg-12">
-                        <div class="ibox">
-                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <div class="card ibox">
+                            <div class="card-header ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
                                 <h4>
                                     UTILIZADORES
                                     <small>Administração/Gestão dos utilizadores do Plano Geral de Manutenção da Unidade.</small>
                                 </h4>
                             </div>
 
-                            <div class="ibox-content">
+                            <div class="card-body ibox-content">
 
                                 <style>
                                     .pgmun-utilizadores-top-bar {
@@ -107,39 +94,17 @@
                                         max-width: 1150px;
                                     }
 
-                                    .pgmun-form-control {
-                                        height: 34px !important;
-                                        min-height: 34px !important;
-                                        font-size: 12px !important;
-                                        padding: 6px 10px !important;
-                                        line-height: 1.42857143 !important;
-                                        border-radius: 4px !important;
-                                    }
-
-                                    .select2-container .select2-selection--multiple,
-                                    .select2-container .select2-selection--single,
-                                    .select2-container .select2-dropdown,
-                                    .select2-container--default .select2-results > .select2-results__options {
-                                        font-size: 10px !important;
-                                    }
-
-                                    .select2-container--default .select2-selection--multiple {
-                                        min-height: 120px !important;
-                                    }
                                 </style>
 
                                 <div class="pgmun-utilizadores-top-bar">
                                     <div>
-                                        <input type="text"
-                                               id="pgmun-utilizadores-pesquisa"
-                                               class="form-control pgmun-utilizadores-pesquisa"
-                                               placeholder="Pesquisa rápida...">
+                                        {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id="pgmun-utilizadores-pesquisa" only %}
 
                                     </div>
 
                                     <div style="display: flex; align-items: center; gap: 8px;">
                                         <button type="button"
-                                                class="btn btn-white btn-sm"
+                                                class="btn btn-light btn-sm"
                                                 onclick="window.location.href='{% url 'unidade_pgmun_administracao' %}'">
                                             <i class="fa fa-arrow-left"></i> Voltar
                                         </button>
@@ -162,9 +127,7 @@
 
     <div class="modal fade" id="modal-pgmun-utilizadores" tabindex="-1" role="dialog" aria-hidden="true">
         <div class="modal-dialog modal-pgmun-xl" role="document">
-            <div class="modal-content">
-                <div class="modal-body" id="modal-pgmun-utilizadores-body"></div>
-            </div>
+            <div class="modal-content" id="modal-pgmun-utilizadores-body"></div>
         </div>
     </div>
 
@@ -191,17 +154,25 @@
 
             const csrftoken = getCookie('csrftoken');
 
+            function atualizarFormularioUtilizadores(html) {
+                const modal = $("#modal-pgmun-utilizadores");
+                modal.find("select.select2-hidden-accessible").select2("destroy");
+                $("#modal-pgmun-utilizadores-body").html(html);
+                modal.find("select.select2").select2({
+                    width: "100%",
+                    dropdownParent: modal,
+                    placeholder: "Pesquisar e selecionar utilizadores",
+                    closeOnSelect: false,
+                    language: {
+                        noResults: () => "Nenhum utilizador encontrado"
+                    }
+                });
+            }
+
             function abrirModalPorGET(url) {
                 $.get(url, function (resp) {
-                    $("#modal-pgmun-utilizadores-body").html(resp.html_form);
+                    atualizarFormularioUtilizadores(resp.html_form);
                     $("#modal-pgmun-utilizadores").modal("show");
-
-                    if ($(".select2").length) {
-                        $(".select2").select2({
-                            width: '100%',
-                            dropdownParent: $("#modal-pgmun-utilizadores")
-                        });
-                    }
                 });
             }
 
@@ -239,14 +210,7 @@
                             $("#modal-pgmun-utilizadores").modal("hide");
                             carregarTabelaUtilizadores();
                         } else if (resp.html_form) {
-                            $("#modal-pgmun-utilizadores-body").html(resp.html_form);
-
-                            if ($(".select2").length) {
-                                $(".select2").select2({
-                                    width: '100%',
-                                    dropdownParent: $("#modal-pgmun-utilizadores")
-                                });
-                            }
+                            atualizarFormularioUtilizadores(resp.html_form);
                         } else if (resp.erro) {
                             alert(resp.erro);
                         }

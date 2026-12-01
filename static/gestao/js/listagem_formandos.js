@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const pending = !!document.querySelector('#lg-filtros [name=pendentes]');
         const specific = !!course.value || pending;
         document.getElementById('lg-data').disabled = specific;
-        document.getElementById('lg-filter-note').textContent = pending ? 'Requisi??es por regularizar de forma??es terminadas. A data n?o se aplica a este filtro.' : specific
+        document.getElementById('lg-filter-note').textContent = pending ? 'Requisições por regularizar de formações terminadas. A data não se aplica a este filtro.' : specific
             ? 'Curso selecionado: todas as inscrições, independentemente das datas da formação.'
             : 'A data aplica-se apenas à opção de formações em curso.';
     }
@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let nimVersion = 0;
     const resetButton = () => {
         nimButton.disabled = false;
-        nimButton.innerHTML = '<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Pesquisar';
+        nimButton.innerHTML = '<i class="ti ti-search me-1" aria-hidden="true"></i>Pesquisar';
     };
     nimInput.addEventListener('input', () => {
         nimVersion++; nimResult.replaceChildren(); nimResult.className = ''; resetButton();
@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!nim) { nimInput.focus(); return; }
         const version = ++nimVersion;
         nimButton.disabled = true;
-        nimButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> A pesquisar…';
+        nimButton.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>A pesquisar…';
         nimResult.textContent = 'A procurar o perfil…'; nimResult.className = '';
         try {
             const url = new URL(nimForm.dataset.url, window.location.href);
@@ -73,8 +73,8 @@ document.addEventListener('DOMContentLoaded', () => {
             nimResult.className = data.estado === 'com_perfil' ? 'lg-nim-found' : 'lg-nim-warning';
             if (data.estado === 'com_perfil') {
                 const link = document.createElement('a');
-                link.href = data.url; link.target = '_blank'; link.rel = 'noopener'; link.className = 'btn btn-info btn-sm';
-                link.innerHTML = '<i class="fa-solid fa-user" aria-hidden="true"></i> Perfil';
+                link.href = data.url; link.target = '_blank'; link.rel = 'noopener'; link.className = 'btn btn-soft-info btn-sm';
+                link.innerHTML = '<i class="ti ti-user me-1" aria-hidden="true"></i>Perfil';
                 nimResult.append(link);
             }
         } catch (error) {

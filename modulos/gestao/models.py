@@ -34,7 +34,7 @@ class GACEvento(models.Model):
     convite_entidade = models.CharField('Entidade que convida', max_length=240, blank=True)
     convite_gesdoc = models.CharField('N.º GesDoc do convite', max_length=100, blank=True)
     convite_via_rececao = models.CharField('Via de receção', max_length=10, blank=True,
-                                         choices=[('email', 'E-mail'), ('gesdoc', 'GesDoc'), ('verbal', 'Verbal'), ('outro', 'Outro')])
+                                           choices=[('email', 'E-mail'), ('gesdoc', 'GesDoc'), ('verbal', 'Verbal'), ('outro', 'Outro')])
     convite_rececao_observacoes = models.CharField('Observações da receção', max_length=240, blank=True)
     convite_limite_resposta = models.DateField('Data limite de resposta', null=True, blank=True)
     convite_recebido = models.BooleanField(default=False)
@@ -47,8 +47,8 @@ class GACEvento(models.Model):
     convite_entidade_respondida_em = models.DateTimeField(null=True, blank=True)
     convite_data_envio_resposta = models.DateField('Data de envio da resposta', null=True, blank=True)
     convite_decisao = models.CharField('Decisão do Comandante', max_length=20, blank=True,
-                                     choices=[('participa', 'Participa'), ('nao_participa', 'Não participa'),
-                                              ('representante', 'Aceita e envia representante')])
+                                       choices=[('participa', 'Participa'), ('nao_participa', 'Não participa'),
+                                                ('representante', 'Aceita e envia representante')])
     convite_representante = models.CharField('Identificação do representante', max_length=240, blank=True)
     titulo = models.CharField('Título', max_length=180)
     descricao = models.TextField('Descrição', blank=True)
@@ -66,9 +66,9 @@ class GACEvento(models.Model):
     cancelado = models.BooleanField('Cancelado', default=False)
     cancelado_em = models.DateTimeField(null=True, blank=True)
     categoria = models.ForeignKey(GACCategoriaEvento, blank=True, null=True,
-                                 on_delete=models.SET_NULL, related_name='eventos')
+                                  on_delete=models.SET_NULL, related_name='eventos')
     criado_por = models.ForeignKey(User, null=True, on_delete=models.SET_NULL,
-                                  related_name='gac_eventos_criados')
+                                   related_name='gac_eventos_criados')
     criado_em = models.DateTimeField(auto_now_add=True)
     atualizado_em = models.DateTimeField(auto_now=True)
 
@@ -153,6 +153,27 @@ class AcessosRequisitante(models.Model):
 auditlog.register(AcessosRequisitante)
 
 
+class TipoMaterialRequisicao(models.Model):
+    """Tipos de material do Reabastecimento (Escritório, Cave, ...), geridos na Administração."""
+    class Meta:
+        ordering = ['ordem', 'nome']
+        verbose_name = 'Reabastecimento - Tipo de material'
+        verbose_name_plural = 'Reabastecimento - Tipos de material'
+
+    nome = models.CharField(max_length=100, unique=True, verbose_name='Nome')
+    ordem = models.PositiveIntegerField(default=0, verbose_name='Ordem')
+
+    def __str__(self):
+        return self.nome
+
+    @classmethod
+    def nomes(cls):
+        return list(cls.objects.values_list('nome', flat=True))
+
+
+auditlog.register(TipoMaterialRequisicao)
+
+
 class MaterialRequisicao(models.Model):
     TIPO = (
         ("Escritório", "Escritório"),
@@ -166,7 +187,7 @@ class MaterialRequisicao(models.Model):
         verbose_name = 'Reabastecimento - Requisição - Material a requisitar'
         verbose_name_plural = 'Reabastecimento - Requisições - Material a requisitar'
 
-    tipo = models.CharField(max_length=100, null=True, choices=TIPO)
+    tipo = models.CharField(max_length=100, null=True)  # nome de um TipoMaterialRequisicao
     designacao = models.CharField(max_length=100, null=True)
     aviso_minimo = models.PositiveIntegerField(null=True)
     vpo = models.PositiveIntegerField(null=True)
@@ -452,7 +473,7 @@ class EstatutoTrabalhadorEstudante(models.Model):
         verbose_name = 'Secção Pessoal - Estatuto Trabalhador/Estudante'
         verbose_name_plural = 'Secção Pessoal - Estatutos Trabalhador/Estudante'
 
-    pessoa = models.ForeignKey(PessoaVinculada, null=True, blank=False,  on_delete=models.CASCADE)
+    pessoa = models.ForeignKey(PessoaVinculada, null=True, blank=False, on_delete=models.CASCADE)
     disciplina = models.CharField(max_length=300, null=True, blank=False, verbose_name='Disciplina')
     observacoes = models.CharField(max_length=300, null=True, blank=True, verbose_name='Observações')
 
@@ -480,6 +501,9 @@ class EstatutoTrabalhadorEstudanteAtribuicaoDias(models.Model):
 auditlog.register(EstatutoTrabalhadorEstudanteAtribuicaoDias)
 
 
+from modulos.administracao.paises import PAISES, bandeira_pais  # noqa: E402
+
+
 class NomeacaoPessoaTipo(models.Model):
     class Meta:
         ordering = ["tipo"]
@@ -488,6 +512,11 @@ class NomeacaoPessoaTipo(models.Model):
 
     tipo = models.TextField(null=False, blank=True, default="", verbose_name="Designação do Tipo")
     observacoes = models.TextField(null=True, blank=True, verbose_name="Observações")
+    fnd_end_cargos_estrangeiro = models.BooleanField(default=False, verbose_name="FND/END/Cargos Estrangeiro")
+    desativado = models.BooleanField(
+        default=False, verbose_name="Desativado",
+        help_text="Um tipo desativado deixa de aparecer na lista, tal como todas as suas designações.",
+    )
 
     def __str__(self):
         return f"{self.tipo}"
@@ -513,6 +542,36 @@ class NomeacaoPessoaDesignacao(models.Model):
     designacao = models.TextField(null=True, blank=True, verbose_name="Designação do Grupo/Comissão/OB")
     observacoes = models.TextField(null=True, blank=True, verbose_name="Observações")
     nr_elementos = models.PositiveIntegerField(null=True, blank=True, verbose_name="Total Elementos (se aplicável)")
+    pais = models.CharField(
+        max_length=2, blank=True, default="", choices=PAISES, verbose_name="País",
+        help_text="Só para tipos FND/END/Cargos no Estrangeiro.",
+    )
+    CATEGORIA_FND = "FND"
+    CATEGORIA_END = "END"
+    CATEGORIA_CARGO = "CARGO"
+    CATEGORIAS_ESTRANGEIRO = [
+        (CATEGORIA_FND, "FND"),
+        (CATEGORIA_END, "END"),
+        (CATEGORIA_CARGO, "Cargo Internacional"),
+    ]
+    categoria_estrangeiro = models.CharField(
+        max_length=5, blank=True, default="", choices=CATEGORIAS_ESTRANGEIRO, verbose_name="FND / END / Cargo Internacional",
+        help_text="Só para tipos FND/END/Cargos no Estrangeiro.",
+    )
+    data_chegada_to = models.DateField(
+        null=True, blank=True, verbose_name="Data de chegada ao TO",
+        help_text="FND, END e Cargos Internacionais.",
+    )
+    unidade_aprontadora = models.ForeignKey(
+        "administracao.FormandosUEOOrigem", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="nomeacao_designacoes_aprontadas", verbose_name="Unidade aprontadora",
+        help_text="Só para FND.",
+    )
+    desativado = models.BooleanField(default=False, verbose_name="Desativado")
+
+    @property
+    def bandeira(self):
+        return bandeira_pais(self.pais)
 
     def __str__(self):
         tipo_txt = self.tipo.tipo if self.tipo else "Sem Tipo"
@@ -536,9 +595,21 @@ class NomeacaoPessoaAtribuicao(models.Model):
         related_name="atribuicoes",
         verbose_name="Designação",
     )
-    data = models.DateField(null=True, blank=False, verbose_name="Data")
+    data = models.DateField(null=True, blank=False, verbose_name="Data de início")
+    data_fim = models.DateField(
+        null=True, blank=True, verbose_name="Data de fim",
+        help_text="A pessoa só deixa a posição quando tiver data de fim.",
+    )
     ordem_servico = models.TextField(null=True, blank=True, verbose_name="Ordem Serviço")
     pessoa = models.ForeignKey(PessoaVinculada, null=True, blank=True, on_delete=models.SET_NULL, verbose_name="Pessoa Nomeada")
+    data_chegada_pais = models.DateField(
+        null=True, blank=True, verbose_name="Data de chegada ao País",
+        help_text="Só para END e Cargos Internacionais.",
+    )
+    ignorar_situacao_atual = models.BooleanField(
+        default=False, verbose_name="Ignorar Situação Atual",
+        help_text="Caso a pessoa não seja um elemento Ativo da Unidade, mas tem nomeação válida.",
+    )
     observacoes = models.TextField(null=True, blank=True, verbose_name="Observações")
 
     def __str__(self):
@@ -550,25 +621,22 @@ class NomeacaoPessoaAtribuicao(models.Model):
 auditlog.register(NomeacaoPessoaAtribuicao)
 
 
-
 class PessoasVinculadasAlteracoesIndividuais(models.Model):
     class Meta:
         ordering = ["tipo", "data", "identificacao"]
         verbose_name = "Secção de Pessoal - Alteração Individual"
         verbose_name_plural = "Secção de Pessoal - Alterações Individuais"
 
-
     tipo = models.ForeignKey(TiposAlteracaoIndividual, null=True, blank=True, on_delete=models.SET_NULL, verbose_name="Tipo")
     data = models.DateField(null=True, blank=False, verbose_name="Data")
     identificacao = models.TextField(null=True, blank=False, verbose_name="Identificacao")
     subunidade = models.TextField(null=True, blank=False, verbose_name="Subunidade")
-    gesdoc_externa  = models.TextField(null=True, blank=True, verbose_name="GesDoc (Externo)")
-    gesdoc_interno  = models.TextField(null=True, blank=True, verbose_name="GesDoc (Interno)")
+    gesdoc_externa = models.TextField(null=True, blank=True, verbose_name="GesDoc (Externo)")
+    gesdoc_interno = models.TextField(null=True, blank=True, verbose_name="GesDoc (Interno)")
     motivo = models.TextField(null=True, blank=True, verbose_name="Motivo")
     ordem_servico = models.TextField(null=True, blank=True, verbose_name="O.S.")
     referencias = models.TextField(null=True, blank=True, verbose_name="Referências")
     observacoes = models.TextField(null=True, blank=True, verbose_name="Observações")
 
+
 auditlog.register(PessoasVinculadasAlteracoesIndividuais)
-
-

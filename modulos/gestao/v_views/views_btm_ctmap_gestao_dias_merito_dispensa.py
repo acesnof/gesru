@@ -1,10 +1,15 @@
+from modulos.gestao.forms import FecharRegistoMeritoDispensaForm
+from modulos.gestao.situacoes_diarias_acoes import render_situacao_acao
+from modulos.gestao.verificacao_licencas import dados_verificacao_licenca, paginar_historico_licencas, render_adicionar_periodo
+
 from django.contrib import messages
 from django.http import HttpResponseRedirect
+from modulos.gestao.templates_secretarias import render_secretaria
 from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_btm_ctmap_secretaria
 from django.db.models import Q, Count, F, Max
 from django.db.models import Sum
 from datetime import timedelta
@@ -45,8 +50,8 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_lista(request):
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
     }
 
-    return render(request, 'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/coletivo/dias_merito_dispensa/lista.html',
-                  context)
+    return render_secretaria(request, 'gestao/comum/situacoes_diarias/gestao/coletivo/dias_merito_dispensa/lista.html',
+                  context, area="btm_ctmap")
 
 
 # Secretaria - Situação Diária - Coletivo - Gestão - Mérito/Dispensa - Lista Global
@@ -70,13 +75,14 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_lista_global(request):
                                                                               queryset=dias_merito_dispensa)
 
     context = {
+        **paginar_historico_licencas(request, pessoas_vinculadas_filter.qs),
         'dias_merito_dispensa': dias_merito_dispensa,
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
     }
 
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/coletivo/dias_merito_dispensa/lista_global.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/dias_merito_dispensa/lista_global.html',
+                  context, area="btm_ctmap")
 
 
 
@@ -103,9 +109,8 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_editar(request, pk=None)
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/coletivo/dias_merito_dispensa/editar.html',
-                  context)
+    return render_situacao_acao(request, "editar.html", context, area="btm_ctmap",
+                                 pasta="gestao/comum/situacoes_diarias/gestao/coletivo/dias_merito_dispensa/", titulo="Editar concess\u00e3o", voltar_url=reverse("btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_lista"))
 
 
 # Secretaria - Situação Diária - Coletivo - Gestão - Mérito/Dispensa - Apagar
@@ -124,9 +129,8 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_apagar(request, pk=None)
         context = {
             "merito_dispensa": merito_dispensa,
         }
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/coletivo/dias_merito_dispensa/apagar.html',
-                  context)
+    return render_situacao_acao(request, "apagar.html", context, area="btm_ctmap",
+                                 pasta="gestao/comum/situacoes_diarias/gestao/coletivo/dias_merito_dispensa/", titulo="Apagar concess\u00e3o", voltar_url=reverse("btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_lista"))
 
 
 
@@ -156,8 +160,8 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_individual(request, pk=N
         'situacao_diaria_dias_merito_dispensa': situacao_diaria_dias_merito_dispensa,
     }
 
-    return render(request, 'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/lista.html',
-                  context)
+    return render_secretaria(request, 'gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/lista.html',
+                  context, area="btm_ctmap")
 
 # Secretaria - Situação Diária - Individual - Gestão - Mérito/Dispensa - Lista Global
 @login_required(login_url="/login/")
@@ -179,9 +183,9 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_individual_global(reques
         'situacao_diaria_dias_merito_dispensa': situacao_diaria_dias_merito_dispensa,
     }
 
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/lista_global.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/lista_global.html',
+                  context, area="btm_ctmap")
 
 
 
@@ -211,9 +215,9 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_individual_adicionar(req
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/adicionar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/adicionar.html',
+                  context, area="btm_ctmap")
 
 
 # Secretaria - Situação Diária - Individual - Gestão - Mérito/Dispensa - Editar
@@ -222,9 +226,11 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_individual_adicionar(req
 def btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_individual_editar(request, pk=None, pkk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    merito_dispensa = get_object_or_404(PessoaVinculadaGestaoDiasMerito, id=pkk)
+    merito_dispensa = get_object_or_404(PessoaVinculadaGestaoDiasMerito, id=pkk, user_id=pk)
 
     form = PessoaVinculadaGestaoDiasMeritoForm(request.POST or None, request.FILES or None, instance=merito_dispensa)
+
+    form.fields["user"].disabled = True
 
     if form.is_valid():
         instance = form.save(commit=False)
@@ -240,9 +246,12 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_individual_editar(reques
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/editar.html',
-                  context)
+    return render_situacao_acao(
+        request, "_editar_concessao.html", context, area="btm_ctmap", individual=True,
+        pasta="gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/",
+        titulo="Editar concess\u00e3o",
+        voltar_url=reverse("btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_individual", kwargs={"pk": pk}),
+    )
 
 
 # Secretaria - Situação Diária - Individual - Gestão - Mérito/Dispensa - Apagar
@@ -251,7 +260,7 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_individual_editar(reques
 def btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_individual_apagar(request, pk=None, pkk=None):
 
     user = get_object_or_404(User, id=pk)
-    merito_dispensa = get_object_or_404(PessoaVinculadaGestaoDiasMerito, id=pkk)
+    merito_dispensa = get_object_or_404(PessoaVinculadaGestaoDiasMerito, id=pkk, user_id=pk)
 
     if request.method == 'POST':
         merito_dispensa.delete()
@@ -263,9 +272,12 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_individual_apagar(reques
             "user": user,
             "merito_dispensa": merito_dispensa,
         }
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/apagar.html',
-                  context)
+    return render_situacao_acao(
+        request, "_apagar_concessao.html", context, area="btm_ctmap", individual=True,
+        pasta="gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/",
+        titulo="Apagar concess\u00e3o",
+        voltar_url=reverse("btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_individual", kwargs={"pk": pk}),
+    )
 
 
 
@@ -286,44 +298,37 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_dispensa_individual_apagar(reques
 def btm_ctmap_pessoas_vinculadas_gestao_merito_individual_verificacao(request, pk=None, pkk=None):
     user = get_object_or_404(User, id=pk)
     merito = get_object_or_404(PessoaVinculadaGestaoDiasMerito, id=pkk)
-    licencas_associadas = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user_id=pk)
-        &
-        Q(gestao_dia_merito_id=pkk)
-    )
 
-    form = PessoaVinculadaGestaoDiasMeritoForm(request.POST or None, request.FILES or None, instance=merito)
+    form = FecharRegistoMeritoDispensaForm(request.POST if request.method == "POST" else None, instance=merito)
 
     if form.is_valid():
         instance = form.save(commit=False)
-        instance.save()
+        instance.save(update_fields=["fechado"])
         messages.success(request, 'Atualizado com sucesso!')
         return HttpResponseRedirect(
             reverse("btm_ctmap_pessoas_vinculadas_gestao_merito_individual_verificacao", kwargs={'pk': pk, 'pkk': pkk}))
 
     context = {
         "user": user,
-        "merito": merito,
-        "licencas_associadas": licencas_associadas,
+        **dados_verificacao_licenca(merito, pk, "merito"),
         "form": form,
     }
 
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/merito/verificacao.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/verificacao.html',
+                  context, area="btm_ctmap")
 
 
 # Secretaria - Situação Diária - Individual - Gestão - Mérito - Verificação - Adicionar
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ctmap_secretaria, login_url='/acesso_negado/')
 def btm_ctmap_pessoas_vinculadas_gestao_merito_individual_verificacao_adicionar(request, pk=None, pkk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    merito = get_object_or_404(PessoaVinculadaGestaoDiasMerito, id=pkk)
-    situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
+    get_object_or_404(PessoaVinculadaGestaoDiasMerito, id=pkk)
 
     form = SituacaoDiariaGestaoDiaMeritoForm(request.POST or None, request.FILES or None,
                                              initial={'user': pk, 'gestao_dia_merito': pkk})
+    form.fields.pop("numero_dias", None)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
@@ -331,17 +336,7 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_individual_verificacao_adicionar(
         return HttpResponseRedirect(
             reverse("btm_ctmap_pessoas_vinculadas_gestao_merito_individual_verificacao", kwargs={'pk': pk, 'pkk': pkk}))
 
-    context = {
-        "user": user,
-        "merito": merito,
-        "situacao": situacao,
-        "form": form,
-        "feriados_anuais": feriados_anuais,
-    }
-
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/merito/adicionar.html',
-                  context)
+    return render_adicionar_periodo(request, user, form, "merito")
 
 
 # Secretaria - Situação Diária - Individual - Gestão - Mérito - Verificação - Autorizar/Verificar
@@ -391,9 +386,8 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_individual_verificacao_autorizar_
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/merito/autorizar_verificar.html',
-                  context)
+    return render_situacao_acao(request, "autorizar_verificar.html", context, area="btm_ctmap",
+                                 pasta="gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/merito/", titulo="Autorizar ou verificar per\u00edodo", individual=True, voltar_url=reverse("btm_ctmap_pessoas_vinculadas_gestao_merito_individual_verificacao", kwargs={"pk": pk, "pkk": pkk}))
 
 # Secretaria - Situação Diária - Individual - Gestão - Mérito - Verificação - Editar
 @login_required(login_url="/login/")
@@ -405,6 +399,8 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_individual_verificacao_editar(req
     situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pkkk)
 
     form = PessoaVinculadaSituacaoDiariaIndividualForm(request.POST or None, request.FILES or None, instance=situacao)
+
+    form.fields.pop("numero_dias", None)
 
     if form.is_valid():
         instance = form.save(commit=False)
@@ -421,9 +417,8 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_individual_verificacao_editar(req
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/merito/editar.html',
-                  context)
+    return render_situacao_acao(request, "_editar_periodo.html", context, area="btm_ctmap",
+                                 pasta="gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/", titulo="Editar per\u00edodo", individual=True, voltar_url=reverse("btm_ctmap_pessoas_vinculadas_gestao_merito_individual_verificacao", kwargs={"pk": pk, "pkk": pkk}))
 
 
 # Secretaria - Situação Diária - Individual - Gestão - Mérito - Verificação - Apagar
@@ -468,9 +463,7 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_individual_verificacao_apagar(req
             'dias_uteis_comeca_proprio_dia': dias_uteis_comeca_proprio_dia,
             'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
         }
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/merito/apagar.html',
-                  context)
+    return render_situacao_acao(request, "apagar.html", {**context, "apagar_periodo": True}, area="btm_ctmap", titulo="Apagar per\u00edodo", individual=True, voltar_url=reverse("btm_ctmap_pessoas_vinculadas_gestao_merito_individual_verificacao", kwargs={"pk": pk, "pkk": pkk}))
 
 
 
@@ -495,44 +488,37 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_individual_verificacao_apagar(req
 def btm_ctmap_pessoas_vinculadas_gestao_merito_fnd_individual_verificacao(request, pk=None, pkk=None):
     user = get_object_or_404(User, id=pk)
     merito = get_object_or_404(PessoaVinculadaGestaoDiasMerito, id=pkk)
-    licencas_associadas = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user_id=pk)
-        &
-        Q(gestao_dia_merito_id=pkk)
-    )
 
-    form = PessoaVinculadaGestaoDiasMeritoForm(request.POST or None, request.FILES or None, instance=merito)
+    form = FecharRegistoMeritoDispensaForm(request.POST if request.method == "POST" else None, instance=merito)
 
     if form.is_valid():
         instance = form.save(commit=False)
-        instance.save()
+        instance.save(update_fields=["fechado"])
         messages.success(request, 'Atualizado com sucesso!')
         return HttpResponseRedirect(
             reverse("btm_ctmap_pessoas_vinculadas_gestao_merito_fnd_individual_verificacao", kwargs={'pk': pk, 'pkk': pkk}))
 
     context = {
         "user": user,
-        "merito": merito,
-        "licencas_associadas": licencas_associadas,
+        **dados_verificacao_licenca(merito, pk, "merito_fnd"),
         "form": form,
     }
 
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/merito_fnd/verificacao.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/verificacao.html',
+                  context, area="btm_ctmap")
 
 
 # Secretaria - Situação Diária - Individual - Gestão - Mérito - Verificação - Adicionar
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ctmap_secretaria, login_url='/acesso_negado/')
 def btm_ctmap_pessoas_vinculadas_gestao_merito_fnd_individual_verificacao_adicionar(request, pk=None, pkk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    merito = get_object_or_404(PessoaVinculadaGestaoDiasMerito, id=pkk)
-    situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
+    get_object_or_404(PessoaVinculadaGestaoDiasMerito, id=pkk)
 
     form = SituacaoDiariaGestaoDiaMeritoFNDForm(request.POST or None, request.FILES or None,
                                              initial={'user': pk, 'gestao_dia_merito': pkk})
+    form.fields.pop("numero_dias", None)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
@@ -540,17 +526,7 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_fnd_individual_verificacao_adicio
         return HttpResponseRedirect(
             reverse("btm_ctmap_pessoas_vinculadas_gestao_merito_fnd_individual_verificacao", kwargs={'pk': pk, 'pkk': pkk}))
 
-    context = {
-        "user": user,
-        "merito": merito,
-        "situacao": situacao,
-        "form": form,
-        "feriados_anuais": feriados_anuais,
-    }
-
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/merito_fnd/adicionar.html',
-                  context)
+    return render_adicionar_periodo(request, user, form, "merito_fnd")
 
 
 # Secretaria - Situação Diária - Individual - Gestão - Mérito - Verificação - Autorizar/Verificar
@@ -600,9 +576,8 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_fnd_individual_verificacao_autori
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/merito_fnd/autorizar_verificar.html',
-                  context)
+    return render_situacao_acao(request, "autorizar_verificar.html", context, area="btm_ctmap",
+                                 pasta="gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/merito_fnd/", titulo="Autorizar ou verificar per\u00edodo", individual=True, voltar_url=reverse("btm_ctmap_pessoas_vinculadas_gestao_merito_fnd_individual_verificacao", kwargs={"pk": pk, "pkk": pkk}))
 
 # Secretaria - Situação Diária - Individual - Gestão - Mérito - Verificação - Editar
 @login_required(login_url="/login/")
@@ -614,6 +589,8 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_fnd_individual_verificacao_editar
     situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pkkk)
 
     form = SituacaoDiariaGestaoDiaMeritoFNDForm(request.POST or None, request.FILES or None, instance=situacao)
+
+    form.fields.pop("numero_dias", None)
 
     if form.is_valid():
         instance = form.save(commit=False)
@@ -627,12 +604,12 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_fnd_individual_verificacao_editar
         "merito": merito,
         "situacao": situacao,
         "form": form,
+        "escolher_artigo": True,
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/merito_fnd/editar.html',
-                  context)
+    return render_situacao_acao(request, "_editar_periodo.html", context, area="btm_ctmap",
+                                 pasta="gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/", titulo="Editar per\u00edodo", individual=True, voltar_url=reverse("btm_ctmap_pessoas_vinculadas_gestao_merito_fnd_individual_verificacao", kwargs={"pk": pk, "pkk": pkk}))
 
 
 # Secretaria - Situação Diária - Individual - Gestão - Mérito - Verificação - Apagar
@@ -677,9 +654,7 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_fnd_individual_verificacao_apagar
             'dias_uteis_comeca_proprio_dia': dias_uteis_comeca_proprio_dia,
             'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
         }
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/merito_fnd/apagar.html',
-                  context)
+    return render_situacao_acao(request, "apagar.html", {**context, "apagar_periodo": True}, area="btm_ctmap", titulo="Apagar per\u00edodo", individual=True, voltar_url=reverse("btm_ctmap_pessoas_vinculadas_gestao_merito_fnd_individual_verificacao", kwargs={"pk": pk, "pkk": pkk}))
 
 
 
@@ -711,44 +686,37 @@ def btm_ctmap_pessoas_vinculadas_gestao_merito_fnd_individual_verificacao_apagar
 def btm_ctmap_pessoas_vinculadas_gestao_dispensa_individual_verificacao(request, pk=None, pkk=None):
     user = get_object_or_404(User, id=pk)
     dispensa = get_object_or_404(PessoaVinculadaGestaoDiasMerito, id=pkk)
-    licencas_associadas = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user_id=pk)
-        &
-        Q(gestao_dia_merito_id=pkk)
-    )
 
-    form = PessoaVinculadaGestaoDiasMeritoForm(request.POST or None, request.FILES or None, instance=dispensa)
+    form = FecharRegistoMeritoDispensaForm(request.POST if request.method == "POST" else None, instance=dispensa)
 
     if form.is_valid():
         instance = form.save(commit=False)
-        instance.save()
+        instance.save(update_fields=["fechado"])
         messages.success(request, 'Atualizado com sucesso!')
         return HttpResponseRedirect(
             reverse("btm_ctmap_pessoas_vinculadas_gestao_dispensa_individual_verificacao", kwargs={'pk': pk, 'pkk': pkk}))
 
     context = {
         "user": user,
-        "dispensa": dispensa,
-        "licencas_associadas": licencas_associadas,
+        **dados_verificacao_licenca(dispensa, pk, "dispensa"),
         "form": form,
     }
 
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/dispensa/verificacao.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/verificacao.html',
+                  context, area="btm_ctmap")
 
 
 # Secretaria - Situação Diária - Individual - Gestão - Dispensa - Verificação - Adicionar
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ctmap_secretaria, login_url='/acesso_negado/')
 def btm_ctmap_pessoas_vinculadas_gestao_dispensa_individual_verificacao_adicionar(request, pk=None, pkk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    dispensa = get_object_or_404(PessoaVinculadaGestaoDiasMerito, id=pkk)
-    situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
+    get_object_or_404(PessoaVinculadaGestaoDiasMerito, id=pkk)
 
     form = SituacaoDiariaGestaoDiaDispensaForm(request.POST or None, request.FILES or None,
                                                initial={'user': pk, 'gestao_dia_merito': pkk})
+    form.fields.pop("numero_dias", None)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
@@ -756,17 +724,7 @@ def btm_ctmap_pessoas_vinculadas_gestao_dispensa_individual_verificacao_adiciona
         return HttpResponseRedirect(
             reverse("btm_ctmap_pessoas_vinculadas_gestao_dispensa_individual_verificacao", kwargs={'pk': pk, 'pkk': pkk}))
 
-    context = {
-        "user": user,
-        "dispensa": dispensa,
-        "situacao": situacao,
-        "form": form,
-        "feriados_anuais": feriados_anuais,
-    }
-
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/dispensa/adicionar.html',
-                  context)
+    return render_adicionar_periodo(request, user, form, "dispensa")
 
 
 # Secretaria - Situação Diária - Individual - Gestão - Dispensa - Verificação - Autorizar/Verificar
@@ -816,9 +774,8 @@ def btm_ctmap_pessoas_vinculadas_gestao_dispensa_individual_verificacao_autoriza
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/dispensa/autorizar_verificar.html',
-                  context)
+    return render_situacao_acao(request, "autorizar_verificar.html", context, area="btm_ctmap",
+                                 pasta="gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/dispensa/", titulo="Autorizar ou verificar per\u00edodo", individual=True, voltar_url=reverse("btm_ctmap_pessoas_vinculadas_gestao_dispensa_individual_verificacao", kwargs={"pk": pk, "pkk": pkk}))
 
 
 # Secretaria - Situação Diária - Individual - Gestão - Dispensa - Verificação - Editar
@@ -831,6 +788,8 @@ def btm_ctmap_pessoas_vinculadas_gestao_dispensa_individual_verificacao_editar(r
     situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pkkk)
 
     form = PessoaVinculadaSituacaoDiariaIndividualForm(request.POST or None, request.FILES or None, instance=situacao)
+
+    form.fields.pop("numero_dias", None)
 
     if form.is_valid():
         instance = form.save(commit=False)
@@ -847,9 +806,8 @@ def btm_ctmap_pessoas_vinculadas_gestao_dispensa_individual_verificacao_editar(r
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/dispensa/editar.html',
-                  context)
+    return render_situacao_acao(request, "_editar_periodo.html", context, area="btm_ctmap",
+                                 pasta="gestao/comum/situacoes_diarias/gestao/individual/dias_merito_dispensa/", titulo="Editar per\u00edodo", individual=True, voltar_url=reverse("btm_ctmap_pessoas_vinculadas_gestao_dispensa_individual_verificacao", kwargs={"pk": pk, "pkk": pkk}))
 
 
 # Secretaria - Situação Diária - Individual - Gestão - Dispensa - Verificação - Apagar
@@ -894,6 +852,4 @@ def btm_ctmap_pessoas_vinculadas_gestao_dispensa_individual_verificacao_apagar(r
             'dias_uteis_comeca_proprio_dia': dias_uteis_comeca_proprio_dia,
             'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
         }
-    return render(request,
-                  'gestao/btm/ctmap/secretaria/situacoes_diarias/gestao/individual/dias_merito_dispensa/dispensa/apagar.html',
-                  context)
+    return render_situacao_acao(request, "apagar.html", {**context, "apagar_periodo": True}, area="btm_ctmap", titulo="Apagar per\u00edodo", individual=True, voltar_url=reverse("btm_ctmap_pessoas_vinculadas_gestao_dispensa_individual_verificacao", kwargs={"pk": pk, "pkk": pkk}))

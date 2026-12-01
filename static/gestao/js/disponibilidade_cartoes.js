@@ -30,3 +30,39 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
+// Requisição de material (perfil individual e modal da listagem):
+// - clicar num cartão livre na grelha de disponibilidade preenche o «Número do cartão»;
+// - ao marcar um cartão (acesso ou parqueamento), a data de entrega vazia fica com a data de hoje.
+(() => {
+    const hoje = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const DATAS = {cartao_acesso: 'ca_data_entrega', cartao_parqueamento: 'cp_data_entrega'};
+
+    document.addEventListener('click', event => {
+        const cartao = event.target.closest('.gc-inline .gc-card.gc-livre');
+        if (!cartao) return;
+        const form = cartao.closest('form');
+        const numero = cartao.querySelector('strong');
+        if (!form || !numero) return;
+        const marcar = form.elements.namedItem('cartao_acesso');
+        if (marcar && !marcar.checked) { marcar.checked = true; marcar.dispatchEvent(new Event('change', {bubbles: true})); }
+        const campo = form.elements.namedItem('numero_cartao');
+        if (!campo) return;
+        campo.value = numero.textContent.trim();
+        campo.dispatchEvent(new Event('input', {bubbles: true}));
+        campo.dispatchEvent(new Event('change', {bubbles: true}));
+        form.querySelectorAll('.gc-card.gc-escolhido').forEach(c => c.classList.remove('gc-escolhido'));
+        cartao.classList.add('gc-escolhido');
+        campo.focus();
+    });
+
+    document.addEventListener('change', event => {
+        const nomeData = DATAS[event.target.name];
+        if (!nomeData || !event.target.checked || !event.target.form) return;
+        const data = event.target.form.elements.namedItem(nomeData);
+        if (data && !data.value) data.value = hoje();
+    }, true);
+})();

@@ -1,0 +1,121 @@
+{% load static crispy_forms_tags %}
+<form id="atribuicao-varios-form" data-atribuicao-form method="post">
+    {% csrf_token %}
+    <div class="row g-3">
+        <section class="col-lg-6" aria-labelledby="atribuicao-pessoal">
+            <div class="border rounded-3 p-3 h-100">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <h6 id="atribuicao-pessoal" class="mb-0">Pessoal</h6>
+                    <span class="badge bg-primary-subtle text-primary" data-atribuicao-total aria-live="polite">0 selecionadas</span>
+                </div>
+                <div class="unidade-barra-pesquisa d-flex align-items-center gap-2">
+                    {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='atribuicao-pesquisa' %}
+                    <button type="button" class="btn btn-light btn-sm flex-shrink-0" data-atribuicao-limpar>
+                        <i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar
+                    </button>
+                </div>
+                <div class="atribuicao-pessoas border rounded-2 mt-2">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th scope="col" class="text-center atribuicao-coluna-foto">Foto</th>
+                                <th scope="col">Identificação</th>
+                                <th scope="col" class="text-center atribuicao-coluna-marca">
+                                    <input class="form-check-input mt-0" type="checkbox" data-atribuicao-todos
+                                           aria-label="Selecionar ou desselecionar todas as pessoas"
+                                           title="Selecionar ou desselecionar todas as pessoas"{% if not pessoas %} disabled{% endif %}>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pessoa in pessoas %}
+                                {% with foto=pessoa.user.pessoa_vinculada_foto.foto identificacao=pessoa.user.pessoa_vinculada_identificacao subunidade=pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura %}
+                                    <tr data-atribuicao-pessoa data-civil="{% if identificacao.situacao_geral.situacao_geral == 'Civil' %}1{% else %}0{% endif %}">
+                                        <td class="text-center">
+                                            <img class="atribuicao-foto rounded-circle" width="22" height="22"
+                                                 loading="lazy" alt=""
+                                                 src="{% if foto %}{{ foto.url }}{% else %}{% static 'img/fotos/user.png' %}{% endif %}">
+                                        </td>
+                                        <td>
+                                            <label class="mb-0 atribuicao-identificacao" for="atribuicao-pessoa-{{ pessoa.user_id }}"
+                                                   title="{{ pessoa.nim_posto_forma_arma_nome_completo }} | {{ subunidade }}">
+                                                {{ pessoa.nim_posto_forma_arma_nome_completo }} | {{ subunidade }}
+                                            </label>
+                                        </td>
+                                        <td class="text-center">
+                                            <input class="form-check-input mt-0" type="checkbox" name="pessoas"
+                                                   id="atribuicao-pessoa-{{ pessoa.user_id }}" value="{{ pessoa.user_id }}">
+                                        </td>
+                                    </tr>
+                                {% endwith %}
+                            {% endfor %}
+                            <tr data-atribuicao-sem-resultados{% if pessoas %} hidden{% endif %}>
+                                <td colspan="3" class="text-center text-body-secondary py-3">Nenhuma pessoa encontrada.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        <section class="col-lg-6" aria-labelledby="atribuicao-selecao">
+            <div class="border rounded-3 p-3 h-100">
+                <h6 id="atribuicao-selecao">Pessoal selecionado</h6>
+                <p class="small text-body-secondary mb-2" data-atribuicao-vazio>Nenhuma pessoa selecionada.</p>
+                <ul class="atribuicao-selecao list-unstyled mb-2" data-atribuicao-selecao hidden></ul>
+
+                <fieldset class="border-top mt-3 pt-3">
+                    <legend class="h6">Situação a atribuir</legend>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        {% for grupo in grupos %}
+                            <input type="radio" class="btn-check" name="grupo_situacao" id="atribuicao-grupo-{{ grupo.codigo }}"
+                                   value="{{ grupo.codigo }}" autocomplete="off">
+                            <label class="btn btn-outline-primary btn-sm" for="atribuicao-grupo-{{ grupo.codigo }}">{{ grupo.nome }}</label>
+                        {% endfor %}
+                    </div>
+                    {% for grupo in grupos %}
+                        <div data-atribuicao-grupo="{{ grupo.codigo }}" hidden>
+                            {% if grupo.opcoes|length > 1 %}
+                                <label class="form-label" for="atribuicao-tipo-{{ grupo.codigo }}">Tipo</label>
+                                <select class="form-select form-select-sm mb-3" id="atribuicao-tipo-{{ grupo.codigo }}" data-atribuicao-subtipo>
+                                    <option value="">Escolher tipo…</option>
+                                    {% for opcao in grupo.opcoes %}
+                                        <option value="{{ opcao.codigo }}">{{ opcao.nome }}</option>
+                                    {% endfor %}
+                                </select>
+                            {% endif %}
+                            {% for opcao in grupo.opcoes %}
+                                <fieldset data-atribuicao-tipo="{{ opcao.codigo }}" hidden disabled>
+                                    <div class="row g-2">
+                                        <div class="col-sm-6">{{ opcao.form.data_hora_inicio|as_crispy_field }}</div>
+                                        <div class="col-sm-6">{{ opcao.form.data_hora_fim|as_crispy_field }}</div>
+                                        <div class="col-12">{{ opcao.form.observacoes|as_crispy_field }}</div>
+                                        <div class="col-12" data-atribuicao-civil hidden>
+                                            {{ opcao.form.artigo_faltas_civis|as_crispy_field }}
+                                        </div>
+                                        {% if opcao.form.pameex_tipo %}
+                                            <div class="col-sm-6">{{ opcao.form.pameex_tipo|as_crispy_field }}</div>
+                                            <div class="col-sm-6">{{ opcao.form.pameex_local|as_crispy_field }}</div>
+                                        {% endif %}
+                                        {% if opcao.form.secform %}
+                                            <div class="col-12">
+                                                <div class="small fw-semibold mb-1">Curso/Estágio da responsabilidade da Secção de Formação</div>
+                                                {{ opcao.form.secform|as_crispy_field }}
+                                            </div>
+                                        {% endif %}
+                                        {% if opcao.form.formacao_em_curso %}
+                                            <div class="col-12" data-atribuicao-formacao hidden>
+                                                {{ opcao.form.formacao_em_curso|as_crispy_field }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </fieldset>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </fieldset>
+            </div>
+        </section>
+    </div>
+    <input type="hidden" name="tipo">
+    <div class="alert alert-danger mt-3 mb-0" role="alert" tabindex="-1" data-atribuicao-erro hidden></div>
+</form>

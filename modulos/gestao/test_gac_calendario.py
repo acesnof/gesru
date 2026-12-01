@@ -112,7 +112,7 @@ class GACCalendarioTests(TestCase):
         return GACCategoriaEvento.objects.create(nome='Convites externos', cor='#446688', cerimonia_externa_comandante=True)
 
     def test_eventos_passados_mantem_cores_e_classe_opacidade_independente_de_pendencias(self):
-        from modulos.gestao.v_views.views_comando_gab_apoio_cmdt import _evento_json
+        from modulos.gestao.v_views.views_comando_gac import _evento_json
         categoria = self.categoria_convite()
         agora = timezone.now()
         cores = []
@@ -133,7 +133,7 @@ class GACCalendarioTests(TestCase):
         self.assertEqual(cores[0], cores[1])
 
     def test_evento_em_curso_mantem_cor_e_alertas_ate_terminar(self):
-        from modulos.gestao.v_views.views_comando_gab_apoio_cmdt import _evento_json
+        from modulos.gestao.v_views.views_comando_gac import _evento_json
         categoria = self.categoria_convite()
         agora = timezone.now()
         evento = GACEvento.objects.create(titulo='Em curso', categoria=categoria, tem_guia_marcha=True,

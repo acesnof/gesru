@@ -1,11 +1,499 @@
-{% extends 'base.html' %}
+{% extends 'gestao/comum/pessoas/_justica_detalhe_layout.html' %}
 {% load static %}
 {% load admin_tags %}
+{% load perfil_secretaria %}
+
+{% block justica_conteudo %}
+{% if messages %}
+    <div class="alert alert-success alert-dismissible py-2">
+        {% for message in messages %}<div>{{ message }}</div>{% endfor %}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+    </div>
+{% endif %}
+<div class="jd-paineis">
+
+    <div class="card jd-painel mb-0">
+        <h2 class="jd-painel-titulo">Louvores
+            <button title="Adicionar Louvor"
+                    class="btn btn-sm btn-soft-danger jd-acao"
+                    type="button"
+                    onclick="abrirModalJusticaDisciplina('{% url 'em_secpes_carreira_jd_louvores_adicionar' user.id %}')">
+                <i class="fa fa-plus"></i>
+            </button>
+        </h2>
+        <div class="jd-resumo">
+        <span>Total <b>{{ nr_carreira_jd_louvores }}</b></span>
+        {% if carreira_jd_louvores_recente %}
+            <span>
+            Último
+            <b>{{ carreira_jd_louvores_recente.data|date:'d/m/Y' }}</b>
+            </span>
+            {% if l_anos > 0 or l_meses > 0 or l_dias > 0 %}
+            <span>Há
+
+                {% if l_anos > 0 %}
+                    {% if l_anos == 1 %}
+                        <b>1</b> <small>ano</small>
+                    {% else %}
+                        <b>{{ l_anos }}</b> <small>anos</small>
+                    {% endif %}
+                {% endif %}
+
+                {% if l_meses > 0 %}
+                    {% if l_meses == 1 %}
+                        <b>1</b> <small>mês</small>
+                    {% else %}
+                        <b>{{ l_meses }}</b>
+                        <small>meses</small>
+                    {% endif %}
+                {% endif %}
+
+                {% if l_dias > 0 %}
+                    {% if l_dias == 1 %}
+                        <b>1</b> <small>dia</small>
+                    {% else %}
+                        <b>{{ l_dias }}</b> <small>dias</small>
+                    {% endif %}
+                {% endif %}
+
+            </span>
+            {% endif %}
+        {% endif %}
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover jd-tabela mb-0">
+                <thead>
+                <tr>
+                    <th class="align-middle jd-coluna-curta">Cativo</th>
+                    <th class="align-middle jd-coluna-curta">Data</th>
+                    <th class="align-middle jd-coluna-entidade">Entidade</th>
+                    <th class="align-middle jd-coluna-curta">O.S.</th>
+                    <th style="vertical-align: middle;">Observações</th>
+                    <th class="text-end">Ações</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for louvor in carreira_jd_louvores %}
+                    <tr {% if louvor.id in louvores_cativos_ids %}style="background-color: rgba(200, 200, 148, 0.1);" {% endif %}>
+                        <td style="vertical-align: middle;">
+                            {% if louvor.id in louvores_cativos_ids %}
+                                <i class="text-navy fa-sharp fa-solid fa-square-check fa-2x"></i>
+                                <div class="d-none">{{ louvor.texto }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="align-middle jd-valor-curto">
+                            {% if louvor.data %}
+                                {{ louvor.data|date:'d/m/Y' }}
+                            {% endif %}
+                        </td>
+
+                        <td style="vertical-align: middle">
+                            {% if louvor.entidade %}
+                                {{ louvor.entidade }}
+                            {% endif %}
+                        </td>
+
+                        <td style="vertical-align: middle">
+                            {% if louvor.ordem_servico %}
+                                {{ louvor.ordem_servico }}
+                            {% endif %}
+                        </td>
+
+                        <td style="vertical-align: middle">
+                            {% if louvor.verificacao == True %}
+                                <b class="text-navy"><i class="fa-solid fa-check"></i> Verificado</b>
+                            {% else %}
+                                <b class="text-danger"><i class="fa-solid fa-xmark"></i> Não Verificado</b>
+                            {% endif %}
+                            {% if louvor.elegivel_para %}
+                                <br><span>Elegível para: {{ louvor.elegivel_para }}</span>
+                            {% endif %}
+
+                            {% for condecoracao in carreira_jd_condecoracoes %}
+                                {% for louvores in condecoracao.louvores_cativos.all %}
+                                    {% if louvor.id == louvores.id %}
+                                        <br><b>Cativo para:</b> {{ condecoracao.condecoracao.abreviatura }} <small>({{ condecoracao.data|date:'d/m/Y' }})</small>
+                                    {% endif %}
+                                {% endfor %}
+                            {% endfor %}
+                            {% if louvor.louvor_fora_un == True %}
+                                <br><span class="text-danger">Não concedido pelo RTm ({{ louvor.observacoes_fora_un }})</span>
+                            {% endif %}
+                            {% if louvor.observacoes %}
+                                <br><small>{{ louvor.observacoes }}</small>
+                            {% endif %}
+                        </td>
+
+                        <td class="jd-acoes align-middle">
+
+                            <button type="button" title="Ver louvor" aria-label="Ver louvor" class="btn btn-sm btn-soft-secondary jd-acao" data-bs-toggle="modal" data-bs-target="#myModal_{{ louvor.id }}">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+
+                            <button title="Editar"
+                                    type="button"
+                                    class="btn btn-sm btn-soft-primary jd-acao"
+                                    onclick="abrirModalJusticaDisciplina('{% url 'em_secpes_carreira_jd_louvores_editar' user.id louvor.id %}')">
+                                <span class="fa fa-edit"></span>
+                            </button>
+
+                            <button title="Apagar"
+                                    type="button"
+                                    class="btn btn-sm btn-soft-danger jd-acao"
+                                    onclick="apagarJusticaDisciplina('{% url 'em_secpes_carreira_jd_louvores_apagar' user.id louvor.id %}', 'Tem a certeza que deseja apagar este louvor?')">
+                                <i class="fa fa-times"></i>
+                            </button>
+
+                            <div class="modal inmodal fade jd-modal-consulta" id="myModal_{{ louvor.id }}" tabindex="-1" role="dialog" style="display: none;" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-scrollable jd-consulta-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                                            <div class="jd-consulta-cabecalho">
+                                            <h4 class="modal-title">Entidade: {{ louvor.entidade }}</h4>
+                                            <small class="font-bold">Louvor concedido em {{ louvor.data|date:'d/m/Y' }}{% if louvor.ordem_servico %}, publicado na OS {{ louvor.ordem_servico }}{% endif %}{% if louvor.observacoes %}.<br>Observações: {{ louvor.observacoes }}{% endif %}</small>
+                                            </div>
+                                        </div>
+                                        <div class="modal-body" id="texto_louvor_{{ louvor.id }}">
 
 
-{% block content %}
+                                            <div class="context_louvor_jd"
+                                                 id="context_louvor_{{ louvor.id }}">{% if louvor.texto %}{{ louvor.texto }}{% else %}Não foi inserido qualquer texto referente a este louvor.{% endif %}</div>
 
-    <style>
+                                            <script type="application/json" id="analise_louvor_{{ louvor.id }}">{{ louvor.analise_jd_json|safe }}</script>
+
+                                            <div class="jd-medalhas">
+                                                <div class="jd-medalha">
+                                                    <div class="jd-medalha-emblema">
+                                                        <b class="highlight_msd">MSD</b>
+                                                        <img src="{% static 'img/secpes/msd.png' %}" alt="">
+                                                    </div>
+                                                    <table class="tb_verificacao">
+                                                        <tr>
+                                                            <td style="width: 25px;">
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.msd_p1.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.msd_p1.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Relevantes</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.msd_p2.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.msd_p2.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Extraordinários</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.msd_p3.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.msd_p3.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Honra e lustre</td>
+                                                        </tr>
+                                                    </table>
+                                                </div>
+                                                <div class="jd-medalha">
+                                                    <div class="jd-medalha-emblema">
+                                                        <b class="highlight_mmm">MMM</b>
+                                                        <img src="{% static 'img/secpes/mmm.png' %}" alt="">
+                                                    </div>
+                                                    <table class="tb_verificacao">
+                                                        <tr>
+                                                            <td style="width: 25px;">
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mmm_p1.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mmm_p1.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Excecionais qualidades e virtudes militares</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mmm_p2.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mmm_p2.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Elevados dotes de carácter</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mmm_p3.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mmm_p3.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Lealdade</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mmm_p4.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mmm_p4.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Abnegação</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mmm_p5.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mmm_p5.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Espírito de sacrifício</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mmm_p6.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mmm_p6.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Obediência</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mmm_p7.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mmm_p7.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Competência profissional</td>
+                                                        </tr>
+                                                    </table>
+                                                </div>
+                                                <div class="jd-medalha">
+                                                    <div class="jd-medalha-emblema">
+                                                        <b class="highlight_mcsj">MCSJ</b>
+                                                        <img src="{% static 'img/secpes/mcsj.png' %}" alt="">
+                                                    </div>
+                                                    <table class="tb_verificacao">
+                                                        <tr>
+                                                            <td style="width: 25px;">
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mcsj_p1.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mcsj_p1.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Elevada competência</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mcsj_p2.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mcsj_p2.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Âmbito técnico-profissional</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mcsj_p3.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mcsj_p3.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Extraordinário desempenho</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mcsj_p4.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mcsj_p4.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Relevantes qualidades pessoais</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mcsj_p5.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mcsj_p5.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão do Estado-Maior-General das Forças Armadas</td>
+                                                        </tr>
+                                                    </table>
+                                                </div>
+                                                <div class="jd-medalha">
+                                                    <div class="jd-medalha-emblema">
+                                                        <b class="highlight_mah">MDAH</b>
+                                                        <img src="{% static 'img/secpes/mah.png' %}" alt="">
+                                                    </div>
+                                                    <table class="tb_verificacao">
+                                                        <tr>
+                                                            <td style="width: 25px;">
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mah_p1.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mah_p1.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Elevada competência</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mah_p2.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mah_p2.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Âmbito técnico-profissional</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mah_p3.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mah_p3.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Extraordinário desempenho</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mah_p4.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mah_p4.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Relevantes qualidades pessoais</td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>
+                                                                <i class="fa-solid fa-square-check {% if louvor.analise_jd.mah_p5.encontrado %}jd-criterio-presente{% else %}jd-criterio-ausente{% endif %}"
+                                                                   role="img" aria-label="{% if louvor.analise_jd.mah_p5.encontrado %}Presente{% else %}Ausente{% endif %}"></i>
+                                                            </td>
+                                                            <td>Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão do Exército</td>
+                                                        </tr>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer jd-consulta-footer">
+                                            <div class="jd-consulta-estado me-auto">
+                                            {% if louvor.verificacao == True %}
+                                                <b class="text-navy">Verificado</b><br>
+                                            {% else %}
+                                                <b class="text-danger">Não Verificado</b><br>
+                                            {% endif %}
+                                            {% if louvor.elegivel_para %}
+                                                <span>Elegibilidade registada: {{ louvor.elegivel_para }}</span>
+                                            {% endif %}
+                                            {% if louvor.analise_jd.medalhas_elegiveis %}
+                                                <div class="jd-elegibilidade">
+                                                    <strong>Elegível para:</strong>
+                                                    <div class="jd-elegibilidade-medalhas">
+                                                        {% for medalha in louvor.analise_jd.medalhas_elegiveis %}
+                                                            <img src="{% static 'img/secpes/'|add:medalha|add:'.png' %}"
+                                                                 alt="{% if medalha == 'mah' %}MDAH{% else %}{{ medalha|upper }}{% endif %}">
+                                                        {% endfor %}
+                                                    </div>
+                                                </div>
+                                            {% endif %}
+                                            </div>
+                                            <div class="d-flex gap-1">
+                                                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Fechar</button>
+                                                <button type="button"
+                                                        class="btn btn-soft-primary btn-sm"
+                                                        data-bs-dismiss="modal"
+                                                        onclick="abrirModalJusticaDisciplina('{% url 'em_secpes_carreira_jd_louvores_editar' user.id louvor.id %}')">
+                                                    <i class="ti ti-edit me-1" aria-hidden="true"></i>Editar Louvor
+                                                </button>
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="text-body-secondary">Sem registos.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card jd-painel mb-0">
+        <h2 class="jd-painel-titulo">Condecorações
+            <button title="Adicionar Condecoração"
+                    class="btn btn-sm btn-soft-danger jd-acao"
+                    type="button"
+                    onclick="abrirModalJusticaDisciplina('{% url 'em_secpes_carreira_jd_condecoracoes_adicionar' user.id %}')">
+                <i class="fa fa-plus"></i>
+            </button>
+        </h2>
+        <div class="jd-resumo">
+        <span>Total <b>{{ nr_carreira_jd_condecoracoes }}</b></span>
+        {% if carreira_jd_condecoracoes_recente %}
+            <span>
+            Último
+            <b>{{ carreira_jd_condecoracoes_recente.data|date:'d/m/Y' }}</b>
+            </span>
+            {% if c_anos > 0 or c_meses > 0 or c_dias > 0 %}
+            <span>Há
+
+                {% if c_anos > 0 %}
+                    {% if c_anos == 1 %}
+                        <b>1</b> <small>ano</small>
+                    {% else %}
+                        <b>{{ c_anos }}</b> <small>anos</small>
+                    {% endif %}
+                {% endif %}
+
+                {% if c_meses > 0 %}
+                    {% if c_meses == 1 %}
+                        <b>1</b> <small>mês</small>
+                    {% else %}
+                        <b>{{ c_meses }}</b>
+                        <small>meses</small>
+                    {% endif %}
+                {% endif %}
+
+                {% if c_dias > 0 %}
+                    {% if c_dias == 1 %}
+                        <b>1</b> <small>dia</small>
+                    {% else %}
+                        <b>{{ c_dias }}</b> <small>dias</small>
+                    {% endif %}
+                {% endif %}
+
+            </span>
+            {% endif %}
+        {% endif %}
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover jd-tabela mb-0">
+                <thead>
+                <tr>
+                    <th class="align-middle jd-coluna-curta">Condecoração</th>
+                    <th style="vertical-align: middle;"></th>
+                    <th class="align-middle jd-coluna-cativos">Louvores Cativos</th>
+                    <th class="text-end">Ações</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for condecoracao in carreira_jd_condecoracoes %}
+                    <tr>
+                        <td style="vertical-align: middle">
+                            {% if condecoracao.condecoracao %}
+                                <img src="/mediafiles/{{ condecoracao.condecoracao.passadeira }}" class="jd-passadeira" alt="">
+                            {% endif %}
+                        </td>
+
+                        <td style="vertical-align: middle">
+                            {% if condecoracao.condecoracao %}
+                                <b>{{ condecoracao.condecoracao }}</b>
+                                {% if condecoracao.data %}<br>{{ condecoracao.data|date:'d/m/Y' }}{% endif %}{% if condecoracao.ordem_servico %} | O.S. {{ condecoracao.ordem_servico }}{% endif %}
+                                {% if condecoracao.observacoes %}
+                                    <br><small>{{ condecoracao.observacoes }}</small>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+
+                        <td style="vertical-align: middle">
+                            {% for louvor in condecoracao.louvores_cativos.all %}
+                                <li style="font-weight: bold; font-size: 10px;">{{ louvor.data|date:'d/m/Y' }} - {{ louvor.entidade }}</li>
+                            {% endfor %}
+                        </td>
+
+                        <td class="jd-acoes align-middle">
+
+                            <button title="Editar"
+                                    type="button"
+                                    class="btn btn-sm btn-soft-primary jd-acao"
+                                    onclick="abrirModalJusticaDisciplina('{% url 'em_secpes_carreira_jd_condecoracoes_editar' user.id condecoracao.id %}')">
+                                <span class="fa fa-edit"></span>
+                            </button>
+
+                            <button title="Apagar"
+                                    type="button"
+                                    class="btn btn-sm btn-soft-danger jd-acao"
+                                    onclick="apagarJusticaDisciplina('{% url 'em_secpes_carreira_jd_condecoracoes_apagar' user.id condecoracao.id %}', 'Tem a certeza que deseja apagar esta condecoração?')">
+                                <i class="fa fa-times"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="text-body-secondary">Sem registos.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block perfil_scripts %}
+<style>
         .servicos_distintos {
             background-color: #ed5565;
             color: #ffffff;
@@ -22,726 +510,75 @@
             color: #ffffff;
         }
 
-        .modal-jd-largo {
-            max-width: 92% !important;
+        .jd-modal-consulta { white-space: normal; text-align: left; }
+        .jd-consulta-dialog,
+        .jd-modal-jd-dialog:has(.jd-form-louvor) {
+            --ins-modal-width: min(100.8rem, calc(100vw - 2rem));
+            max-width: var(--ins-modal-width);
+            margin-inline: auto;
+        }
+        .jd-criterio-presente { color: var(--ins-success-text-emphasis, #087455); }
+        .jd-criterio-ausente { color: var(--ins-danger-text-emphasis, #b42335); }
+        .jd-consulta-cabecalho { min-width: 0; }
+        .jd-consulta-cabecalho small { color: var(--ins-secondary-color); }
+        .context_louvor_jd { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8125rem; line-height: 1.6; }
+        .jd-medalhas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: .5rem; margin-top: 1rem; align-items: start; }
+        .jd-medalha { display: grid; grid-template-columns: 3rem minmax(0, 1fr); min-width: 0; padding: .5rem; gap: .5rem; border: 1px solid var(--ins-border-color); border-radius: var(--ins-border-radius); background: var(--ins-secondary-bg); }
+        .jd-medalha-emblema { display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+        .jd-medalha-emblema img { width: auto; max-width: 100%; height: auto; max-height: 3.5rem; object-fit: contain; }
+        .jd-medalha .tb_verificacao { width: 100%; table-layout: fixed; font-size: .75rem; line-height: 1.3; }
+        .jd-medalha .tb_verificacao tr + tr { border-top: 1px solid var(--ins-border-color); }
+        .jd-medalha .tb_verificacao td { padding: .2rem .25rem; vertical-align: top; overflow-wrap: anywhere; }
+        .jd-medalha .tb_verificacao td:first-child { width: 1.4rem !important; text-align: center; }
+        .jd-consulta-estado { font-size: .75rem; }
+        .jd-elegibilidade { margin-top: .375rem; }
+        .jd-elegibilidade-medalhas { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: .375rem; }
+        .jd-elegibilidade-medalhas img { width: 2.5rem; height: 4rem; object-fit: contain; }
+        .jd-consulta-footer { justify-content: space-between; gap: .5rem; }
+        .jd-modal-jd-dialog:not(:has(.jd-form-louvor)) { --ins-modal-width: min(52rem, calc(100vw - 2rem)); }
+        #formModalJusticaDisciplina { display: flex; flex-direction: column; min-height: 0; }
+        #formModalJusticaDisciplina .modal-body { min-height: 0; overflow-y: auto; }
+        .highlight_msd {
+            background-color: rgba(207, 24, 4, 1);
+            color: white;
+            font-weight: bold;
+            padding: 1px 2px;
+            border-radius: 2px;
         }
 
-        #modalJusticaDisciplina .modal-body {
-            max-height: calc(100vh - 180px);
-            overflow-y: auto;
+        .highlight_mmm {
+            background-color: rgba(156, 55, 66, 1);
+            color: white;
+            font-weight: bold;
+            padding: 1px 2px;
+            border-radius: 2px;
         }
 
-        #modalJusticaDisciplina textarea {
-            min-height: 160px;
+        .highlight_mcsj {
+            background-color: #5274d8;
+            color: white;
+            font-weight: bold;
+            padding: 1px 2px;
+            border-radius: 2px;
         }
 
+        .highlight_mah {
+            background-color: rgba(45, 76, 140, 1);
+            color: white;
+            font-weight: bold;
+            padding: 1px 2px;
+            border-radius: 2px;
+        }
         #modalJusticaDisciplina .select2-container {
             width: 100% !important;
         }
     </style>
-
-    <div id="wrapper">
-        {% include 'gestao/em/secpes/pessoal/pessoas_vinculadas/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
-            </div>
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>SECÇÃO DE PESSOAL</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/">Secção de Pessoal</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/pessoas_vinculadas/lista/">Pessoas
-                            Vinculadas</a></li>
-                        <li class="breadcrumb-item"><a href="#">Carreira</a>
-                        </li>
-                        <li class="breadcrumb-item active"><strong>Certificações</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2">
-                </div>
-            </div>
-            <div class="wrapper wrapper-content animated ">
-                <div class="row m-b-lg m-t-lg">
-                    <div class="col-md-6">
-                        <div class="profile-image">
-                            {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
-                                <a title="Alterar foto"
-                                   href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ user.id }}/dados_biograficos/foto/editar/">
-                                    <img src="/mediafiles/{{ pessoa_vinculada.user.pessoa_vinculada_foto.foto }}"
-                                         class="rounded-circle circle-border m-b-md" width="128px" height="128px"
-                                         alt="Utilizador">
-                                </a>
-                            {% else %}
-                                <a title="Alterar foto"
-                                   href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ user.id }}/dados_biograficos/foto/editar/">
-                                    <img src="{% static "img/fotos/user.png" %}"
-                                         class="rounded-circle circle-border m-b-md" width="128px" height="128px"
-                                         alt="Utilizador">
-                                </a>
-                            {% endif %}
-                        </div>
-                        <div class="profile-info">
-                            <div class="">
-                                <div>
-                                    {% if pessoa_vinculada.nome %}
-                                        <h2 class="no-margins text-primary"><a class="text-primary"
-                                                                               href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ user.id }}/dados_biograficos/geral/editar/">{{ pessoa_vinculada.nome|upper }}</a>
-                                        </h2>
-                                        <h4 class="text-primary"><a class="text-primary"
-                                                                    href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ user.id }}/dados_biograficos/identificacao/editar/">{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_extenso }}</a>
-                                        </h4>
-                                        <h4 class="text-success">{{ user.username }}</h4>
-                                    {% else %}
-                                        <h2 class="no-margins text-primary">{{ user.username }}</h2>
-                                    {% endif %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
-                                        <h6>
-                                            <a class="text-primary"
-                                               href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ user.id }}/colocacao/geral/editar/">
-                                        <span class="breadcrumb-item">{% if pessoa_vinculada.user.pessoa_vinculada_colocacao.unidade_estabelecimento_orgao %}
-                                            <strong>{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.unidade_estabelecimento_orgao|upper }}</strong>
-                                        {% endif %}</span>
-                                                <span class="breadcrumb-item">{% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
-                                                    {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.extenso|upper }}{% endif %}
-                                            </span>
-                                            </a>
-                                        </h6>
-                                    {% endif %}
-                                    <button type="button" class="btn btn-default btn-xs"
-                                            onclick="location.href = '/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ user.id }}/dados_biograficos/geral/';">
-                                        Dados Biográficos
-                                    </button>
-                                    <button type="button" class="btn btn-default btn-xs"
-                                            onclick="location.href = '/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ user.id }}/colocacao/geral/';">
-                                        Colocação
-                                    </button>
-                                    <button type="button" class="btn btn-primary btn-xs"
-                                            onclick="location.href = '/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ user.id }}/carreira/geral/';">
-                                        Carreira
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-lg-12">
-                        <div class="tabs-container">
-                            <ul class="nav nav-tabs" role="tablist">
-                                <li><a class="nav-link"
-                                       href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ user.id }}/detalhe/"><i
-                                        class="fa fa-home fa-lg"></i></a></li>
-                                <li><a class="nav-link"
-                                       href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ user.id }}/carreira/geral/">Geral</a>
-                                </li>
-                                <li><a class="nav-link"
-                                       href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ user.id }}/carreira/qualificacao/">Qualificação</a>
-                                </li>
-                                <li><a class="nav-link"
-                                       href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ user.id }}/carreira/cursos/">Cursos</a>
-                                </li>
-                                <li><a class="nav-link"
-                                       href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ user.id }}/carreira/certificacoes/">Certificações</a>
-                                </li>
-                                <li><a class="nav-link active"
-                                       href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ user.id }}/carreira/justica_disciplina/">Justiça
-                                    e Disciplina</a>
-                                </li>
-                            </ul>
-                            <div class="tab-content">
-                                <div role="tabpanel" id="tab-1" class="tab-pane active">
-                                    <div class="panel-body">
-
-
-                                        {% if messages %}
-                                            <div class="alert alert-success alert-dismissable">
-                                                <button aria-hidden="true" data-dismiss="alert" class="close"
-                                                        type="button">×
-                                                </button>
-                                                {% for message in messages %}
-                                                    <i class="fas fa-check"></i> {{ message }}
-                                                {% endfor %}
-                                            </div>
-                                        {% endif %}
-                                        <div class="row">
-
-                                            <div class="col-sm-6">
-                                                <h2> Louvores
-                                                    <button title="Adicionar Louvor"
-                                                            class="btn btn-danger btn-circle"
-                                                            type="button"
-                                                            onclick="abrirModalJusticaDisciplina('{% url 'em_secpes_carreira_jd_louvores_adicionar' user.id %}')">
-                                                        <i class="fa fa-plus"></i>
-                                                    </button>
-                                                </h2>
-                                                {% if carreira_jd_louvores_recente == 0 %}
-                                                {% else %}
-                                                    Total:
-                                                    <b style="color: red; font-size: 20px;">{{ nr_carreira_jd_louvores }}</b>
-                                                    <br>
-                                                    Último:
-                                                    <b style="color: red">{{ carreira_jd_louvores_recente.data|date:'d/m/Y' }}</b>
-                                                    <br>
-                                                    Já passaram:
-                                                    {% if l_anos > 0 or l_meses > 0 or l_dias > 0 %}
-
-                                                        {% if l_anos > 0 %}
-                                                            {% if l_anos == 1 %}
-                                                                <b style="color: red">1</b> <small>ano</small>
-                                                            {% else %}
-                                                                <b style="color: red">{{ l_anos }}</b> <small>anos</small>
-                                                            {% endif %}
-                                                        {% endif %}
-
-                                                        {% if l_meses > 0 %}
-                                                            {% if l_meses == 1 %}
-                                                                <b style="color: red">1</b> <small>mês</small>
-                                                            {% else %}
-                                                                <b style="color: red">{{ l_meses }}</b>
-                                                                <small>meses</small>
-                                                            {% endif %}
-                                                        {% endif %}
-
-                                                        {% if l_dias > 0 %}
-                                                            {% if l_dias == 1 %}
-                                                                <b style="color: red">1</b> <small>dia</small>
-                                                            {% else %}
-                                                                <b style="color: red">{{ l_dias }}</b> <small>dias</small>
-                                                            {% endif %}
-                                                        {% endif %}
-
-                                                    {% endif %}
-                                                {% endif %}
-                                                <hr>
-                                                <div class="table-responsive">
-                                                    <table class="table" style="font-size: 12px">
-                                                        <thead style="background-color: rgba(95,184,154,0.3)">
-                                                        <tr>
-                                                            <th style="width: 5%; vertical-align: middle;">Cativo</th>
-                                                            <th style="width: 15%; vertical-align: middle;">Data</th>
-                                                            <th style="width: 17%; vertical-align: middle;">Entidade</th>
-                                                            <th style="width: 10%; vertical-align: middle;">O.S.</th>
-                                                            <th style="vertical-align: middle;">Observações</th>
-                                                            <th style="width: 17%; text-align: center;"></th>
-                                                        </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                        {% for louvor in carreira_jd_louvores %}
-                                                            <tr {% if louvor.id in louvores_cativos_ids %}style="background-color: rgba(200, 200, 148, 0.1);" {% endif %}>
-                                                                <td style="vertical-align: middle;">
-                                                                    {% if louvor.id in louvores_cativos_ids %}
-                                                                        <i class="text-navy fa-sharp fa-solid fa-square-check fa-2x"></i>
-                                                                        <div class="d-none">{{ louvor.texto }}</div>
-                                                                    {% endif %}
-                                                                </td>
-                                                                <td style="vertical-align: middle;">
-                                                                    {% if louvor.data %}
-                                                                        {{ louvor.data|date:'d/m/Y' }}
-                                                                    {% endif %}
-                                                                </td>
-
-                                                                <td style="vertical-align: middle">
-                                                                    {% if louvor.entidade %}
-                                                                        {{ louvor.entidade }}
-                                                                    {% endif %}
-                                                                </td>
-
-                                                                <td style="vertical-align: middle">
-                                                                    {% if louvor.ordem_servico %}
-                                                                        {{ louvor.ordem_servico }}
-                                                                    {% endif %}
-                                                                </td>
-
-                                                                <td style="vertical-align: middle">
-                                                                    {% if louvor.verificacao == True %}
-                                                                        <b class="text-navy"><i class="fa-solid fa-check"></i> Verificado</b>
-                                                                    {% else %}
-                                                                        <b class="text-danger"><i class="fa-solid fa-xmark"></i> Não Verificado</b>
-                                                                    {% endif %}
-                                                                    {% if louvor.elegivel_para %}
-                                                                        <br><span>Elegível para: {{ louvor.elegivel_para }}</span>
-                                                                    {% endif %}
-
-                                                                    {% for condecoracao in carreira_jd_condecoracoes %}
-                                                                        {% for louvores in condecoracao.louvores_cativos.all %}
-                                                                            {% if louvor.id == louvores.id %}
-                                                                                <br><b>Cativo para:</b> {{ condecoracao.condecoracao.abreviatura }} <small>({{ condecoracao.data|date:'d/m/Y' }})</small>
-                                                                            {% endif %}
-                                                                        {% endfor %}
-                                                                    {% endfor %}
-                                                                    {% if louvor.louvor_fora_un == True %}
-                                                                        <br><span class="text-danger">Não concedido pelo RTm ({{ louvor.observacoes_fora_un }})</span>
-                                                                    {% endif %}
-                                                                    {% if louvor.observacoes %}
-                                                                        <br><small>{{ louvor.observacoes }}</small>
-                                                                    {% endif %}
-                                                                </td>
-
-                                                                <td align="center" style="vertical-align: middle">
-
-                                                                    <button type="button" class="btn btn-success btn-circle btn-outline" data-toggle="modal" data-target="#myModal_{{ louvor.id }}">
-                                                                        <i class="fa-solid fa-eye"></i>
-                                                                    </button>
-
-                                                                    <button title="Editar"
-                                                                            type="button"
-                                                                            class="btn btn-primary btn-circle btn-outline"
-                                                                            onclick="abrirModalJusticaDisciplina('{% url 'em_secpes_carreira_jd_louvores_editar' user.id louvor.id %}')">
-                                                                        <span class="fa fa-edit"></span>
-                                                                    </button>
-
-                                                                    <button title="Apagar"
-                                                                            type="button"
-                                                                            class="btn btn-danger btn-circle btn-outline"
-                                                                            onclick="apagarJusticaDisciplina('{% url 'em_secpes_carreira_jd_louvores_apagar' user.id louvor.id %}', 'Tem a certeza que deseja apagar este louvor?')">
-                                                                        <i class="fa fa-times"></i>
-                                                                    </button>
-
-                                                                    <style>
-                                                                        #myModal_{{ louvor.id }} .modal-lg {
-                                                                            max-width: 98% !important;
-                                                                            width: 98% !important;
-                                                                        }
-
-                                                                        #myModal_{{ louvor.id }} .modal-body {
-                                                                            overflow-x: auto;
-                                                                        }
-                                                                    </style>
-
-                                                                    <div class="modal inmodal fade" id="myModal_{{ louvor.id }}" tabindex="-1" role="dialog" style="display: none;" aria-hidden="true">
-                                                                        <div class="modal-dialog modal-lg">
-                                                                            <div class="modal-content">
-                                                                                <div class="modal-header">
-                                                                                    <button type="button" class="close" data-dismiss="modal"><span class="sr-only">Close</span></button>
-                                                                                    <h4 class="modal-title">Entidade: {{ louvor.entidade }}</h4>
-                                                                                    <small class="font-bold">Louvor concedido em {{ louvor.data|date:'d/m/Y' }}{% if louvor.ordem_servico %}, publicado na OS {{ louvor.ordem_servico }}{% endif %}{% if louvor.observacoes %}.<br>Observações: {{ louvor.observacoes }}{% endif %}</small>
-                                                                                </div>
-                                                                                <div class="modal-body" id="texto_louvor_{{ louvor.id }}" style="text-align: justify;">
-
-
-                                                                                    <style>
-                                                                                        .tb_verificacao {
-                                                                                            border-collapse: collapse;
-                                                                                            width: 100%;
-                                                                                        }
-
-                                                                                        .tb_verificacao th,
-                                                                                        .tb_verificacao td {
-                                                                                            border: 1px solid #dddddd;
-                                                                                            text-align: left;
-                                                                                            padding: 8px;
-                                                                                        }
-
-                                                                                        .tb_verificacao tr {
-                                                                                            height: auto !important;
-                                                                                        }
-
-                                                                                        .context_louvor_jd {
-                                                                                            white-space: pre-wrap;
-                                                                                            line-height: 1.5;
-                                                                                        }
-
-                                                                                        .highlight_msd {
-                                                                                            background-color: rgba(207, 24, 4, 1);
-                                                                                            color: white;
-                                                                                            font-weight: bold;
-                                                                                            padding: 1px 2px;
-                                                                                            border-radius: 2px;
-                                                                                        }
-
-                                                                                        .highlight_mmm {
-                                                                                            background-color: rgba(156, 55, 66, 1);
-                                                                                            color: white;
-                                                                                            font-weight: bold;
-                                                                                            padding: 1px 2px;
-                                                                                            border-radius: 2px;
-                                                                                        }
-
-                                                                                        .highlight_mcsj {
-                                                                                            background-color: #5274d8;
-                                                                                            color: white;
-                                                                                            font-weight: bold;
-                                                                                            padding: 1px 2px;
-                                                                                            border-radius: 2px;
-                                                                                        }
-
-                                                                                        .highlight_mah {
-                                                                                            background-color: rgba(45, 76, 140, 1);
-                                                                                            color: white;
-                                                                                            font-weight: bold;
-                                                                                            padding: 1px 2px;
-                                                                                            border-radius: 2px;
-                                                                                        }
-                                                                                    </style>
-
-                                                                                    <div class="context_louvor_jd"
-                                                                                         id="context_louvor_{{ louvor.id }}">{% if louvor.texto %}{{ louvor.texto }}{% else %}Não foi inserido qualquer texto referente a este louvor.{% endif %}</div>
-
-                                                                                    <script type="application/json" id="analise_louvor_{{ louvor.id }}">{{ louvor.analise_jd_json|safe }}</script>
-
-                                                                                    <br>
-
-                                                                                    <table style="width: 100%; table-layout: fixed;" id="minhaTabela_{{ louvor.id }}">
-                                                                                        <tr>
-                                                                                            <td style="width: 6%; text-align: center; vertical-align: top;">
-                                                                                                <b class="highlight_msd">&nbsp;MSD&nbsp;</b><br>
-                                                                                                <img src="{% static 'img/secpes/msd.png' %}" width="80px">
-                                                                                            </td>
-
-                                                                                            <td style="width: 12%; vertical-align: top;">
-                                                                                                <table class="tb_verificacao">
-                                                                                                    <tr>
-                                                                                                        <td style="width: 25px;">
-                                                                                                            {% if louvor.analise_jd.msd_p1.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Relevantes</td>
-                                                                                                    </tr>
-                                                                                                    <tr>
-                                                                                                        <td>
-                                                                                                            {% if louvor.analise_jd.msd_p2.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Extraordinários</td>
-                                                                                                    </tr>
-                                                                                                    <tr>
-                                                                                                        <td>
-                                                                                                            {% if louvor.analise_jd.msd_p3.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Honra e lustre</td>
-                                                                                                    </tr>
-                                                                                                </table>
-                                                                                            </td>
-
-                                                                                            <td style="width: 6%; text-align: center; vertical-align: top;">
-                                                                                                <b class="highlight_mmm">&nbsp;MMM&nbsp;</b><br>
-                                                                                                <img src="{% static 'img/secpes/mmm.png' %}" width="80px">
-                                                                                            </td>
-
-                                                                                            <td style="width: 26%; vertical-align: top;">
-                                                                                                <table class="tb_verificacao">
-                                                                                                    <tr>
-                                                                                                        <td style="width: 25px;">
-                                                                                                            {% if louvor.analise_jd.mmm_p1.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Excecionais qualidades e virtudes militares</td>
-                                                                                                    </tr>
-                                                                                                    <tr>
-                                                                                                        <td>
-                                                                                                            {% if louvor.analise_jd.mmm_p2.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Elevados dotes de carácter</td>
-                                                                                                    </tr>
-                                                                                                    <tr>
-                                                                                                        <td>
-                                                                                                            {% if louvor.analise_jd.mmm_p3.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Lealdade</td>
-                                                                                                    </tr>
-                                                                                                    <tr>
-                                                                                                        <td>
-                                                                                                            {% if louvor.analise_jd.mmm_p4.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Abnegação</td>
-                                                                                                    </tr>
-                                                                                                    <tr>
-                                                                                                        <td>
-                                                                                                            {% if louvor.analise_jd.mmm_p5.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Espírito de sacrifício</td>
-                                                                                                    </tr>
-                                                                                                    <tr>
-                                                                                                        <td>
-                                                                                                            {% if louvor.analise_jd.mmm_p6.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Obediência</td>
-                                                                                                    </tr>
-                                                                                                    <tr>
-                                                                                                        <td>
-                                                                                                            {% if louvor.analise_jd.mmm_p7.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Competência profissional</td>
-                                                                                                    </tr>
-                                                                                                </table>
-                                                                                            </td>
-
-                                                                                            <td style="width: 6%; text-align: center; vertical-align: top;">
-                                                                                                <b class="highlight_mcsj">&nbsp;MCSJ&nbsp;</b><br>
-                                                                                                <img src="{% static 'img/secpes/mcsj.png' %}" width="80px">
-                                                                                            </td>
-
-                                                                                            <td style="width: 19%; vertical-align: top;">
-                                                                                                <table class="tb_verificacao">
-                                                                                                    <tr>
-                                                                                                        <td style="width: 25px;">
-                                                                                                            {% if louvor.analise_jd.mcsj_p1.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Elevada competência</td>
-                                                                                                    </tr>
-                                                                                                    <tr>
-                                                                                                        <td>
-                                                                                                            {% if louvor.analise_jd.mcsj_p2.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Âmbito técnico-profissional</td>
-                                                                                                    </tr>
-                                                                                                    <tr>
-                                                                                                        <td>
-                                                                                                            {% if louvor.analise_jd.mcsj_p3.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Extraordinário desempenho</td>
-                                                                                                    </tr>
-                                                                                                    <tr>
-                                                                                                        <td>
-                                                                                                            {% if louvor.analise_jd.mcsj_p4.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Relevantes qualidades pessoais</td>
-                                                                                                    </tr>
-                                                                                                    <tr>
-                                                                                                        <td>
-                                                                                                            {% if louvor.analise_jd.mcsj_p5.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão do Estado-Maior-General das Forças Armadas</td>
-                                                                                                    </tr>
-                                                                                                </table>
-                                                                                            </td>
-
-                                                                                            <td style="width: 6%; text-align: center; vertical-align: top;">
-                                                                                                <b class="highlight_mah">&nbsp;MDAH&nbsp;</b><br>
-                                                                                                <img src="{% static 'img/secpes/mah.png' %}" width="80px">
-                                                                                            </td>
-
-                                                                                            <td style="width: 19%; vertical-align: top;">
-                                                                                                <table class="tb_verificacao">
-                                                                                                    <tr>
-                                                                                                        <td style="width: 25px;">
-                                                                                                            {% if louvor.analise_jd.mah_p1.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Elevada competência</td>
-                                                                                                    </tr>
-                                                                                                    <tr>
-                                                                                                        <td>
-                                                                                                            {% if louvor.analise_jd.mah_p2.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Âmbito técnico-profissional</td>
-                                                                                                    </tr>
-                                                                                                    <tr>
-                                                                                                        <td>
-                                                                                                            {% if louvor.analise_jd.mah_p3.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Extraordinário desempenho</td>
-                                                                                                    </tr>
-                                                                                                    <tr>
-                                                                                                        <td>
-                                                                                                            {% if louvor.analise_jd.mah_p4.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Relevantes qualidades pessoais</td>
-                                                                                                    </tr>
-                                                                                                    <tr>
-                                                                                                        <td>
-                                                                                                            {% if louvor.analise_jd.mah_p5.encontrado %}
-                                                                                                                <span><i class="fa-solid fa-square-check text-navy"></i></span>
-                                                                                                            {% endif %}
-                                                                                                        </td>
-                                                                                                        <td>Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão do Exército</td>
-                                                                                                    </tr>
-                                                                                                </table>
-                                                                                            </td>
-                                                                                        </tr>
-                                                                                    </table>
-                                                                                    <br>
-
-                                                                                    {% if louvor.verificacao == True %}
-                                                                                        <b class="text-navy">Verificado</b><br>
-                                                                                    {% else %}
-                                                                                        <b class="text-danger">Não Verificado</b><br>
-                                                                                    {% endif %}
-                                                                                    {% if louvor.elegivel_para %}
-                                                                                        <span>Elegível para: {{ louvor.elegivel_para }}</span><br>
-                                                                                    {% endif %}
-                                                                                    <div class="modal-footer">
-                                                                                        <button type="button" class="btn btn-white" data-dismiss="modal">Fechar</button>
-                                                                                        <button type="button"
-                                                                                                class="btn btn-primary"
-                                                                                                data-dismiss="modal"
-                                                                                                onclick="abrirModalJusticaDisciplina('{% url 'em_secpes_carreira_jd_louvores_editar' user.id louvor.id %}')">
-                                                                                            Editar Louvor
-                                                                                        </button>
-                                                                                    </div>
-
-                                                                                </div>
-                                                                            </div>
-                                                                        </div>
-                                                                </td>
-                                                            </tr>
-                                                        {% endfor %}
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                            </div>
-                                            <div class="col-sm-6">
-                                                <h2> Condecorações
-                                                    <button title="Adicionar Condecoração"
-                                                            class="btn btn-danger btn-circle"
-                                                            type="button"
-                                                            onclick="abrirModalJusticaDisciplina('{% url 'em_secpes_carreira_jd_condecoracoes_adicionar' user.id %}')">
-                                                        <i class="fa fa-plus"></i>
-                                                    </button>
-                                                </h2>
-                                                {% if carreira_jd_condecoracoes_recente == 0 %}
-                                                {% else %}
-                                                    Total:
-                                                    <b style="color: red; font-size: 20px;">{{ nr_carreira_jd_condecoracoes }}</b>
-                                                    <br>
-                                                    Último:
-                                                    <b style="color: red">{{ carreira_jd_condecoracoes_recente.data|date:'d/m/Y' }}</b>
-                                                    <br>
-                                                    Já passaram:
-                                                    {% if c_anos > 0 or c_meses > 0 or c_dias > 0 %}
-
-                                                        {% if c_anos > 0 %}
-                                                            {% if c_anos == 1 %}
-                                                                <b style="color: red">1</b> <small>ano</small>
-                                                            {% else %}
-                                                                <b style="color: red">{{ c_anos }}</b> <small>anos</small>
-                                                            {% endif %}
-                                                        {% endif %}
-
-                                                        {% if c_meses > 0 %}
-                                                            {% if c_meses == 1 %}
-                                                                <b style="color: red">1</b> <small>mês</small>
-                                                            {% else %}
-                                                                <b style="color: red">{{ c_meses }}</b>
-                                                                <small>meses</small>
-                                                            {% endif %}
-                                                        {% endif %}
-
-                                                        {% if c_dias > 0 %}
-                                                            {% if c_dias == 1 %}
-                                                                <b style="color: red">1</b> <small>dia</small>
-                                                            {% else %}
-                                                                <b style="color: red">{{ c_dias }}</b> <small>dias</small>
-                                                            {% endif %}
-                                                        {% endif %}
-
-                                                    {% endif %}
-                                                {% endif %}
-                                                <hr>
-                                                <div class="table-responsive">
-                                                    <table class="table" style="font-size: 12px">
-                                                        <thead style="background-color: rgba(95,184,154,0.3)">
-                                                        <tr>
-                                                            <th style="vertical-align: middle;">Condecoração</th>
-                                                            <th style="vertical-align: middle;"></th>
-                                                            <th style="width: 25%; vertical-align: middle;">Louvores Cativos</th>
-                                                            <th style="width: 12%; text-align: center;"></th>
-                                                        </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                        {% for condecoracao in carreira_jd_condecoracoes %}
-                                                            <tr>
-                                                                <td style="vertical-align: middle">
-                                                                    {% if condecoracao.condecoracao %}
-                                                                        <img src="/mediafiles/{{ condecoracao.condecoracao.passadeira }}" width="110px">
-                                                                    {% endif %}
-                                                                </td>
-
-                                                                <td style="vertical-align: middle">
-                                                                    {% if condecoracao.condecoracao %}
-                                                                        <b>{{ condecoracao.condecoracao }}</b>
-                                                                        {% if condecoracao.data %}<br>{{ condecoracao.data|date:'d/m/Y' }}{% endif %}{% if condecoracao.ordem_servico %} | O.S. {{ condecoracao.ordem_servico }}{% endif %}
-                                                                        {% if condecoracao.observacoes %}
-                                                                            <br><small>{{ condecoracao.observacoes }}</small>
-                                                                        {% endif %}
-                                                                    {% endif %}
-                                                                </td>
-
-                                                                <td style="vertical-align: middle">
-                                                                    {% for louvor in condecoracao.louvores_cativos.all %}
-                                                                        <li style="font-weight: bold; font-size: 10px;">{{ louvor.data|date:'d/m/Y' }} - {{ louvor.entidade }}</li>
-                                                                    {% endfor %}
-                                                                </td>
-
-                                                                <td align="center" style="vertical-align: middle">
-
-                                                                    <button title="Editar"
-                                                                            type="button"
-                                                                            class="btn btn-primary btn-circle btn-outline"
-                                                                            onclick="abrirModalJusticaDisciplina('{% url 'em_secpes_carreira_jd_condecoracoes_editar' user.id condecoracao.id %}')">
-                                                                        <span class="fa fa-edit"></span>
-                                                                    </button>
-
-                                                                    <button title="Apagar"
-                                                                            type="button"
-                                                                            class="btn btn-danger btn-circle btn-outline"
-                                                                            onclick="apagarJusticaDisciplina('{% url 'em_secpes_carreira_jd_condecoracoes_apagar' user.id condecoracao.id %}', 'Tem a certeza que deseja apagar esta condecoração?')">
-                                                                        <i class="fa fa-times"></i>
-                                                                    </button>
-                                                                </td>
-                                                            </tr>
-                                                            {% empty %}
-                                                        {% endfor %}
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            {% include 'footer.html' %}
-        </div>
-    </div>
-
-    <div class="modal inmodal fade"
+<div class="modal inmodal fade"
          id="modalJusticaDisciplina"
          tabindex="-1"
          role="dialog"
          aria-hidden="true">
-        <div class="modal-dialog modal-jd-largo">
+        <div class="modal-dialog modal-dialog-scrollable jd-modal-jd-dialog">
             <div class="modal-content" id="modalJusticaDisciplinaContent">
             </div>
         </div>
@@ -768,27 +605,7 @@
         }
 
         function inicializarDatepickerModalJD() {
-            const campoData = $("#modalJusticaDisciplina #id_data");
-
-            if (!campoData.length) {
-                return;
-            }
-
-            if (typeof $.datetimepicker === "undefined") {
-                return;
-            }
-
-            $.datetimepicker.setLocale("pt");
-
-            campoData.datetimepicker("destroy");
-
-            campoData.datetimepicker({
-                timepicker: false,
-                format: "d/m/Y",
-                dayOfWeekStart: 1,
-                scrollMonth: false,
-                scrollInput: false
-            });
+            iniciarCalendarioComando($("#modalJusticaDisciplina #id_data"), {formato: 'd/m/Y'});
         }
 
         function abrirModalJusticaDisciplina(url) {
@@ -852,7 +669,8 @@
                     })
                     .then(function (data) {
                         if (data.success) {
-                            $("#modalJusticaDisciplina").modal("hide");
+                            try { sessionStorage.setItem("perfilMensagemSucesso", "Dados guardados com sucesso."); } catch (erro) {}
+                            bootstrap.Modal.getOrCreateInstance(document.getElementById("modalJusticaDisciplina")).hide();
                             location.reload();
                             return;
                         }
@@ -896,6 +714,7 @@
                 })
                 .then(function (data) {
                     if (data.success) {
+                        try { sessionStorage.setItem("perfilMensagemSucesso", "Registo apagado com sucesso."); } catch (erro) {}
                         location.reload();
                         return;
                     }
@@ -1059,6 +878,8 @@
 
         function analisarTextoLouvorModalJD(texto, urlAnalise, wrapper, estado, resultado, textarea) {
             texto = texto || "";
+            const elegibilidade = wrapper.querySelector(".jd-elegibilidade");
+            elegibilidade.hidden = true;
 
             if (!texto.trim()) {
                 if (estado) {
@@ -1089,6 +910,7 @@
                     return response.json();
                 })
                 .then(function (data) {
+                    if (textarea.value !== texto) return;
                     if (!data.success) {
                         if (estado) {
                             estado.innerText = "Erro na análise";
@@ -1101,6 +923,16 @@
 
                     atualizarHighlightsTextareaJD(textarea, texto, ranges);
                     resultado.innerHTML = construirTabelaAnaliseLouvorModalJD(analise, wrapper);
+                    const imagens = (analise.medalhas_elegiveis || []).flatMap(function (medalha) {
+                        const fonte = wrapper.getAttribute("data-img-" + medalha);
+                        if (!fonte) return [];
+                        const imagem = document.createElement("img");
+                        imagem.src = fonte;
+                        imagem.alt = imagem.title = medalha === "mah" ? "MDAH" : medalha.toUpperCase();
+                        return [imagem];
+                    });
+                    elegibilidade.querySelector(".jd-elegibilidade-medalhas").replaceChildren(...imagens);
+                    elegibilidade.hidden = imagens.length === 0;
 
                     if (estado) {
                         estado.innerText = ranges.length + " ocorrência(s)";
@@ -1268,9 +1100,8 @@
                 && analise[chave]
                 && analise[chave].encontrado === true;
 
-            const visto = encontrado
-                ? '<i class="fa-solid fa-square-check text-navy"></i>'
-                : '';
+            const estado = encontrado ? "presente" : "ausente";
+            const visto = `<i class="fa-solid fa-square-check jd-criterio-${estado}" role="img" aria-label="${estado}"></i>`;
 
             return `
             <td class="jd-check-col">${visto}</td>
@@ -1293,5 +1124,4 @@
                 .replace(/>/g, "");
         }
     </script>
-
-{% endblock content %}
+{% endblock %}

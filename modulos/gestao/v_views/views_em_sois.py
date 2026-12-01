@@ -2,7 +2,11 @@ from django.http import HttpResponseRedirect
 from modulos.gestao.forms import *
 from modulos.unidade.models import *
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import (
+    admin_em_sois,
+    admin_em_sois_efm,
+    admin_em_sois_sarg_ois,
+)
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from datetime import date
 from modulos.gestao.forms import SOISRegistoCorrespondenciaForm
@@ -25,7 +29,7 @@ from modulos.gestao.models import (
     SOISMaterial,
     SOISRequisicaoMaterial,
 )
-from modulos.gestao.decorators import admin_em_sois_sarg_ois
+from modulos.permissoes import admin_em_sois_sarg_ois
 from modulos.gestao.forms import SOISPedidoParqueamentoForm
 from modulos.gestao.models import SOISPedidoParqueamento
 from modulos.pessoas.naovinculadas.models import PessoaNaoVinculada
@@ -2435,6 +2439,22 @@ def em_sois_parqueamento_tabela(request):
     })
 
 
+def _ordenar_ativos_antiguidade_restantes_posto(pessoas):
+    """Ativos primeiro, pelo código de antiguidade relativa; os restantes depois, pela ordem do posto/categoria civil."""
+    from django.db.models import Case, When, Value, IntegerField, F
+    ativo = Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")
+    return pessoas.annotate(
+        _grupo_ordem=Case(When(ativo, then=Value(0)), default=Value(1), output_field=IntegerField()),
+        _antiguidade_ativo=Case(When(ativo, then=F("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")), default=None),
+    ).order_by(
+        "_grupo_ordem",
+        F("_antiguidade_ativo").asc(nulls_last=True),
+        F("user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem").asc(nulls_last=True),
+        "nome",
+        "id",
+    )
+
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
 def em_sois_parqueamento_modal_escolher_pessoa(request):
@@ -2482,12 +2502,8 @@ def em_sois_parqueamento_modal_escolher_pessoa(request):
                 "user__pessoa_vinculada_carreira_qualificacao",
                 "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
             )
-            .order_by(
-                "user__pessoa_vinculada_identificacao__situacao_atual__ordem",
-                "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
-                "user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
-            )
         )
+        pessoas = _ordenar_ativos_antiguidade_restantes_posto(pessoas)
 
     else:
         pessoas_com_pedido = (
@@ -3646,59 +3662,6 @@ def _get_ano_semestre(request):
     return str(ano), semestre
 
 
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_efm, login_url='/acesso_negado/')
-@require_GET
-def em_sois_efm_paf_modal_verificacao(request):
-    # ano/semestre vêm do filtro atual da página
-    ano = (request.GET.get("ano") or "").strip()
-    semestre = (request.GET.get("semestre") or "").strip()
-
-    if not ano.isdigit():
-        ano = str(timezone.now().year)
-    if semestre not in ("1", "2"):
-        semestre = "1"
-
-    # ✅ Subquery Exists: diz se há PAF para este user no ano/semestre
-    paf_exists = PessoaVinculadaGestaoPAF.objects.filter(
-        user_id=OuterRef("pk"),
-        ano=ano,
-        semestre=semestre,
-    )
-
-    # ✅ MESMOS FILTROS DO FORM
-    militares = (
-        User.objects
-        .filter(
-            pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
-            pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Militar",
-            pessoa_vinculada_identificacao__em_formacao=False,
-            pessoa_vinculada_colocacao__subunidade__isnull=False,
-            pessoa_vinculada__conta_administrativa=False,
-        )
-        .select_related(
-            "pessoa_vinculada",
-            "pessoa_vinculada_foto",
-            "pessoa_vinculada_identificacao",
-            "pessoa_vinculada_colocacao__subunidade",
-        )
-        .annotate(tem_paf=Exists(paf_exists))
-        .order_by("pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
-        .distinct()
-    )
-
-    html = render_to_string(
-        "gestao/em/sois/efm/paf/partials/_modal_verificacao.html",
-        {
-            "militares": militares,
-            "ano": ano,
-            "semestre": semestre,
-        },
-        request=request
-    )
-    return JsonResponse({"ok": True, "html": html})
-
-
 def _map_situacao_diaria_atual(user_ids, ref_dt=None):
     """
     Devolve dict {user_id: SimpleNamespace(...)} com a situação diária ATUAL de cada user.
@@ -3761,7 +3724,8 @@ def em_sois_efm_paf(request):
         ano = int(ano)
 
     if semestre not in ["1", "2"]:
-        semestre = "1"
+        # sem filtro: semestre em que estamos (jan-jun = 1.º, jul-dez = 2.º)
+        semestre = "1" if timezone.localdate().month <= 6 else "2"
 
     # lista PAFs para aquele ano/semestre
     pafs = (
@@ -3784,13 +3748,89 @@ def em_sois_efm_paf(request):
     for paf in pafs:
         paf.situacao_diaria_atual = situacoes_map.get(paf.user_id)
 
+    # Militares ativos ainda sem perfil neste ano/semestre (mesmos critérios da Verificação)
+    com_perfil = {paf.user_id for paf in pafs}
+    sem_perfil = list(
+        User.objects
+        .filter(
+            pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
+            pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Militar",
+            pessoa_vinculada_identificacao__em_formacao=False,
+            pessoa_vinculada_colocacao__subunidade__isnull=False,
+            pessoa_vinculada__conta_administrativa=False,
+        )
+        .exclude(pk__in=com_perfil)
+        .select_related("pessoa_vinculada", "pessoa_vinculada_foto", "pessoa_vinculada_identificacao",
+                        "pessoa_vinculada_colocacao__subunidade")
+        .distinct()
+    )
+    situacoes_sem = _map_situacao_diaria_atual(user_ids=[u.pk for u in sem_perfil], ref_dt=timezone.now())
+    for u in sem_perfil:
+        u.situacao_diaria_atual = situacoes_sem.get(u.pk)
+
+    def _antiguidade(utilizador):
+        ident = getattr(utilizador, "pessoa_vinculada_identificacao", None)
+        codigo = getattr(ident, "codigo_antiguidade_relativa", None)
+        return (codigo is None, codigo or 0, utilizador.username)
+
+    linhas = [{"paf": paf, "ordem": _antiguidade(paf.user)} for paf in pafs]
+    linhas += [{"user": u, "ordem": _antiguidade(u)} for u in sem_perfil]
+    linhas.sort(key=lambda linha: linha["ordem"])
+
     context = {
         "anos": anos,
         "ano": ano,
         "semestre": semestre,
         "pafs": pafs,
+        "linhas": linhas,
+        "total_com_perfil": len(com_perfil),
+        "total_sem_perfil": len(sem_perfil),
     }
     return render(request, "gestao/em/sois/efm/paf/lista.html", context)
+
+
+# -------- MODAL: APAGAR (GET confirma / POST apaga) --------
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_efm, login_url='/acesso_negado/')
+def em_sois_efm_paf_modal_apagar(request, pk):
+    paf = get_object_or_404(PessoaVinculadaGestaoPAF.objects.select_related("user__pessoa_vinculada"), pk=pk)
+    if request.method == "POST":
+        paf.delete()
+        return JsonResponse({"ok": True, "message": "Perfil PAF apagado."})
+    html = render_to_string("gestao/em/sois/efm/paf/partials/_modal_apagar.html", {"paf": paf}, request=request)
+    return JsonResponse({"ok": True, "html": html})
+
+
+# -------- ATRIBUIR PERFIL EM MASSA --------
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_efm, login_url='/acesso_negado/')
+@require_POST
+def em_sois_efm_paf_atribuir_massa(request):
+    """Cria o perfil PAF (com os campos do modal) a cada militar selecionado que ainda não o tem no ano/semestre."""
+    users = [x for x in (request.POST.get("users") or "").split(",") if x.isdigit()]
+    validos = list(User.objects.filter(pk__in=users).values_list("pk", flat=True))
+    if not validos:
+        return JsonResponse({"ok": False, "message": "Sem militares selecionados."}, status=400)
+    dados = request.POST.copy()
+    dados["user"] = validos[0]  # o formulário valida os campos comuns com um dos militares
+    form = PessoaVinculadaGestaoPAFForm(dados)
+    if not form.is_valid():
+        return JsonResponse({"ok": False, "html": _paf_modal_massa_html(request, form, [str(u) for u in validos])}, status=400)
+    cd = form.cleaned_data
+    ano, semestre = str(cd["ano"]), str(cd["semestre"])
+    existentes = set(PessoaVinculadaGestaoPAF.objects.filter(
+        user_id__in=validos, ano=ano, semestre=semestre).values_list("user_id", flat=True))
+    novos = [
+        PessoaVinculadaGestaoPAF(
+            user_id=uid, ano=ano, semestre=semestre,
+            dispensa=cd.get("dispensa") or False, observacoes_subunidade=cd.get("observacoes_subunidade"),
+            realizacao=cd.get("realizacao") or False, data=cd.get("data"),
+            classificacao=cd.get("classificacao"), observacoes_efm=cd.get("observacoes_efm"),
+        )
+        for uid in validos if uid not in existentes
+    ]
+    PessoaVinculadaGestaoPAF.objects.bulk_create(novos)
+    return JsonResponse({"ok": True, "criados": len(novos), "ja_existiam": len(existentes)})
 
 
 # -------- MODAL: CRIAR (GET form) --------
@@ -3809,6 +3849,11 @@ def em_sois_efm_paf_modal_criar(request):
 
     initial = {"ano": ano, "semestre": semestre}
 
+    # vários militares selecionados (atribuição em massa): mesmo modal, aplica-se a todos
+    users = [x for x in (request.GET.get("users") or "").split(",") if x.isdigit()]
+    if users:
+        return JsonResponse({"ok": True, "html": _paf_modal_massa_html(request, PessoaVinculadaGestaoPAFForm(initial=initial), users)})
+
     if user_id.isdigit():
         initial["user"] = int(user_id)
 
@@ -3824,6 +3869,20 @@ def em_sois_efm_paf_modal_criar(request):
         request=request
     )
     return JsonResponse({"ok": True, "html": html})
+
+
+def _paf_modal_massa_html(request, form, users):
+    return render_to_string(
+        "gestao/em/sois/efm/paf/partials/_modal_form.html",
+        {
+            "form": form,
+            "titulo": "Atribuir perfil PAF",
+            "submit_url": reverse("em_sois_efm_paf_atribuir_massa"),
+            "massa_users": ",".join(users),
+            "massa_total": len(users),
+        },
+        request=request
+    )
 
 
 # -------- MODAL: CRIAR (POST) --------
@@ -3962,6 +4021,9 @@ def em_sois_efm_paf_imprimir(request):
         'ano': ano,
         'semestre': semestre,
         'pessoas_vinculadas': pessoas_vinculadas,
+        # barra de impressão (modelo da casa)
+        'anos_impressao': list(range(2021, 2051)),
+        'subtitulo_impressao': f'PAF {ano}/{semestre}.º semestre',
     }
 
     return render(request, 'gestao/em/sois/efm/paf/imprimir.html', context)
@@ -4377,8 +4439,9 @@ def em_sois_requerimentos_exportar_excel(request):
             requerimento.finalidade_outra or "",
             requerimento.nome or "",
             requerimento.nr_cc or "",
-            requerimento.data_hora_inicio,
-            requerimento.data_hora_fim,
+            # o Excel não aceita datas com fuso horário: hora local sem tzinfo
+            timezone.localtime(requerimento.data_hora_inicio).replace(tzinfo=None) if requerimento.data_hora_inicio else None,
+            timezone.localtime(requerimento.data_hora_fim).replace(tzinfo=None) if requerimento.data_hora_fim else None,
             requerimento.observacoes or "",
         ])
 
@@ -4469,7 +4532,7 @@ def _cm_ano(request):
         ano = int(valor)
     except (TypeError, ValueError):
         ano = ano_atual
-    return max(2000, min(ano, ano_atual + 20))
+    return ano if 2020 <= ano <= ano_atual + 10 else ano_atual
 
 
 def _cm_separador(request):
@@ -4478,7 +4541,7 @@ def _cm_separador(request):
             or request.POST.get("separador")
             or "stock"
     )
-    permitidos = {"stock", "requisicoes", "entregas", "global"}
+    permitidos = {"stock", "requisicoes", "entregas"}
     return separador if separador in permitidos else "stock"
 
 
@@ -4509,7 +4572,40 @@ def _cm_estilizar_form(form, tipo):
         widget.attrs["class"] = " ".join(classes)
 
     if tipo == "entrega" and "user" in form.fields:
-        form.fields["user"].empty_label = "— Entrega externa / preenchimento manual —"
+        campo = form.fields["user"]
+        campo.empty_label = "— Entrega externa / preenchimento manual —"
+        # Só pessoal ativo com subunidade, pela antiguidade relativa
+        campo.queryset = (
+            PessoaVinculada.objects
+            .filter(
+                Q(
+                    conta_administrativa=False,
+                    user__pessoa_vinculada_colocacao__subunidade__isnull=False,
+                    user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
+                )
+                # ao editar, a pessoa já registada mantém-se na lista mesmo que já não esteja ativa
+                | Q(pk=getattr(form.instance, "user_id", None) or 0)
+            )
+            .distinct()
+            .select_related(
+                "user",
+                "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+                "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+                "user__pessoa_vinculada_identificacao__situacao_geral",
+                "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+                "user__pessoa_vinculada_colocacao__subunidade",
+            )
+            .order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa", "user__username")
+        )
+        def rotulo_pessoa(pessoa):
+            colocacao = getattr(pessoa.user, "pessoa_vinculada_colocacao", None)
+            subunidade = getattr(getattr(colocacao, "subunidade", None), "abreviatura_interna", "") or ""
+            return f"{pessoa.nim_posto_forma_arma_nome_completo} | {subunidade}" if subunidade else pessoa.nim_posto_forma_arma_nome_completo
+
+        campo.label_from_instance = rotulo_pessoa
+        # pesquisa escrevendo (Select2 no modal)
+        campo.widget.attrs["class"] = "form-select js-cm-pessoa"
+        campo.widget.attrs.pop("style", None)
 
     return form
 
@@ -4600,7 +4696,7 @@ def _cm_stock_rows(pesquisa=""):
     return rows
 
 
-def _cm_requisicoes_queryset(pesquisa="", apenas_pendentes=True):
+def _cm_requisicoes_queryset(pesquisa="", apenas_pendentes=True, *, ano=None):
     queryset = (
         SOISRequisicaoMaterial.objects
         .select_related("material")
@@ -4612,6 +4708,9 @@ def _cm_requisicoes_queryset(pesquisa="", apenas_pendentes=True):
             Q(quantidade_recebida__isnull=True)
             | Q(quantidade_recebida=0)
         )
+
+    if ano is not None:
+        queryset = queryset.filter(data__year=ano)
 
     if pesquisa:
         filtros = (
@@ -4683,16 +4782,12 @@ def _cm_contexto(request):
     pesquisa = _cm_pesquisa(request)
     ano = _cm_ano(request)
     mostrar_todas = str(request.GET.get("todas", "0")) == "1"
-    requisicoes_globais = str(request.GET.get("requisicoes_globais", "0")) == "1"
 
     stock_rows = _cm_stock_rows(pesquisa if separador == "stock" else "")
     requisicoes = _cm_requisicoes_queryset(
-        pesquisa if separador in {"requisicoes", "global"} else "",
-        apenas_pendentes=(
-            False
-            if separador == "global"
-            else not requisicoes_globais
-        ),
+        pesquisa if separador == "requisicoes" else "",
+        apenas_pendentes=False,
+        ano=ano if separador == "requisicoes" else None,
     )
 
     for requisicao in requisicoes:
@@ -4704,12 +4799,8 @@ def _cm_contexto(request):
 
     entregas = _cm_entregas_queryset(
         ano,
-        pesquisa if separador in {"entregas", "global"} else "",
-        mostrar_todas=(
-            True
-            if separador == "global"
-            else mostrar_todas
-        ),
+        pesquisa if separador == "entregas" else "",
+        mostrar_todas=mostrar_todas,
     )
 
     total_stock = sum(m.stock_atual for m in stock_rows)
@@ -4721,7 +4812,6 @@ def _cm_contexto(request):
         "pesquisa": pesquisa,
         "ano": ano,
         "mostrar_todas": mostrar_todas,
-        "requisicoes_globais": requisicoes_globais,
         "stock_rows": stock_rows,
         "requisicoes": requisicoes,
         "entregas": entregas,
@@ -4740,7 +4830,7 @@ def _cm_contexto(request):
 def em_sois_controlo_material(request):
     contexto = _cm_contexto(request)
     ano_atual = timezone.localdate().year
-    contexto["anos"] = range(ano_atual + 10, 2020, -1)
+    contexto["anos"] = range(2020, ano_atual + 11)
     return render(
         request,
         f"{CONTROLO_MATERIAL_TEMPLATE_BASE}/index.html",
@@ -4757,7 +4847,6 @@ def em_sois_controlo_material_tabela(request):
         "stock": "_stock.html",
         "requisicoes": "_requisicoes.html",
         "entregas": "_entregas.html",
-        "global": "_global.html",
     }[contexto["separador"]]
 
     html = render_to_string(
@@ -4983,17 +5072,7 @@ def em_sois_controlo_material_entregas_apagar(request, pk=None):
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
 def em_sois_material_requisicoes_global(request):
-    query = urlencode({
-        "separador": "requisicoes",
-        "requisicoes_globais": "1",
-    })
-    return redirect(f"{reverse('em_sois_controlo_material')}?{query}")
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
-def em_sois_controlo_material_global(request):
-    query = urlencode({"separador": "global"})
+    query = urlencode({"separador": "requisicoes"})
     return redirect(f"{reverse('em_sois_controlo_material')}?{query}")
 
 
@@ -5009,7 +5088,6 @@ def em_sois_controlo_material_exportar_excel(request):
         "stock": "Stock",
         "requisicoes": "Requisições",
         "entregas": "Entregas",
-        "global": "Movimentos",
     }[separador]
 
     if separador == "stock":
@@ -5045,7 +5123,7 @@ def em_sois_controlo_material_exportar_excel(request):
             ]
             for r in contexto["requisicoes"]
         ]
-    elif separador == "entregas":
+    else:
         cabecalhos = [
             "Material", "Quantidade", "Data",
             "Entregue a", "Observações",
@@ -5060,30 +5138,6 @@ def em_sois_controlo_material_exportar_excel(request):
             ]
             for e in contexto["entregas"]
         ]
-    else:
-        cabecalhos = [
-            "Tipo", "Material", "Quantidade requisitada",
-            "Quantidade recebida", "Quantidade entregue",
-            "Data", "Entregue a", "Observações",
-        ]
-        movimentos = []
-        for r in contexto["requisicoes"]:
-            movimentos.append((
-                r.data or datetime.date.min,
-                ["Requisição", r.material.material if r.material else "",
-                 r.quantidade_requisitada or 0, r.quantidade_recebida or 0,
-                 "", r.data, "", r.observacoes or ""],
-            ))
-        for e in contexto["entregas"]:
-            movimentos.append((
-                e.data or datetime.date.min,
-                ["Entrega", e.material.material if e.material else "",
-                 "", "", e.quantidade_entregue or 0, e.data,
-                 _cm_identificacao_entrega(e), e.observacoes or ""],
-            ))
-        movimentos.sort(key=lambda item: item[0], reverse=True)
-        linhas = [item[1] for item in movimentos]
-
     worksheet.append(cabecalhos)
     header_fill = PatternFill("solid", fgColor="2F4050")
     header_font = Font(color="FFFFFF", bold=True)
@@ -5723,13 +5777,8 @@ def em_sois_cartoes_modal_escolher_pessoa(request):
                 "user__pessoa_vinculada_carreira_qualificacao",
                 "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
             )
-            .order_by(
-                "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
-                "user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
-                "nome",
-                "id",
-            )
         )
+        pessoas = _ordenar_ativos_antiguidade_restantes_posto(pessoas)
 
     else:
         pessoas_com_cartao = (
@@ -6490,6 +6539,10 @@ def _datas_relevantes_queryset(
             | Q(descricao__icontains=pesquisa)
         )
 
+    if mostrar_passados:
+        # «Mostrar todos»: do mais recente para o mais antigo
+        return queryset.order_by("-data", "evento", "-id")
+    # «Próximos eventos»: o mais próximo primeiro
     return queryset.order_by("data", "evento", "id")
 
 
@@ -6922,135 +6975,3 @@ def em_sois_datas_relevantes_exportar_excel(
     return response
 
 
-# SOIS MULTIMÉDIA
-
-def _get_foto_url(foto_field):
-    if foto_field:
-        try:
-            return foto_field.url
-        except Exception:
-            return None
-    return None
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_multimedia, login_url='/acesso_negado/')
-def em_sois_multimedia_pessoas_fotos(request):
-    pessoas = (
-        PessoaVinculada.objects.filter(
-            Q(
-                user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
-                user__pessoa_vinculada_identificacao__em_formacao=False,
-                user__pessoa_vinculada_colocacao__subunidade__isnull=False,
-            ),
-            conta_administrativa=False,
-        )
-        .select_related(
-            'user',
-            'user__pessoa_vinculada_identificacao',
-            'user__pessoa_vinculada_identificacao__situacao_atual',
-            'user__pessoa_vinculada_identificacao__situacao_geral',
-            'user__pessoa_vinculada_identificacao__posto_categoria_civil',
-            'user__pessoa_vinculada_identificacao__forma_prestacao_servico',
-            'user__pessoa_vinculada_carreira_qualificacao__arma_servico',
-            'user__pessoa_vinculada_colocacao__subunidade',
-            'user__pessoa_vinculada_foto',
-        )
-        .distinct()
-        .order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
-    )
-
-    pessoas_lista = []
-    for pessoa in pessoas:
-        foto_obj = getattr(pessoa.user, 'pessoa_vinculada_foto', None)
-
-        pessoas_lista.append({
-            'id': pessoa.id,
-            'pessoa': pessoa,
-            'foto_url': _get_foto_url(foto_obj.foto) if foto_obj else None,
-            'foto_lateral_url': _get_foto_url(foto_obj.foto_lateral) if foto_obj else None,
-            'subunidade_abreviatura_interna': (
-                pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna
-                if getattr(pessoa.user, 'pessoa_vinculada_colocacao', None)
-                   and pessoa.user.pessoa_vinculada_colocacao.subunidade
-                else ''
-            )
-        })
-
-    context = {
-        'pessoas': pessoas_lista,
-    }
-    return render(request, 'gestao/em/sois/multimedia/pessoas_fotos/pessoas_fotos.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_multimedia, login_url='/acesso_negado/')
-def em_sois_multimedia_pessoas_fotos_modal(request, pessoa_id):
-    pessoa = get_object_or_404(
-        PessoaVinculada.objects.select_related(
-            'user',
-            'user__pessoa_vinculada_colocacao__subunidade',
-            'user__pessoa_vinculada_identificacao',
-            'user__pessoa_vinculada_identificacao__situacao_geral',
-            'user__pessoa_vinculada_identificacao__posto_categoria_civil',
-            'user__pessoa_vinculada_identificacao__forma_prestacao_servico',
-            'user__pessoa_vinculada_carreira_qualificacao__arma_servico',
-        ),
-        pk=pessoa_id
-    )
-
-    foto_obj, _ = PessoaVinculadaFoto.objects.get_or_create(user=pessoa.user)
-
-    form = PessoaVinculadaFotoForm(instance=foto_obj)
-
-    html = render_to_string(
-        'gestao/em/sois/multimedia/pessoas_fotos/modal_editar_fotos.html',
-        {
-            'pessoa': pessoa,
-            'foto_obj': foto_obj,
-            'form': form,
-        },
-        request=request
-    )
-
-    return JsonResponse({'html': html})
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_multimedia, login_url='/acesso_negado/')
-def em_sois_multimedia_pessoas_fotos_guardar(request, pessoa_id):
-    if request.method != 'POST':
-        return JsonResponse({'success': False, 'erro': 'Método inválido.'}, status=405)
-
-    pessoa = get_object_or_404(PessoaVinculada, pk=pessoa_id)
-    foto_obj, _ = PessoaVinculadaFoto.objects.get_or_create(user=pessoa.user)
-
-    form = PessoaVinculadaFotoForm(request.POST, request.FILES, instance=foto_obj)
-
-    if form.is_valid():
-        form.save()
-
-        foto_url = _get_foto_url(foto_obj.foto)
-        foto_lateral_url = _get_foto_url(foto_obj.foto_lateral)
-
-        return JsonResponse({
-            'success': True,
-            'message': 'Fotos atualizadas com sucesso.',
-            'foto_url': foto_url,
-            'foto_lateral_url': foto_lateral_url,
-        })
-
-    html = render_to_string(
-        'gestao/em/sois/multimedia/pessoas_fotos/modal_editar_fotos.html',
-        {
-            'pessoa': pessoa,
-            'foto_obj': foto_obj,
-            'form': form,
-        },
-        request=request
-    )
-
-    return JsonResponse({
-        'success': False,
-        'html': html,
-    }, status=400)

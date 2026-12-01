@@ -9,6 +9,11 @@ def admin(user):
 def admin_gestao_parque_informatico(user):
     return user.groups.filter(name__in=['ADMIN Administradores', 'CCS SCSI Equipa de Sistemas de Informação'])
 
+# GESTÃO LISTA TELEFÓNICA
+
+def admin_gestao_lista_telefonica(user):
+    return user.groups.filter(name__in=['ADMIN Administradores', 'CCS SCSI Equipa de Sistemas de Informação'])
+
 
 # GESTÃO ALOJAMENTO
 

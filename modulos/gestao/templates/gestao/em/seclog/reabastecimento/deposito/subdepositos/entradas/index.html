@@ -1,225 +1,122 @@
-{% extends 'base.html' %}
+{% extends 'gestao/comum/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
-
 {% block content %}
-
     <style>
-        .input-xs {
-            height: 25px !important;
-            padding: 2px 5px;
-            font-size: 12px;
-            line-height: 1.5;
-            border-radius: 3px;
-        }
-
-        .input-group-xs > .form-control,
-        .input-group-xs > .input-group-addon,
-        .input-group-xs > .input-group-btn > .btn {
-            height: 24px;
-            padding: 1px 5px;
-            font-size: 11px;
-            line-height: 1.5;
-        }
+        .sub-tabela-caixa { max-height: calc(100vh - 330px); min-height: 320px; overflow: auto; border: 1px solid var(--ins-border-color); border-radius: .375rem; }
+        #tabela_deposito_entidades { font-size: .75rem; border-collapse: separate; border-spacing: 0; width: 100%; }
+        #tabela_deposito_entidades th, #tabela_deposito_entidades td { padding: 4px 6px; border-bottom: 1px solid var(--ins-border-color); border-right: 1px solid var(--ins-border-color); vertical-align: middle; }
+        #tabela_deposito_entidades thead th { position: sticky; z-index: 3; background: var(--ins-tertiary-bg, #f6f7fb); font-size: .75rem; }
+        #tabela_deposito_entidades thead tr:first-child th { top: 0; }
+        #tabela_deposito_entidades thead tr.sub-filtros th { top: 32px; font-weight: normal; }
+        #tabela_deposito_entidades tfoot td { position: sticky; bottom: 0; z-index: 2; background: var(--ins-tertiary-bg, #f6f7fb); font-weight: 600; }
+        #tabela_deposito_entidades tbody tr:hover td { background-color: rgba(var(--ins-primary-rgb), .05); }
+        #tabela_deposito_entidades .num { text-align: center; white-space: nowrap; }
+        #tabela_deposito_entidades .select2-container { min-width: 7rem; }
+        #tabela_deposito_entidades .filtro-data { width: 100%; min-width: 6.5rem; margin-bottom: 2px; }
     </style>
-
-    <style>
-        tabela {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 11px;
-        }
-
-        td {
-            border-bottom: 1px solid #ddd;
-            font-size: 11px;
-            padding-left: 5px;
-        }
-
-        th {
-            background-color: #f2f2f2;
-            font-size: 12px;
-            font-weight: bold;
-            text-transform: uppercase;
-            padding: 5px;
-            border-bottom: 1px solid #ddd;
-        }
-
-        tr:hover {
-            background-color: #f5f5f5;
-        }
-
-    </style>
-
-    <div id="wrapper">
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
         {% include 'gestao/em/seclog/reabastecimento/deposito/barra_lateral.html' %}
-
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
-
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>REABASTECIMENTO</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/">Secção Logística</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/">Reabastecimento</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/deposito/">Depósito</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/deposito/subdepositos/">Subepósito</a></li>
-                        <li class="breadcrumb-item active">Entradas</li>
-                    </ol>
-                </div>
-                <div class="col-lg-2">
-                </div>
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">REABASTECIMENTO</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção Logística</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/">Reabastecimento</a></li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/deposito/">Depósito</a></li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/deposito/subdepositos/">Subepósito</a></li>
+                    <li class="breadcrumb-item active"><strong>Entradas</strong></li>
+                </ol></nav>
             </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>ENTRADAS <small class="m-l-sm">Entradas nos subdepósitos</small>
-                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
-                        </h4>
-                    </div>
-                    <div class="ibox-content" style="">
-
-
-                        <div class="row">
-                            <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
-                                <div class="row">
-                                    <div class="col-sm-5">
-                                        <form method="get">
-                                            <table style="width: 100%;">
-                                                <tr>
-                                                    <td style="width: 30%; border: 0px solid transparent;">
-                                                        <select class="form-control input-xs" name='get_ano' onchange='this.form.submit()'>
-                                                            <option>Filtrar por ano...</option>
-                                                            {% for ano in anos %}
-                                                                <option value="{{ ano }}">{{ ano }}</option>
-                                                            {% endfor %}
-                                                        </select>
-                                                    </td>
-                                                    <td style="width: 20%; border: 0px solid transparent; padding-right: 5px;">
-                                                        <span style="padding-left: 15px; font-size: 18px;"><b class="text-danger">{{ ano_escolhido }}</b></span>
-                                                    </td>
-                                                    <td style="width: 50%; border: 0px solid transparent;">
-                                                        <h2 class="text-navy"><b>Subdepósitos</b> | Entradas</h2>
-                                                    </td>
-                                                </tr>
-                                            </table>
-                                        </form>
-                                    </div>
-
-                                    <div class="col-sm-1"></div>
-
-                                    <div class="col-sm-1">
-                                        <a href="/gestao/em/seclog/reabastecimento/deposito/subdepositos/entradas/" class="btn btn-primary btn-xs" style="width: 100%;"><i class="fa-solid fa-right-to-bracket"></i> Entradas</a>
-                                        <a href="/gestao/em/seclog/reabastecimento/deposito/subdepositos/saidas/" class="btn btn-danger btn-outline btn-xs" style="width: 100%;"><i class="fa-solid fa-right-from-bracket"></i> Saídas</a>
-                                    </div>
-
-                                    <div class="col-sm-5">
-                                        <div class="btn-group float-right">
-                                            <a href="/gestao/em/seclog/reabastecimento/requisicoes/" class="btn btn-info btn-rounded btn-outline btn-xs"><i class="fa-light fa-file-invoice"></i> Requisições</a>
-                                            <a href="/gestao/em/seclog/reabastecimento/deposito/" class="btn btn-primary btn-outline btn-xs"><i class="fa-light fa-warehouse"></i> Depósito</a>
-                                            <a href="/gestao/em/seclog/reabastecimento/deposito/subdepositos/" class="btn btn-primary btn-xs"><i class="fa-light fa-warehouse"></i> Subdepósitos</a>
-                                            <div class="btn-group">
-                                                <button data-toggle="dropdown" class="btn btn-success btn-outline btn-xs dropdown-toggle"><i class="fa-solid fa-cart-flatbed-boxes"></i> Entrada Material</button>
-                                                <ul class="dropdown-menu">
-                                                    <li>
-                                                        <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/deposito/entradas/"><i class="fa-solid fa-list"></i> Lista de Entradas</a>
-                                                    </li>
-                                                    <li>
-                                                        <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/deposito/entradas/adicionar/"><i class="fa-solid fa-cart-plus"></i> Adicionar Entrada</a>
-                                                    </li>
-                                                </ul>
-                                            </div>
-                                            <div class="btn-group">
-                                                <button data-toggle="dropdown" class="btn btn-danger btn-outline btn-xs dropdown-toggle"><i class="fa-solid fa-user-gear"></i> Administração</button>
-                                                <ul class="dropdown-menu">
-                                                    <li>
-                                                        <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/"><i class="fas fa-box"></i> Material (Requisição)</a>
-                                                    </li>
-
-                                                    <li>
-                                                        <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/"><i class="fas fa-warehouse"></i> Material (Depósito)</a>
-                                                    </li>
-
-                                                    {% if request.user|has_group:'UNIDADE - Requisições Administração Utilizadores' %}
-                                                        <li class="dropdown-divider"></li>
-                                                        <li>
-                                                            <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades_e_acessos/"><i class="fas fa-users"></i> Entidades e Acessos</a>
-                                                        </li>
-                                                    {% endif %}
-                                                </ul>
-                                            </div>
-                                            <a type="button" title="Ajuda" href="#" onclick="window.open('/mediafiles/files_unidade_requisicoes/sistema_requisicoes_internas_reabastecimento.pdf','_blank');" class="btn btn-success btn-rounded btn-xs"><i class="fa-solid fa-question"></i> Ajuda</a>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+            <div class="container-fluid">
+                {% include 'gestao/em/seclog/reabastecimento/_navegacao.html' with pagina='subdepositos' %}
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Subdepósitos · Entradas</h2>
+                            <small class="text-muted">Material que entrou nos subdepósitos das entidades em {{ ano_escolhido }}</small>
                         </div>
-                        <br>
-                        <div class="table-responsive">
-                            <table class="tabela" id="tabela_deposito_entidades" style="border: 2px solid gray; min-width: 100%;">
-                                <thead>
-                                <tr style="border-radius: 15px;">
+                        {% for message in messages %}<span class="badge badge-soft-success fs-xs"><i class="ti ti-check me-1" aria-hidden="true"></i>{{ message }}</span>{% endfor %}
+                        <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                            <a href="/gestao/em/seclog/reabastecimento/deposito/subdepositos/" class="btn btn-light btn-sm"><i class="ti ti-building-store me-1" aria-hidden="true"></i>Existências</a>
+                            <a href="/gestao/em/seclog/reabastecimento/deposito/subdepositos/entradas/" class="btn btn-primary btn-sm" aria-current="page"><i class="ti ti-login me-1" aria-hidden="true"></i>Entradas</a>
+                            <a href="/gestao/em/seclog/reabastecimento/deposito/subdepositos/saidas/" class="btn btn-soft-danger btn-sm"><i class="ti ti-logout me-1" aria-hidden="true"></i>Saídas</a>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                            <form method="get" class="input-group input-group-sm m-0" style="width: auto;">
+                                <label class="input-group-text" for="sub-ano">Ano</label>
+                                <select id="sub-ano" name="get_ano" class="form-select form-select-sm" onchange="this.form.submit()">
+                                    {% for ano in anos %}<option value="{{ ano }}"{% if ano|stringformat:"s" == ano_escolhido|stringformat:"s" %} selected{% endif %}>{{ ano }}</option>{% endfor %}
+                                </select>
+                            </form>
+                            <button type="button" id="sub-limpar" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center gap-1" style="min-height: 32px;" role="status"><span id="sub-contador">0</span> registos</span>
+                        </div>
+                        <div class="sub-tabela-caixa">
+                            <table id="tabela_deposito_entidades">
+                                <thead class="table-light">
+                                <tr>
                                     <th>Entidade Requisitante</th>
-                                    <th style="vertical-align: middle; width: 10%; white-space: nowrap;">Data Entrada</th>
+                                    <th class="text-nowrap" style="width: 8rem;">Data Entrada</th>
                                     <th>Tipo</th>
                                     <th>Material (Grupo)</th>
                                     <th>Designação</th>
-                                    <th rowspan="2" style="vertical-align: middle; width: 7%; text-align: center; white-space: nowrap; border-left: 1px solid #ddd;">Obs.</th>
-                                    <th rowspan="2" style="vertical-align: middle; width: 7%; text-align: center; white-space: nowrap; border-left: 1px solid #ddd;">Quantidade<br>Entrada</th>
-                                    <th rowspan="2" style="vertical-align: middle; width: 7%; text-align: center; white-space: nowrap; border-left: 1px solid #ddd;">Valor<br>Mercadoria</th>
-                                    <th rowspan="2" style="border-left: 1px solid #ddd;">Requisição</th>
+                                    <th rowspan="2" class="num" style="width: 7%;">Obs.</th>
+                                    <th rowspan="2" class="num" style="width: 7%;">Quantidade<br>Entrada</th>
+                                    <th rowspan="2" class="num" style="width: 7%;">Valor<br>Mercadoria</th>
+                                    <th rowspan="2" class="text-start">Requisição</th>
                                 </tr>
-                                <tr>
-                                    <!-- Filtros em cada coluna -->
+                                <tr class="sub-filtros">
                                     <th>
-                                        <select id="filtroEntidade" class="select2" multiple style="width: 100%;" placeholder="Entidade Requisitante"></select>
+                                        <select id="filtroEntidade" class="form-select form-select-sm select2" multiple style="width: 100%;" placeholder="Entidade Requisitante"></select>
                                     </th>
                                     <th>
-                                        <input type="text" id="filtro_data_inicial" class="form-control filtro-data input-xs" placeholder="Data Inicial">
-                                        <input type="text" id="filtro_data_final" class="form-control filtro-data input-xs" placeholder="Data Final">
+                                        <input type="text" id="filtro_data_inicial" class="form-control form-control-sm filtro-data" placeholder="Data Inicial">
+                                        <input type="text" id="filtro_data_final" class="form-control form-control-sm filtro-data" placeholder="Data Final">
                                     </th>
                                     <th>
-                                        <select id="filtroTipo" class="select2" multiple style="width: 100%;" placeholder="Tipo"></select>
+                                        <select id="filtroTipo" class="form-select form-select-sm select2" multiple style="width: 100%;" placeholder="Tipo"></select>
                                     </th>
                                     <th>
-                                        <select id="filtroMaterial" class="select2" multiple style="width: 100%;" placeholder="Material (Grupo)"></select>
+                                        <select id="filtroMaterial" class="form-select form-select-sm select2" multiple style="width: 100%;" placeholder="Material (Grupo)"></select>
                                     </th>
                                     <th>
-                                        <select id="filtroDesignacao" class="select2" multiple style="width: 100%;" placeholder="Designação"></select>
+                                        <select id="filtroDesignacao" class="form-select form-select-sm select2" multiple style="width: 100%;" placeholder="Designação"></select>
                                     </th>
                                 </tr>
                                 </thead>
                                 <tbody>
                                 {% for entrada in entradas %}
                                     <tr>
-                                        <td style="padding-bottom: 8px; padding-top: 8px;">{{ entrada.entidade_requisitante }}</td>
+                                        <td>{{ entrada.entidade_requisitante }}</td>
                                         <td>{{ entrada.data_entrada|date:'d/m/Y' }}</td>
                                         <td>{{ entrada.material.material_requisicao.tipo }}</td>
                                         <td>{{ entrada.material.material_requisicao.designacao }}</td>
                                         <td>{{ entrada.material }}</td>
-                                        <td style="vertical-align: middle; text-align: center;">{% if entrada.observacoes %}<i title="{{ entrada.observacoes }}" class="fa-solid fa-square-info text-success fa-2x"></i>{% endif %}</td>
-                                        <td style="vertical-align: middle; text-align: center;">{{ entrada.quantidade_entrada }}</td>
-                                        <td style="vertical-align: middle; text-align: center;">{{ entrada.valor_mercadoria|floatformat:2 }} €</td>
-                                        <td style="vertical-align: middle; width: 1%; white-space: nowrap; padding: 8px; text-align: center;">
-                                            <a title="Imprimir Requisição de Material" onclick="window.open('/unidade/requisicoes/{{ entrada.requisicao.id }}/imprimir/','_blank');" href="#"><b><u>{{ entrada.requisicao.numero_interno }}</u></b></a>
+                                        <td class="num">{% if entrada.observacoes %}<span class="btn btn-soft-info btn-icon btn-sm" title="{{ entrada.observacoes }}"><i class="ti ti-message-circle" aria-hidden="true"></i></span>{% endif %}</td>
+                                        <td class="num">{{ entrada.quantidade_entrada }}</td>
+                                        <td class="num">{{ entrada.valor_mercadoria|floatformat:2 }} €</td>
+                                        <td class="text-start text-nowrap" style="width: 1%;">
+                                            <a title="Imprimir Requisição de Material" href="/unidade/requisicoes/{{ entrada.requisicao.id }}/imprimir/" target="_blank" rel="noopener" class="fw-semibold">{{ entrada.requisicao.numero_interno }}</a>
                                         </td>
                                     </tr>
                                 {% empty %}
                                     <tr>
-                                        <td colspan="20" style="text-align: center;">Nenhuma saída para mostrar.</td>
+                                        <td colspan="20" class="text-center text-muted py-4 small">Sem entradas para mostrar.</td>
                                     </tr>
                                 {% endfor %}
                                 </tbody>
-                                <tfoot style="background: #f2f2f2; border-top: 2px solid #6e6e6e;">
+                                <tfoot>
                                 <tr>
-                                    <td colspan="6" style="text-align: right; padding-top: 7px; padding-bottom: 5px;"><b>TOTAIS: </b></td>
-                                    <td id="totalQuantidade" style="font-weight: bold; text-align: center; font-size: 13px; background-color: #1ab394; color: white;"></td>
-                                    <td id="totalValor" style="font-weight: bold; text-align: center; font-size: 13px; background-color: #ed5565; color: white;"></td>
+                                    <td colspan="6" class="text-end">Totais</td>
+                                    <td id="totalQuantidade" class="num text-bg-success"></td>
+                                    <td id="totalValor" class="num text-bg-danger"></td>
                                     <td></td>
                                 </tr>
                                 </tfoot>
@@ -231,7 +128,6 @@
             {% include 'footer.html' %}
         </div>
     </div>
-
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             // Inicializar Select2 para filtros de múltipla escolha com placeholders
@@ -239,42 +135,20 @@
                 placeholder: "Selecione...",
                 allowClear: true // Permite limpar a seleção
             });
-
             // Inicializar o datetimepicker nos campos de data
-            jQuery.datetimepicker.setLocale('pt'); // Configuração para PT-BR
-            $('#filtro_data_inicial, #filtro_data_final').datetimepicker({
-                onGenerate: function (ct) {
-                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
-                        .addClass('xdsoft_highlighted_fim_de_semana');
-                },
-                timepicker: false, scrollMonth: false, scrollInput: false,
-                lang: 'pt',
-                step: 30,
-                defaultSelect: false,
-                format: "d/m/Y",
-                formatDate: "d/m/Y",
-                dayOfWeekStart: 1,
-                highlightedDates: [
-                    {% for feriado in feriados_anuais %}
-                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
-                    {% endfor %}
-                ]
-            });
-
+            GesruCalendario.inicializar('#filtro_data_inicial, #filtro_data_final', {dateFormat: 'd/m/Y'});
             // Função para preencher as opções de filtro com valores únicos da tabela
             function preencherOpcoesFiltro() {
                 const entidadeSet = new Set();
                 const tipoSet = new Set();
                 const materialSet = new Set();
                 const designacaoSet = new Set();
-
                 document.querySelectorAll('#tabela_deposito_entidades tbody tr').forEach(function (row) {
                     entidadeSet.add(row.querySelector('td:nth-child(1)').textContent.trim());
                     tipoSet.add(row.querySelector('td:nth-child(3)').textContent.trim());
                     materialSet.add(row.querySelector('td:nth-child(4)').textContent.trim());
                     designacaoSet.add(row.querySelector('td:nth-child(5)').textContent.trim());
                 });
-
                 // Função auxiliar para adicionar opções ao select
                 function adicionarOpcoes(selectId, optionsSet) {
                     const selectElement = document.getElementById(selectId);
@@ -287,17 +161,14 @@
                     // Atualiza o Select2 após adicionar opções
                     $(selectElement).select2({placeholder: "Selecione...", allowClear: true});
                 }
-
                 // Adicionar opções aos filtros
                 adicionarOpcoes("filtroEntidade", entidadeSet);
                 adicionarOpcoes("filtroTipo", tipoSet);
                 adicionarOpcoes("filtroMaterial", materialSet);
                 adicionarOpcoes("filtroDesignacao", designacaoSet);
             }
-
             // Preencher os filtros ao carregar a página
             preencherOpcoesFiltro();
-
             // Função para aplicar filtros com intervalo de datas
             function aplicarFiltros() {
                 const entidadeFiltro = $('#filtroEntidade').val();
@@ -306,78 +177,76 @@
                 const tipoFiltro = $('#filtroTipo').val();
                 const materialFiltro = $('#filtroMaterial').val();
                 const designacaoFiltro = $('#filtroDesignacao').val();
-
                 document.querySelectorAll('#tabela_deposito_entidades tbody tr').forEach(function (row) {
                     const entidade = row.querySelector('td:nth-child(1)').textContent.trim();
                     const dataSaida = row.querySelector('td:nth-child(2)').textContent.trim();
                     const tipo = row.querySelector('td:nth-child(3)').textContent.trim();
                     const material = row.querySelector('td:nth-child(4)').textContent.trim();
                     const designacao = row.querySelector('td:nth-child(5)').textContent.trim();
-
                     // Verificar se a linha atende a todos os filtros
                     let exibir = true;
-
                     // Filtro por entidade
                     if (entidadeFiltro.length && !entidadeFiltro.includes(entidade)) exibir = false;
-
                     // Filtro por intervalo de datas
                     if (dataInicio || dataFim) {
                         const dataFormatada = moment(dataSaida, 'DD/MM/YYYY');
                         const dataInicioFormatada = dataInicio ? moment(dataInicio, 'DD/MM/YYYY') : null;
                         const dataFimFormatada = dataFim ? moment(dataFim, 'DD/MM/YYYY') : null;
-
                         if ((dataInicioFormatada && dataFormatada.isBefore(dataInicioFormatada)) ||
                             (dataFimFormatada && dataFormatada.isAfter(dataFimFormatada))) {
                             exibir = false;
                         }
                     }
-
                     // Filtros adicionais (tipo, material, designacao)
                     if (tipoFiltro.length && !tipoFiltro.includes(tipo)) exibir = false;
                     if (materialFiltro.length && !materialFiltro.includes(material)) exibir = false;
                     if (designacaoFiltro.length && !designacaoFiltro.includes(designacao)) exibir = false;
-
                     row.style.display = exibir ? '' : 'none';
                 });
-
                 calcularTotais(); // Atualizar totais com base nos filtros aplicados
             }
-
             // Adicionar eventos de mudança nos filtros
             $('.select2, #filtro_data_inicial, #filtro_data_final').on('change', aplicarFiltros);
-
+            document.getElementById('sub-limpar').addEventListener('click', () => {
+                $('.select2').val(null).trigger('change.select2');
+                ['#filtro_data_inicial', '#filtro_data_final'].forEach(sel => { const c = document.querySelector(sel); if (c._flatpickr) c._flatpickr.clear(); else c.value = ''; });
+                aplicarFiltros();
+            });
             // Função de cálculo de totais (já existente, sem alteração)
             calcularTotais();
         });
-
         // Função para calcular e atualizar os totais
         function calcularTotais() {
             let totalQuantidade = 0;
             let totalValorMercadoria = 0;
-
             // Selecionar todas as linhas visíveis do corpo da tabela
             const rows = document.querySelectorAll('#tabela_deposito_entidades tbody tr');
-
             rows.forEach(function (row) {
                 if (row.style.display !== 'none') { // Somente linhas visíveis
                     // Extrair e limpar o valor da coluna "Quantidade Saída" (7ª coluna)
                     const quantidadeText = row.querySelector('td:nth-child(7)').textContent.trim();
                     const quantidade = parseFloat(quantidadeText) || 0;
-
                     // Extrair e limpar o valor da coluna "Valor Mercadoria" (8ª coluna)
                     const valorMercadoriaText = row.querySelector('td:nth-child(8)').textContent.trim();
                     const valorMercadoria = parseFloat(valorMercadoriaText.replace("€", "").replace('.', '').replace(',', '.').trim()) || 0;
-
                     // Adicionar aos totais
                     totalQuantidade += quantidade;
                     totalValorMercadoria += valorMercadoria;
                 }
             });
-
             // Atualizar os campos de totais no rodapé da tabela (tfoot)
+            document.getElementById('sub-contador').textContent = Array.from(rows).filter(r => r.style.display !== 'none' && r.cells.length > 1).length;
             document.getElementById("totalQuantidade").textContent = totalQuantidade;
             document.getElementById("totalValor").textContent = totalValorMercadoria.toFixed(2).replace('.', ',') + " €";
         }
     </script>
-
+    <script>
+        // a linha de filtros fixa fica logo abaixo do cabeçalho (que pode ter duas linhas)
+        window.addEventListener('load', () => {
+            const t = document.getElementById('tabela_deposito_entidades');
+            const r1 = t && t.tHead.rows[0];
+            if (r1) t.querySelectorAll('thead tr.sub-filtros th').forEach(th => { th.style.top = r1.offsetHeight + 'px'; });
+        });
+    </script>
+    <script src="{% static 'gestao/js/secform.js' %}?v=4" defer></script>
 {% endblock content %}

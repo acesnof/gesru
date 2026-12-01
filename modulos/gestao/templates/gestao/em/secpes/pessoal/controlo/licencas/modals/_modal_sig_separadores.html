@@ -1,77 +1,76 @@
-<div class="modal-header sig-config-header">
-    <div class="sig-config-heading">
-        <span class="sig-config-icon"><i class="fa fa-cog" aria-hidden="true"></i></span>
-        <div>
-            <h4 class="modal-title">Configuração Separadores</h4>
-            <p>Organize as licenças e escolha os artigos de cada separador</p>
-        </div>
-    </div>
-    <button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><span aria-hidden="true">&times;</span></button>
+<div class="modal-header">
+    <h4 class="modal-title">Configuração dos separadores</h4>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
 </div>
 <form id="formSeparadorSig" action="{% url 'em_secpes_licencas_sig_separadores' %}" method="post">
     {% csrf_token %}
     <input type="hidden" name="id" value="{{ separador.pk|default:'' }}">
     <div class="modal-body">
-        <div id="sigSeparadorErro" class="alert alert-danger" role="alert" hidden></div>
-        <section class="sig-config-section">
-        <div class="sig-config-section-title"><i class="fa fa-folder-open" aria-hidden="true"></i> Dados do separador</div>
-        <div class="sig-config-section-body">
-        <div class="form-group">
-            <label for="sigSeparadorEscolha">Criar ou alterar separador</label>
-            <select id="sigSeparadorEscolha" class="form-control">
-                <option value="">Novo separador</option>
-                {% for item in separadores %}<option value="{{ item.pk }}" {% if item.pk == separador.pk %}selected{% endif %}>{{ item.nome }}</option>{% endfor %}
-            </select>
-        </div>
-        <div class="row">
-            <div class="col-md-4 form-group">
-                <label for="sigSeparadorNome">Nome (máximo 50 caracteres)</label>
+        <p class="small text-muted mb-3">Organize as licenças e escolha os artigos de cada separador.</p>
+        <div id="sigSeparadorErro" class="alert alert-danger py-2" role="alert" hidden></div>
+
+        <h5 class="fs-sm fw-semibold mb-2"><i class="ti ti-folder me-1" aria-hidden="true"></i>Dados do separador</h5>
+        <div class="row g-3 mb-4">
+            <div class="col-12">
+                <label class="form-label" for="sigSeparadorEscolha">Criar ou alterar separador</label>
+                <select id="sigSeparadorEscolha" class="form-select">
+                    <option value="">Novo separador</option>
+                    {% for item in separadores %}<option value="{{ item.pk }}" {% if item.pk == separador.pk %}selected{% endif %}>{{ item.nome }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="sigSeparadorNome">Nome (máximo 50 caracteres)*</label>
                 <input id="sigSeparadorNome" name="nome" class="form-control" maxlength="50" required value="{{ separador.nome|default:'' }}">
             </div>
-            <div class="col-md-8 form-group">
-                <label for="sigSeparadorIndicacao">Indicação (opcional)</label>
+            <div class="col-md-8">
+                <label class="form-label" for="sigSeparadorIndicacao">Indicação (opcional)</label>
                 <input id="sigSeparadorIndicacao" name="indicacao" class="form-control" value="{{ separador.indicacao|default:'' }}">
             </div>
         </div>
+
+        <h5 class="fs-sm fw-semibold mb-2"><i class="ti ti-list-check me-1" aria-hidden="true"></i>Artigos a incluir</h5>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <div class="input-group input-group-sm sig-artigos-pesquisa">
+                <span class="input-group-text"><i class="ti ti-search" aria-hidden="true"></i></span>
+                <input id="sigArtigosPesquisa" type="search" class="form-control" placeholder="Código, artigo, tipo ou aplicabilidade..." aria-label="Pesquisa rápida de artigos">
+            </div>
+            <span class="small text-muted">Clique numa linha para selecionar ou retirar o artigo.</span>
+            <span class="badge badge-soft-success ms-auto" id="sigArtigosContagem" aria-live="polite"></span>
         </div>
-        </section>
-        <section class="sig-config-section">
-        <div class="sig-config-section-title"><i class="fa fa-list" aria-hidden="true"></i> Artigos a incluir</div>
-        <div class="sig-config-section-body">
-        <label for="sigArtigosPesquisa">Pesquisa rápida de artigos</label>
-        <input id="sigArtigosPesquisa" type="search" class="form-control" placeholder="Código, artigo, tipo ou aplicabilidade...">
-        <p class="text-muted" style="margin-top:10px">Clique numa linha para selecionar ou retirar o artigo. <strong id="sigArtigosContagem" aria-live="polite"></strong></p>
-        <div class="sig-config-table-wrap">
-            <table class="table table-bordered table-hover" id="sigArtigosTabela" style="margin-bottom:0">
-                <thead><tr><th aria-label="Selecionar"></th><th>Código</th><th>Aplicável a</th><th>Tipo</th><th>Artigo</th><th>Estado</th></tr></thead>
+        <div class="table-responsive sig-config-table-wrap">
+            <table class="table table-sm table-hover align-middle mb-0" id="sigArtigosTabela">
+                <thead class="table-light"><tr><th aria-label="Selecionar"></th><th>Código</th><th>Aplicável a</th><th>Tipo</th><th>Artigo</th><th>Estado</th></tr></thead>
                 <tbody>
                 {% for artigo in artigos %}
                     <tr class="sig-artigo {% if artigo.anulado %}sig-artigo-anulado{% endif %} {% if artigo.pk in selecionados %}sig-artigo-selecionado{% endif %}">
-                        <td><input type="checkbox" name="artigos" value="{{ artigo.pk }}" aria-label="Selecionar {{ artigo.codigo_artigo|default:'' }} {{ artigo.artigo|default:'' }}" {% if artigo.pk in selecionados %}checked{% endif %}></td>
+                        <td><input class="form-check-input" type="checkbox" name="artigos" value="{{ artigo.pk }}" aria-label="Selecionar {{ artigo.codigo_artigo|default:'' }} {{ artigo.artigo|default:'' }}" {% if artigo.pk in selecionados %}checked{% endif %}></td>
                         <td>{{ artigo.codigo_artigo|default:'—' }}</td>
                         <td>{{ artigo.aplicavel_a|default:'—' }}</td>
                         <td>{{ artigo.tipo|default:'—' }}</td>
                         <td>{{ artigo.artigo|default:'—' }}</td>
-                        <td>{% if artigo.anulado %}Anulado{% else %}Ativo{% endif %}</td>
+                        <td>{% if artigo.anulado %}<span class="badge bg-light text-body">Anulado</span>{% else %}<span class="badge badge-soft-success">Ativo</span>{% endif %}</td>
                     </tr>
-                {% empty %}<tr><td colspan="6">Não existem artigos disponíveis.</td></tr>{% endfor %}
-                <tr id="sigArtigosSemResultados" hidden><td colspan="6">Nenhum artigo corresponde à pesquisa.</td></tr>
+                {% empty %}<tr><td colspan="6" class="text-center text-muted py-3">Não existem artigos disponíveis.</td></tr>{% endfor %}
+                <tr id="sigArtigosSemResultados" hidden><td colspan="6" class="text-center text-muted py-3">Nenhum artigo corresponde à pesquisa.</td></tr>
                 </tbody>
             </table>
         </div>
-        </div>
-        </section>
+
         {% if separador %}
-            <div id="sigSeparadorConfirmar" class="alert alert-warning" hidden style="margin-top:15px">
-                Apagar este separador? Os registos de licenças e os lançamentos em SIG serão preservados.
-                <button type="button" class="btn btn-danger btn-sm" id="sigSeparadorApagarConfirmado">Apagar separador</button>
-                <button type="button" class="btn btn-default btn-sm" id="sigSeparadorCancelarApagar">Cancelar</button>
+            <div id="sigSeparadorConfirmar" class="border-top pt-3 mt-3" hidden>
+                <p class="mb-2">Confirma que pretende apagar este separador? Os registos de licenças e os lançamentos em SIG são preservados.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-light btn-sm" id="sigSeparadorCancelarApagar"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+                    <button type="button" class="btn btn-danger btn-sm" id="sigSeparadorApagarConfirmado"><i class="ti ti-trash me-1" aria-hidden="true"></i>Apagar separador</button>
+                </div>
             </div>
         {% endif %}
     </div>
     <div class="modal-footer">
-        {% if separador %}<button type="button" class="btn btn-danger" id="sigSeparadorApagar">Apagar</button>{% endif %}
-        <button type="button" class="btn btn-default" data-dismiss="modal">Fechar</button>
-        <button type="submit" class="btn btn-primary"><i class="fa fa-save"></i> Guardar separador</button>
+        {% if separador %}
+            <button type="button" class="btn btn-soft-danger btn-sm me-auto" id="sigSeparadorApagar" data-modelo-modal="1"><i class="ti ti-trash me-1" aria-hidden="true"></i>Apagar separador</button>
+        {% endif %}
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Fechar</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar separador</button>
     </div>
 </form>

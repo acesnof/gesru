@@ -1,9 +1,15 @@
+from django.db.models import Max
+from django.db import transaction
+from django.template.loader import render_to_string
 from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.forms import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import (
+    admin_em_seclog_reabastecimento,
+    admin_requisicoes_administracao,
+)
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from datetime import date
 from modulos.gestao.models import *
@@ -13,6 +19,7 @@ from django.db.models import Sum
 from django.shortcuts import render
 from operator import itemgetter
 from django.http import JsonResponse
+from modulos.gestao.v_views.views_em_seclog_financeira import _seclog_modal_form, _seclog_modal_apagar
 from modulos.gestao.models import EntidadeRequisitante
 from django.db.models import Count
 from django.utils import timezone
@@ -39,10 +46,12 @@ def em_seclog_reabastecimento_dashboard(request):
 @user_passes_test(admin_em_seclog_reabastecimento, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_deposito(request):
     tipos_selecionados = request.GET.getlist('tipo')
+    # tipos com material no depósito (os outros não aparecem nos filtros)
+    tipos_disponiveis = [t for t in TipoMaterialRequisicao.nomes() if Deposito.objects.filter(material__material_requisicao__tipo=t).exists()]
 
     # Adicionar valor padrão para "tipo" caso não esteja definido
     if not tipos_selecionados:
-        tipos_selecionados = ['Escritório']
+        tipos_selecionados = tipos_disponiveis[:1]
 
     data_inicial = request.GET.get('data_inicial')
     data_final = request.GET.get('data_final')
@@ -54,6 +63,8 @@ def em_seclog_reabastecimento_deposito(request):
     else:
         data_inicial = datetime.strptime(data_inicial, '%Y-%m-%d').date()
         data_final = datetime.strptime(data_final, '%Y-%m-%d').date()
+        if data_final < data_inicial:  # período invertido (ex.: URL manual): troca as datas
+            data_inicial, data_final = data_final, data_inicial
 
     depositos = Deposito.objects.all().order_by('material__material_requisicao__tipo', 'material__material_requisicao__designacao')
     if tipos_selecionados:
@@ -149,6 +160,7 @@ def em_seclog_reabastecimento_deposito(request):
         'nr_entidades_requisitantes': nr_entidades_requisitantes,
         'saidas_por_entidade': saidas_por_entidade,
         'tipos_selecionados': tipos_selecionados,
+        'tipos_disponiveis': tipos_disponiveis,
     }
 
     return render(request, 'gestao/em/seclog/reabastecimento/deposito/index.html', context)
@@ -160,7 +172,7 @@ def em_seclog_reabastecimento_deposito_entradas(request):
     feriados_anuais = FeriadosGlobal.objects.all()
 
     ano_atual = int(datetime.now().year)
-    anos = list(range(2023, ano_atual + 11))
+    anos = list(range(2020, ano_atual + 11))
 
     ano_atual = timezone.now().year
     get_ano = request.GET.get('get_ano')
@@ -205,131 +217,80 @@ def em_seclog_reabastecimento_deposito_entradas(request):
     return render(request, 'gestao/em/seclog/reabastecimento/deposito/entradas.html', context)
 
 
+def _entrada_form(request, instance=None):
+    form = EntradasForm(request.POST or None, request.FILES or None, instance=instance)
+    form.fields['data_entrada'].widget.attrs['class'] = 'form-control js-data'
+    for campo in ('codigo', 'fornecedor', 'quantidade_entrada'):
+        form.fields[campo].widget.attrs['class'] = 'form-control'
+    form.fields['material'].widget.attrs['class'] = 'form-select'
+    return form
+
+
+def _entrada_modal(request, form, titulo, action_url, subtitulo=''):
+    html = render_to_string('gestao/em/seclog/reabastecimento/deposito/modals/_entrada_form.html', {
+        'form': form, 'titulo': titulo, 'subtitulo': subtitulo, 'action_url': action_url,
+        'materiais_requisicao': MaterialRequisicao.objects.all().order_by('tipo', 'designacao'),
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html}, status=400 if request.method == 'POST' else 200)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_seclog_reabastecimento, login_url='/acesso_negado/')
+def em_seclog_reabastecimento_deposito_entradas_material_novo(request):
+    """Criação rápida de Material (Depósito) a partir do modal da entrada: devolve o id e o texto para o dropdown."""
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'erros': ['Pedido inválido.']}, status=405)
+    dados = request.POST.copy()
+    if not dados.get('data_adicao'):
+        dados['data_adicao'] = timezone.localdate().strftime('%d/%m/%Y')
+    if not dados.get('valor_com_iva'):
+        dados['valor_com_iva'] = '0'
+    form = SecLogMaterialForm(dados)
+    if form.is_valid():
+        material = form.save()
+        return JsonResponse({'success': True, 'id': material.pk, 'texto': str(material)})
+    erros = [f'{form.fields[c].label if c in form.fields else ""}: {" ".join(e)}'.lstrip(': ') for c, e in form.errors.items()]
+    return JsonResponse({'success': False, 'erros': erros}, status=400)
+
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_seclog_reabastecimento, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_deposito_entradas_adicionar(request):
-    feriados_anuais = FeriadosGlobal.objects.all()
-
-    adicionar_entrada = 1
-
-    ano_atual = timezone.now().year
-    get_ano = request.GET.get('get_ano')
-
-    # Determine o ano escolhido
-    if get_ano and get_ano.isdigit():
-        ano_escolhido = int(get_ano)
-    else:
-        ano_escolhido = ano_atual
-
-    entradas = Entradas.objects.filter(Q(data_entrada__year=ano_escolhido)).order_by('-data_entrada')
-
-    # Calcula o preço total da mercadoria para cada entrada e adiciona a informação ao contexto
-    entradas_com_totais = []
-    for entrada in entradas:
-        preco_unitario = entrada.material.valor_com_iva or 0
-        quantidade = entrada.quantidade_entrada or 0
-        valor_mercadoria = preco_unitario * quantidade  # Calcula o valor total
-        entradas_com_totais.append({
-            'entrada': entrada,
-            'valor_mercadoria': valor_mercadoria  # Passa o valor total calculado
-        })
-
-    page = request.GET.get('page', 1)
-    paginator = Paginator(entradas_com_totais, 1000)
-
-    try:
-        entradas_paginadas = paginator.page(page)
-    except PageNotAnInteger:
-        entradas_paginadas = paginator.page(1)
-    except EmptyPage:
-        entradas_paginadas = paginator.page(paginator.num_pages)
-
-    form = EntradasForm(request.POST or None, request.FILES or None)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Entrada adicionada com sucesso!')
-        return HttpResponseRedirect(reverse("em_seclog_reabastecimento_deposito_entradas"))
-
-    context = {
-        'feriados_anuais': feriados_anuais,
-        'adicionar_entrada': adicionar_entrada,
-        'entradas_paginadas': entradas_paginadas,
-        'ano_atual': ano_atual,
-        'ano_escolhido': ano_escolhido,
-        'form': form,
-    }
-
-    return render(request, 'gestao/em/seclog/reabastecimento/deposito/entradas.html', context)
+    lista_url = reverse("em_seclog_reabastecimento_deposito_entradas")
+    if not _fornecimento_ajax(request):
+        # acesso direto (ex.: menu): abre a lista com o modal de adicionar
+        return HttpResponseRedirect(lista_url + '?adicionar=1')
+    form = _entrada_form(request)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _entrada_modal(request, form, 'Adicionar entrada de material', reverse('em_seclog_reabastecimento_deposito_entradas_adicionar'))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_seclog_reabastecimento, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_deposito_entradas_editar(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-
-    editar_entrada = 1
-
-    ano_atual = timezone.now().year
-    get_ano = request.GET.get('get_ano')
-
-    # Determine o ano escolhido
-    if get_ano and get_ano.isdigit():
-        ano_escolhido = int(get_ano)
-    else:
-        ano_escolhido = ano_atual
-
-    entradas = Entradas.objects.filter(Q(data_entrada__year=ano_escolhido)).order_by('-data_entrada')
-
-    # Calcula o preço total da mercadoria para cada entrada e adiciona a informação ao contexto
-    entradas_com_totais = []
-    for entrada in entradas:
-        preco_unitario = entrada.material.valor_com_iva or 0
-        quantidade = entrada.quantidade_entrada or 0
-        valor_mercadoria = preco_unitario * quantidade  # Calcula o valor total
-        entradas_com_totais.append({
-            'entrada': entrada,
-            'valor_mercadoria': valor_mercadoria  # Passa o valor total calculado
-        })
-
-    page = request.GET.get('page', 1)
-    paginator = Paginator(entradas_com_totais, 1000)
-
-    try:
-        entradas_paginadas = paginator.page(page)
-    except PageNotAnInteger:
-        entradas_paginadas = paginator.page(1)
-    except EmptyPage:
-        entradas_paginadas = paginator.page(paginator.num_pages)
-
     entrada = get_object_or_404(Entradas, id=pk)
-
-    form = EntradasForm(request.POST or None, request.FILES or None, instance=entrada)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Entrada editada com sucesso!')
+    if not _fornecimento_ajax(request):
         return HttpResponseRedirect(reverse("em_seclog_reabastecimento_deposito_entradas"))
-
-    context = {
-        'feriados_anuais': feriados_anuais,
-        'editar_entrada': editar_entrada,
-        'entradas_paginadas': entradas_paginadas,
-        'ano_atual': ano_atual,
-        'ano_escolhido': ano_escolhido,
-        'form': form,
-        'entrada': entrada,
-    }
-
-    return render(request, 'gestao/em/seclog/reabastecimento/deposito/entradas.html', context)
+    form = _entrada_form(request, instance=entrada)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _entrada_modal(request, form, 'Editar entrada de material', reverse('em_seclog_reabastecimento_deposito_entradas_editar', kwargs={'pk': pk}),
+                          subtitulo=f'{entrada.data_entrada:%d/%m/%Y} · {entrada.fornecedor or ""}' if entrada.data_entrada else '')
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_seclog_reabastecimento, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_deposito_entradas_apagar(request, pk=None):
     entrada = get_object_or_404(Entradas, id=pk)
+    if _fornecimento_ajax(request):
+        if request.method == 'POST':
+            entrada.delete()
+            return JsonResponse({'success': True})
+        return _seclog_modal_apagar(request, f'Tem a certeza que pretende apagar a entrada de {entrada.quantidade_entrada} × {entrada.material} ({entrada.fornecedor or "sem fornecedor"})?',
+                                    reverse('em_seclog_reabastecimento_deposito_entradas_apagar', kwargs={'pk': pk}), titulo='Apagar entrada')
 
     entrada.delete()
 
@@ -340,7 +301,7 @@ def em_seclog_reabastecimento_deposito_entradas_apagar(request, pk=None):
 @user_passes_test(admin_em_seclog_reabastecimento, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes(request):
     ano_atual = int(datetime.now().year)
-    anos = list(range(2023, ano_atual + 11))
+    anos = list(range(2020, ano_atual + 11))
 
     get_ano = request.GET.get('get_ano')
 
@@ -407,98 +368,40 @@ def em_seclog_reabastecimento_requisicoes(request):
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_seclog_reabastecimento, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes_validacao(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    ano_atual = timezone.now().year
-
-    validacao_requisicao = 1
-
-    get_ano = request.GET.get('get_ano')
-
-    # Determine o ano escolhido
-    if get_ano and get_ano.isdigit():
-        ano_escolhido = int(get_ano)
-    else:
-        ano_escolhido = ano_atual
-
-    # Filtra as requisições com base no ano e nos critérios de aprovação
-    requisicoes = Requisicao.objects.filter(
-        Q(data__year=ano_escolhido),
-        Q(entidade_requisitante__niveis_aprovacao=1, aprovada_1=True) |
-        Q(entidade_requisitante__niveis_aprovacao=2, aprovada_1=True, aprovada_2=True) |
-        Q(entidade_requisitante__niveis_aprovacao=3, aprovada_1=True, aprovada_2=True, aprovada_3=True)
-    )
-
-    page = request.GET.get('page', 1)
-    paginator = Paginator(requisicoes, 500)
-
-    try:
-        requisicoes = paginator.page(page)
-    except PageNotAnInteger:
-        requisicoes = paginator.page(1)
-    except EmptyPage:
-        requisicoes = paginator.page(paginator.num_pages)
-
-    requisicao_material_info = []
-    for requisicao in requisicoes:
-        materiais = ElementosRequisicao.objects.filter(requisicao=requisicao)
-
-        materiais_com_saidas = []
-        for material in materiais:
-            saidas = Saidas.objects.filter(elemento_requisicao=material)  # Obtém todas as saídas
-
-            # Calcular a soma das quantidades de saída
-            soma_quantidade_saida = sum(saida.quantidade_saida for saida in saidas)
-
-            materiais_com_saidas.append({
-                'material': material,
-                'saidas': saidas,  # Adiciona todas as saídas
-                'soma_quantidade_saida': soma_quantidade_saida,  # Adiciona a soma das saídas
-                'verifica_saidas': bool(saidas)  # Verifica se há saídas
-            })
-
-        # Adiciona informações da requisição ao contexto
-        requisicao_material_info.append({
-            'requisicao': requisicao,
-            'materiais_com_saidas': materiais_com_saidas,
-            'material_fornecido_verificar': any(m['verifica_saidas'] for m in materiais_com_saidas),
-            'material_fornecido': bool(materiais_com_saidas)  # Verifica se há materiais
-        })
-
     requisicao = get_object_or_404(Requisicao, id=pk)
-    form = RequisicoesForm(request.POST or None, request.FILES or None, instance=requisicao)
+    lista_url = reverse("em_seclog_reabastecimento_requisicoes")
+    if not _fornecimento_ajax(request):
+        # acesso direto: abre a lista com o modal desta validação
+        return HttpResponseRedirect(f'{lista_url}?validar={pk}')
+    form = RequisicoesValidacaoForm(request.POST or None, instance=requisicao)
 
-    if form.is_valid():
+    if request.method == 'POST' and form.is_valid():
         instance = form.save(commit=False)
 
-        # Nova lógica para verificar se a requisição foi marcada como "concluida"
+        # Registar quem marcou como concluída / cancelada (e limpar ao desmarcar)
         if form.cleaned_data['concluida'] and not instance.pessoa_concluida:
-            instance.pessoa_concluida = request.user  # Registrar o usuário que marcou como concluida
-        elif not form.cleaned_data['concluida']:  # Se o campo "concluida" foi desmarcado
+            instance.pessoa_concluida = request.user
+        elif not form.cleaned_data['concluida']:
             instance.pessoa_concluida = None
 
-        # Nova lógica para verificar se a requisição foi marcada como "cancelada"
         if form.cleaned_data['cancelada'] and not instance.pessoa_cancelada:
-            instance.pessoa_cancelada = request.user  # Registrar o usuário que marcou como cancelada
-        elif not form.cleaned_data['cancelada']:  # Se o campo "cancelada" foi desmarcado
+            instance.pessoa_cancelada = request.user
+        elif not form.cleaned_data['cancelada']:
             instance.pessoa_cancelada = None
 
         instance.save()
-        form.save_m2m()
-        messages.success(request, 'Validação efetuada com sucesso!')
-        return HttpResponseRedirect(reverse("em_seclog_reabastecimento_requisicoes"))
+        return JsonResponse({'success': True})
 
-    context = {
-        'feriados_anuais': feriados_anuais,
-        'ano_escolhido': ano_escolhido,
-        'form': form,
-        'validacao_requisicao': validacao_requisicao,
-        'requisicoes': requisicoes,
-        'requisicao_material_info': requisicao_material_info,
-        'requisicao': requisicao,
-    }
-
-    return render(request, 'gestao/em/seclog/reabastecimento/requisicoes/index.html', context)
-
+    areas = [
+        {'titulo': 'Levantamento', 'cor': 'blue', 'icone': 'ti-package-export', 'check': form['para_levantamento'], 'data': form['data_para_levantamento'], 'obs': form['levantamento_observacoes']},
+        {'titulo': 'Conclusão', 'cor': 'primary', 'icone': 'ti-circle-check', 'check': form['concluida'], 'data': form['data_concluida'], 'obs': form['concluida_observacoes'],
+         'aviso': '' if requisicao.recebida else 'Falta o «Recebido» por parte da entidade requisitante.'},
+        {'titulo': 'Cancelamento', 'cor': 'danger', 'icone': 'ti-circle-x', 'check': form['cancelada'], 'data': form['data_cancelada'], 'obs': form['cancelada_observacoes']},
+    ]
+    return _fornecimento_modal(request, '_validacao.html', {
+        'form': form, 'requisicao': requisicao, 'areas': areas,
+        'action_url': reverse('em_seclog_reabastecimento_requisicoes_validacao', kwargs={'pk': pk}),
+    })
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_seclog_reabastecimento, login_url='/acesso_negado/')
@@ -541,37 +444,22 @@ def em_seclog_reabastecimento_requisicoes_guia_fornecimento(request, pk=None):
     return render(request, 'gestao/em/seclog/reabastecimento/requisicoes/guia_fornecimento.html', context)
 
 
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_seclog_reabastecimento, login_url='/acesso_negado/')
-def em_seclog_reabastecimento_requisicoes_material_requisicao(request, pk=None):
+def _fornecimento_contexto(pk):
+    """Material requisitado, saídas (material fornecido) e totais de uma requisição."""
     requisicao = get_object_or_404(Requisicao, id=pk)
-
-    elementos_requisicao = ElementosRequisicao.objects.filter(Q(requisicao=pk))
-
-    # Inicializar o dicionário para as saídas
+    elementos_requisicao = ElementosRequisicao.objects.filter(requisicao=pk).select_related('material')
+    saidas = Saidas.objects.filter(requisicao=pk).select_related('material', 'elemento_requisicao')
     saidas_por_elemento = {}
-    totais_por_elemento = {}
-
-    # Obter todas as saídas associadas a essa requisição
-    saidas = Saidas.objects.filter(Q(requisicao=pk))
-
-    # Organizar as saídas por elemento de requisição
     for saida in saidas:
-        elemento_id = saida.elemento_requisicao.id
-        if elemento_id not in saidas_por_elemento:
-            saidas_por_elemento[elemento_id] = []
-        saidas_por_elemento[elemento_id].append(saida)
-
-    # Calcular o total fornecido e em falta para cada elemento
+        saidas_por_elemento.setdefault(saida.elemento_requisicao_id, []).append(saida)
+    totais_por_elemento = {}
     for elemento in elementos_requisicao:
         total_fornecido = sum(saida.quantidade_saida for saida in saidas_por_elemento.get(elemento.id, []))
-        total_em_falta = elemento.quantidade - total_fornecido
-        totais_por_elemento[elemento.id] = {
-            'total_fornecido': total_fornecido,
-            'total_em_falta': total_em_falta
-        }
-
-    context = {
+        totais_por_elemento[elemento.id] = {'total_fornecido': total_fornecido, 'total_em_falta': elemento.quantidade - total_fornecido}
+        elemento.saidas_lista = saidas_por_elemento.get(elemento.id, [])
+        elemento.total_fornecido = total_fornecido
+        elemento.total_em_falta = elemento.quantidade - total_fornecido
+    return {
         'saidas': saidas,
         'requisicao': requisicao,
         'elementos_requisicao': elementos_requisicao,
@@ -579,43 +467,30 @@ def em_seclog_reabastecimento_requisicoes_material_requisicao(request, pk=None):
         'totais_por_elemento': totais_por_elemento,
     }
 
+
+def _fornecimento_ajax(request):
+    return request.headers.get('x-requested-with') == 'XMLHttpRequest'
+
+
+def _fornecimento_modal(request, template, context):
+    html = render_to_string('gestao/em/seclog/reabastecimento/requisicoes/modals/' + template, context, request=request)
+    return JsonResponse({'success': False, 'html': html}, status=400 if request.method == 'POST' else 200)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_seclog_reabastecimento, login_url='/acesso_negado/')
+def em_seclog_reabastecimento_requisicoes_material_requisicao(request, pk=None):
+    context = _fornecimento_contexto(pk)
+    if _fornecimento_ajax(request):
+        return _fornecimento_modal(request, '_fornecimento.html', context)
     return render(request, 'gestao/em/seclog/reabastecimento/requisicoes/requisicao.html', context)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_seclog_reabastecimento, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes_material_requisicao_adicionar(request, pk=None, pkk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    adicionar_saida = 1
-
-    requisicao = get_object_or_404(Requisicao, id=pk)
-
-    elementos_requisicao = ElementosRequisicao.objects.filter(Q(requisicao=pk))
-
-    # Inicializar o dicionário para as saídas
-    saidas_por_elemento = {}
-    totais_por_elemento = {}
-
-    # Obter todas as saídas associadas a essa requisição
-    saidas = Saidas.objects.filter(Q(requisicao=pk))
-
-    # Organizar as saídas por elemento de requisição
-    for saida in saidas:
-        elemento_id = saida.elemento_requisicao.id
-        if elemento_id not in saidas_por_elemento:
-            saidas_por_elemento[elemento_id] = []
-        saidas_por_elemento[elemento_id].append(saida)
-
-    # Calcular o total fornecido e em falta para cada elemento
-    for elemento in elementos_requisicao:
-        total_fornecido = sum(saida.quantidade_saida for saida in saidas_por_elemento.get(elemento.id, []))
-        total_em_falta = elemento.quantidade - total_fornecido
-        totais_por_elemento[elemento.id] = {
-            'total_fornecido': total_fornecido,
-            'total_em_falta': total_em_falta
-        }
-
-    elemento_requisicao = get_object_or_404(ElementosRequisicao, id=pkk)
+    context = _fornecimento_contexto(pk)
+    elemento_requisicao = get_object_or_404(ElementosRequisicao, id=pkk, requisicao=pk)
 
     form = SaidasForm(
         request.POST or None,
@@ -623,26 +498,28 @@ def em_seclog_reabastecimento_requisicoes_material_requisicao_adicionar(request,
         initial={'requisicao': pk, 'elemento_requisicao': pkk},
         elemento_requisicao=elemento_requisicao
     )
+    lista_url = reverse("em_seclog_reabastecimento_requisicoes_material_requisicao", kwargs={'pk': pk})
 
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
+        if _fornecimento_ajax(request):
+            return JsonResponse({'success': True, 'seguinte': lista_url})
         messages.success(request, 'Item a fornecer adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("em_seclog_reabastecimento_requisicoes_material_requisicao", kwargs={'pk': pk}))
+        return HttpResponseRedirect(lista_url)
 
-    context = {
-        'feriados_anuais': feriados_anuais,
-        'adicionar_saida': adicionar_saida,
+    context.update({
+        'feriados_anuais': FeriadosGlobal.objects.all(),
+        'adicionar_saida': 1,
         'form': form,
-        'requisicao': requisicao,
-        'elementos_requisicao': elementos_requisicao,
-        'saidas_por_elemento': saidas_por_elemento,
-        'saidas': saidas,
-        'totais_por_elemento': totais_por_elemento,
         'elemento_requisicao': elemento_requisicao,
+        'total_fornecido': context['totais_por_elemento'].get(elemento_requisicao.id, {}).get('total_fornecido', 0),
         'vpo_aviso': form['vpo_aviso'].value(),  # Passa o estado do aviso para o contexto
-    }
-
+        'lista_url': lista_url,
+        'action_url': reverse('em_seclog_reabastecimento_requisicoes_material_requisicao_adicionar', kwargs={'pk': pk, 'pkk': pkk}),
+    })
+    if _fornecimento_ajax(request):
+        return _fornecimento_modal(request, '_fornecimento_adicionar.html', context)
     return render(request, 'gestao/em/seclog/reabastecimento/requisicoes/requisicao.html', context)
 
 
@@ -713,10 +590,19 @@ def em_seclog_reabastecimento_requisicoes_material_requisicao_editar(request, pk
 @user_passes_test(admin_em_seclog_reabastecimento, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes_material_requisicao_apagar(request, pk=None, pkk=None, pkkk=None):
     saida = get_object_or_404(Saidas, id=pkkk, requisicao=pk, elemento_requisicao=pkk)
+    lista_url = reverse('em_seclog_reabastecimento_requisicoes_material_requisicao', kwargs={'pk': pk})
+    if _fornecimento_ajax(request):
+        if request.method == 'POST':
+            saida.delete()
+            return JsonResponse({'success': True, 'seguinte': lista_url})
+        return _fornecimento_modal(request, '_fornecimento_apagar.html', {
+            'saida': saida, 'lista_url': lista_url,
+            'action_url': reverse('em_seclog_reabastecimento_requisicoes_material_requisicao_apagar', kwargs={'pk': pk, 'pkk': pkk, 'pkkk': pkkk}),
+        })
 
     saida.delete()
 
-    return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_material_requisicao', kwargs={'pk': pk}))
+    return HttpResponseRedirect(lista_url)
 
 
 @login_required(login_url="/login/")
@@ -791,7 +677,7 @@ def em_seclog_reabastecimento_deposito_subdepositos_entradas(request):
     feriados_anuais = FeriadosGlobal.objects.all()
 
     ano_atual = int(datetime.now().year)
-    anos = list(range(2023, ano_atual + 11))
+    anos = list(range(2020, ano_atual + 11))
 
     ano_atual = timezone.now().year
     get_ano = request.GET.get('get_ano')
@@ -816,7 +702,7 @@ def em_seclog_reabastecimento_deposito_subdepositos_entradas(request):
     # Consulta de saídas sem filtros de entidades
     entradas = DepositosEntidadesRequisitantesEntradas.objects.filter(
         entidade_requisitante__in=entidades_requisitantes, data_entrada__year=ano_escolhido
-    ).select_related('material').order_by('material__tipo', 'material__designacao')
+    ).select_related('material').order_by('material__material_requisicao__tipo', 'material__designacao')
 
     # Adiciona o cálculo do valor mercadoria
     for entrada in entradas:
@@ -839,7 +725,7 @@ def em_seclog_reabastecimento_deposito_subdepositos_saidas(request):
     feriados_anuais = FeriadosGlobal.objects.all()
 
     ano_atual = int(datetime.now().year)
-    anos = list(range(2023, ano_atual + 11))
+    anos = list(range(2020, ano_atual + 11))
 
     ano_atual = timezone.now().year
     get_ano = request.GET.get('get_ano')
@@ -864,7 +750,7 @@ def em_seclog_reabastecimento_deposito_subdepositos_saidas(request):
     # Consulta de saídas sem filtros de entidades
     saidas = DepositosEntidadesRequisitantesSaidas.objects.filter(
         entidade_requisitante__in=entidades_requisitantes, data_saida__year=ano_escolhido
-    ).select_related('material').order_by('material__tipo', 'material__designacao')
+    ).select_related('material').order_by('material__material_requisicao__tipo', 'material__designacao')
 
     # Adiciona o cálculo do valor mercadoria
     for saida in saidas:
@@ -907,159 +793,84 @@ def em_seclog_reabastecimento_requisicoes_administracao_entidades_e_acessos(requ
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes_administracao_entidades_adicionar(request):
-    adicionar_entidade = 1
-
+    if not _fornecimento_ajax(request):
+        return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_entidades_e_acessos') + '?adicionar=1')
     form = EntidadeRequisitanteForm(request.POST or None, request.FILES or None)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Entidade adicionada com sucesso!')
-        return HttpResponseRedirect(reverse("em_seclog_reabastecimento_requisicoes_administracao_entidades_e_acessos"))
-
-    entidades = EntidadeRequisitante.objects.all()
-
-    entidades_com_acessos = []
-    for entidade in entidades:
-        acessos_entidade = AcessosRequisitante.objects.filter(entidade_requisitante=entidade).order_by('pessoa__user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-        entidades_com_acessos.append({
-            'entidade': entidade,
-            'acessos': acessos_entidade
-        })
-
-    context = {
-        "entidades_com_acessos": entidades_com_acessos,
-        "form": form,
-        "adicionar_entidade": adicionar_entidade,
-    }
-
-    return render(request, 'gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades_acessos.html', context)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _seclog_modal_form(request, form, 'Adicionar entidade', reverse('em_seclog_reabastecimento_requisicoes_administracao_entidades_adicionar'), largos=('nome',))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes_administracao_entidades_editar(request, pk=None):
-    editar_entidade = 1
-
-    entidade_editada = get_object_or_404(EntidadeRequisitante, pk=pk)
-
-    form = EntidadeRequisitanteForm(request.POST or None, request.FILES or None, instance=entidade_editada)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Entidade editada com sucesso!')
-        return HttpResponseRedirect(reverse("em_seclog_reabastecimento_requisicoes_administracao_entidades_e_acessos"))
-
-    entidades = EntidadeRequisitante.objects.all()
-
-    entidades_com_acessos = []
-    for entidade in entidades:
-        acessos_entidade = AcessosRequisitante.objects.filter(entidade_requisitante=entidade).order_by('pessoa__user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-        entidades_com_acessos.append({
-            'entidade': entidade,
-            'acessos': acessos_entidade
-        })
-
-    context = {
-        "entidades_com_acessos": entidades_com_acessos,
-        "form": form,
-        "editar_entidade": editar_entidade,
-        "entidade_editada": entidade_editada,
-        "pk": pk,
-    }
-
-    return render(request, 'gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades_acessos.html', context)
+    obj = get_object_or_404(EntidadeRequisitante, id=pk)
+    if not _fornecimento_ajax(request):
+        return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_entidades_e_acessos'))
+    form = EntidadeRequisitanteForm(request.POST or None, request.FILES or None, instance=obj)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _seclog_modal_form(request, form, 'Editar entidade', reverse('em_seclog_reabastecimento_requisicoes_administracao_entidades_editar', kwargs={'pk': pk}), subtitulo=str(obj), largos=('nome',))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes_administracao_entidades_apagar(request, pk=None):
-    entidade = get_object_or_404(EntidadeRequisitante, pk=pk).delete()
-
-    context = {
-        'entidade': entidade,
-    }
-    return HttpResponseRedirect(reverse("em_seclog_reabastecimento_requisicoes_administracao_entidades_e_acessos"))
+    entidade = get_object_or_404(EntidadeRequisitante, pk=pk)
+    n_req = Requisicao.objects.filter(entidade_requisitante=entidade).count()
+    if request.method == 'POST' and not n_req:
+        entidade.delete()
+        return JsonResponse({'success': True}) if _fornecimento_ajax(request) else HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_entidades_e_acessos'))
+    if not _fornecimento_ajax(request):
+        return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_entidades_e_acessos'))
+    if n_req:
+        return _seclog_modal_apagar(request, f'Não é possível apagar a entidade {entidade.abreviatura} porque tem {n_req} requisição(ões) associada(s).', '', 'Para deixar de a usar, edite-a e desmarque «Ativa».', bloquear=True, titulo='Apagar entidade')
+    n_acessos = AcessosRequisitante.objects.filter(entidade_requisitante=entidade).count()
+    return _seclog_modal_apagar(request, f'Tem a certeza que pretende apagar a entidade {entidade.abreviatura} ({entidade.nome})?', reverse('em_seclog_reabastecimento_requisicoes_administracao_entidades_apagar', kwargs={'pk': pk}),
+                                f'Os {n_acessos} acesso(s) desta entidade também serão apagados.' if n_acessos else '', titulo='Apagar entidade')
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes_administracao_acessos_adicionar(request):
-    adicionar_acesso = 1
-
+    if not _fornecimento_ajax(request):
+        return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_entidades_e_acessos') + '?adicionar=1')
     form = AcessosRequisitanteForm(request.POST or None, request.FILES or None)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Acesso adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("em_seclog_reabastecimento_requisicoes_administracao_entidades_e_acessos"))
-
-    entidades = EntidadeRequisitante.objects.all()
-
-    entidades_com_acessos = []
-    for entidade in entidades:
-        acessos_entidade = AcessosRequisitante.objects.filter(entidade_requisitante=entidade).order_by('pessoa__user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-        entidades_com_acessos.append({
-            'entidade': entidade,
-            'acessos': acessos_entidade
-        })
-
-    context = {
-        "entidades_com_acessos": entidades_com_acessos,
-        "form": form,
-        "adicionar_acesso": adicionar_acesso,
-    }
-
-    return render(request, 'gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades_acessos.html', context)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _seclog_modal_form(request, form, 'Adicionar acesso', reverse('em_seclog_reabastecimento_requisicoes_administracao_acessos_adicionar'), largos=('pessoa',))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes_administracao_acessos_editar(request, pk=None):
-    editar_acesso = 1
-    acesso = get_object_or_404(AcessosRequisitante, id=pk)
-    form = AcessosRequisitanteForm(request.POST or None, request.FILES or None, instance=acesso)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Acesso editado com sucesso!')
-        return HttpResponseRedirect(reverse("em_seclog_reabastecimento_requisicoes_administracao_entidades_e_acessos"))
-
-    entidades = EntidadeRequisitante.objects.all()
-
-    entidades_com_acessos = []
-    for entidade in entidades:
-        acessos_entidade = AcessosRequisitante.objects.filter(entidade_requisitante=entidade).order_by('pessoa__user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-        entidades_com_acessos.append({
-            'entidade': entidade,
-            'acessos': acessos_entidade
-        })
-
-    context = {
-        "entidades_com_acessos": entidades_com_acessos,
-        "form": form,
-        "editar_acesso": editar_acesso,
-        "acesso": acesso,
-    }
-
-    return render(request, 'gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades_acessos.html', context)
+    obj = get_object_or_404(AcessosRequisitante, id=pk)
+    if not _fornecimento_ajax(request):
+        return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_entidades_e_acessos'))
+    form = AcessosRequisitanteForm(request.POST or None, request.FILES or None, instance=obj)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _seclog_modal_form(request, form, 'Editar acesso', reverse('em_seclog_reabastecimento_requisicoes_administracao_acessos_editar', kwargs={'pk': pk}), subtitulo=str(obj), largos=('pessoa',))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes_administracao_acessos_apagar(request, pk=None):
-    acesso = get_object_or_404(AcessosRequisitante, pk=pk).delete()
-
-    context = {
-        'acesso': acesso,
-    }
-    return HttpResponseRedirect(reverse("em_seclog_reabastecimento_requisicoes_administracao_entidades_e_acessos"))
+    acesso = get_object_or_404(AcessosRequisitante, pk=pk)
+    if request.method == 'POST':
+        acesso.delete()
+        return JsonResponse({'success': True}) if _fornecimento_ajax(request) else HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_entidades_e_acessos'))
+    if not _fornecimento_ajax(request):
+        return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_entidades_e_acessos'))
+    return _seclog_modal_apagar(request, f'Tem a certeza que pretende retirar o acesso de {acesso.pessoa.posto_nome_apelido_em_uso} à entidade {acesso.entidade_requisitante.abreviatura}?', reverse('em_seclog_reabastecimento_requisicoes_administracao_acessos_apagar', kwargs={'pk': pk}), titulo='Apagar acesso')
 
 
 from django.db.models import Q
+
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
@@ -1088,62 +899,49 @@ def em_seclog_reabastecimento_requisicoes_administracao_material_requisicao(requ
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_adicionar(request):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    adicionar_material_requisicao = 1
-    materiais = MaterialRequisicao.objects.all()
+    if not _fornecimento_ajax(request):
+        return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_material_requisicao') + '?adicionar=1')
     form = SecLogMaterialRequisicaoForm(request.POST or None, request.FILES or None)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Material adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("em_seclog_reabastecimento_requisicoes_administracao_material_requisicao"))
-
-    context = {
-        "feriados_anuais": feriados_anuais,
-        "materiais": materiais,
-        "adicionar_material_requisicao": adicionar_material_requisicao,
-        "form": form,
-    }
-
-    return render(request, 'gestao/em/seclog/reabastecimento/requisicoes/administracao/material_requisicao.html', context)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _seclog_modal_form(request, form, 'Adicionar material (requisição)', reverse('em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_adicionar'), largos=('designacao',))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_editar(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    editar_material_requisicao = 1
-    materiais = MaterialRequisicao.objects.all()
-    material = get_object_or_404(MaterialRequisicao, id=pk)
-    form = SecLogMaterialRequisicaoForm(request.POST or None, request.FILES or None, instance=material)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Material editado com sucesso!')
-        return HttpResponseRedirect(reverse("em_seclog_reabastecimento_requisicoes_administracao_material_requisicao"))
-
-    context = {
-        "feriados_anuais": feriados_anuais,
-        "materiais": materiais,
-        "editar_material_requisicao": editar_material_requisicao,
-        "material": material,
-        "form": form,
-    }
-
-    return render(request, 'gestao/em/seclog/reabastecimento/requisicoes/administracao/material_requisicao.html', context)
+    obj = get_object_or_404(MaterialRequisicao, id=pk)
+    if not _fornecimento_ajax(request):
+        return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_material_requisicao'))
+    form = SecLogMaterialRequisicaoForm(request.POST or None, request.FILES or None, instance=obj)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _seclog_modal_form(request, form, 'Editar material (requisição)', reverse('em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_editar', kwargs={'pk': pk}), subtitulo=str(obj), largos=('designacao',))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_apagar(request, pk=None):
     material = get_object_or_404(MaterialRequisicao, id=pk)
-    material.delete()
-    return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_material_requisicao'), request)
+    motivo = ''
+    if material.elementosrequisicao_set.exists():
+        motivo = 'tem requisições associadas'
+    elif Material.objects.filter(material_requisicao=material).exists():
+        motivo = 'tem material em depósito associado'
+    if request.method == 'POST' and not motivo:
+        material.delete()
+        return JsonResponse({'success': True}) if _fornecimento_ajax(request) else HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_material_requisicao'))
+    if not _fornecimento_ajax(request):
+        return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_material_requisicao'))
+    if motivo:
+        return _seclog_modal_apagar(request, f'Não é possível apagar o material {material.tipo} / {material.designacao} porque {motivo}.', '', 'Pode torná-lo inativo na edição, deixando de aparecer na lista de material para requisição.', bloquear=True, titulo='Apagar material')
+    return _seclog_modal_apagar(request, f'Tem a certeza que pretende apagar o material {material.tipo} / {material.designacao}?', reverse('em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_apagar', kwargs={'pk': pk}), titulo='Apagar material')
 
 
 from django.db.models import Count, Q
+
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
@@ -1208,56 +1006,146 @@ def em_seclog_reabastecimento_requisicoes_administracao_material_deposito_global
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes_administracao_material_deposito_adicionar(request):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    adicionar_material_deposito = 1
-    materiais = Material.objects.all()
+    if not _fornecimento_ajax(request):
+        return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_material_deposito') + '?adicionar=1')
     form = SecLogMaterialForm(request.POST or None, request.FILES or None)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Material adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("em_seclog_reabastecimento_requisicoes_administracao_material_deposito"))
-
-    context = {
-        "feriados_anuais": feriados_anuais,
-        "materiais": materiais,
-        "adicionar_material_deposito": adicionar_material_deposito,
-        "form": form,
-    }
-
-    return render(request, 'gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito.html', context)
+    for campo in ('data_adicao', 'data_fim_uso'):
+        form.fields[campo].widget.attrs['class'] = 'form-control js-data'
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _seclog_modal_form(request, form, 'Adicionar material (depósito)', reverse('em_seclog_reabastecimento_requisicoes_administracao_material_deposito_adicionar'), largos=('designacao', 'material_requisicao'))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes_administracao_material_deposito_editar(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    editar_material_deposito = 1
-    materiais = Material.objects.all()
-    material = get_object_or_404(Material, id=pk)
-    form = SecLogMaterialForm(request.POST or None, request.FILES or None, instance=material)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Material editado com sucesso!')
-        return HttpResponseRedirect(reverse("em_seclog_reabastecimento_requisicoes_administracao_material_deposito"))
-
-    context = {
-        "feriados_anuais": feriados_anuais,
-        "materiais": materiais,
-        "editar_material_deposito": editar_material_deposito,
-        "material": material,
-        "form": form,
-    }
-
-    return render(request, 'gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito.html', context)
+    obj = get_object_or_404(Material, id=pk)
+    if not _fornecimento_ajax(request):
+        return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_material_deposito'))
+    form = SecLogMaterialForm(request.POST or None, request.FILES or None, instance=obj)
+    for campo in ('data_adicao', 'data_fim_uso'):
+        form.fields[campo].widget.attrs['class'] = 'form-control js-data'
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _seclog_modal_form(request, form, 'Editar material (depósito)', reverse('em_seclog_reabastecimento_requisicoes_administracao_material_deposito_editar', kwargs={'pk': pk}), subtitulo=str(obj), largos=('designacao', 'material_requisicao'))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes_administracao_material_deposito_apagar(request, pk=None):
     material = get_object_or_404(Material, id=pk)
-    material.delete()
-    return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_material_deposito'), request)
+    motivo = ''
+    if Saidas.objects.filter(material=material).exists():
+        motivo = 'tem requisições (saídas) associadas'
+    elif Entradas.objects.filter(material=material).exists():
+        motivo = 'tem entradas associadas'
+    if request.method == 'POST' and not motivo:
+        material.delete()
+        return JsonResponse({'success': True}) if _fornecimento_ajax(request) else HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_material_deposito'))
+    if not _fornecimento_ajax(request):
+        return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_material_deposito'))
+    if motivo:
+        return _seclog_modal_apagar(request, f'Não é possível apagar o material {material.designacao} porque {motivo}.', '', 'Para o retirar de uso, edite-o e coloque a data de fim de uso.', bloquear=True, titulo='Apagar material')
+    return _seclog_modal_apagar(request, f'Tem a certeza que pretende apagar o material {material.designacao}?', reverse('em_seclog_reabastecimento_requisicoes_administracao_material_deposito_apagar', kwargs={'pk': pk}), titulo='Apagar material')
+
+
+# TIPOS DE MATERIAL (Administração)
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
+def em_seclog_reabastecimento_requisicoes_administracao_tipos_material(request):
+    tipos = list(TipoMaterialRequisicao.objects.all())
+    for tipo in tipos:
+        tipo.n_materiais = MaterialRequisicao.objects.filter(tipo=tipo.nome).count()
+        tipo.n_deposito = Material.objects.filter(material_requisicao__tipo=tipo.nome).count()
+    return render(request, 'gestao/em/seclog/reabastecimento/requisicoes/administracao/tipos_material.html', {'tipos': tipos})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
+def em_seclog_reabastecimento_requisicoes_administracao_tipos_material_adicionar(request):
+    lista = reverse('em_seclog_reabastecimento_requisicoes_administracao_tipos_material')
+    if not _fornecimento_ajax(request):
+        return HttpResponseRedirect(lista + '?adicionar=1')
+    proxima = (TipoMaterialRequisicao.objects.aggregate(m=Max('ordem'))['m'] or 0) + 1
+    form = TipoMaterialRequisicaoForm(request.POST or None, initial={'ordem': proxima})
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _seclog_modal_form(request, form, 'Adicionar tipo de material', reverse('em_seclog_reabastecimento_requisicoes_administracao_tipos_material_adicionar'))
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
+def em_seclog_reabastecimento_requisicoes_administracao_tipos_material_editar(request, pk=None):
+    tipo = get_object_or_404(TipoMaterialRequisicao, id=pk)
+    if not _fornecimento_ajax(request):
+        return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_tipos_material'))
+    nome_antigo = tipo.nome
+    form = TipoMaterialRequisicaoForm(request.POST or None, instance=tipo)
+    if request.method == 'POST' and form.is_valid():
+        with transaction.atomic():
+            novo = form.save()
+            if novo.nome != nome_antigo:
+                # o material guarda o nome do tipo: acompanha a mudança de nome
+                MaterialRequisicao.objects.filter(tipo=nome_antigo).update(tipo=novo.nome)
+        return JsonResponse({'success': True})
+    n = MaterialRequisicao.objects.filter(tipo=nome_antigo).count()
+    return _seclog_modal_form(request, form, 'Editar tipo de material', reverse('em_seclog_reabastecimento_requisicoes_administracao_tipos_material_editar', kwargs={'pk': pk}),
+                              subtitulo=f'{n} material(is) com este tipo; ao mudar o nome, o material acompanha.' if n else '')
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
+def em_seclog_reabastecimento_requisicoes_administracao_tipos_material_apagar(request, pk=None):
+    tipo = get_object_or_404(TipoMaterialRequisicao, id=pk)
+    n = MaterialRequisicao.objects.filter(tipo=tipo.nome).count()
+    if request.method == 'POST' and not n:
+        tipo.delete()
+        return JsonResponse({'success': True}) if _fornecimento_ajax(request) else HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_tipos_material'))
+    if not _fornecimento_ajax(request):
+        return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_tipos_material'))
+    if n:
+        return _seclog_modal_apagar(request, f'Não é possível apagar o tipo «{tipo.nome}» porque tem {n} material(is) associado(s).', '',
+                                    'Altere primeiro o tipo desse material em Material (Requisição).', bloquear=True, titulo='Apagar tipo de material')
+    return _seclog_modal_apagar(request, f'Tem a certeza que pretende apagar o tipo «{tipo.nome}»?', reverse('em_seclog_reabastecimento_requisicoes_administracao_tipos_material_apagar', kwargs={'pk': pk}), titulo='Apagar tipo de material')
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_requisicoes_administracao, login_url='/acesso_negado/')
+def em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_tipos(request):
+    """Edição em massa do Tipo do material (requisição) selecionado na lista."""
+    if not _fornecimento_ajax(request):
+        return HttpResponseRedirect(reverse('em_seclog_reabastecimento_requisicoes_administracao_material_requisicao'))
+    fonte = request.POST if request.method == 'POST' else request.GET
+    ids = [i for i in fonte.getlist('ids') + fonte.get('lista', '').split(',') if str(i).strip().isdigit()]
+    materiais = list(MaterialRequisicao.objects.filter(pk__in=ids).order_by('tipo', 'designacao'))
+    tipos = TipoMaterialRequisicao.nomes()
+    erro = ''
+    tipo = (fonte.get('tipo') or '').strip()
+    if request.method == 'POST':
+        if not materiais:
+            erro = 'Não há material selecionado.'
+        elif tipo not in tipos:
+            erro = 'Escolha um tipo da lista.'
+        elif fonte.get('confirmado') != '1':
+            # passo de confirmação: diz quantos materiais vão mudar de tipo
+            a_mudar = [m for m in materiais if m.tipo != tipo]
+            html = render_to_string('gestao/em/seclog/reabastecimento/requisicoes/administracao/modals/_tipos_massa_confirmar.html', {
+                'materiais': materiais, 'a_mudar': a_mudar, 'tipo': tipo, 'action_url': reverse('em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_tipos'),
+            }, request=request)
+            return JsonResponse({'success': False, 'html': html})
+        else:
+            # cada alteração fica no histórico (auditlog), ao contrário de um update() em massa
+            for m in materiais:
+                if m.tipo != tipo:
+                    m.tipo = tipo
+                    m.save(update_fields=['tipo'])
+            return JsonResponse({'success': True})
+    html = render_to_string('gestao/em/seclog/reabastecimento/requisicoes/administracao/modals/_tipos_massa.html', {
+        'materiais': materiais, 'tipos': tipos, 'tipo_escolhido': tipo, 'erro': erro,
+        'action_url': reverse('em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_tipos'),
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html}, status=400 if request.method == 'POST' else 200)

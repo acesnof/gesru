@@ -2,10 +2,11 @@ from django.contrib import messages
 from django.http import HttpResponseRedirect
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_btm_ctm_secretaria
 from django.db.models import Q
 from modulos.qop.models import QOPCargoPostoPessoal
 from django.contrib.auth.decorators import login_required, user_passes_test
+from modulos.gestao.templates_secretarias import render_secretaria
 from django.shortcuts import get_object_or_404, redirect, render
 import os
 import subprocess
@@ -80,7 +81,7 @@ def btm_ctm_gestao_contratual_lista(request):
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
     }
 
-    return render(request, 'gestao/btm/ctm/secretaria/gestao_efetivos/gestao_contratual/lista.html', context)
+    return render_secretaria(request, 'gestao/comum/gestao_efetivos/gestao_contratual/lista.html', context, area="btm_ctm")
 
 
 @login_required(login_url="/login/")
@@ -105,7 +106,7 @@ def btm_ctm_gestao_contratual_ultimo_contrato(request):
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
     }
 
-    return render(request, 'gestao/btm/ctm/secretaria/gestao_efetivos/gestao_contratual/ultimo_contrato.html', context)
+    return render(request, 'gestao/comum/gestao_efetivos/gestao_contratual/ultimo_contrato.html', context)
 
 
 @login_required(login_url="/login/")
@@ -135,7 +136,7 @@ def btm_ctm_gestao_contratual_imprimir(request):
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
     }
 
-    return render(request, 'gestao/btm/ctm/secretaria/gestao_efetivos/gestao_contratual/imprimir.html', context)
+    return render(request, 'gestao/comum/gestao_efetivos/gestao_contratual/imprimir.html', context)
 
 
 @login_required(login_url="/login/")
@@ -159,9 +160,9 @@ def btm_ctm_gestao_contratual_individual_editar(request, pk=None):
         "form": form,
     }
 
-    return render(request,
-                  'gestao/btm/ctm/secretaria/gestao_efetivos/gestao_contratual/editar.html',
-                  context)
+    return render_secretaria(request,
+                  'gestao/comum/gestao_efetivos/gestao_contratual/editar.html',
+                  context, area="btm_ctm")
 
 
 @login_required(login_url="/login/")
@@ -179,7 +180,7 @@ def btm_ctm_gestao_contratual_individual_modelo_16(request, pk=None):
         "check_funcao": check_funcao,
     }
 
-    return render(request, 'gestao/btm/ctm/secretaria/gestao_efetivos/gestao_contratual/modelo_16.html', context)
+    return render_secretaria(request, 'gestao/comum/gestao_efetivos/gestao_contratual/modelo_16.html', context, area="btm_ctm")
 
 
 @login_required(login_url="/login/")
@@ -193,7 +194,7 @@ def btm_ctm_gestao_contratual_individual_requerimento(request, pk=None):
         "pessoa_vinculada": pessoa_vinculada,
     }
 
-    return render(request, 'gestao/btm/ctm/secretaria/gestao_efetivos/gestao_contratual/requerimento.html', context)
+    return render_secretaria(request, 'gestao/comum/gestao_efetivos/gestao_contratual/requerimento.html', context, area="btm_ctm")
 
 
 ### GESTÃO CONTRATUAL (NOVO) ###
@@ -299,9 +300,9 @@ def btm_ctm_gestao_contratual(request, pk=None):
         'gestao_contratual_base_url': gestao_contratual_base_url,
         'gestao_contratual_titulo_modulo': 'COMPANHIA DE TRANSMISSÕES',
         'gestao_contratual_breadcrumb_modulo': 'BTm',
-        'gestao_contratual_breadcrumb_modulo_url': '/gestao/btm/',
+        'gestao_contratual_breadcrumb_modulo_url': '/gestao/btm/secretaria/',
         'gestao_contratual_breadcrumb_modulo_inferior': 'CTm',
-        'gestao_contratual_breadcrumb_modulo_inferior_url': '/gestao/btm/ctm/',
+        'gestao_contratual_breadcrumb_modulo_inferior_url': '/gestao/btm/ctm/secretaria/',
         'gestao_contratual_breadcrumb_secretaria': 'Secretaria',
         'gestao_contratual_breadcrumb_secretaria_url': '/gestao/btm/ctm/secretaria/',
         'gestao_contratual_breadcrumb_gestao_efetivos_url': '/gestao/btm/ctm/secretaria/gestao_efetivos/',
@@ -510,9 +511,9 @@ def btm_ctm_gestao_contratual_individual(request, pk=None):
         'gestao_contratual_base_url': gestao_contratual_base_url,
         'gestao_contratual_titulo_modulo': 'COMPANHIA DE TRANSMISSÕES',
         'gestao_contratual_breadcrumb_modulo': 'BTm',
-        'gestao_contratual_breadcrumb_modulo_url': '/gestao/btm/',
+        'gestao_contratual_breadcrumb_modulo_url': '/gestao/btm/secretaria/',
         'gestao_contratual_breadcrumb_modulo_inferior': 'CTm',
-        'gestao_contratual_breadcrumb_modulo_inferior_url': '/gestao/btm/ctm/',
+        'gestao_contratual_breadcrumb_modulo_inferior_url': '/gestao/btm/ctm/secretaria/',
         'gestao_contratual_breadcrumb_secretaria': 'Secretaria',
         'gestao_contratual_breadcrumb_secretaria_url': '/gestao/btm/ctm/secretaria/',
         'gestao_contratual_breadcrumb_gestao_efetivos_url': '/gestao/btm/ctm/secretaria/gestao_efetivos/',

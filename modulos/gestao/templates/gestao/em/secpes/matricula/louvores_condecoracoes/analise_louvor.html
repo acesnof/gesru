@@ -1,0 +1,200 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+
+{% block content %}
+    <style>
+        .analise-louvor-texto { min-height: 14rem; field-sizing: content; font-size: .875rem; line-height: 1.55; }
+        .analise-louvor-realce { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.7; min-height: 6rem; }
+        .highlight_msd, .highlight_mmm, .highlight_mcsj, .highlight_mah { color: #fff; font-weight: 600; padding: 1px 3px; border-radius: 3px; }
+        .highlight_msd { background: #C62817; }
+        .highlight_mmm { background: #963B44; }
+        .highlight_mcsj { background: #5274d8; }
+        .highlight_mah { background: #354B8B; }
+        .analise-medalha { height: 100%; }
+        .analise-medalha-emblema { display: flex; flex-direction: column; align-items: center; gap: .35rem; width: 3.5rem; flex: 0 0 auto; }
+        .analise-medalha-emblema img { max-height: 3.25rem; width: auto; }
+        .analise-medalha-sigla { font-size: .7rem; letter-spacing: .02em; }
+        .analise-criterios { list-style: none; margin: 0; padding: 0; font-size: .8rem; }
+        .analise-criterios li { display: flex; gap: .4rem; align-items: flex-start; padding: .2rem 0; border-bottom: 1px solid var(--ins-border-color); }
+        .analise-criterios li:last-child { border-bottom: 0; }
+        .analise-criterios .ti { font-size: 1rem; flex: 0 0 auto; margin-top: .05rem; }
+        .analise-criterios .presente .ti { color: var(--ins-success); }
+        .analise-criterios .ausente { color: var(--ins-secondary-color); }
+        .analise-criterios .ausente .ti { color: var(--ins-danger); }
+        .analise-medalha.elegivel { border-color: var(--ins-success) !important; box-shadow: inset 0 0 0 1px var(--ins-success); }
+        .analise-elegivel-item { display: inline-flex; align-items: center; gap: .5rem; padding: .35rem .6rem; border: 1px solid var(--ins-border-color); border-radius: var(--ins-border-radius, .375rem); }
+        .analise-elegivel-item img { height: 2.5rem; width: auto; }
+    </style>
+
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE PESSOAL</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção de Pessoal</li>
+                    <li class="breadcrumb-item">Matrícula</li>
+                    <li class="breadcrumb-item active"><strong>Análise Louvores</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid" id="analiseLouvor"
+                 data-img-msd="{% static 'img/secpes/msd.png' %}" data-img-mmm="{% static 'img/secpes/mmm.png' %}"
+                 data-img-mcsj="{% static 'img/secpes/mcsj.png' %}" data-img-mah="{% static 'img/secpes/mah.png' %}">
+                {% csrf_token %}
+                <div class="row g-3">
+                    {# Texto #}
+                    <div class="col-xxl-6">
+                        <div class="card mb-3">
+                            <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                                <div class="me-auto">
+                                    <h2 class="card-title h5 mb-0">Análise de louvores</h2>
+                                    <small class="text-muted">Cole o texto do louvor para identificar os critérios de cada medalha</small>
+                                </div>
+                                <span class="badge bg-light text-body fs-sm fw-normal" id="analiseEstado" role="status">A aguardar texto…</span>
+                                <button type="button" class="btn btn-light btn-sm" id="analiseLimpar"><i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar</button>
+                            </div>
+                            <div class="card-body">
+                                <label class="form-label visually-hidden" for="analiseTexto">Texto do louvor</label>
+                                <textarea id="analiseTexto" class="form-control analise-louvor-texto" placeholder="Cole aqui o texto do louvor…" autofocus></textarea>
+                            </div>
+                        </div>
+
+                        <div class="card mb-0">
+                            <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                                <div class="me-auto">
+                                    <h2 class="card-title h5 mb-0">Texto analisado</h2>
+                                    <small class="text-muted">Expressões encontradas, com a cor da medalha correspondente</small>
+                                </div>
+                                <div class="d-flex flex-wrap gap-1 small">
+                                    <span class="highlight_msd">MSD</span><span class="highlight_mmm">MMM</span><span class="highlight_mcsj">MCSJ</span><span class="highlight_mah">MDAH</span>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div id="analiseRealce" class="analise-louvor-realce text-muted">O texto aparece aqui com as expressões realçadas.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {# Resultado #}
+                    <div class="col-xxl-6">
+                        <div class="card mb-3">
+                            <div class="card-header">
+                                <h2 class="card-title h5 mb-0">Elegível para</h2>
+                                <small class="text-muted">Medalhas cujos critérios estão todos presentes no texto</small>
+                            </div>
+                            <div class="card-body">
+                                <div id="analiseElegivel" class="d-flex flex-wrap gap-2"><span class="text-muted small">Sem análise.</span></div>
+                            </div>
+                        </div>
+
+                        <div class="card mb-0">
+                            <div class="card-header">
+                                <h2 class="card-title h5 mb-0">Critérios por medalha</h2>
+                                <small class="text-muted">Presença de cada critério no texto do louvor</small>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3" id="analiseMedalhas"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const raiz = document.getElementById('analiseLouvor');
+            const texto = document.getElementById('analiseTexto');
+            const estado = document.getElementById('analiseEstado');
+            const realce = document.getElementById('analiseRealce');
+            const elegivel = document.getElementById('analiseElegivel');
+            const medalhas = document.getElementById('analiseMedalhas');
+            const csrf = raiz.querySelector('[name=csrfmiddlewaretoken]').value;
+            const url = "{% url 'em_secpes_matricula_analise_louvor' %}";
+            const MEDALHAS = {
+                msd: {sigla: 'MSD', nome: 'Medalha de Serviços Distintos'},
+                mmm: {sigla: 'MMM', nome: 'Medalha de Mérito Militar'},
+                mcsj: {sigla: 'MCSJ', nome: 'Medalha da Cruz de São Jorge'},
+                mah: {sigla: 'MDAH', nome: 'Medalha D. Afonso Henriques'},
+            };
+            // Critérios (iguais aos da análise do perfil), para mostrar a grelha antes de haver texto
+            const CRITERIOS = {
+                msd: ['Relevantes', 'Extraordinários', 'Honra e lustre'],
+                mmm: ['Excecionais qualidades e virtudes militares', 'Elevados dotes de carácter', 'Lealdade', 'Abnegação', 'Espírito de sacrifício', 'Obediência', 'Competência profissional'],
+                mcsj: ['Elevada competência', 'Âmbito técnico-profissional', 'Extraordinário desempenho', 'Relevantes qualidades pessoais', 'Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão do Estado-Maior-General das Forças Armadas'],
+                mah: ['Elevada competência', 'Âmbito técnico-profissional', 'Extraordinário desempenho', 'Relevantes qualidades pessoais', 'Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão do Exército'],
+            };
+            const escapar = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+            function desenharMedalhas(analise) {
+                const elegiveis = (analise && analise.medalhas_elegiveis) || [];
+                medalhas.innerHTML = Object.keys(MEDALHAS).map(m => {
+                    const criterios = CRITERIOS[m].map((rotulo, i) => {
+                        const item = analise && analise[m + '_p' + (i + 1)];
+                        const presente = !!(item && item.encontrado);
+                        const classe = analise ? (presente ? 'presente' : 'ausente') : '';
+                        const icone = analise ? (presente ? 'ti-square-check-filled' : 'ti-square-x') : 'ti-square';
+                        return `<li class="${classe}"><i class="ti ${icone}" aria-hidden="true"></i><span>${escapar(rotulo)}<span class="visually-hidden"> — ${presente ? 'presente' : 'ausente'}</span></span></li>`;
+                    }).join('');
+                    return `<div class="col-md-6"><div class="analise-medalha border rounded p-2 d-flex gap-2${elegiveis.includes(m) ? ' elegivel' : ''}">
+                        <div class="analise-medalha-emblema"><b class="highlight_${m} analise-medalha-sigla">${MEDALHAS[m].sigla}</b><img src="${escapar(raiz.dataset['img' + m.charAt(0).toUpperCase() + m.slice(1)])}" alt=""></div>
+                        <div class="flex-grow-1 min-w-0"><div class="small fw-semibold mb-1">${MEDALHAS[m].nome}</div><ul class="analise-criterios">${criterios}</ul></div></div></div>`;
+                }).join('');
+                elegivel.innerHTML = !analise ? '<span class="text-muted small">Sem análise.</span>'
+                    : elegiveis.length ? elegiveis.map(m => `<span class="analise-elegivel-item"><img src="${escapar(raiz.dataset['img' + m.charAt(0).toUpperCase() + m.slice(1)])}" alt=""><span><b>${MEDALHAS[m].sigla}</b><br><small class="text-muted">${MEDALHAS[m].nome}</small></span></span>`).join('')
+                    : '<span class="text-muted small">Não reúne todos os critérios de nenhuma medalha.</span>';
+            }
+
+            function desenharTexto(original, ranges) {
+                let html = '', pos = 0;
+                (ranges || []).filter(r => r.end > r.start && r.start >= pos && r.end <= original.length)
+                    .sort((a, b) => a.start - b.start)
+                    .forEach(r => {
+                        if (r.start < pos) return;
+                        html += escapar(original.slice(pos, r.start)) + `<span class="${escapar(r.classe)}">${escapar(original.slice(r.start, r.end))}</span>`;
+                        pos = r.end;
+                    });
+                realce.classList.remove('text-muted');
+                realce.innerHTML = html + escapar(original.slice(pos));
+            }
+
+            let temporizador, pedido;
+            async function analisar() {
+                const valor = texto.value;
+                if (!valor.trim()) {
+                    estado.textContent = 'A aguardar texto…';
+                    realce.classList.add('text-muted');
+                    realce.textContent = 'O texto aparece aqui com as expressões realçadas.';
+                    desenharMedalhas(null);
+                    return;
+                }
+                estado.textContent = 'A analisar…';
+                pedido?.abort();
+                pedido = new AbortController();
+                try {
+                    const corpo = new FormData();
+                    corpo.append('texto', valor);
+                    const resposta = await fetch(url, {method: 'POST', body: corpo, signal: pedido.signal, headers: {'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest'}});
+                    const dados = await resposta.json();
+                    if (texto.value !== valor) return;
+                    desenharTexto(valor, dados.ranges);
+                    desenharMedalhas(dados.analise);
+                    const n = (dados.ranges || []).length;
+                    estado.textContent = n + (n === 1 ? ' ocorrência' : ' ocorrências');
+                } catch (erro) {
+                    if (erro.name !== 'AbortError') estado.textContent = 'Erro na análise';
+                }
+            }
+            texto.addEventListener('input', () => { clearTimeout(temporizador); temporizador = setTimeout(analisar, 300); });
+            document.getElementById('analiseLimpar').addEventListener('click', () => { texto.value = ''; analisar(); texto.focus(); });
+            desenharMedalhas(null);
+        });
+    </script>
+{% endblock content %}

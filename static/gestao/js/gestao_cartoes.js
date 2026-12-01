@@ -15,14 +15,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (busy) return;
         const current = ++version;
         content.textContent = 'A carregar…';
-        window.jQuery(modal).modal('show');
+        bootstrap.Modal.getOrCreateInstance(modal).show();
         const url = endpoint(action); url.searchParams.set('pagina', page);
         try {
             const data = await responseJSON(await fetch(url, {credentials: 'same-origin'}));
             if (current === version) content.innerHTML = data.html;
         } catch (error) { if (current === version) content.textContent = error.message; }
     }
-    document.getElementById('lg-formandos').addEventListener('click', event => {
+    document.addEventListener('click', event => {
         const button = event.target.closest('.lg-cartoes');
         if (button) load(button.dataset.acao);
     });
@@ -47,5 +47,5 @@ document.addEventListener('DOMContentLoaded', () => {
             message.textContent = error.message;
         } finally { busy = false; button.disabled = false; }
     });
-    window.jQuery(modal).on('hide.bs.modal', event => { if (busy) event.preventDefault(); else version++; });
+    modal.addEventListener('hide.bs.modal', event => { if (busy) event.preventDefault(); else version++; });
 });

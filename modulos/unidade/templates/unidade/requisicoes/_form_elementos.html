@@ -1,0 +1,121 @@
+{% load crispy_forms_tags %}
+{% if em_modal %}
+    <div class="modal-header">
+        <h4 class="modal-title" id="requisicoes-modal-titulo">Materiais da requisição{% if requisicao.numero_interno %} {{ requisicao.numero_interno }}{% endif %}</h4>
+        <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body">
+{% endif %}
+{% if adicionar_elementos == 1 or editar_elementos == 1 %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title mb-0">
+                {% if editar_elementos == 1 %}Editar material{% else %}Adicionar material{% endif %}
+            </h2>
+        </div>
+        <form id="form-elemento" class="unidade-select2-formulario" method="post" action="{{ request.path }}" enctype="multipart/form-data" data-requisicoes-submissao>
+            {% csrf_token %}
+            <div class="card-body">
+                {{ form.non_field_errors }}
+                <div class="d-none">{{ form.requisicao }}</div>
+                <div class="row g-2">
+                    <div class="col-md-9">{{ form.material|as_crispy_field }}</div>
+                    <div class="col-md-3">{{ form.quantidade|as_crispy_field }}</div>
+                    <div class="col-12">{{ form.observacoes|as_crispy_field }}</div>
+                </div>
+            </div>
+            <div class="{% if em_modal %}modal-footer{% else %}card-footer{% endif %} d-flex flex-wrap justify-content-end gap-2">
+                {% if editar_elementos == 1 %}
+                    <a class="btn btn-sm btn-light" {% if em_modal %}data-requisicoes-modal{% endif %} href="{% url 'unidade_requisicoes_elementos_adicionar' requisicao.id %}"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</a>
+                {% elif em_modal %}
+                    <button class="btn btn-light btn-sm" type="button" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Fechar</button>
+                {% else %}
+                    <a class="btn btn-light btn-sm" href="{% url 'unidade_requisicoes' %}"><i class="ti ti-arrow-left me-1" aria-hidden="true"></i>Voltar</a>
+                {% endif %}
+                <button class="btn btn-sm btn-primary" type="submit"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Gravar</button>
+            </div>
+        </form>
+    </div>
+{% endif %}
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title mb-0">Materiais da requisição</h2>
+    </div>
+    {% include 'unidade/requisicoes/_barra_tabela.html' %}
+    <div class="table-responsive">
+        <table id="requisicoes-elementos" class="table table-sm table-hover align-middle mb-0" data-requisicoes-tabela>
+            <thead class="table-light">
+            <tr>
+                <th scope="col">Tipo</th>
+                <th scope="col">Designação</th>
+                <th scope="col">Quantidade</th>
+                <th scope="col">Observações</th>
+                <th scope="col" class="unidade-col-acoes">Ações</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for elemento in elementos %}
+                <tr>
+
+                    <td style="vertical-align: middle; width: 10%;">
+                        {{ elemento.material.tipo }}
+                    </td>
+
+                    <td style="vertical-align: middle;">
+                        {{ elemento.material.designacao }}
+                    </td>
+
+                    <td style="vertical-align: middle; width: 5%;">
+                        {{ elemento.quantidade }}
+                    </td>
+
+                    <td style="vertical-align: middle;">
+                        {% if elemento.observacoes %}{{ elemento.observacoes }}{% endif %}
+                    </td>
+
+                    <td class="unidade-col-acoes">
+                        <a class="btn btn-soft-primary btn-sm d-inline-flex align-items-center gap-1" title="Editar" {% if em_modal %}data-requisicoes-modal{% endif %} href="{% url 'unidade_requisicoes_elementos_editar' requisicao.id elemento.id %}"><i class="ti ti-edit" aria-hidden="true"></i><span>Editar</span></a>
+                        <a class="btn btn-soft-danger btn-sm d-inline-flex align-items-center gap-1" title="Apagar" href="{% url 'unidade_requisicoes_elementos_apagar' requisicao.id elemento.id %}" onclick="return confirm('Tem a certeza que deseja apagar este material da requisição?');"><i class="ti ti-trash" aria-hidden="true"></i><span>Apagar</span></a>
+                    </td>
+
+                </tr>
+            {% endfor %}
+                <tr data-sem-registos hidden><td colspan="5" class="text-center text-body-secondary py-4">Sem registos para mostrar.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    {% if requisicoes.has_other_pages %}
+        <div class="card-footer">
+            <div class="row">
+                <div class="col-sm-12">
+
+                    <ul class="pagination pagination-sm flex-wrap mb-0">
+
+                        {% if requisicoes.has_previous %}
+                            <li class="page-item"><a class="page-link" href="?page={{ requisicoes.previous_page_number }}">&laquo;</a></li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+                        {% endif %}
+
+                        {% for i in requisicoes.paginator.page_range %}
+                            {% if requisicoes.number == i %}
+                                <li class="page-item active" aria-current="page"><span class="page-link">{{ i }}</span></li>
+                            {% else %}
+                                <li class="page-item"><a class="page-link" href="?page={{ i }}">{{ i }}</a></li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if requisicoes.has_next %}
+                            <li class="page-item"><a class="page-link" href="?page={{ requisicoes.next_page_number }}">&raquo;</a></li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+                        {% endif %}
+
+                    </ul>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% if em_modal %}</div>{% endif %}

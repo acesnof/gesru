@@ -1,18 +1,14 @@
 from django.urls import path
-from modulos.gestao.v_views import (
-    views_em_seclog,
-    views_em_seclog_logistica,
-    views_em_seclog_financeira,
-    views_em_seclog_reabastecimento)
+from modulos.gestao.v_views import views_em_seclog_logistica, views_em_seclog_financeira, views_em_seclog_reabastecimento
 
 urlpatterns = [
 
-    path('em/seclog/', views_em_seclog.em_seclog, name='em_seclog'),
     path('em/seclog/financeira/', views_em_seclog_financeira.em_seclog_financeira_dashboard, name='em_seclog_financeira_dashboard'),
     path('em/seclog/financeira/vap/', views_em_seclog_financeira.em_seclog_financeira_vap, name='em_seclog_financeira_vap'),
     path('em/seclog/financeira/vap/<int:pk>/conta_corrente/', views_em_seclog_financeira.em_seclog_financeira_vap_conta_corrente, name='em_seclog_financeira_vap_conta_corrente'),
     path('em/seclog/financeira/vap/<int:pk>/estado/', views_em_seclog_financeira.em_seclog_financeira_vap_estado, name='em_seclog_financeira_vap_estado'),
     path('em/seclog/financeira/vap/distancias/', views_em_seclog_financeira.em_seclog_financeira_vap_distancias, name='em_seclog_financeira_vap_distancias'),
+    path('em/seclog/financeira/vap/distancias/<int:pk>/apagar/', views_em_seclog_financeira.em_seclog_financeira_vap_distancias_apagar, name='em_seclog_financeira_vap_distancias_apagar'),
     path('em/seclog/financeira/vap/distancias/<int:pk>/editar/', views_em_seclog_financeira.em_seclog_financeira_vap_distancias_editar, name='em_seclog_financeira_vap_distancias_editar'),
     path('em/seclog/financeira/vap/distancias/adicionar/', views_em_seclog_financeira.em_seclog_financeira_vap_distancias_adicionar, name='em_seclog_financeira_vap_distancias_adicionar'),
     path('em/seclog/financeira/vap/guia_marcha/<int:pk>/imprimir/', views_em_seclog_financeira.em_seclog_financeira_vap_guia_marcha_imprimir, name='em_seclog_financeira_vap_guia_marcha_imprimir'),
@@ -24,6 +20,7 @@ urlpatterns = [
     path('em/seclog/reabastecimento/deposito/entradas/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_deposito_entradas, name='em_seclog_reabastecimento_deposito_entradas'),
     path('em/seclog/reabastecimento/deposito/entradas/<int:pk>/apagar/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_deposito_entradas_apagar, name='em_seclog_reabastecimento_deposito_entradas_apagar'),
     path('em/seclog/reabastecimento/deposito/entradas/<int:pk>/editar/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_deposito_entradas_editar, name='em_seclog_reabastecimento_deposito_entradas_editar'),
+    path('em/seclog/reabastecimento/deposito/entradas/material/novo/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_deposito_entradas_material_novo, name='em_seclog_reabastecimento_deposito_entradas_material_novo'),
     path('em/seclog/reabastecimento/deposito/entradas/adicionar/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_deposito_entradas_adicionar, name='em_seclog_reabastecimento_deposito_entradas_adicionar'),
     path('em/seclog/reabastecimento/deposito/subdepositos/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_deposito_subdepositos, name='em_seclog_reabastecimento_deposito_subdepositos'),
     path('em/seclog/reabastecimento/deposito/subdepositos/entradas/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_deposito_subdepositos_entradas, name='em_seclog_reabastecimento_deposito_subdepositos_entradas'),
@@ -51,6 +48,11 @@ urlpatterns = [
     path('em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/<int:pk>/apagar/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_apagar, name='em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_apagar'),
     path('em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/<int:pk>/editar/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_editar, name='em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_editar'),
     path('em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/adicionar/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_adicionar, name='em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_adicionar'),
+    path('em/seclog/reabastecimento/requisicoes/administracao/tipos_material/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_requisicoes_administracao_tipos_material, name='em_seclog_reabastecimento_requisicoes_administracao_tipos_material'),
+    path('em/seclog/reabastecimento/requisicoes/administracao/tipos_material/adicionar/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_requisicoes_administracao_tipos_material_adicionar, name='em_seclog_reabastecimento_requisicoes_administracao_tipos_material_adicionar'),
+    path('em/seclog/reabastecimento/requisicoes/administracao/tipos_material/<int:pk>/editar/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_requisicoes_administracao_tipos_material_editar, name='em_seclog_reabastecimento_requisicoes_administracao_tipos_material_editar'),
+    path('em/seclog/reabastecimento/requisicoes/administracao/tipos_material/<int:pk>/apagar/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_requisicoes_administracao_tipos_material_apagar, name='em_seclog_reabastecimento_requisicoes_administracao_tipos_material_apagar'),
+    path('em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/tipos/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_tipos, name='em_seclog_reabastecimento_requisicoes_administracao_material_requisicao_tipos'),
     path('get_niveis_aprovacao/', views_em_seclog_reabastecimento.get_niveis_aprovacao, name='get_niveis_aprovacao'),
 
 ]

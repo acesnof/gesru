@@ -1,0 +1,80 @@
+{% load widget_tweaks %}{# Formulário da Formação em curso (PFA) em modal (adicionar/editar) #}
+<style>
+    .fc-periodos td, .fc-periodos th { vertical-align: middle; }
+    .fc-periodos .fc-n { width: 7rem; font-weight: 600; white-space: nowrap; }
+    /* Mapa CI 1: larguras fixas para o número e o ano ficarem sempre inteiros */
+    .fc-mci1 .fc-mci1-n { flex: 0 0 6.5rem; }
+    .fc-mci1 .fc-mci1-ano { flex: 0 0 7.5rem; }
+    .fc-mci1 .fc-mci1-ano select { min-width: 0; }
+</style>
+<form method="post" action="{{ action_url }}" class="fc-form" novalidate>
+    {% csrf_token %}
+    <div class="modal-header">
+        <h4 class="modal-title">{{ titulo }}</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body">
+    <div class="d-none">{{ form.tipo }}{{ form.objetivos_aprendizagem }}{{ form.objetivos_finais }}{{ form.proposta_sugestoes }}</div>
+    {% if form.non_field_errors %}<div class="alert alert-danger py-2">{% for erro in form.non_field_errors %}<div><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>{{ erro }}</div>{% endfor %}</div>{% endif %}
+
+    <div class="row g-3">
+        <div class="col-xl-9 col-lg-8">
+            <p class="fw-semibold small text-muted text-uppercase mb-2">Identificação</p>
+            <div class="row g-3">
+                {% include 'gestao/em/sois/_campo.html' with campo=form.codigo_curso classe='col-sm-4' %}
+                {% include 'gestao/em/sois/_campo.html' with campo=form.ano classe='col-sm-4' %}
+                {% include 'gestao/em/sois/_campo.html' with campo=form.proveniencia_aumentos tipo='select' classe='col-sm-4' %}
+                {% include 'gestao/em/sois/_campo.html' with campo=form.pfa tipo='select' classe='col-md-7 js-pesquisa' %}
+                {% include 'gestao/em/sois/_campo.html' with campo=form.diretor_curso tipo='select' classe='col-md-5 js-pesquisa' %}
+            </div>
+        </div>
+        <div class="col-xl-3 col-lg-4">
+            <div class="bg-primary-subtle rounded p-3 h-100 fc-mci1">
+                <p class="fw-semibold mb-1">Número de ordem do Mapa CI 1</p>
+                <p class="small text-muted mb-2"><i class="ti ti-info-circle me-1" aria-hidden="true"></i>Colocar o número <b>1</b> no início do ano.</p>
+                <div class="d-flex align-items-end gap-2">
+                    {% include 'gestao/em/sois/_campo.html' with campo=form.numero_ordem_mci1 rotulo='N.º' classe='fc-mci1-n' %}
+                    <span class="fs-4 text-muted pb-1">/</span>
+                    {% include 'gestao/em/sois/_campo.html' with campo=form.numero_ordem_mci1_ano rotulo='Ano' tipo='select' classe='fc-mci1-ano' %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="border-top mt-4 pt-3">
+        <div class="d-flex flex-wrap align-items-baseline gap-2 mb-2">
+            <p class="fw-semibold small text-muted text-uppercase mb-0 me-auto">Períodos</p>
+            <span class="small text-muted"><i class="ti ti-info-circle me-1" aria-hidden="true"></i>Um período só é válido com o modo, a data de início e a data de fim preenchidos.</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0 fc-periodos">
+                <thead class="table-light">
+                <tr>
+                    <th><span class="visually-hidden">Período</span></th>
+                    <th style="width: 14rem;">Modo</th>
+                    <th style="width: 11rem;">Início</th>
+                    <th style="width: 11rem;">Fim</th>
+                    <th>Observações</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for modo, inicio, fim, obs in periodos %}
+                    <tr>
+                        <td class="fc-n">Período {{ forloop.counter }}</td>
+                        <td>{{ modo|attr:"class:form-select form-select-sm" }}{% for e in modo.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
+                        <td class="js-data">{{ inicio|add_class:"form-control-sm" }}{% for e in inicio.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
+                        <td class="js-data">{{ fim|add_class:"form-control-sm" }}{% for e in fim.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
+                        <td>{{ obs|add_class:"form-control-sm" }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
+    </div>
+</form>

@@ -1,0 +1,521 @@
+{# modulos\gestao\templates\gestao\btm\ccs\secretaria\situacoes_diarias\gestao\individual\situacao\licenca\para_ferias\index.html #}
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load perfil_secretaria %}
+{% block content %}
+    {# ===================== UI helpers ===================== #}
+    <style>
+        .input-xs {
+            height: 24px !important;
+            width: 155px;
+            padding: 2px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+            border-radius: 3px;
+        }
+        .input-group-xs > .form-control,
+        .input-group-xs > .input-group-addon,
+        .input-group-xs > .input-group-btn > .btn {
+            height: 24px;
+            padding: 1px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .ibox-title h4 {
+            margin: 0;
+            line-height: 1.2;
+        }
+        .mini-note {
+            font-size: 12px;
+            color: rgba(0, 0, 0, .55);
+        }
+        .top-actions .btn {
+            margin-left: 6px;
+        }
+    </style>
+    {# ===================== CALENDÁRIO ===================== #}
+    <style>
+        /* ===================== CALENDÁRIO (ESTILO EXEMPLO) ===================== */
+        .cal-year-wrap {
+            margin-bottom: 10px;
+        }
+        .cal-grid {
+            margin-left: -5px !important;
+            margin-right: -5px !important;
+        }
+        .cal-month-col {
+            padding-left: 5px !important;
+            padding-right: 5px !important;
+            margin-bottom: 10px !important;
+        }
+        .cal-month {
+            background: #fff;
+            border: 0px solid #bfbfbf;
+            border-top-left-radius: 6px;
+            border-top-right-radius: 6px;
+            overflow: hidden;
+        }
+        .cal-month-title {
+            background: linear-gradient(#5aa6d6, #2f7fb7);
+            color: #fff;
+            font-weight: 500;
+            text-align: center;
+            padding: 6px 8px;
+            font-size: 12px;
+        }
+        .cal-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 9px;
+        }
+        .cal-table thead th {
+            background: #fff;
+            color: #666;
+            font-weight: 500;
+            border: 0px solid #d6d6d6;
+            padding: 3px 0;
+            text-align: center;
+        }
+        .cal-table td {
+            border: 1px solid #f4f4f4;
+            text-align: center;
+            padding: 3px 0;
+            line-height: 1.2;
+            height: 16px;
+            color: #555;
+            background: #fff;
+            vertical-align: middle;
+        }
+        .cal-out {
+            background: #fafafa;
+            color: #bbb;
+        }
+        td.cal-sat, td.cal-sun {
+            background: #f4f4f4;
+            color: #666;
+            font-weight: 500;
+        }
+        td.cal-holiday {
+            background: #ea394c !important;
+            color: #fff !important;
+            font-weight: 500;
+        }
+        td.cal-holiday:after {
+            content: none !important;
+            display: none !important;
+        }
+        .cal-today {
+            outline: 2px solid rgba(13, 110, 253, .55);
+            outline-offset: -2px;
+            font-weight: 500;
+        }
+    </style>
+    {# ===================== CORES DA MARCAÇÃO (dias úteis apenas) ===================== #}
+    <style>
+        td.cal-leave-faam { /* ano anterior */
+            background: #fad1d6 !important;
+            color: #f0727c;
+            font-weight: 600;
+        }
+        td.cal-leave-ftsm { /* tempo serviço */
+            background: #b8e3f8 !important;
+            color: #1c84c6;
+            font-weight: 600;
+        }
+        td.cal-leave-facm { /* ano corrente */
+            background: #a8f2e3 !important;
+            color: #1ab394;
+            font-weight: 700;
+        }
+        td.cal-leave-fout { /* outros */
+            background: #fde7ce !important;
+            color: #f8ac59;
+            font-weight: 700;
+        }
+    </style>
+    {# ===================== TABELAS ===================== #}
+    <style>
+        table.tabela_ferias {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+        table.tabela_ferias th {
+            padding: 6px 6px;
+            vertical-align: middle;
+            border-color: rgba(0, 0, 0, 0.18);
+            text-transform: uppercase;
+            letter-spacing: .3px;
+            font-size: 12px;
+        }
+        table.tabela_ferias td {
+            border: 1px solid #f4f4f4;
+            padding-left: 6px;
+            vertical-align: middle;
+        }
+        table.tabela_ferias thead th {
+            background: #1ab394;
+            color: #fff;
+        }
+        table.tabela_ferias tbody tr:hover {
+            background: rgba(200, 200, 200, 0.35);
+        }
+        .acoes-ferias a {
+            cursor: pointer;
+            text-decoration: none;
+        }
+        table.tabela_controlo_ferias {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+        table.tabela_controlo_ferias th {
+            text-align: center;
+            vertical-align: middle;
+        }
+        table.tabela_controlo_ferias td {
+            border: 1px solid #f4f4f4;
+            padding: 6px 8px;
+            vertical-align: middle;
+        }
+        .faa {
+            background: #ed5565;
+            color: #fff;
+            padding: 6px;
+            font-size: 12px;
+        }
+        .fts {
+            background: #1c84c6;
+            color: #fff;
+            padding: 6px;
+            font-size: 12px;
+        }
+        .fac {
+            background: #1ab394;
+            color: #fff;
+            padding: 6px;
+            font-size: 12px;
+        }
+        .fto {
+            background: #f8ac59;
+            color: #fff;
+            padding: 6px;
+            font-size: 12px;
+        }
+        .alerta-icon {
+            width: 16px;
+            height: 16px;
+            margin-left: 4px;
+        }
+        .legend-square {
+            width: 30px;
+            height: 14px;
+            background: rgba(0, 0, 0, 0.18);
+            border-radius: 3px;
+        }
+    </style>
+    <style>
+        .fer-saldos { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem; }
+        .fer-saldo { border: 1px solid var(--ins-border-color); border-top: 3px solid var(--fer-cor); border-radius: .5rem; padding: .75rem 1rem; background: var(--ins-tertiary-bg, #f6f7fb); display: flex; flex-direction: column; gap: .5rem; }
+        .fer-saldo-faa { --fer-cor: #eb6534; } .fer-saldo-fts { --fer-cor: #34aeeb; } .fer-saldo-fac { --fer-cor: var(--ins-success); } .fer-saldo-fto { --fer-cor: var(--ins-warning); }
+        .fer-saldo-titulo { font-size: .75rem; font-weight: 600; text-transform: uppercase; color: var(--fer-cor); }
+        .fer-saldo-num { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; text-align: center; }
+        .fer-saldo-num strong { display: block; font-size: 1.125rem; line-height: 1.2; }
+        .fer-saldo-num span { font-size: .6875rem; color: var(--ins-secondary-color); }
+        .fer-seccao { font-size: .9375rem; font-weight: 600; margin-bottom: .75rem; }
+        .cal-month-title { background: var(--ins-tertiary-bg, #f6f7fb) !important; color: var(--ins-body-color) !important; border: 1px solid var(--ins-border-color) !important; border-radius: .375rem !important; font-weight: 600 !important; text-shadow: none !important; box-shadow: none !important; }
+        .fer-tabela td { vertical-align: middle; }
+        .fer-tabela thead th { background: var(--ins-tertiary-bg, #f6f7fb) !important; color: var(--ins-body-color) !important; font-size: .8125rem !important; font-weight: 600 !important; text-transform: none !important; white-space: nowrap; }
+        .fer-tabela tr.fer-anulada td { background: rgba(0, 0, 0, .06); color: var(--ins-secondary-color); }
+        .fer-talao { display: inline-block; min-width: 3.5rem; padding: .125rem .375rem; border-radius: .25rem; font-weight: 600; text-align: center; background: rgba(var(--fer-rgb, 108, 117, 125), .14); }
+    </style>
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+<div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                    <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE PESSOAL</h4>
+                    <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item">Estado Maior</li>
+                        <li class="breadcrumb-item">Secção de Pessoal</li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/{{ user.id }}/situacoes_diarias/individual/lista/">Situações Diárias</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/{{ user.id }}/situacoes_diarias/individual/lista/">Individual</a></li>
+                        <li class="breadcrumb-item">Gestão</li>
+                        <li class="breadcrumb-item active"><strong>Licença Para Férias</strong></li>
+                    </ol></nav>
+            </div>
+            <div class="container-fluid">
+                {% card_perfil_secretaria user %}
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="card">
+                            <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                                <div class="me-auto">
+                                    <h2 class="card-title h5 mb-0">Férias {{ ano_escolhido }}</h2>
+                                    <small class="text-muted">{{ user.pessoa_vinculada.nome_apelido_em_uso|upper }} · {{ user.pessoa_vinculada_identificacao.posto_extenso }}</small>
+                                </div>
+                                {% for message in messages %}<span class="badge badge-soft-success fs-xs"><i class="ti ti-check me-1" aria-hidden="true"></i>{{ message }}</span>{% endfor %}
+                                <form method="get" class="input-group input-group-sm m-0" style="width: auto;">
+                                    <label class="input-group-text" for="fer-ano">Ano</label>
+                                    <select id="fer-ano" class="form-select form-select-sm" name="ano" onchange="this.form.submit()">
+                                        {% for y in lista_anos %}<option value="{{ y }}"{% if ano_escolhido == y %} selected{% endif %}>{{ y }}</option>{% endfor %}
+                                    </select>
+                                </form>
+                                <a class="btn btn-light btn-sm" data-situacao-modal="adicionar" data-situacao-modal-largo href="/gestao/em/secpes/pessoal/{{ user.id }}/situacoes_diarias/individual/gestao/licenca_para_ferias/controlo_anual/adicionar/"><i class="ti ti-calendar-cog me-1" aria-hidden="true"></i>Controlo anual</a>
+                                <a class="btn btn-soft-primary btn-sm" href="/gestao/em/secpes/pessoal/{{ user.id }}/situacoes_diarias/individual/gestao/licenca_para_ferias/{% if user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral != 'Militar' %}civis/{% endif %}adicionar/"><i class="ti ti-beach me-1" aria-hidden="true"></i>Adicionar licença para férias</a>
+                                <a class="btn btn-soft-secondary btn-icon btn-sm" title="Dados da pessoa" aria-label="Dados da pessoa" href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ user.id }}/detalhe/"><i class="ti ti-user" aria-hidden="true"></i></a>
+                            </div>
+                            <div class="card-body">
+
+                                {% if stats %}
+                                    <div class="fer-saldos">
+                                        {% if stats.faam.total > 0 %}
+                                            <div class="fer-saldo fer-saldo-faa">
+                                                <div class="fer-saldo-titulo">Férias ano anterior{% if stats.faam.overplanned %} <i class="ti ti-alert-triangle text-danger" title="Planeamento diferente do direito anual" aria-label="Planeamento diferente do direito anual"></i>{% endif %}</div>
+                                                <div class="fer-saldo-num">
+                                                    <div><strong>{{ stats.faam.total }}</strong><span>Total</span></div>
+                                                    <div><strong>{{ stats.faam.planeadas }}</strong><span>Planeadas</span></div>
+                                                    <div><strong>{{ stats.faam.por_planear }}</strong><span>Por planear</span></div>
+                                                    <div><strong>{{ stats.faam.gozadas }}</strong><span>Gozadas</span></div>
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                        {% if stats.ftsm.total > 0 %}
+                                            <div class="fer-saldo fer-saldo-fts">
+                                                <div class="fer-saldo-titulo">Férias tempo serviço{% if stats.ftsm.overplanned %} <i class="ti ti-alert-triangle text-danger" title="Planeamento diferente do direito anual" aria-label="Planeamento diferente do direito anual"></i>{% endif %}</div>
+                                                <div class="fer-saldo-num">
+                                                    <div><strong>{{ stats.ftsm.total }}</strong><span>Total</span></div>
+                                                    <div><strong>{{ stats.ftsm.planeadas }}</strong><span>Planeadas</span></div>
+                                                    <div><strong>{{ stats.ftsm.por_planear }}</strong><span>Por planear</span></div>
+                                                    <div><strong>{{ stats.ftsm.gozadas }}</strong><span>Gozadas</span></div>
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                        {% if stats.facm.total > 0 %}
+                                            <div class="fer-saldo fer-saldo-fac">
+                                                <div class="fer-saldo-titulo">Férias ano corrente{% if stats.facm.overplanned %} <i class="ti ti-alert-triangle text-danger" title="Planeamento diferente do direito anual" aria-label="Planeamento diferente do direito anual"></i>{% endif %}</div>
+                                                <div class="fer-saldo-num">
+                                                    <div><strong>{{ stats.facm.total }}</strong><span>Total</span></div>
+                                                    <div><strong>{{ stats.facm.planeadas }}</strong><span>Planeadas</span></div>
+                                                    <div><strong>{{ stats.facm.por_planear }}</strong><span>Por planear</span></div>
+                                                    <div><strong>{{ stats.facm.gozadas }}</strong><span>Gozadas</span></div>
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                        {% if stats.fout.total > 0 %}
+                                            <div class="fer-saldo fer-saldo-fto">
+                                                <div class="fer-saldo-titulo">Férias tipo outras{% if stats.fout.overplanned %} <i class="ti ti-alert-triangle text-danger" title="Planeamento diferente do direito anual" aria-label="Planeamento diferente do direito anual"></i>{% endif %}</div>
+                                                <div class="fer-saldo-num">
+                                                    <div><strong>{{ stats.fout.total }}</strong><span>Total</span></div>
+                                                    <div><strong>{{ stats.fout.planeadas }}</strong><span>Planeadas</span></div>
+                                                    <div><strong>{{ stats.fout.por_planear }}</strong><span>Por planear</span></div>
+                                                    <div><strong>{{ stats.fout.gozadas }}</strong><span>Gozadas</span></div>
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% else %}
+                                    <div class="alert alert-light border small mb-0"><i class="ti ti-info-circle me-1 text-primary" aria-hidden="true"></i>Sem dias de férias definidos para {{ ano_escolhido }}. Defina-os em «Controlo anual».</div>
+                                {% endif %}
+                                <hr class="my-3">
+                                {# ===================== CALENDÁRIO + PLANEAMENTO ===================== #}
+                                <div class="row g-4">
+                                    <div class="col-xl-6">
+                                        <div class="cal-year-wrap">
+                                            <h3 class="fer-seccao"><i class="ti ti-calendar me-1 text-primary" aria-hidden="true"></i>Calendário {% if calendario_ano %}{{ calendario_ano.year }}{% else %}{{ ano_escolhido }}{% endif %}
+                                            </h3>
+                                            <div class="row cal-grid">
+                                                {% if calendario_ano %}
+                                                    {% for m in calendario_ano.months %}
+                                                        <div class="col-lg-2 col-md-4 col-sm-6 cal-month-col">
+                                                            <div class="cal-month">
+                                                                <div class="cal-month-title">{{ m.name }}</div>
+                                                                <table class="cal-table">
+                                                                    <thead>
+                                                                    <tr>
+                                                                        {% for wd in calendario_ano.weekdays %}
+                                                                            <th>{{ wd }}</th>
+                                                                        {% endfor %}
+                                                                    </tr>
+                                                                    </thead>
+                                                                    <tbody>
+                                                                    {% for w in m.weeks %}
+                                                                        <tr>
+                                                                            {% for d in w.days %}
+                                                                                <td class="
+                                                                                    {% if not d.in_month %}
+                                                                                        cal-out
+                                                                                    {% else %}
+                                                                                        {% if d.is_holiday %}
+                                                                                            cal-holiday
+                                                                                        {% else %}
+                                                                                            {% if d.is_sat %}cal-sat{% endif %}
+                                                                                            {% if d.is_sun %}cal-sun{% endif %}
+                                                                                            {# só pinta se for dia útil (não feriado, não sábado, não domingo) #}
+                                                                                            {% if d.leave_type and not d.is_sat and not d.is_sun %}
+                                                                                                cal-leave-{{ d.leave_type }}
+                                                                                            {% endif %}
+                                                                                        {% endif %}
+                                                                                        {% if d.is_today %} cal-today{% endif %}
+                                                                                    {% endif %}
+                                                                                "
+                                                                                        {% if d.is_holiday %}
+                                                                                    title="{% for h in d.holidays %}{{ h.descricao }}{% if not forloop.last %} | {% endif %}{% endfor %}"
+                                                                                        {% endif %}
+                                                                                >
+                                                                                    {% if d.day %}{{ d.day }}{% else %}&nbsp;{% endif %}
+                                                                                </td>
+                                                                            {% endfor %}
+                                                                        </tr>
+                                                                    {% endfor %}
+                                                                    </tbody>
+                                                                </table>
+                                                            </div>
+                                                        </div>
+                                                        {% if forloop.counter == 6 %}
+                                                            <div class="clearfix visible-lg-block"></div>
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                {% else %}
+                                                    <div class="col-sm-12 text-muted">
+                                                        (Calendário não disponível — falta enviar <code>calendario_ano</code> no contexto.)
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-xl-6">
+                                        <h3 class="fer-seccao"><i class="ti ti-list-details me-1 text-primary" aria-hidden="true"></i>Planeamento</h3>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm table-hover align-middle mb-0 fer-tabela">
+                                                <thead>
+                                                <tr>
+                                                    <th>Talão n.º</th>
+                                                    <th>Tipo</th>
+                                                    <th>Início</th>
+                                                    <th>Fim</th>
+                                                    <th class="text-center">N.º dias</th>
+                                                    <th class="text-center">Autorizada</th>
+                                                    <th class="text-center">Passaporte</th>
+                                                    <th class="text-end" style="width: 1%;">Ações</th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                {% for l in licencas_ferias %}
+                                                    <tr {% if l.anulado %}class="fer-anulada" title="Licença Anulada{% if l.anulado_motivo %}: {{ l.anulado_motivo }}{% endif %}"
+                                                            {% endif %}
+                                                    >
+                                                        {# Talão + cor por tipo #}
+                                                        {% if l.artigo.codigo_artigo == "FAAM" or l.artigo.codigo_artigo == "FAAC" %}
+                                                            <td style="--fer-rgb: 235, 101, 52;">
+                                                                <span class="fer-talao">{{ l.id }}</span>
+                                                                {% if l.alteracao %}
+                                                                    <span title="Alteração ao planeamento: {{ l.alteracao_referencias }}"
+                                                                          class="text-danger">
+                                                                        <i class="ti ti-replace" aria-hidden="true"></i>
+                                                                    </span>
+                                                                {% endif %}
+                                                            </td>
+                                                        {% elif l.artigo.codigo_artigo == "FACM" or l.artigo.codigo_artigo == "FACC" %}
+                                                            <td style="--fer-rgb: 26, 179, 148;">
+                                                                <span class="fer-talao">{{ l.id }}</span>
+                                                                {% if l.alteracao %}
+                                                                    <span title="Alteração ao planeamento: {{ l.alteracao_referencias }}"
+                                                                          class="text-navy">
+                                                                        <i class="ti ti-replace" aria-hidden="true"></i>
+                                                                    </span>
+                                                                {% endif %}
+                                                            </td>
+                                                        {% elif l.artigo.codigo_artigo == "FTSM" or l.artigo.codigo_artigo == "FTSC" %}
+                                                            <td style="--fer-rgb: 52, 174, 235;">
+                                                                <span class="fer-talao">{{ l.id }}</span>
+                                                                {% if l.alteracao %}
+                                                                    <span title="Alteração ao planeamento: {{ l.alteracao_referencias }}"
+                                                                          class="text-success">
+                                                                        <i class="ti ti-replace" aria-hidden="true"></i>
+                                                                    </span>
+                                                                {% endif %}
+                                                            </td>
+                                                        {% elif l.artigo.codigo_artigo == "FRVM" or l.artigo.codigo_artigo == "ACTM" %}
+                                                            <td style="--fer-rgb: 247, 157, 60;">
+                                                                <span class="fer-talao">{{ l.id }}</span>
+                                                                {% if l.alteracao %}
+                                                                    <span title="Alteração ao planeamento: {{ l.alteracao_referencias }}"
+                                                                          class="text-success">
+                                                                        <i class="ti ti-replace" aria-hidden="true"></i>
+                                                                    </span>
+                                                                {% endif %}
+                                                            </td>
+                                                        {% else %}
+                                                            <td><strong>{{ l.id }}</strong></td>
+                                                        {% endif %}
+                                                        <td>{% if l.artigo.tipo %}{{ l.artigo.tipo }}{% endif %}</td>
+                                                        <td>{% if l.data_hora_inicio %}{{ l.data_hora_inicio|date:'d/m/Y H:i'|upper }}{% endif %}</td>
+                                                        <td>{% if l.data_hora_fim %}{{ l.data_hora_fim|date:'d/m/Y H:i'|upper }}{% endif %}</td>
+                                                        <td>
+                                                            {% if l.numero_dias %}
+                                                                {{ l.numero_dias }}
+                                                            {% else %}
+                                                                {% if l.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and not l.continuacao_licenca %}
+                                                                    {{ l.dias_uteis_comeca_dia_anterior }}
+                                                                {% elif l.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and l.continuacao_licenca %}
+                                                                    {{ l.dias_uteis_comeca_proprio_dia }}
+                                                                    <span class="text-success fa fa-info-circle" title="Continuação de licença"></span>
+                                                                {% elif l.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and not l.continuacao_licenca %}
+                                                                    {{ l.dias_uteis_comeca_proprio_dia }}
+                                                                {% endif %}
+                                                            {% endif %}
+                                                        </td>
+                                                        <td>
+                                                            {% if l.autorizacao %}
+                                                                <span class="badge badge-soft-success">Sim</span>
+                                                            {% else %}
+                                                                <span class="badge badge-soft-danger">Não</span>
+                                                            {% endif %}
+                                                        </td>
+                                                        <td>
+                                                            {% if l.verificacao %}
+                                                                <span class="badge badge-soft-success">Sim</span>
+                                                            {% else %}
+                                                                <span class="badge badge-soft-danger">Não</span>
+                                                            {% endif %}
+                                                        </td>
+                                                        <td class="text-end text-nowrap">
+                                                            <a title="Autorizar/Verificar" aria-label="Autorizar/Verificar" data-situacao-modal="autorizar_verificar" data-situacao-modal-largo href="/gestao/em/secpes/pessoal/{{ l.user_id }}/situacoes_diarias/individual/{{ l.id }}/gestao/licenca_para_ferias/autorizar_verificar/" class="btn btn-soft-info btn-sm btn-icon"><i class="ti ti-check" aria-hidden="true"></i></a>
+                                                            {% if not l.anulado %}
+                                                                <a title="Editar" aria-label="Editar" data-situacao-modal="editar" href="/gestao/em/secpes/pessoal/{{ l.user_id }}/situacoes_diarias/individual/{{ l.id }}/gestao/licenca_para_ferias/editar/" class="btn btn-soft-primary btn-sm btn-icon"><i class="ti ti-edit" aria-hidden="true"></i></a>
+                                                                <a title="Apagar" aria-label="Apagar" data-situacao-modal="apagar" data-situacao-modal-padrao href="/gestao/em/secpes/pessoal/{{ l.user_id }}/situacoes_diarias/individual/{{ l.id }}/gestao/licenca_para_ferias/apagar/" class="btn btn-soft-danger btn-sm btn-icon"><i class="ti ti-trash" aria-hidden="true"></i></a>
+                                                            {% endif %}
+                                                        </td>
+                                                    </tr>
+                                                    {% empty %}
+                                                    <tr>
+                                                        <td colspan="8" class="text-muted" style="padding: 12px;">
+                                                            Sem registos de licença para férias no ano selecionado.
+                                                        </td>
+                                                    </tr>
+                                                {% endfor %}
+                                                </tbody>
+                                            </table>
+                                            {% if tem_licencas_anuladas %}
+                                                <div class="small text-muted mt-2"><span class="d-inline-block align-middle me-1 rounded" style="width: 1rem; height: 1rem; background: rgba(0, 0, 0, .12);"></span>Licença anulada</div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {# ibox-content #}
+                        </div>
+                        {# ibox #}
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+{% include 'gestao/comum/situacoes_diarias/acoes/_dialogo.html' %}
+{% endblock content %}

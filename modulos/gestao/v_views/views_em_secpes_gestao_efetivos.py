@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 
 from modulos.administracao.models import FeriadosGlobal
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_em_secpes_pessoal
 from modulos.pessoas.vinculadas.models import (
     PessoaVinculada,
     PessoaVinculadaCarreiraCursos,
@@ -33,15 +33,14 @@ GESTAO_EFETIVOS_CONFIG = {
         "base_url_gestao": "/gestao/em/secpes/pessoal",
         "subunidades": ["CCS", "CompGE", "BTm/CCS", "BTm/CTm", "BTm/CTmAp"],
         "barra_lateral_ativo_template": "barra_lateral/estado_maior/ativo_em_secpes_gestao_efetivos.html",
-        "barra_lateral_template": "gestao/em/secpes/pessoal/gestao_efetivos/barra_lateral.html",
+        "barra_lateral_template": "gestao/comum/barra_lateral.html",
         "url_lista_name": "em_secpes_pessoal_gestao_efetivos_previsao_efetivo_lista",
         "breadcrumbs": [
             {"label": "Início", "url": "/inicio/"},
-            {"label": "Estado Maior", "url": "/gestao/em/"},
-            {"label": "Secção de Pessoal", "url": "/gestao/em/secpes/"},
+            {"label": "Estado Maior"},
+            {"label": "Secção de Pessoal", "url": "/gestao/em/secpes/pessoal/"},
             {"label": "Pessoal", "url": "/gestao/em/secpes/pessoal/"},
-            {"label": "Gestão de Efetivos", "url": "/gestao/em/secpes/pessoal/gestao_efetivos/"},
-            {"label": "Gestão de Efetivos", "url": None},
+            {"label": "Previsão do Efetivo", "url": None},
         ],
     },
 }
@@ -341,101 +340,6 @@ def _get_pessoas_previsao_efetivo(
 # =============================================================================
 # HELPERS DE CONFIGURAÇÃO
 # =============================================================================
-
-def _get_base_url():
-    return _get_config_modulo()["base_url_gestao"].rstrip("/")
-
-
-def _get_config_dashboard_modulo():
-    config = _get_config_modulo()
-    base_url = _get_base_url()
-
-    return {
-        "titulo_topo": config["titulo_topo"],
-        "barra_lateral_ativo_template": config["barra_lateral_ativo_template"],
-        "barra_lateral_template": config["barra_lateral_template"],
-        "breadcrumbs": config["breadcrumbs"],
-
-        "seccoes_dashboard": [
-            {
-                "titulo": "Gestão de Efetivos",
-                "icone": "fas fa-users",
-                "botoes": [
-                    {
-                        "titulo": "Previsão Efetivo",
-                        "url": f"{base_url}/gestao_efetivos/previsao_efetivo/",
-                        "icone": "fas fa-calendar-check",
-                        "tile": "tile-1",
-                    },
-                    {
-                        "titulo": "Alterações Individuais",
-                        "url": f"{base_url}/gestao_efetivos/alteracoes_individuais/",
-                        "icone": "fas fa-user-edit",
-                        "tile": "tile-2",
-                    },
-                    {
-                        "titulo": "Impedimentos",
-                        "url": f"{base_url}/gestao_efetivos/impedimentos/",
-                        "icone": "fas fa-hammer",
-                        "tile": "tile-3",
-                    },
-                    {
-                        "titulo": "Gestão Contratual",
-                        "url": f"{base_url}/gestao_efetivos/gestao_contratual/",
-                        "icone": "fas fa-file-contract",
-                        "tile": "tile-4",
-                    },
-                    {
-                        "titulo": "Requerimentos",
-                        "url": f"{base_url}/gestao_efetivos/requerimentos/",
-                        "icone": "fas fa-file-signature",
-                        "tile": "tile-5",
-                    },
-                    {
-                        "titulo": "Nomeação Pessoal",
-                        "url": f"{base_url}/gestao_efetivos/nomeacao_pessoal/",
-                        "icone": "fas fa-user-check",
-                        "tile": "tile-6",
-                    },
-                    {
-                        "titulo": "Trabalhador / Estudante",
-                        "url": f"{base_url}/gestao_efetivos/estatuto/",
-                        "icone": "fas fa-laptop-house",
-                        "tile": "tile-1",
-                    },
-                    {
-                        "titulo": "Formação Académica",
-                        "url": f"{base_url}/gestao_efetivos/formacao_academica/",
-                        "icone": "fas fa-book-reader",
-                        "tile": "tile-2",
-                    },
-                    {
-                        "titulo": "Cursos / Formações",
-                        "url": f"{base_url}/gestao_efetivos/cursos_formacoes/",
-                        "icone": "fas fa-graduation-cap",
-                        "tile": "tile-3",
-                    },
-                ],
-            },
-        ],
-    }
-
-
-# =============================================================================
-# PÁGINA PRINCIPAL - GESTÃO DE EFETIVOS
-# =============================================================================
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
-def em_secpes_pessoal_gestao_efetivos(request):
-    context = _get_config_dashboard_modulo()
-
-    return render(
-        request,
-        "gestao/comum/gestao_efetivos/index.html",
-        context
-    )
-
 
 # =============================================================================
 # PREVISÃO DO EFETIVO

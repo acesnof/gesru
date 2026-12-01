@@ -1,0 +1,64 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3{% if titulo_destaque %} border-bottom pb-3{% endif %}">
+    <h3 class="{% if titulo_destaque %}h4{% else %}h5{% endif %} mb-0">{{ situacao.situacao_diaria.situacao }}</h3>
+    {% if situacao.situacao_diaria.tipo %}
+        <span class="badge badge-soft-primary">{{ situacao.situacao_diaria.tipo }}</span>
+    {% endif %}
+    <span class="text-body-secondary small ms-auto">N.º {{ situacao.id }}</span>
+</div>
+{% if situacao.situacao_diaria.observacoes %}
+    <p class="text-body-secondary mb-3">{{ situacao.situacao_diaria.observacoes }}</p>
+{% endif %}
+<dl class="row g-3 mb-0">
+    <div class="col-auto">
+        <dt class="small text-body-secondary">Início</dt>
+        <dd class="mb-0 text-nowrap">{{ situacao.data_hora_inicio|date:'d/m/Y H:i'|default:'—' }}</dd>
+    </div>
+    <div class="col-auto">
+        <dt class="small text-body-secondary">Fim</dt>
+        <dd class="mb-0 text-nowrap">{{ situacao.data_hora_fim|date:'d/m/Y H:i'|default:'—' }}</dd>
+    </div>
+    {% if mostrar_dias %}
+        <div class="col-auto">
+            <dt class="small text-body-secondary">N.º de dias</dt>
+            <dd class="mb-0">
+                {% if situacao.numero_dias %}
+                    {{ situacao.numero_dias }}{% if situacao.numero_dias_extenso %} ({{ situacao.numero_dias_extenso }}){% endif %}
+                {% elif dias_uteis_comeca_dia_anterior and not situacao.continuacao_licenca %}
+                    {{ situacao.dias_uteis_comeca_dia_anterior }}
+                {% elif dias_uteis_comeca_dia_anterior or dias_uteis_comeca_proprio_dia and not situacao.continuacao_licenca %}
+                    {{ situacao.dias_uteis_comeca_proprio_dia }}
+                {% elif dias_corridos_comeca_proprio_dia and not situacao.continuacao_licenca %}
+                    {{ situacao.dias_corridos_comeca_proprio_dia }}
+                {% else %}—{% endif %}
+            </dd>
+        </div>
+    {% endif %}
+    {% if situacao.artigo %}
+        <div class="col-12">
+            <dt class="small text-body-secondary">Artigo</dt>
+            <dd class="mb-0">
+                {% if situacao.artigo.codigo_artigo == "FAAM" or situacao.artigo.codigo_artigo == "FAAC" %}
+                    <span class="d-block fw-semibold">Férias do ano anterior</span>
+                {% elif situacao.artigo.codigo_artigo == "FACM" or situacao.artigo.codigo_artigo == "FACC" %}
+                    <span class="d-block fw-semibold">Férias do ano corrente</span>
+                {% elif situacao.artigo.codigo_artigo == "FTSM" or situacao.artigo.codigo_artigo == "FTSC" %}
+                    <span class="d-block fw-semibold">Férias de tempo de serviço</span>
+                {% endif %}
+                {{ situacao.artigo.artigo }}
+            </dd>
+        </div>
+    {% endif %}
+    {% if situacao.artigo_faltas_civis %}
+        <div class="col-12">
+            <dt class="small text-body-secondary">Tipo de situação ou falta</dt>
+            <dd class="mb-0">{{ situacao.artigo_faltas_civis.situacao }}</dd>
+        </div>
+    {% endif %}
+    {% firstof situacao.observacoes situacao.gestao_dia_merito.observacoes as observacoes %}
+    {% if observacoes %}
+        <div class="col-12">
+            <dt class="small text-body-secondary">Observações</dt>
+            <dd class="mb-0 text-break">{{ observacoes|linebreaksbr }}</dd>
+        </div>
+    {% endif %}
+</dl>

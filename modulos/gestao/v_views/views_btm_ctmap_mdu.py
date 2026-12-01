@@ -1,33 +1,287 @@
-from django.contrib import messages
-from django.http import HttpResponseRedirect
-from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.decorators import login_required, user_passes_test
-from modulos.gestao.forms import *
-from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
-from django.db.models import Q, Count, F, Max
-from datetime import timedelta
-from modulos.qop.models import QOPCargoPostoPessoal
-from datetime import timedelta, date
-from django.db.models import Sum
-from django.db.models import Count
-from django.db.models.functions import TruncMonth, TruncDay
-import json
-from django.http import JsonResponse
+from django.db.models import Q
+from django.shortcuts import render
 
+from modulos.administracao.models import FeriadosGlobal
+from modulos.gestao.mdu import contar_pessoas_mdu, data_referencia_mdu
+from modulos.permissoes import admin_btm_ctmap_mdu
 
-# MDU
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ctmap_mdu, login_url='/acesso_negado/')
 def btm_ctmap_secretaria_situacoes_diarias_mdu(request):
     feriados_anuais = FeriadosGlobal.objects.all()
-    data = request.GET.get('data')
-
-    if data != '' and data is not None:
-        data_convertida = datetime.datetime.strptime(data, "%d/%m/%Y %H:%M")
-    else:
-        data_convertida = timezone.now()
+    data_convertida = data_referencia_mdu(request)
+    contagens = contar_pessoas_mdu({
+        "btm_ctmap_efetivo_organico_oficiais_masculinos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada__genero__extenso="Masculino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "btm_ctmap_efetivo_organico_oficiais_femininos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada__genero__extenso="Feminino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "btm_ctmap_efetivo_organico_sargentos_masculinos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada__genero__extenso="Masculino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "btm_ctmap_efetivo_organico_sargentos_femininos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada__genero__extenso="Feminino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "btm_ctmap_efetivo_organico_pracas_masculinos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada__genero__extenso="Masculino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "btm_ctmap_efetivo_organico_pracas_femininos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada__genero__extenso="Feminino") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "btm_ctmap_efetivo_organico_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"),
+        "btm_ctmap_efetivo_adido_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "btm_ctmap_efetivo_adido_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "btm_ctmap_efetivo_adido_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "btm_ctmap_efetivo_adido_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & (Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")),
+        "btm_ctmap_sit_admin_colocado_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
+            user__pessoa_vinculada_colocacao__agps__area="PORTO")),
+        "btm_ctmap_sit_admin_colocado_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
+            user__pessoa_vinculada_colocacao__agps__area="PORTO")),
+        "btm_ctmap_sit_admin_colocado_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
+            user__pessoa_vinculada_colocacao__agps__area="PORTO")),
+        "btm_ctmap_indisponiveis_diligencias_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "btm_ctmap_indisponiveis_diligencias_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "btm_ctmap_indisponiveis_diligencias_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "btm_ctmap_indisponiveis_diligencias_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03")),
+        "btm_ctmap_indisponiveis_doentes_conv_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "btm_ctmap_indisponiveis_doentes_conv_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "btm_ctmap_indisponiveis_doentes_conv_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "btm_ctmap_indisponiveis_doentes_conv_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida),
+        "btm_ctmap_indisponiveis_licenca_ferias_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "btm_ctmap_indisponiveis_licenca_ferias_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "btm_ctmap_indisponiveis_licenca_ferias_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "btm_ctmap_indisponiveis_licenca_ferias_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "btm_ctmap_efetivo_organico_ausentes_oficiais": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "btm_ctmap_efetivo_organico_ausentes_sargentos": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "btm_ctmap_efetivo_organico_ausentes_pracas": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+        "btm_ctmap_efetivo_organico_ausentes_civis": Q(
+            user__pessoa_vinculada__conta_administrativa=False) & Q(
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
+            user__pessoa_vinculada_situacao_diaria_individual__anulado=False),
+    })
 
     data_convertida_dezembro = data_convertida.month == 12
 
@@ -125,125 +379,39 @@ def btm_ctmap_secretaria_situacoes_diarias_mdu(request):
 
     # BTm - CTmAp
 
-    btm_ctmap_efetivo_organico_oficiais_masculinos = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada__genero__extenso="Masculino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    btm_ctmap_efetivo_organico_oficiais_masculinos = contagens["btm_ctmap_efetivo_organico_oficiais_masculinos"]
 
-    btm_ctmap_efetivo_organico_oficiais_femininos = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada__genero__extenso="Feminino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    btm_ctmap_efetivo_organico_oficiais_femininos = contagens["btm_ctmap_efetivo_organico_oficiais_femininos"]
 
     btm_ctmap_efetivo_organico_oficiais = btm_ctmap_efetivo_organico_oficiais_masculinos + btm_ctmap_efetivo_organico_oficiais_femininos
 
-    btm_ctmap_efetivo_organico_sargentos_masculinos = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada__genero__extenso="Masculino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    btm_ctmap_efetivo_organico_sargentos_masculinos = contagens["btm_ctmap_efetivo_organico_sargentos_masculinos"]
 
-    btm_ctmap_efetivo_organico_sargentos_femininos = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada__genero__extenso="Feminino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    btm_ctmap_efetivo_organico_sargentos_femininos = contagens["btm_ctmap_efetivo_organico_sargentos_femininos"]
 
     btm_ctmap_efetivo_organico_sargentos = btm_ctmap_efetivo_organico_sargentos_masculinos + btm_ctmap_efetivo_organico_sargentos_femininos
 
-    btm_ctmap_efetivo_organico_pracas_masculinos = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada__genero__extenso="Masculino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    btm_ctmap_efetivo_organico_pracas_masculinos = contagens["btm_ctmap_efetivo_organico_pracas_masculinos"]
 
-    btm_ctmap_efetivo_organico_pracas_femininos = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada__genero__extenso="Feminino") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    btm_ctmap_efetivo_organico_pracas_femininos = contagens["btm_ctmap_efetivo_organico_pracas_femininos"]
 
     btm_ctmap_efetivo_organico_pracas = btm_ctmap_efetivo_organico_pracas_masculinos + btm_ctmap_efetivo_organico_pracas_femininos
 
-    btm_ctmap_efetivo_organico_civis = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")).count()
+    btm_ctmap_efetivo_organico_civis = contagens["btm_ctmap_efetivo_organico_civis"]
 
-    btm_ctmap_efetivo_adido_oficiais = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    btm_ctmap_efetivo_adido_oficiais = contagens["btm_ctmap_efetivo_adido_oficiais"]
 
-    btm_ctmap_efetivo_adido_sargentos = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    btm_ctmap_efetivo_adido_sargentos = contagens["btm_ctmap_efetivo_adido_sargentos"]
 
-    btm_ctmap_efetivo_adido_pracas = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    btm_ctmap_efetivo_adido_pracas = contagens["btm_ctmap_efetivo_adido_pracas"]
 
-    btm_ctmap_efetivo_adido_civis = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & (Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).count()
+    btm_ctmap_efetivo_adido_civis = contagens["btm_ctmap_efetivo_adido_civis"]
 
-    btm_ctmap_sit_admin_colocado_oficiais = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
-        user__pessoa_vinculada_colocacao__agps__area="PORTO"))).count()
+    btm_ctmap_sit_admin_colocado_oficiais = contagens["btm_ctmap_sit_admin_colocado_oficiais"]
 
-    btm_ctmap_sit_admin_colocado_sargentos = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
-        user__pessoa_vinculada_colocacao__agps__area="PORTO"))).count()
+    btm_ctmap_sit_admin_colocado_sargentos = contagens["btm_ctmap_sit_admin_colocado_sargentos"]
 
-    btm_ctmap_sit_admin_colocado_pracas = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_colocacao__gmp__guarnicao="PORTO") | Q(
-        user__pessoa_vinculada_colocacao__agps__area="PORTO"))).count()
+    btm_ctmap_sit_admin_colocado_pracas = contagens["btm_ctmap_sit_admin_colocado_pracas"]
 
     btm_ctmap_sit_admin_deslocado_oficiais = btm_ctmap_efetivo_organico_oficiais - btm_ctmap_sit_admin_colocado_oficiais
 
@@ -251,189 +419,37 @@ def btm_ctmap_secretaria_situacoes_diarias_mdu(request):
 
     btm_ctmap_sit_admin_deslocado_pracas = btm_ctmap_efetivo_organico_pracas - btm_ctmap_sit_admin_colocado_pracas
 
-    btm_ctmap_indisponiveis_diligencias_oficiais = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    btm_ctmap_indisponiveis_diligencias_oficiais = contagens["btm_ctmap_indisponiveis_diligencias_oficiais"]
 
-    btm_ctmap_indisponiveis_diligencias_sargentos = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    btm_ctmap_indisponiveis_diligencias_sargentos = contagens["btm_ctmap_indisponiveis_diligencias_sargentos"]
 
-    btm_ctmap_indisponiveis_diligencias_pracas = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    btm_ctmap_indisponiveis_diligencias_pracas = contagens["btm_ctmap_indisponiveis_diligencias_pracas"]
 
-    btm_ctmap_indisponiveis_diligencias_civis = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL01") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="DL03"))).count()
+    btm_ctmap_indisponiveis_diligencias_civis = contagens["btm_ctmap_indisponiveis_diligencias_civis"]
 
-    btm_ctmap_indisponiveis_doentes_conv_oficiais = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    btm_ctmap_indisponiveis_doentes_conv_oficiais = contagens["btm_ctmap_indisponiveis_doentes_conv_oficiais"]
 
-    btm_ctmap_indisponiveis_doentes_conv_sargentos = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    btm_ctmap_indisponiveis_doentes_conv_sargentos = contagens["btm_ctmap_indisponiveis_doentes_conv_sargentos"]
 
-    btm_ctmap_indisponiveis_doentes_conv_pracas = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    btm_ctmap_indisponiveis_doentes_conv_pracas = contagens["btm_ctmap_indisponiveis_doentes_conv_pracas"]
 
-    btm_ctmap_indisponiveis_doentes_conv_civis = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & (Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CO02") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="CIT1") | Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="BH01")) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida)).count()
+    btm_ctmap_indisponiveis_doentes_conv_civis = contagens["btm_ctmap_indisponiveis_doentes_conv_civis"]
 
-    btm_ctmap_indisponiveis_licenca_ferias_oficiais = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    btm_ctmap_indisponiveis_licenca_ferias_oficiais = contagens["btm_ctmap_indisponiveis_licenca_ferias_oficiais"]
 
-    btm_ctmap_indisponiveis_licenca_ferias_sargentos = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    btm_ctmap_indisponiveis_licenca_ferias_sargentos = contagens["btm_ctmap_indisponiveis_licenca_ferias_sargentos"]
 
-    btm_ctmap_indisponiveis_licenca_ferias_pracas = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    btm_ctmap_indisponiveis_licenca_ferias_pracas = contagens["btm_ctmap_indisponiveis_licenca_ferias_pracas"]
 
-    btm_ctmap_indisponiveis_licenca_ferias_civis = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="L001") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    btm_ctmap_indisponiveis_licenca_ferias_civis = contagens["btm_ctmap_indisponiveis_licenca_ferias_civis"]
 
-    btm_ctmap_efetivo_organico_ausentes_oficiais = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    btm_ctmap_efetivo_organico_ausentes_oficiais = contagens["btm_ctmap_efetivo_organico_ausentes_oficiais"]
 
-    btm_ctmap_efetivo_organico_ausentes_sargentos = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    btm_ctmap_efetivo_organico_ausentes_sargentos = contagens["btm_ctmap_efetivo_organico_ausentes_sargentos"]
 
-    btm_ctmap_efetivo_organico_ausentes_pracas = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    btm_ctmap_efetivo_organico_ausentes_pracas = contagens["btm_ctmap_efetivo_organico_ausentes_pracas"]
 
-    btm_ctmap_efetivo_organico_ausentes_civis = PessoaVinculada.objects.filter(Q(
-        user__pessoa_vinculada__conta_administrativa=False) & Q(
-        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & Q(
-        user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") & Q(
-        user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral="Civil") & Q(
-        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__presente=False) & Q(
-        user__pessoa_vinculada_situacao_diaria_individual__anulado=False)).count()
+    btm_ctmap_efetivo_organico_ausentes_civis = contagens["btm_ctmap_efetivo_organico_ausentes_civis"]
 
     btm_ctmap_indisponiveis_outras_situacoes_oficiais = btm_ctmap_efetivo_organico_ausentes_oficiais - (btm_ctmap_indisponiveis_diligencias_oficiais + btm_ctmap_indisponiveis_doentes_conv_oficiais + btm_ctmap_indisponiveis_licenca_ferias_oficiais)
 
@@ -722,4 +738,4 @@ def btm_ctmap_secretaria_situacoes_diarias_mdu(request):
         
     }
 
-    return render(request, 'gestao/btm/ctmap/secretaria/situacoes_diarias/mdu/mdu.html', context)
+    return render(request, 'gestao/comum/situacoes_diarias/mdu/mdu_btm_ctm.html', context)

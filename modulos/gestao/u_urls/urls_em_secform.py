@@ -1,6 +1,5 @@
 from django.urls import path
-from modulos.gestao.v_views import (
-    views_em_secform, views_em_secform_formandos)
+from modulos.gestao.v_views import views_em_secform, views_em_secform_formandos
 
 urlpatterns = [
 
@@ -56,8 +55,14 @@ urlpatterns = [
     path('em/secform/formadores/certificacoes/gestao/', views_em_secform.em_secform_gestao_certificacoes, name='em_secform_gestao_certificacoes'),
     path('em/secform/formadores/certificacoes/gestao/<int:pk>/editar/', views_em_secform.em_secform_gestao_certificacoes_editar, name='em_secform_gestao_certificacoes_editar'),
     path('em/secform/formadores/gabinetes/', views_em_secform.em_secform_formadores_gabinetes, name='em_secform_formadores_gabinetes'),
+    path('em/secform/formadores/gabinetes/adicionar/', views_em_secform.em_secform_formadores_gabinetes_adicionar, name='em_secform_formadores_gabinetes_adicionar'),
+    path('em/secform/formadores/gabinetes/<int:pk>/editar/', views_em_secform.em_secform_formadores_gabinetes_editar, name='em_secform_formadores_gabinetes_editar'),
+    path('em/secform/formadores/gabinetes/<int:pk>/formadores/', views_em_secform.em_secform_formadores_gabinetes_formadores, name='em_secform_formadores_gabinetes_formadores'),
+    path('em/secform/formadores/gabinetes/<int:pk>/apagar/', views_em_secform.em_secform_formadores_gabinetes_apagar, name='em_secform_formadores_gabinetes_apagar'),
     path('em/secform/formandos/', views_em_secform.em_secform_formandos, name='em_secform_formandos'),
+    path('em/secform/formandos/adicionar/', views_em_secform_formandos.em_secform_formandos_adicionar, name='em_secform_formandos_adicionar'),
     path('em/secform/formandos/cartoes_acesso_parqueamento/', views_em_secform.em_secform_formandos_cartoes_acesso_parqueamento, name='em_secform_formandos_cartoes_acesso_parqueamento'),
+    path('em/secform/formandos/curso_formacao/', views_em_secform_formandos.em_secform_formandos_curso_formacao, name='em_secform_formandos_curso_formacao'),
     path('em/secform/formandos/entidades_assinam_certificados/editar/', views_em_secform.em_secform_entidade_assina_certificados_editar, name='em_secform_entidade_assina_certificados_editar'),
     path('em/secform/formandos/formacao/comunicacao_servico/aproveitamento/', views_em_secform.em_secform_formandos_comunicacao_servico_aproveitamento, name='em_secform_formandos_comunicacao_servico_aproveitamento'),
     path('em/secform/formandos/formacao/comunicacao_servico/nota_classificativa/', views_em_secform.em_secform_formandos_comunicacao_servico_nota_classificativa, name='em_secform_formandos_comunicacao_servico_nota_classificativa'),
@@ -93,7 +98,11 @@ urlpatterns = [
     path('em/secform/formandos/lista_pessoas/<int:pk>/dados_biograficos/geral/editar/', views_em_secform.em_secform_formandos_lista_pessoas_dados_biograficos_geral_editar, name='em_secform_formandos_lista_pessoas_dados_biograficos_geral_editar'),
     path('em/secform/formandos/lista_pessoas/<int:pk>/dados_biograficos/identificacao/editar/', views_em_secform.em_secform_formandos_lista_pessoas_dados_biograficos_identificacao_editar, name='em_secform_formandos_lista_pessoas_dados_biograficos_identificacao_editar'),
     path('em/secform/formandos/lista_pessoas/adicionar/', views_em_secform.em_secform_formandos_lista_pessoas_adicionar, name='em_secform_formandos_lista_pessoas_adicionar'),
+    path('em/secform/formandos/listagem_geral/', views_em_secform_formandos.em_secform_formacao_formandos_listagem_geral, name='em_secform_formacao_formandos_listagem_geral'),
     path('em/secform/formandos/pauta_classificacao_final/', views_em_secform.em_secform_formandos_pauta_classificacao_final, name='em_secform_formandos_pauta_classificacao_final'),
+    path('em/secform/formandos/perfil_individual/<int:pk>/', views_em_secform_formandos.em_secform_formacao_formandos_perfil_individual, name='em_secform_formacao_formandos_perfil_individual'),
+    path('em/secform/formandos/perfil_individual/externo/<int:pk>/', views_em_secform_formandos.em_secform_formacao_formandos_perfil_individual, {'externo': True}, name='em_secform_formacao_formandos_perfil_individual_externo'),
+    path('em/secform/formandos/perfis/', views_em_secform_formandos.em_secform_formandos_perfis, name='em_secform_formandos_perfis'),
     path('em/secform/formandos/relacao/', views_em_secform.em_secform_formandos_relacao, name='em_secform_formandos_relacao'),
     path('em/secform/formandos/relacao/refeicoes/', views_em_secform.em_secform_formandos_relacao_refeicoes, name='em_secform_formandos_relacao_refeicoes'),
     path('em/secform/formandos/ueo_origem/', views_em_secform.em_secform_ueo_origem, name='em_secform_ueo_origem'),
@@ -102,12 +111,5 @@ urlpatterns = [
     path('em/secform/instalacoes/', views_em_secform.em_secform_instalacoes, name='em_secform_instalacoes'),
     path('em/secform/instalacoes/salas_aulas/', views_em_secform.em_secform_instalacoes_salas_aulas, name='em_secform_instalacoes_salas_aulas'),
     path('em/secform/relatorio_semanal/', views_em_secform.em_secform_relatorio_semanal, name='em_secform_relatorio_semanal'),
-
-    path('em/secform/formandos/adicionar/', views_em_secform_formandos.em_secform_formandos_adicionar, name='em_secform_formandos_adicionar'),
-    path('em/secform/formandos/curso_formacao/', views_em_secform_formandos.em_secform_formandos_curso_formacao, name='em_secform_formandos_curso_formacao'),
-    path('em/secform/formandos/perfis/', views_em_secform_formandos.em_secform_formandos_perfis, name='em_secform_formandos_perfis'),
-    path('em/secform/formandos/perfil_individual/<int:pk>/', views_em_secform_formandos.em_secform_formacao_formandos_perfil_individual, name='em_secform_formacao_formandos_perfil_individual'),
-    path('em/secform/formandos/perfil_individual/externo/<int:pk>/', views_em_secform_formandos.em_secform_formacao_formandos_perfil_individual, {'externo': True}, name='em_secform_formacao_formandos_perfil_individual_externo'),
-    path('em/secform/formandos/listagem_geral/', views_em_secform_formandos.em_secform_formacao_formandos_listagem_geral, name='em_secform_formacao_formandos_listagem_geral'),
 
 ]

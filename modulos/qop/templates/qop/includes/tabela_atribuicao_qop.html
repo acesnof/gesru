@@ -39,70 +39,40 @@
         justify-content: center;
     }
 </style>
-<hr>
-<div class="qop-tools">
-    <div class="left" style="width: 100%; display: flex; align-items: center; gap: 8px;">
-
-        <input type="text"
-               id="pesquisa-rapida-qop"
-               class="form-control"
-               placeholder="Pesquisa..."
-               style="width: 250px; height: 34px;">
-
-        <button type="button"
-                id="btn-posicoes-vagas-qop"
-                class="btn btn-primary btn-outline"
-                style="height: 34px; padding: 6px 12px;">
-            <i class="fa fa-user-times"></i> Posições não ocupadas
+<div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 py-3">
+    {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='pesquisa-rapida-qop' pesquisa_placeholder='Pesquisar na tabela' only %}
+    <button type="button" id="qop-pesquisa-limpar" class="btn btn-light btn-sm">
+        <i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar filtros
+    </button>
+    <span id="qop-total-posicoes" class="badge bg-light text-body" role="status"></span>
+    <div class="d-flex flex-wrap align-items-center gap-2 mw-100">
+        <button type="button" id="btn-posicoes-vagas-qop" class="btn btn-outline-primary btn-sm" aria-pressed="false">
+            <i class="ti ti-user-off me-1" aria-hidden="true"></i>Posições não ocupadas
         </button>
-
-        <select id="filtro-posto-vagas-qop"
-                class="form-control filtro-vagas-qop"
-                style="width: 180px; height: 34px; display: none;">
-            <option value="">Filtro Posto...</option>
+        <select id="filtro-posto-vagas-qop" class="form-select form-select-sm filtro-vagas-qop" aria-label="Filtrar por posto" style="display: none;">
+            <option value="">Todos os postos</option>
         </select>
-
-        <select id="filtro-especialidade-vagas-qop"
-                class="form-control filtro-vagas-qop"
-                style="width: 260px; height: 34px; display: none;">
-            <option value="">Filtro Especialidade...</option>
+        <select id="filtro-especialidade-vagas-qop" class="form-select form-select-sm filtro-vagas-qop" aria-label="Filtrar por especialidade" style="display: none;">
+            <option value="">Todas as especialidades</option>
         </select>
-
-        <span id="total-posicoes-vagas-qop"
-              class="label label-primary"
-              style="height: 34px;
-                     line-height: 26px;
-                     padding: 4px 12px;
-                     display: none;
-                     font-size: 12px;">
-            Total: 0
-        </span>
-
-        <button type="button"
-                id="btn-exportar-qop-excel"
-                class="btn btn-primary btn-outline"
-                style="height: 34px; padding: 6px 12px;">
-            <i class="fa fa-file-excel"></i> Exportar Excel
+        <span id="total-posicoes-vagas-qop" class="badge bg-light text-body" role="status" style="display: none;"></span>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+        <button type="button" id="btn-exportar-qop-excel" class="btn btn-soft-primary btn-sm">
+            <i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i>Exportar Excel
         </button>
-
         {% if pode_editar_qop %}
-            <a href="{% url 'qop_atribuicao_detalhe' %}?qop={{ qop.id }}"
-               class="btn btn-success"
-               style="height: 34px; padding: 6px 12px; margin-left: auto;">
-                <i class="fa fa-list-alt"></i> Detalhes e Alertas
+            <a href="{% url 'qop_atribuicao_detalhe' %}?qop={{ qop.id }}" class="btn btn-light btn-sm">
+                <i class="ti ti-list-details me-1" aria-hidden="true"></i>Detalhes e alertas
             </a>
-
-            {% if pode_editar_qop and existem_posicoes_para_limpar %}
-                <button type="button"
-                        id="btn-limpar-posicoes-qop"
-                        class="btn btn-danger"
+            {% if existem_posicoes_para_limpar %}
+                <button type="button" id="btn-limpar-posicoes-qop" class="btn btn-soft-danger btn-sm"
                         data-url="{% url 'ajax_qop_limpar_posicoes_modal' qop.id %}"
-                        style="height: 34px; padding: 6px 12px;">
-                    <i class="fa fa-eraser"></i> Limpar Posições <small>(Situação Atual não é "Ativo")</small>
+                        title="Limpar posições com situação atual diferente de Ativo">
+                    <i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar posições
                 </button>
             {% endif %}
         {% endif %}
-
     </div>
 </div>
 
@@ -166,7 +136,7 @@
                     {% endif %}
 
                     {% if linha.tem_nota_eop %}
-                        <small class="text-navy"><b>(EOp)</b></small>
+                        <small class="text-primary"><b>(EOp)</b></small>
                     {% endif %}
                 </td>
 
@@ -198,9 +168,9 @@
                         {% if pode_editar_competencia_qop and linha.numero_ordem %}
                             <div class="competencia-btn">
                                 <a href="{% url 'ajax_qop_competencia_editar' linha.id %}"
-                                   class="btn-abrir-modal-competencia-qop"
-                                   title="Editar competência">
-                                    <i class="fa-solid fa-square-pen text-navy fa-2x"></i>
+                                   class="btn btn-soft-primary btn-sm btn-icon btn-abrir-modal-competencia-qop"
+                                   title="Editar competência" aria-label="Editar competência">
+                                    <i class="ti ti-edit" aria-hidden="true"></i>
                                 </a>
                             </div>
                         {% endif %}
@@ -325,22 +295,22 @@
                 </td>
 
                 {% if pode_editar_qop %}
-                    <td class="td-actions">
+                    <td class="td-actions unidade-col-acoes">
                         {% if linha.numero_ordem %}
 
-                            <a title="Editar posição"
+                            <a title="Editar atribuição" aria-label="Editar atribuição"
                                href="{% url 'ajax_qop_atribuicao_editar' linha.id %}"
-                               class="btn-abrir-modal-qop"
-                               style="margin-right: 6px;">
-                                <i class="fa-solid fa-square-pen text-navy fa-3x"></i>
+                               class="btn btn-soft-primary btn-sm btn-icon btn-abrir-modal-qop">
+                                <i class="ti ti-edit" aria-hidden="true"></i>
                             </a>
 
-                            {% if request.user.username == "01508298" %}
-                                <a title="Apagar - Botão só para SCh Fonseca"
-                                   href="javascript:void(0);"
-                                   onclick="apagarPosicaoQOP({{ linha.id }})">
-                                    <i class="fa-solid fa-square-x text-danger fa-3x"></i>
-                                </a>
+                            {% if linha.tem_pessoa_vinculada and request.user.username == "01508298" %}
+                                <button type="button" class="btn btn-soft-danger btn-sm btn-icon"
+                                        title="Remover atribuição" aria-label="Remover atribuição"
+                                        data-remover-atribuicao="{% url 'ajax_qop_atribuicao_apagar' linha.id %}"
+                                        data-posicao="{{ linha.numero_ordem }} — {{ linha.cargo }}">
+                                    <i class="ti ti-user-minus" aria-hidden="true"></i>
+                                </button>
                             {% endif %}
 
                         {% endif %}

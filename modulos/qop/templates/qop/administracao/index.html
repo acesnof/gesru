@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'qop/layout.html' %}
 {% load static %}
 {% load admin_tags %}
 {% load crispy_forms_tags %}
@@ -7,266 +7,59 @@
 {% block content %}
 
     <style>
-        .qop-card {
-            position: relative;
-            overflow: hidden;
-
-            border-radius: 10px;
-
-            padding: 18px;
-
-            margin-bottom: 14px;
-
-            cursor: pointer;
-
-            border: 1px solid rgba(255, 255, 255, .12);
-
-            box-shadow: 0 4px 14px rgba(0, 0, 0, .18),
-            inset 0 1px 0 rgba(255, 255, 255, .08);
-
-            transition: transform .18s ease,
-            box-shadow .18s ease,
-            border-color .18s ease;
-        }
-
-        /* brilho superior */
-        .qop-card::before {
-            content: "";
-
-            position: absolute;
-
-            top: 0;
-            left: -40%;
-
-            width: 140%;
-            height: 100%;
-
-            background: linear-gradient(
-                    120deg,
-                    rgba(255, 255, 255, 0) 20%,
-                    rgba(255, 255, 255, .08) 50%,
-                    rgba(255, 255, 255, 0) 80%
-            );
-
-            transform: skewX(-25deg);
-
-            pointer-events: none;
-        }
-
-        /* hover */
-        .qop-card:hover {
-            transform: translateY(-2px);
-
-            border-color: rgba(255, 255, 255, .18);
-
-            box-shadow: 0 10px 22px rgba(0, 0, 0, .24),
-            inset 0 1px 0 rgba(255, 255, 255, .10);
-        }
-
-        /* selecionado */
-        .qop-card.active {
-            background: linear-gradient(
-                    135deg,
-                    #e6e6e6 0%,
-                    #ffffff 50%,
-                    #e6e6e6 100%
-            );
-
-            border-color: rgba(255, 255, 255, .25);
-
-            box-shadow: 0 12px 26px rgba(0, 0, 0, .30),
-            0 0 0 2px rgba(255, 255, 255, .06);
-        }
-
-        /* referência */
-        .qop-ref {
-            font-size: 20px;
-            font-weight: 800;
-            letter-spacing: .5px;
-            margin-bottom: 2px;
-        }
-
-        /* data */
-        .qop-date {
-            font-size: 12px;
-            font-weight: 600;
-            opacity: .92;
-        }
-
-        /* nome */
-        .qop-name {
-            margin-top: 14px;
-
-            font-size: 18px;
-
-            font-weight: 700;
-
-            line-height: 1.3;
-
-            text-transform: uppercase;
-        }
-
-        /* ações */
-        .qop-actions {
-            margin-top: 14px;
-        }
-
-        .qop-panel-buttons {
-            margin: 15px 0;
-        }
-
-        .qop-tree {
-            list-style: none;
-            padding-left: 0;
-        }
-
-        .qop-tree ul {
-            list-style: none;
-            padding-left: 28px;
-            margin-bottom: 0;
-        }
-
-        .qop-tree-node {
-            display: flex;
-            align-items: center;
-            padding: 5px 4px;
-            border-bottom: 1px solid #f0f0f0;
-        }
-
-        .qop-tree-node:hover {
-            background: #f8f8f8;
-        }
-
-        .qop-tree-toggle {
-            width: 22px;
-            text-align: center;
-            cursor: pointer;
-        }
-
-        .qop-tree-label {
-            flex: 1;
-        }
-
-        .qop-tree-actions button {
-            margin-left: 3px;
-        }
-
-        .qop-tree-children {
-            display: none;
-        }
-
-        .qop-cargo-row {
-            margin-left: 36px;
-            padding: 4px 4px 4px 20px;
-            border-left: 3px solid #1ab394;
-            display: flex;
-            align-items: center;
-            background: #fafafa;
-            margin-bottom: 2px;
-        }
-
-        .qop-cargo-label {
-            flex: 1;
-            font-size: 12px;
-        }
-
-        .qop-cargo-actions button {
-            margin-left: 3px;
-        }
-
-        .icon-rotate {
-            transition: transform .2s ease-in-out;
-        }
-
-        .icon-rotate.rotated {
-            transform: rotate(90deg);
-        }
-
-        .modal-form-label {
-            font-weight: bold;
-            margin-top: 8px;
-        }
-
-        .select2-container {
-            width: 100% !important;
+        #aloj-arvore .qop-cargo-row {
+            margin-block: .25rem;
+            background: var(--ins-tertiary-bg);
         }
     </style>
 
-    <div id="wrapper">
+    {% if qop_selecionado and painel == 'referencias' or qop_selecionado and painel == 'cargos' %}
+        {% include 'unidade/gestao_alojamento/_arvore_estilos.html' %}
+        <script src="{% static 'unidade/js/arvore_alojamento.js' %}" defer></script>
+    {% endif %}
+
+    <div class="wrapper qop-layout unidade-layout unidade-acoes-coerentes">
         {% include 'qop/administracao/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
 
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">
-                {% include 'cabecalho_principal.html' %}
-            </div>
+            {% include 'titulo_pagina.html' with titulo_pagina='Administração' %}
 
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>QUADROS ORGÂNICOS DE PESSOAL</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/qop/">QOP</a></li>
-                        <li class="breadcrumb-item active"><strong>Administração</strong></li>
-                    </ol>
-                </div>
-            </div>
-
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>
-                            QUADROS ORGÂNICOS DE PESSOAL
-                            <small class="m-l-sm">Administração dos quadros orgânicos existentes na unidade.</small>
-                        </h4>
-                    </div>
-
-                    <div class="ibox-content">
-
-                        <button class="btn btn-success btn-sm" onclick="openQOPForm()">
-                            <i class="fa fa-plus"></i> Adicionar QOP
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <h2 class="card-title mb-0">Quadros Orgânicos de Pessoal</h2>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="openQOPForm()">
+                            <i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar QOP
                         </button>
-
-                        <hr>
-
-                        <div class="row">
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
                             {% for qop in qops %}
-                                <div class="col-lg-4 col-md-6">
-                                    <div class="qop-card {% if qop_selecionado and qop_selecionado.id == qop.id %}active{% endif %}"
-                                         onclick="abrirQOP({{ qop.id }})">
-
-                                        <div class="qop-ref">
-                                            [{{ qop.referencia|default:"Sem ref. " }}]
+                                <div class="col-md-6 col-xl-4">
+                                    <article class="card h-100 mb-0{% if qop_selecionado.id == qop.id %} border-primary{% endif %}">
+                                        <div class="card-body d-flex flex-wrap align-items-start gap-2">
+                                            <div class="flex-grow-1">
+                                                <a class="fw-semibold stretched-link" href="?qop={{ qop.id }}"{% if qop_selecionado.id == qop.id %} aria-current="true"{% endif %}>
+                                                    {% if qop.referencia %}[{{ qop.referencia }}] {% endif %}{{ qop.nome|default:"Sem nome" }}
+                                                </a>
+                                                {% if qop.data_aprovacao %}
+                                                    <div class="small text-body-secondary">{{ qop.data_aprovacao|date:"d/m/Y" }}</div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="d-flex gap-1 position-relative z-2">
+                                                <button type="button" class="btn btn-soft-primary btn-sm btn-icon" title="Editar QOP" aria-label="Editar QOP" onclick="openQOPForm({{ qop.id }})">
+                                                    <i class="ti ti-edit" aria-hidden="true"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-soft-danger btn-sm btn-icon" title="Apagar QOP" aria-label="Apagar QOP" onclick="deleteQOP({{ qop.id }})">
+                                                    <i class="ti ti-trash" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
                                         </div>
-
-                                        <div class="qop-date">
-                                            {% if qop.data_aprovacao %}
-                                                {{ qop.data_aprovacao|date:"d/m/Y" }}
-                                            {% else %}
-                                                Sem data
-                                            {% endif %}
-                                        </div>
-
-                                        <div class="qop-name">
-                                            {{ qop.nome|default:"Sem nome" }}
-                                        </div>
-
-                                        <div class="qop-actions">
-                                            <button class="btn btn-xs btn-primary"
-                                                    onclick="openQOPForm({{ qop.id }}); event.stopPropagation();">
-                                                Editar
-                                            </button>
-
-                                            <button class="btn btn-xs btn-danger"
-                                                    onclick="deleteQOP({{ qop.id }}); event.stopPropagation();">
-                                                Apagar
-                                            </button>
-                                        </div>
-                                    </div>
+                                    </article>
                                 </div>
-                                {% empty %}
-                                <div class="col-sm-12">
-                                    <em class="text-muted">Ainda não existem Quadros Orgânicos de Pessoal registados.</em>
-                                </div>
+                            {% empty %}
+                                <p class="col-12 text-body-secondary mb-0">Ainda não existem Quadros Orgânicos de Pessoal registados.</p>
                             {% endfor %}
                         </div>
 
@@ -277,24 +70,24 @@
                                 {{ qop_selecionado }}
                             </h3>
 
-                            <div class="qop-panel-buttons">
-                                <a class="btn btn-sm {% if painel == 'notas' %}btn-primary{% else %}btn-default{% endif %}"
+                            <div class="d-flex flex-wrap gap-2 my-3">
+                                <a class="btn btn-sm {% if painel == 'notas' %}btn-primary{% else %}btn-light{% endif %}"
                                    href="?qop={{ qop_selecionado.id }}&painel=notas">
-                                    <i class="fa fa-sticky-note"></i> Notas
+                                    <i class="ti ti-notes me-1"></i> Notas
                                 </a>
 
-                                <a class="btn btn-sm {% if painel == 'referencias' %}btn-primary{% else %}btn-default{% endif %}"
+                                <a class="btn btn-sm {% if painel == 'referencias' %}btn-primary{% else %}btn-light{% endif %}"
                                    href="?qop={{ qop_selecionado.id }}&painel=referencias">
-                                    <i class="fa fa-sitemap"></i> Refª - Subunidade/Orgão
+                                    <i class="ti ti-sitemap me-1"></i> Refª - Subunidade/Orgão
                                 </a>
 
-                                <a class="btn btn-sm {% if painel == 'cargos' %}btn-primary{% else %}btn-default{% endif %}"
+                                <a class="btn btn-sm {% if painel == 'cargos' %}btn-primary{% else %}btn-light{% endif %}"
                                    href="?qop={{ qop_selecionado.id }}&painel=cargos">
-                                    <i class="fa fa-users"></i> Cargo, Posto e Pessoal
+                                    <i class="ti ti-users me-1"></i> Cargo, Posto e Pessoal
                                 </a>
                             </div>
                             <hr>
-                            <div class="m-b-sm">
+                            <div class="mb-2">
                                 {% if painel == 'cargos' %}
                                     <small>
                                         <span class="text-muted" style="color: white !important; padding-left: 4px; padding-right: 4px; padding-top: 1px; padding-bottom: 1px; background-color: #ed5565; border-radius: 3px; margin-left: 3px;">A</span> Acumulação
@@ -302,15 +95,7 @@
                                         <span class="text-muted" style="color: white !important; padding-left: 4px; padding-right: 4px; padding-top: 1px; padding-bottom: 1px; background-color: #1ab394; border-radius: 3px; margin-left: 3px;">EOp</span> Encargo Operacional
                                     </small>
                                 {% endif %}
-                                <button type="button"
-                                        class="btn btn-default btn-xs float-right"
-                                        id="btn-toggle-tree-qop"
-                                        onclick="toggleTudoQOP()">
 
-                                    <i class="fa fa-plus-square"></i>
-                                    Expandir tudo
-
-                                </button>
                             </div>
 
                             {% if painel == 'notas' %}
@@ -334,21 +119,37 @@
         </div>
     </div>
 
-    <div class="modal inmodal" id="modalQOP" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal fade unidade-modelo-modal qop-modal" id="modalQOP" aria-labelledby="modal-qop-admin-titulo" tabindex="-1" role="dialog" aria-hidden="true">
         <div class="modal-dialog modal-lg">
-            <div class="modal-content animated fadeInDown">
+            <div class="modal-content">
                 <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal">
-                        <span aria-hidden="true">×</span>
-                    </button>
-                    <h4 class="modal-title">
-                        <i class="fa fa-sitemap"></i> Administração QOP
+                    <h4 class="modal-title" id="modal-qop-admin-titulo">
+                        <i class="ti ti-sitemap me-1" aria-hidden="true"></i>Administração QOP
                     </h4>
-                    <small class="font-bold">Criar, editar e apagar elementos do Quadro Orgânico de Pessoal.</small>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body" id="modalQOPBody"></div>
+                <div id="modalQOPBody"></div>
             </div>
+        </div>
+    </div>
+
+    <div class="modal fade unidade-modelo-modal qop-modal" id="modal-qop-apagar" aria-labelledby="modal-qop-apagar-titulo" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form class="modal-content" id="form-qop-apagar">
+                <div class="modal-header">
+                    <h4 class="modal-title" id="modal-qop-apagar-titulo">Confirmar eliminação</h4>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0" id="qop-apagar-mensagem"></p>
+                    <div class="alert alert-danger mt-3 mb-0 d-none" role="alert" id="qop-apagar-erro"></div>
+                </div>
+                <div class="modal-footer justify-content-end">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+                    <button type="submit" class="btn btn-danger btn-sm"><i class="ti ti-trash me-1" aria-hidden="true"></i>Apagar</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -383,10 +184,6 @@
                 }
             }
         });
-
-        function abrirQOP(qopId) {
-            window.location.href = "?qop=" + qopId;
-        }
 
         function reloadAtual() {
             window.location.reload();
@@ -428,7 +225,7 @@
             $.get(url, function (resp) {
                 if (resp.success) {
                     $("#modalQOPBody").html(resp.html);
-                    $("#modalQOP").modal("show");
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById("modalQOP")).show();
                     initSelect2Modal();
                     submitModalForm(formSelector, url);
                 } else {
@@ -498,35 +295,31 @@
         }
 
         function postDelete(url, mensagemConfirmacao, mensagemErro, redirectUrl = null) {
-            if (!confirm(mensagemConfirmacao)) {
-                return;
-            }
+            const modal = document.getElementById("modal-qop-apagar");
+            const form = document.getElementById("form-qop-apagar");
+            const erro = document.getElementById("qop-apagar-erro");
+            const botao = form.querySelector("[type='submit']");
+            document.getElementById("qop-apagar-mensagem").textContent = mensagemConfirmacao;
+            erro.classList.add("d-none");
+            bootstrap.Modal.getOrCreateInstance(modal).show(document.activeElement);
 
-            $.ajax({
-                url: url,
-                type: "POST",
-                data: {
-                    csrfmiddlewaretoken: csrftoken
-                },
-                success: function (resp) {
-                    if (resp.success) {
-                        if (redirectUrl) {
-                            window.location.href = redirectUrl;
-                        } else {
-                            reloadAtual();
-                        }
-                    } else {
-                        alert(mensagemErro);
-                    }
-                },
-                error: function (xhr) {
-                    alert(
-                        mensagemErro +
-                        "\n\nCódigo: " + xhr.status +
-                        "\nResposta: " + xhr.responseText.substring(0, 500)
-                    );
-                }
-            });
+            const mostrarErro = () => {
+                erro.textContent = mensagemErro;
+                erro.classList.remove("d-none");
+            };
+            form.onsubmit = evento => {
+                evento.preventDefault();
+                if (botao.disabled) return;
+                botao.disabled = true;
+                $.post(url, {csrfmiddlewaretoken: csrftoken})
+                    .done(resp => {
+                        if (!resp.success) mostrarErro();
+                        else if (redirectUrl) window.location.href = redirectUrl;
+                        else reloadAtual();
+                    })
+                    .fail(mostrarErro)
+                    .always(() => { botao.disabled = false; });
+            };
         }
 
 
@@ -580,91 +373,6 @@
             );
         }
 
-        function toggleQOPNode(idBase) {
-            const children = $("#children-" + idBase);
-            const arrow = $("#arrow-" + idBase);
-
-            if (!children.length) {
-                return;
-            }
-
-            if (children.is(":visible")) {
-                children.slideUp(150);
-                arrow.removeClass("rotated");
-                localStorage.removeItem("qop_expand_" + idBase);
-            } else {
-                children.slideDown(150);
-                arrow.addClass("rotated");
-                localStorage.setItem("qop_expand_" + idBase, "1");
-            }
-        }
-
-        let qopTreeExpandida = false;
-
-        function toggleTudoQOP() {
-
-            const botao = $("#btn-toggle-tree-qop");
-
-            if (!qopTreeExpandida) {
-
-                $(".qop-tree-children").each(function () {
-                    $(this).show();
-                });
-
-                $(".icon-rotate").addClass("rotated");
-
-                $(".qop-tree-children").each(function () {
-
-                    const id = $(this).attr("id");
-
-                    if (id) {
-                        const idBase = id.replace("children-", "");
-                        localStorage.setItem("qop_expand_" + idBase, "1");
-                    }
-                });
-
-                botao.html(
-                    '<i class="fa fa-minus-square"></i> Contrair tudo'
-                );
-
-                qopTreeExpandida = true;
-
-            } else {
-
-                $(".qop-tree-children").each(function () {
-                    $(this).hide();
-                });
-
-                $(".icon-rotate").removeClass("rotated");
-
-                $(".qop-tree-children").each(function () {
-
-                    const id = $(this).attr("id");
-
-                    if (id) {
-                        const idBase = id.replace("children-", "");
-                        localStorage.removeItem("qop_expand_" + idBase);
-                    }
-                });
-
-                botao.html(
-                    '<i class="fa fa-plus-square"></i> Expandir tudo'
-                );
-
-                qopTreeExpandida = false;
-            }
-        }
-
-        $(document).ready(function () {
-            $("[id^='children-']").each(function () {
-                const id = this.id.replace("children-", "");
-
-                if (localStorage.getItem("qop_expand_" + id)) {
-                    $("#" + this.id).show();
-                    $("#arrow-" + id).addClass("rotated");
-                }
-            });
-        });
     </script>
 
 {% endblock content %}

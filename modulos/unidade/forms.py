@@ -4,228 +4,6 @@ from gesru import settings
 from modulos.unidade.utils import *
 
 
-class GastosMensaisImpressaoForm(forms.ModelForm):
-    data = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                           widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                           label='Data (data do último dia do mês de contagem)')
-
-    class Meta:
-        model = GastosMensaisImpressao
-        fields = [
-            'data',
-            'pb',
-            'cores',
-        ]
-
-
-class AtribuicaoAlojamentoMOFIRCForm(forms.ModelForm):
-    alojamento = forms.ModelChoiceField(queryset=NumeracaoCamas.objects.filter(Q(local="MOFI") & Q(andar="RC")))
-    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                                  label='Início')
-    data_fim = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                               label='Fim')
-    isolamento = forms.BooleanField(required=False,
-                                    widget=forms.CheckboxInput(attrs={'class': 'checkbox'}),
-                                    label="Em Isolamento")
-
-    class Meta:
-        model = AtribuicaoAlojamento
-        fields = [
-            'user',
-            'alojamento',
-            'data_inicio',
-            'data_fim',
-            'isolamento',
-            'observacoes',
-        ]
-
-
-class AtribuicaoAlojamentoMOFI1AForm(forms.ModelForm):
-    alojamento = forms.ModelChoiceField(queryset=NumeracaoCamas.objects.filter(Q(local="MOFI") & Q(andar="1A")))
-    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                                  label='Início')
-    data_fim = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                               label='Fim')
-    isolamento = forms.BooleanField(required=False,
-                                    widget=forms.CheckboxInput(attrs={'class': 'checkbox'}),
-                                    label="Em Isolamento")
-
-    class Meta:
-        model = AtribuicaoAlojamento
-        fields = [
-            'user',
-            'alojamento',
-            'data_inicio',
-            'data_fim',
-            'isolamento',
-            'observacoes',
-        ]
-
-
-class AtribuicaoAlojamentoMSARRCForm(forms.ModelForm):
-    alojamento = forms.ModelChoiceField(queryset=NumeracaoCamas.objects.filter(Q(local="MSAR") & Q(andar="RC")))
-    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                                  label='Início')
-    data_fim = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                               label='Fim')
-    isolamento = forms.BooleanField(required=False,
-                                    widget=forms.CheckboxInput(attrs={'class': 'checkbox'}),
-                                    label="Em Isolamento")
-
-    class Meta:
-        model = AtribuicaoAlojamento
-        fields = [
-            'user',
-            'alojamento',
-            'data_inicio',
-            'data_fim',
-            'isolamento',
-            'observacoes',
-        ]
-
-
-class AtribuicaoAlojamentoMSAR1AForm(forms.ModelForm):
-    alojamento = forms.ModelChoiceField(queryset=NumeracaoCamas.objects.filter(Q(local="MSAR") & Q(andar="1A")))
-    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                                  label='Início')
-    data_fim = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                               label='Fim')
-    isolamento = forms.BooleanField(required=False,
-                                    widget=forms.CheckboxInput(attrs={'class': 'checkbox'}),
-                                    label="Em Isolamento")
-
-    class Meta:
-        model = AtribuicaoAlojamento
-        fields = [
-            'user',
-            'alojamento',
-            'data_inicio',
-            'data_fim',
-            'isolamento',
-            'observacoes',
-        ]
-
-
-class AtribuicaoAlojamentoCCTMForm(forms.ModelForm):
-    alojamento = forms.ModelChoiceField(queryset=NumeracaoCamas.objects.filter(Q(local="CCTM")))
-    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                                  label='Início')
-    data_fim = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                               label='Fim')
-    isolamento = forms.BooleanField(required=False,
-                                    widget=forms.CheckboxInput(attrs={'class': 'checkbox'}),
-                                    label="Em Isolamento")
-
-    class Meta:
-        model = AtribuicaoAlojamento
-        fields = [
-            'user',
-            'alojamento',
-            'data_inicio',
-            'data_fim',
-            'isolamento',
-            'observacoes',
-        ]
-
-
-class AtribuicaoAlojamentoCNR8Form(forms.ModelForm):
-    alojamento = forms.ModelChoiceField(queryset=NumeracaoCamas.objects.filter(Q(local="CNR8")))
-    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                                  label='Início')
-    data_fim = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                               label='Fim')
-    isolamento = forms.BooleanField(required=False,
-                                    widget=forms.CheckboxInput(attrs={'class': 'checkbox'}),
-                                    label="Em Isolamento")
-
-    class Meta:
-        model = AtribuicaoAlojamento
-        fields = [
-            'user',
-            'alojamento',
-            'data_inicio',
-            'data_fim',
-            'isolamento',
-            'observacoes',
-        ]
-
-
-class AtribuicaoAlojamentoCCCSForm(forms.ModelForm):
-    alojamento = forms.ModelChoiceField(queryset=NumeracaoCamas.objects.filter(Q(local="CCCS")))
-    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                                  label='Início')
-    data_fim = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                               label='Fim')
-    isolamento = forms.BooleanField(required=False,
-                                    widget=forms.CheckboxInput(attrs={'class': 'checkbox'}),
-                                    label="Em Isolamento")
-
-    class Meta:
-        model = AtribuicaoAlojamento
-        fields = [
-            'user',
-            'alojamento',
-            'data_inicio',
-            'data_fim',
-            'isolamento',
-            'observacoes',
-        ]
-
-
-class AtribuicaoAlojamentoCCTMAPForm(forms.ModelForm):
-    alojamento = forms.ModelChoiceField(queryset=NumeracaoCamas.objects.filter(Q(local="CCTMAP")))
-    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                                  label='Início')
-    data_fim = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
-                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
-                               label='Fim')
-    isolamento = forms.BooleanField(required=False,
-                                    widget=forms.CheckboxInput(attrs={'class': 'checkbox'}),
-                                    label="Em Isolamento")
-
-    class Meta:
-        model = AtribuicaoAlojamento
-        fields = [
-            'user',
-            'alojamento',
-            'data_inicio',
-            'data_fim',
-            'isolamento',
-            'observacoes',
-        ]
-
-
-class AtasReuniaoComandoForm(forms.ModelForm):
-    data = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
-    observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label='Observações')
-
-    class Meta:
-        model = AtasReuniaoComando
-        fields = [
-            'data',
-            'observacoes',
-            'datas',
-            'agenda',
-            'ai_evo',
-            'ata',
-        ]
-
-
 from django import forms
 from .models import (
     GestaoAlojamentoEdificios,
@@ -246,6 +24,10 @@ class EdificioForm(forms.ModelForm):
         }
 
 
+class PlantaPisoFileInput(forms.ClearableFileInput):
+    template_name = 'unidade/gestao_alojamento/administracao/ajax/_planta_piso_widget.html'
+
+
 class PisoForm(forms.ModelForm):
     class Meta:
         model = GestaoAlojamentoPiso
@@ -253,8 +35,7 @@ class PisoForm(forms.ModelForm):
         widgets = {
             "edificio": forms.Select(attrs={"class": "form-control"}),
             "nome": forms.Select(attrs={"class": "form-control"}),
-            # ImageField não precisa widget especial, mas podemos forçar class:
-            "planta": forms.ClearableFileInput(attrs={"class": "form-control"}),
+            "planta": PlantaPisoFileInput(attrs={"class": "form-control aloj-planta-ficheiro"}),
             "inoperacional": forms.CheckboxInput(attrs={"class": "i-checks"}),
             "data_inoperacional": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
         }
@@ -384,13 +165,13 @@ class DependenciaOrdemTrabalhoForm(forms.ModelForm):
             "observacoes",
         ]
         widgets = {
-            "data_abertura": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "data_abertura": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "class": "form-control", "data-gesrud-calendario-ancorado": ""}),
             "descricao": forms.TextInput(attrs={"class": "form-control"}),
             "nr_ordem_trabalho": forms.TextInput(attrs={"class": "form-control"}),
             "nr_gesdoc": forms.TextInput(attrs={"class": "form-control"}),
-            "data_gesdoc": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
-            "fechado": forms.CheckboxInput(attrs={"class": "i-checks"}),
-            "data_fecho": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "data_gesdoc": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "class": "form-control", "data-gesrud-calendario-ancorado": ""}),
+            "fechado": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            "data_fecho": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "class": "form-control", "data-gesrud-calendario-ancorado": ""}),
             "observacoes": forms.TextInput(attrs={"class": "form-control"}),
         }
 
@@ -612,77 +393,13 @@ class GuiaEntregaForm(forms.ModelForm):
 # Gestão de Eventos e Tarefas
 # =========================================================
 
-class GestaoEventosTarefasGrupoForm(forms.ModelForm):
-    class Meta:
-        model = GestaoEventosTarefasGrupos
-        fields = ["nome"]
-        widgets = {
-            "nome": forms.TextInput(attrs={"class": "form-control"}),
-        }
-
-
-class GestaoEventosTarefasForm(forms.ModelForm):
-    class Meta:
-        model = GestaoEventosTarefas
-        fields = [
-            "numero",
-            "tipo",
-            "grupo",
-            "designacao",
-            "local",
-            "data_hora_inicio",
-            "efetivo_oficiais",
-            "efetivo_sargentos",
-            "efetivo_pracas",
-            "efetivo_civis",
-            "meios_empregues",
-            "previsao_fim",
-            "estado",
-            "data_hora_fim",
-            "entidade_apoiada",
-            "referencias",
-            "referencia_externa",
-            "link_fotos",
-            "publicacao_interna",
-            "link_publicacao_interna",
-            "publicacao_externa",
-            "link_publicacao_externa",
-            "observacoes",
-        ]
-        widgets = {
-            "numero": forms.NumberInput(attrs={"class": "form-control", "min": 1}),
-            "tipo": forms.Select(attrs={"class": "form-control"}),
-            "grupo": forms.Select(attrs={"class": "form-control"}),
-            "designacao": forms.TextInput(attrs={"class": "form-control"}),
-            "local": forms.TextInput(attrs={"class": "form-control"}),
-            "data_hora_inicio": forms.DateTimeInput(attrs={"class": "form-control", "type": "datetime-local"}),
-            "efetivo_oficiais": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
-            "efetivo_sargentos": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
-            "efetivo_pracas": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
-            "efetivo_civis": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
-            "meios_empregues": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
-            "previsao_fim": forms.DateTimeInput(attrs={"class": "form-control", "type": "datetime-local"}),
-            "estado": forms.Select(attrs={"class": "form-control"}),
-            "data_hora_fim": forms.DateTimeInput(attrs={"class": "form-control", "type": "datetime-local"}),
-            "entidade_apoiada": forms.TextInput(attrs={"class": "form-control"}),
-            "referencias": forms.TextInput(attrs={"class": "form-control"}),
-            "referencia_externa": forms.TextInput(attrs={"class": "form-control"}),
-            "link_fotos": forms.TextInput(attrs={"class": "form-control"}),
-            "publicacao_interna": forms.Select(attrs={"class": "form-control"}),
-            "link_publicacao_interna": forms.TextInput(attrs={"class": "form-control"}),
-            "publicacao_externa": forms.Select(attrs={"class": "form-control"}),
-            "link_publicacao_externa": forms.TextInput(attrs={"class": "form-control"}),
-            "observacoes": forms.Textarea(attrs={"class": "form-control", "rows": 4}),
-        }
-
-
 class PGMUnAtribuicaoPessoasForm(forms.ModelForm):
     pessoas = forms.ModelMultipleChoiceField(
         queryset=PessoaVinculada.objects.none(),
         required=False,
         label='Utilizadores',
         widget=forms.SelectMultiple(attrs={
-            'class': 'form-control select2 pgmun-form-control',
+            'class': 'form-select select2',
             'multiple': 'multiple'
         })
     )
@@ -771,35 +488,37 @@ class PlanoGeralManutencaoUnidadeForm(forms.ModelForm):
 
         widgets = {
             'equipamento': forms.Select(attrs={
-                'class': 'form-control pgmun-form-control'
+                'class': 'form-select'
             }),
             'designacao': forms.TextInput(attrs={
-                'class': 'form-control pgmun-form-control'
+                'class': 'form-control'
             }),
             'imagem': forms.FileInput(attrs={
-                'class': 'form-control pgmun-form-control pgmun-file-input'
+                'class': 'form-control'
             }),
             'periodicidade': forms.Select(attrs={
-                'class': 'form-control pgmun-form-control'
+                'class': 'form-select'
             }),
             'nivel_comprometimento': forms.Select(attrs={
-                'class': 'form-control pgmun-form-control'
+                'class': 'form-select'
             }),
             'atribuicao': forms.Select(attrs={
-                'class': 'form-control pgmun-form-control'
+                'class': 'form-select'
             }),
             'inativo': forms.CheckboxInput(attrs={
-                'class': 'i-checks pgmun-check-inativo'
+                'class': 'form-check-input pgmun-check-inativo'
             }),
-            'data_inativo': forms.DateInput(attrs={
-                'class': 'form-control pgmun-form-control',
-                'type': 'date'
+            'data_inativo': forms.DateInput(format='%Y-%m-%d', attrs={
+                'class': 'form-control',
+                'type': 'date',
+                'data-gesrud-calendario-ancorado': '',
+                'autocomplete': 'off',
             }),
         }
 
         labels = {
             'inativo': 'Inativo',
-            'data_inativo': 'Data inativo',
+            'data_inativo': 'Data de inativação',
         }
 
     def __init__(self, *args, **kwargs):
@@ -807,7 +526,7 @@ class PlanoGeralManutencaoUnidadeForm(forms.ModelForm):
 
         for field_name in ['gravidade', 'urgencia', 'tendencia']:
             self.fields[field_name].widget.attrs.update({
-                'class': 'form-control pgmun-form-control'
+                'class': 'form-select'
             })
 
         if self.instance and self.instance.criticidade:
@@ -1026,11 +745,11 @@ class PlanoGeralManutencaoUnidadePlaneamentoForm(forms.ModelForm):
             'material_necessario': forms.TextInput(attrs={
                 'class': 'form-control pgmun-form-control'
             }),
-            'data_inicio': forms.DateInput(attrs={
+            'data_inicio': forms.DateInput(format='%Y-%m-%d', attrs={
                 'class': 'form-control pgmun-form-control',
                 'type': 'date'
             }),
-            'data_fim': forms.DateInput(attrs={
+            'data_fim': forms.DateInput(format='%Y-%m-%d', attrs={
                 'class': 'form-control pgmun-form-control',
                 'type': 'date'
             }),
@@ -1221,16 +940,18 @@ class PlanoGeralManutencaoUnidadeExecucaoForm(forms.ModelForm):
             'material_necessario': forms.TextInput(attrs={
                 'class': 'form-control pgmun-form-control'
             }),
-            'data_inicio': forms.DateInput(attrs={
+            'data_inicio': forms.DateInput(format='%Y-%m-%d', attrs={
                 'class': 'form-control pgmun-form-control',
-                'type': 'date'
+                'type': 'date',
+                'data-gesrud-calendario-ancorado': ''
             }),
-            'data_fim': forms.DateInput(attrs={
+            'data_fim': forms.DateInput(format='%Y-%m-%d', attrs={
                 'class': 'form-control pgmun-form-control',
-                'type': 'date'
+                'type': 'date',
+                'data-gesrud-calendario-ancorado': ''
             }),
             'iniciado': forms.CheckboxInput(attrs={
-                'class': 'i-checks pgmun-check-iniciado'
+                'class': 'form-check-input pgmun-check-iniciado'
             }),
             'percentagem_concluida': forms.NumberInput(attrs={
                 'class': 'form-control pgmun-form-control pgmun-percentagem-input',
@@ -1239,7 +960,7 @@ class PlanoGeralManutencaoUnidadeExecucaoForm(forms.ModelForm):
                 'step': '10'
             }),
             'executado': forms.CheckboxInput(attrs={
-                'class': 'i-checks pgmun-check-executado'
+                'class': 'form-check-input pgmun-check-executado'
             }),
             'observacoes': forms.TextInput(attrs={
                 'class': 'form-control pgmun-form-control'
@@ -1302,9 +1023,10 @@ class PlanoGeralManutencaoUnidadeExecucaoAtualizacaoForm(forms.ModelForm):
         ]
 
         widgets = {
-            'data': forms.DateInput(attrs={
+            'data': forms.DateInput(format='%Y-%m-%d', attrs={
                 'class': 'form-control pgmun-form-control',
-                'type': 'date'
+                'type': 'date',
+                'data-gesrud-calendario-ancorado': ''
             }),
             'atualizacao': forms.TextInput(attrs={
                 'class': 'form-control pgmun-form-control'
@@ -1317,7 +1039,7 @@ class PlanoGeralManutencaoUnidadeExecucaoRelatorioForm(forms.ModelForm):
         required=False,
         label='Remover relatório atual',
         widget=forms.CheckboxInput(attrs={
-            'class': 'pgmun-check-remover-relatorio'
+            'class': 'form-check-input pgmun-check-remover-relatorio'
         })
     )
 
@@ -1382,7 +1104,7 @@ class PASSARExpedienteForm(forms.ModelForm):
     acoes = forms.ModelMultipleChoiceField(
         queryset=EscalasServico.objects.none(),
         required=True,
-        widget=forms.CheckboxSelectMultiple,
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-check-input flex-shrink-0'}),
         label='Ação / Escala de Serviço'
     )
 
@@ -1399,7 +1121,7 @@ class PASSARExpedienteForm(forms.ModelForm):
 
         widgets = {
             'seccao_grupo': forms.Select(attrs={
-                'class': 'form-control passar-input'
+                'class': 'form-select passar-input'
             }),
             'assunto': forms.TextInput(attrs={
                 'class': 'form-control passar-input',
@@ -1407,7 +1129,7 @@ class PASSARExpedienteForm(forms.ModelForm):
             }),
             'descricao': forms.Textarea(attrs={
                 'class': 'form-control passar-input',
-                'rows': 4,
+                'rows': 3,
                 'placeholder': 'Descrição / informação complementar'
             }),
             'data_hora_inicio': forms.TextInput(attrs={

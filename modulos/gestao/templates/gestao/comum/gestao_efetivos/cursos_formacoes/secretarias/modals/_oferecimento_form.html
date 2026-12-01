@@ -1,0 +1,41 @@
+{% load crispy_forms_tags %}
+<form method="post" class="js-curso-form" novalidate
+      action="{% if oferecimento %}{% url cfg.urls.editar oferecimento.id %}{% else %}{% url cfg.urls.oferecimento curso.id %}{% endif %}">
+    {% csrf_token %}
+
+    <div class="modal-header">
+        <h4 class="modal-title">{% if oferecimento %}Editar oferecimento{% else %}Adicionar oferecimento{% endif %}</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+
+    <div class="modal-body">
+        <div class="border rounded p-2 mb-3 small">
+            <div class="fw-semibold">{{ curso.curso|default:"—" }}{% if curso.edicao %} <span class="text-muted fw-normal">· {{ curso.edicao }}.ª edição</span>{% endif %}</div>
+            <div class="text-muted">{{ curso.data_inicio|date:"d/m/Y"|default:"—" }}{% if curso.data_fim %} a {{ curso.data_fim|date:"d/m/Y" }}{% endif %}{% if curso.local %} · {{ curso.local }}{% endif %}</div>
+        </div>
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger py-2">{% for erro in form.non_field_errors %}<div>{{ erro }}</div>{% endfor %}</div>
+        {% endif %}
+        <div class="row g-3">
+            <div class="col-12">{{ form.user|as_crispy_field }}</div>
+            <div class="col-sm-6">{{ form.data_oferecimento|as_crispy_field }}</div>
+            <div class="col-sm-6">{{ form.nr_mod16|as_crispy_field }}</div>
+            <div class="col-12">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" name="{{ form.preenche_pre_requisitos.html_name }}" id="{{ form.preenche_pre_requisitos.id_for_label }}"{% if form.preenche_pre_requisitos.value %} checked{% endif %}>
+                    <label class="form-check-label" for="{{ form.preenche_pre_requisitos.id_for_label }}">{{ form.preenche_pre_requisitos.label }}</label>
+                </div>
+            </div>
+            {% if cfg.btm %}
+                <div class="col-sm-6">{{ form.despacho|as_crispy_field }}</div>
+                <div class="col-sm-6">{{ form.prioridade|as_crispy_field }}</div>
+                <div class="col-12">{{ form.observacoes|as_crispy_field }}</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
+    </div>
+</form>

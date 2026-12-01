@@ -1,296 +1,311 @@
-{% extends 'base.html' %}
+{% extends 'gestao/ai/layout.html' %}
 {% load static %}
-{% block content %}
-{% include 'gestao/ai/gestao/pedidos_autorizacao/_estilos.html' %}
-    <div id="wrapper">{% include 'gestao/ai/gestao/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>ÁREA INDIVIDUAL</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/area_individual/">Área Individual</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/area_individual/gestao/">Gestão</a></li>
-                        <li class="breadcrumb-item active"><strong>Pedidos de Autorização</strong></li>
-                    </ol>
-                </div>
-            </div>
-            <div class="wrapper wrapper-content animated fadeInRight pa-page">
-                <div class="pa-hero"><h2><i class="fa-solid fa-shield-check"></i> Pedidos de Autorização</h2>
-                    <p>Crie, acompanhe e decida pedidos num único espaço.</p></div>
-                <div class="pa-card">
-                    <ul class="nav nav-tabs pa-tabs" role="tablist">
-                        <li class="nav-item active"><a href="#meus-pedidos" class="nav-link active" data-toggle="tab"><i class="fa-solid fa-file-signature"></i> Meus Pedidos <span class="pa-tab-count">{{ total_meus_pedidos }}</span></a></li>
-                        {% if tem_pedidos_para_aprovacao %}
-                            <li class="nav-item pa-approval"><a href="#para-aprovacao" class="nav-link" data-toggle="tab"><i class="fa-solid fa-stamp"></i> Pedidos para Aprovação <span class="pa-tab-count">{{ total_pedidos_para_aprovacao_visiveis }}</span>{% if pendentes_aprovacao %}<span class="pa-badge">{{ pendentes_aprovacao }}</span>{% endif %}</a></li>{% endif %}
-                    </ul>
-                    <div class="tab-content">
-                        <div class="tab-pane active" id="meus-pedidos">
-                            <div class="pa-card-head"><small>{% if mostrar_todos %}Histórico completo de pedidos{% else %}Pedidos em vigor e futuros{% endif %}</small>
-                                <div><a class="btn btn-default" href="{% url 'area_individual_gestao_pedidos_autorizacao' %}{% if not mostrar_todos %}?todos=1{% endif %}"><i class="fa-solid fa-layer-group"></i> {% if mostrar_todos %}Em vigor / futuros{% else %}Ver todos{% endif %}</a>
-                                    <button class="btn btn-primary js-form" data-url="{% url 'area_individual_pedido_autorizacao_adicionar' %}"><i class="fa-solid fa-plus"></i> Adicionar pedido</button>
-                                </div>
-                            </div>
-                            {% include 'gestao/ai/gestao/pedidos_autorizacao/_tabela.html' with pedidos=meus_pedidos modo='meus' %}</div>
-                        {% if tem_pedidos_para_aprovacao %}
-                            <div class="tab-pane" id="para-aprovacao">
-                                <div class="pa-card-head"><small>As decisões ficam registadas com utilizador e data/hora.</small></div>
-                                {% include 'gestao/ai/gestao/pedidos_autorizacao/_tabela.html' with pedidos=pedidos_para_aprovacao modo='aprovar' %}</div>{% endif %}
+
+{% block ai_estilos %}
+    {% include 'gestao/ai/gestao/pedidos_autorizacao/_estilos.html' %}
+{% endblock ai_estilos %}
+
+{% block ai_classes %}pa-page{% endblock %}
+
+{% block ai_titulo %}
+    {% include 'titulo_pagina.html' with titulo_pagina='Pedidos de Autorização' %}
+{% endblock ai_titulo %}
+
+{% block ai_conteudo %}
+    <div class="card">
+        <div class="card-header">
+            <ul class="nav nav-tabs card-header-tabs" role="tablist">
+                <li class="nav-item active"><a href="#meus-pedidos" class="nav-link active" data-bs-toggle="tab"><i class="ti ti-file-pencil"></i> Meus Pedidos <span class="badge text-bg-light ms-1">{{ total_meus_pedidos }}</span></a></li>
+                {% if tem_pedidos_para_aprovacao %}
+                    <li class="nav-item pa-approval"><a href="#para-aprovacao" class="nav-link" data-bs-toggle="tab"><i class="ti ti-info-circle"></i> Pedidos para Aprovação <span class="badge text-bg-light ms-1">{{ total_pedidos_para_aprovacao_visiveis }}</span>{% if pendentes_aprovacao %}<span class="pa-badge">{{ pendentes_aprovacao }}</span>{% endif %}</a></li>{% endif %}
+            </ul>
+        </div>
+        <div class="card-body tab-content p-0">
+            <div class="tab-pane active" id="meus-pedidos">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3">
+                    <small class="text-body-secondary">
+                        {% if mostrar_todos %}Histórico completo de pedidos{% else %}Pedidos em vigor e futuros{% endif %}
+                    </small>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-light btn-sm" href="{% url 'area_individual_gestao_pedidos_autorizacao' %}{% if not mostrar_todos %}?todos=1{% endif %}">
+                            <i class="ti ti-stack me-1" aria-hidden="true"></i>{% if mostrar_todos %}Em vigor / futuros{% else %}Ver todos{% endif %}
+                        </a>
+                        <button type="button" class="btn btn-primary btn-sm js-form" data-url="{% url 'area_individual_pedido_autorizacao_adicionar' %}">
+                            <i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar pedido
+                        </button>
                     </div>
                 </div>
+                {% include 'gestao/ai/gestao/pedidos_autorizacao/_tabela.html' with pedidos=meus_pedidos modo='meus' only %}
             </div>
-            {% include 'footer.html' %}</div>
-    </div>
-    <div class="modal fade pa-modal qop-modal" id="pa-modal" tabindex="-1" role="dialog" aria-hidden="true">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content" id="pa-modal-content"></div>
+            {% if tem_pedidos_para_aprovacao %}
+                <div class="tab-pane" id="para-aprovacao">
+                    <div class="p-3 small text-body-secondary">As decisões ficam registadas com utilizador e data/hora.</div>
+                    {% include 'gestao/ai/gestao/pedidos_autorizacao/_tabela.html' with pedidos=pedidos_para_aprovacao modo='aprovar' only %}
+                </div>
+            {% endif %}
         </div>
     </div>
-    <div class="modal fade pa-modal pa-confirm-modal" id="pa-confirm-modal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="pa-modal-header pa-modal-warning" id="pa-confirm-header">
-                    <button class="close" data-dismiss="modal">&times;</button>
-                    <div class="pa-modal-heading"><span class="pa-modal-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
-                        <div><h4 id="pa-confirm-title"></h4><small>A decisão ficará associada ao seu utilizador.</small></div>
+{% endblock ai_conteudo %}
+
+{% block ai_extras %}
+        <div class="modal fade pa-modal qop-modal ai-pedido-modal" id="pa-modal" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content" id="pa-modal-content"></div>
+            </div>
+        </div>
+        <div class="modal fade pa-modal pa-confirm-modal ai-pedido-modal" id="pa-confirm-modal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header pa-modal-header" id="pa-confirm-header">
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                        <div class="pa-modal-heading"><span class="pa-modal-icon"><i class="ti ti-check" aria-hidden="true"></i></span>
+                            <div><h4 id="pa-confirm-title"></h4><small>A decisão ficará associada ao seu utilizador.</small></div>
+                        </div>
                     </div>
-                </div>
-                <div class="modal-body">
-                    <div class="pa-confirm-message" id="pa-confirm-text"></div>
-                    <div id="pa-decisao-opcoes" class="pa-decisao-opcoes"><label class="pa-decisao-check retirar" id="pa-retirar-wrap"><input type="checkbox" id="pa-decisao-retirar" value="pendente"> Retirar decisão</label><label class="pa-decisao-check aprovar"><input type="checkbox" id="pa-decisao-aprovar" value="aprovado"> Aprovar</label><label class="pa-decisao-check nao-aprovar"><input type="checkbox" id="pa-decisao-nao-aprovar" value="recusado"> Não aprovar</label></div>
-                    <div class="pa-form-section" id="pa-observacoes-wrap">
-                        <div class="pa-form-title"><i class="fa fa-comment"></i> Informação da decisão</div>
-                        <label id="pa-observacoes-label">Observações <small>(opcional)</small></label><textarea id="pa-observacoes" class="form-control" maxlength="500" placeholder="Registe uma observação relevante para o requerente..."></textarea></div>
-                </div>
-                <div class="pa-modal-footer"><span class="pa-modal-footer-note"><i class="fa fa-lock"></i> Operação segura e registada</span>
-                    <div>
-                        <button class="btn btn-default" data-dismiss="modal">Cancelar</button>
-                        <button class="btn btn-primary" id="pa-confirm-submit">Confirmar</button>
+                    <div class="modal-body">
+                        <div class="pa-confirm-message" id="pa-confirm-text"></div>
+                        <div id="pa-decisao-opcoes" class="pa-decisao-opcoes"><label class="pa-decisao-check retirar" id="pa-retirar-wrap"><input type="checkbox" id="pa-decisao-retirar" value="pendente"> Retirar decisão</label><label class="pa-decisao-check aprovar"><input type="checkbox" id="pa-decisao-aprovar" value="aprovado"> Aprovar</label><label class="pa-decisao-check nao-aprovar"><input type="checkbox" id="pa-decisao-nao-aprovar" value="recusado"> Não aprovar</label></div>
+                        <div class="pa-form-section" id="pa-observacoes-wrap">
+                            <div class="pa-form-title"><i class="ti ti-message"></i> Informação da decisão</div>
+                            <label id="pa-observacoes-label">Observações <small>(opcional)</small></label><textarea id="pa-observacoes" class="form-control" maxlength="500" placeholder="Registe uma observação relevante para o requerente..."></textarea></div>
+                    </div>
+                    <div class="pa-modal-footer"><span class="pa-modal-footer-note"><i class="ti ti-lock"></i> Operação segura e registada</span>
+                        <div>
+                            <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+                            <button type="button" class="btn btn-primary btn-sm" id="pa-confirm-submit">Confirmar</button>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            var modal = $('#pa-modal'), body = $('#pa-modal-content'), confirmacao = null;
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var modal = $('#pa-modal'), body = $('#pa-modal-content'), confirmacao = null;
 
-            function erro(xhr) {
-                var r = xhr.responseJSON || {};
-                alert(r.error || 'Não foi possível concluir a operação.');
-            }
-
-            function inicializarCamposPedido() {
-                var pesquisa = modal.find('#pa-pesquisa-autorizador');
-                var select = modal.find('#id_quem_autoriza');
-                var resultados = modal.find('#pa-autorizador-resultados');
-                if (select.length) {
-                    var opcoes = [];
-                    select.find('option').each(function () {
-                        if (this.value) {
-                            opcoes.push({valor: this.value, texto: $(this).text()});
-                        }
+                function atualizarFormularioPedido(html) {
+                    body.find('.pa-datetimepicker').each(function () {
+                        this._flatpickr?.destroy();
                     });
+                    body.html(html);
+                }
 
-                    function normalizar(valor) {
-                        valor = (valor || '').toLowerCase();
-                        return valor.normalize ? valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : valor;
-                    }
+                function erro(xhr) {
+                    var r = xhr.responseJSON || {};
+                    alert(r.error || 'Não foi possível concluir a operação.');
+                }
 
-                    function mostrarResultados() {
-                        var termo = normalizar(pesquisa.val());
-                        var filtradas = $.grep(opcoes, function (opcao) {
-                            return !termo || normalizar(opcao.texto).indexOf(termo) !== -1;
+                function inicializarCamposPedido() {
+                    var pesquisa = modal.find('#pa-pesquisa-autorizador');
+                    var select = modal.find('#id_quem_autoriza');
+                    var resultados = modal.find('#pa-autorizador-resultados');
+                    if (select.length) {
+                        var opcoes = [];
+                        select.find('option').each(function () {
+                            if (this.value) {
+                                opcoes.push({valor: this.value, texto: $(this).text()});
+                            }
                         });
-                        resultados.empty();
-                        if (!filtradas.length) {
-                            resultados.append($('<div>', {'class': 'pa-autorizador-vazio', text: 'Nenhuma pessoa encontrada.'}));
-                        } else {
-                            $.each(filtradas, function (indice, opcao) {
-                                resultados.append($('<button>', {type: 'button', 'class': 'pa-autorizador-opcao', 'data-valor': opcao.valor, text: opcao.texto}));
+
+                        function normalizar(valor) {
+                            valor = (valor || '').toLowerCase();
+                            return valor.normalize ? valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : valor;
+                        }
+
+                        function mostrarResultados() {
+                            var termo = normalizar(pesquisa.val());
+                            var filtradas = $.grep(opcoes, function (opcao) {
+                                return !termo || normalizar(opcao.texto).indexOf(termo) !== -1;
                             });
+                            resultados.empty();
+                            if (!filtradas.length) {
+                                resultados.append($('<div>', {'class': 'pa-autorizador-vazio', text: 'Nenhuma pessoa encontrada.'}));
+                            } else {
+                                $.each(filtradas, function (indice, opcao) {
+                                    resultados.append($('<button>', {type: 'button', 'class': 'pa-autorizador-opcao', 'data-valor': opcao.valor, text: opcao.texto}));
+                                });
+                            }
+                            resultados.append($('<div>', {'class': 'pa-autorizador-total', text: filtradas.length + ' resultado' + (filtradas.length === 1 ? '' : 's')})).addClass('aberto');
                         }
-                        resultados.append($('<div>', {'class': 'pa-autorizador-total', text: filtradas.length + ' resultado' + (filtradas.length === 1 ? '' : 's')})).addClass('aberto');
-                    }
 
-                    var selecionada = select.find('option:selected');
-                    if (selecionada.val()) {
-                        pesquisa.val(selecionada.text());
+                        var selecionada = select.find('option:selected');
+                        if (selecionada.val()) {
+                            pesquisa.val(selecionada.text());
+                        }
+                        pesquisa.off('.paAutorizador').on('focus.paAutorizador input.paAutorizador', mostrarResultados).on('keydown.paAutorizador', function (e) {
+                            var itens = resultados.find('.pa-autorizador-opcao');
+                            var ativa = itens.filter('.ativa');
+                            if ((e.keyCode === 40 || e.keyCode === 38) && itens.length) {
+                                e.preventDefault();
+                                var pos = itens.index(ativa);
+                                pos = e.keyCode === 40 ? Math.min(pos + 1, itens.length - 1) : Math.max(pos - 1, 0);
+                                itens.removeClass('ativa');
+                                itens.eq(pos).addClass('ativa')[0].scrollIntoView({block: 'nearest'});
+                            } else if (e.keyCode === 13 && ativa.length) {
+                                e.preventDefault();
+                                ativa.trigger('click');
+                            } else if (e.keyCode === 27) {
+                                resultados.removeClass('aberto');
+                            }
+                        });
+                        resultados.off('click.paAutorizador').on('click.paAutorizador', '.pa-autorizador-opcao', function () {
+                            var valor = $(this).data('valor').toString();
+                            select.val(valor).trigger('change');
+                            pesquisa.val($(this).text());
+                            resultados.removeClass('aberto');
+                        });
+                        $(document).off('mousedown.paAutorizador').on('mousedown.paAutorizador', function (e) {
+                            if (!$(e.target).closest('.pa-autorizador-search').length) {
+                                resultados.removeClass('aberto');
+                            }
+                        });
                     }
-                    pesquisa.off('.paAutorizador').on('focus.paAutorizador input.paAutorizador', mostrarResultados).on('keydown.paAutorizador', function (e) {
-                        var itens = resultados.find('.pa-autorizador-opcao');
-                        var ativa = itens.filter('.ativa');
-                        if ((e.keyCode === 40 || e.keyCode === 38) && itens.length) {
-                            e.preventDefault();
-                            var pos = itens.index(ativa);
-                            pos = e.keyCode === 40 ? Math.min(pos + 1, itens.length - 1) : Math.max(pos - 1, 0);
-                            itens.removeClass('ativa');
-                            itens.eq(pos).addClass('ativa')[0].scrollIntoView({block: 'nearest'});
-                        } else if (e.keyCode === 13 && ativa.length) {
-                            e.preventDefault();
-                            ativa.trigger('click');
-                        } else if (e.keyCode === 27) {
-                            resultados.removeClass('aberto');
-                        }
-                    });
-                    resultados.off('click.paAutorizador').on('click.paAutorizador', '.pa-autorizador-opcao', function () {
-                        var valor = $(this).data('valor').toString();
-                        select.val(valor).trigger('change');
-                        pesquisa.val($(this).text());
-                        resultados.removeClass('aberto');
-                    });
-                    $(document).off('mousedown.paAutorizador').on('mousedown.paAutorizador', function (e) {
-                        if (!$(e.target).closest('.pa-autorizador-search').length) {
-                            resultados.removeClass('aberto');
-                        }
+                    flatpickr(modal[0].querySelectorAll('.pa-datetimepicker'), {
+                        dateFormat: 'd/m/Y H:i',
+                        enableTime: true,
+                        allowInput: true,
+                        minuteIncrement: 30,
+                        appendTo: modal[0]
                     });
                 }
-                var datas = modal.find('.pa-datetimepicker');
-                if (datas.length) {
-                    jQuery.datetimepicker.setLocale('pt');
-                    datas.datetimepicker({format: 'd/m/Y H:i', formatDate: 'd/m/Y', formatTime: 'H:i', timepicker: true, step: 30, defaultSelect: false, scrollMonth: false, scrollInput: false, dayOfWeekStart: 1, lang: 'pt'});
-                }
-            }
 
-            $(document).on('click', '.js-form', function (e) {
-                e.preventDefault();
-                var url = $(this).data('url');
-                $.ajax({
-                    url: url,
-                    type: 'GET',
-                    beforeSend: function () {
-                        body.html('<div class="modal-body text-center" style="padding:40px"><i class="fa fa-spinner fa-spin fa-2x text-navy"></i><br><br>A carregar...</div>');
-                        modal.modal('show');
-                    },
-                    success: function (data) {
-                        if (data.success) {
-                            body.html(data.html);
-                            inicializarCamposPedido();
-                        } else {
-                            body.html('<div class="modal-body"><div class="alert alert-danger">Não foi possível carregar o formulário.</div></div>');
-                        }
-                    },
-                    error: erro
+                $(document).on('click', '.js-form', function (e) {
+                    e.preventDefault();
+                    var url = $(this).data('url');
+                    $.ajax({
+                        url: url,
+                        type: 'GET',
+                        beforeSend: function () {
+                            atualizarFormularioPedido('<div class="modal-body text-center" style="padding:40px"><i class="ti ti-loader-2 ai-spin fs-3 text-primary"></i><br><br>A carregar...</div>');
+                            bootstrap.Modal.getOrCreateInstance(modal[0]).show();
+                        },
+                        success: function (data) {
+                            if (data.success) {
+                                atualizarFormularioPedido(data.html);
+                                inicializarCamposPedido();
+                            } else {
+                                atualizarFormularioPedido('<div class="modal-body"><div class="alert alert-danger">Não foi possível carregar o formulário.</div></div>');
+                            }
+                        },
+                        error: erro
+                    });
                 });
-            });
-            $(document).on('submit', '#pa-form', function (e) {
-                e.preventDefault();
-                var form = $(this);
-                var formData = new FormData(this);
-                $.ajax({
-                    url: form.attr('action'),
-                    type: 'POST',
-                    data: formData,
-                    processData: false,
-                    contentType: false,
-                    beforeSend: function () {
-                        form.find("button[type='submit']").prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> A guardar...');
-                    },
-                    success: function (data) {
-                        if (data.success) {
-                            location.reload();
-                        } else {
-                            body.html(data.html);
-                            inicializarCamposPedido();
+                $(document).on('submit', '#pa-form', function (e) {
+                    e.preventDefault();
+                    var form = $(this);
+                    var formData = new FormData(this);
+                    $.ajax({
+                        url: form.attr('action'),
+                        type: 'POST',
+                        data: formData,
+                        processData: false,
+                        contentType: false,
+                        beforeSend: function () {
+                            form.find("button[type='submit']").prop('disabled', true).html('<i class="ti ti-loader-2 ai-spin"></i> A gravar...');
+                        },
+                        success: function (data) {
+                            if (data.success) {
+                                location.reload();
+                            } else {
+                                atualizarFormularioPedido(data.html);
+                                inicializarCamposPedido();
+                            }
+                        },
+                        error: function (xhr) {
+                            form.find("button[type='submit']").prop('disabled', false).html('<i class="ti ti-device-floppy"></i> Gravar');
+                            erro(xhr);
                         }
-                    },
-                    error: function (xhr) {
-                        form.find("button[type='submit']").prop('disabled', false).html('<i class="fa fa-save"></i> Guardar');
-                        erro(xhr);
+                    });
+                });
+                $(document).on('click', '.js-delete', function () {
+                    confirmacao = {tipo: 'apagar', url: $(this).data('url')};
+                    $('#pa-confirm-header').find('.pa-modal-icon i').attr('class', 'ti ti-trash');
+                    $('#pa-confirm-title').text('Eliminar pedido');
+                    $('#pa-confirm-text').text('Confirma a eliminação deste pedido? Esta operação não poderá ser anulada.');
+                    $('#pa-decisao-opcoes,#pa-observacoes-wrap').hide();
+                    $('#pa-confirm-submit').removeClass('btn-primary').addClass('btn-danger')
+                        .html('<i class="ti ti-trash me-1" aria-hidden="true"></i>Apagar');
+                    bootstrap.Modal.getOrCreateInstance('#pa-confirm-modal').show();
+                });
+                $(document).on('click', '.js-decide', function () {
+                    var botao = $(this);
+                    var estadoAtual = botao.attr('data-estado') || 'pendente';
+                    var alterarDecisao = estadoAtual !== 'pendente';
+                    confirmacao = {tipo: 'decidir', url: $(this).data('url'), decisao: null};
+                    $('#pa-confirm-header').find('.pa-modal-icon i').attr('class', alterarDecisao ? 'ti ti-info-circle' : 'ti ti-check');
+                    $('#pa-confirm-title').text(alterarDecisao ? 'Alterar decisão' : 'Decidir pedido');
+                    var resumo = $('<div>', {'class': 'pa-pedido-resumo'});
+                    resumo.append($('<div>', {'class': 'pa-pedido-resumo-titulo', text: 'Informação completa do pedido'}));
+                    var grelha = $('<div>', {'class': 'pa-pedido-resumo-grid'});
+                    function itemResumo(rotulo, valor, largo) {
+                        return $('<div>', {'class': 'pa-pedido-resumo-item' + (largo ? ' pa-pedido-resumo-largo' : '')})
+                            .append($('<span>', {text: rotulo}))
+                            .append($('<strong>', {text: valor || '—'}));
                     }
-                });
-            });
-            $(document).on('click', '.js-delete', function () {
-                confirmacao = {tipo: 'apagar', url: $(this).data('url')};
-                $('#pa-confirm-header').removeClass('pa-modal-warning').addClass('pa-modal-danger').find('.pa-modal-icon i').attr('class', 'fa-solid fa-trash');
-                $('#pa-confirm-title').text('Eliminar pedido');
-                $('#pa-confirm-text').text('Confirma a eliminação deste pedido? Esta operação não poderá ser anulada.');
-                $('#pa-decisao-opcoes,#pa-observacoes-wrap').hide();
-                $('#pa-confirm-submit').removeClass('btn-success btn-danger').addClass('btn-danger').text('Eliminar pedido');
-                $('#pa-confirm-modal').modal('show');
-            });
-            $(document).on('click', '.js-decide', function () {
-                var botao = $(this);
-                var estadoAtual = botao.attr('data-estado') || 'pendente';
-                var alterarDecisao = estadoAtual !== 'pendente';
-                confirmacao = {tipo: 'decidir', url: $(this).data('url'), decisao: null};
-                $('#pa-confirm-header').removeClass('pa-modal-danger').addClass('pa-modal-warning').find('.pa-modal-icon i').attr('class', alterarDecisao ? 'fa-solid fa-pen-to-square' : 'fa-solid fa-check');
-                $('#pa-confirm-title').text(alterarDecisao ? 'Alterar decisão' : 'Decidir pedido');
-                var resumo = $('<div>', {'class': 'pa-pedido-resumo'});
-                resumo.append($('<div>', {'class': 'pa-pedido-resumo-titulo', text: 'Informação completa do pedido'}));
-                var grelha = $('<div>', {'class': 'pa-pedido-resumo-grid'});
-                function itemResumo(rotulo, valor, largo) {
-                    return $('<div>', {'class': 'pa-pedido-resumo-item' + (largo ? ' pa-pedido-resumo-largo' : '')})
-                        .append($('<span>', {text: rotulo}))
-                        .append($('<strong>', {text: valor || '—'}));
-                }
-                grelha.append(itemResumo('Requerente', botao.attr('data-requerente'), true));
-                grelha.append(itemResumo('Tipo de autorização', botao.attr('data-tipo')));
-                grelha.append(itemResumo('Requerido em', botao.attr('data-requerido-em')));
-                grelha.append(itemResumo('Início', botao.attr('data-inicio')));
-                grelha.append(itemResumo('Fim', botao.attr('data-fim')));
-                grelha.append(itemResumo('Descrição / Fundamentação', botao.attr('data-descricao'), true));
-                resumo.append(grelha);
-                $('#pa-confirm-text').empty().append(resumo);
-                $('#pa-decisao-aprovar,#pa-decisao-nao-aprovar,#pa-decisao-retirar').prop('checked', false);
-                $('.pa-decisao-check').removeClass('selecionada');
-                $('#pa-observacoes').val(botao.attr('data-observacoes') || '');
-                $('#pa-observacoes-label').html('Observações <small>(opcional)</small>');
-                $('#pa-decisao-opcoes,#pa-observacoes-wrap').show();
-                $('#pa-retirar-wrap').toggle(alterarDecisao);
-                if (estadoAtual === 'aprovado') {
-                    $('#pa-decisao-aprovar').prop('checked', true).trigger('change');
-                } else if (estadoAtual === 'recusado') {
-                    $('#pa-decisao-nao-aprovar').prop('checked', true).trigger('change');
-                }
-                $('#pa-confirm-submit').removeClass('btn-success btn-danger').addClass('btn-primary').text(alterarDecisao ? 'Guardar alteração' : 'Registar decisão');
-                $('#pa-confirm-modal').modal('show');
-            });
-            $(document).on('change', '#pa-decisao-aprovar,#pa-decisao-nao-aprovar,#pa-decisao-retirar', function () {
-                var atual = $(this);
-                $('#pa-decisao-aprovar,#pa-decisao-nao-aprovar,#pa-decisao-retirar').not(atual).prop('checked', false);
-                $('.pa-decisao-check').removeClass('selecionada');
-                if (atual.prop('checked')) {
-                    atual.closest('.pa-decisao-check').addClass('selecionada');
-                    confirmacao.decisao = atual.val();
-                } else {
-                    confirmacao.decisao = null;
-                }
-                if (confirmacao.decisao === 'recusado') {
-                    $('#pa-observacoes-label').html('Observações <span class="text-danger">*</span>');
-                    $('#pa-observacoes').attr('placeholder', 'Indique obrigatoriamente o motivo para não aprovar...');
-                } else {
+                    grelha.append(itemResumo('Requerente', botao.attr('data-requerente'), true));
+                    grelha.append(itemResumo('Tipo de autorização', botao.attr('data-tipo')));
+                    grelha.append(itemResumo('Requerido em', botao.attr('data-requerido-em')));
+                    grelha.append(itemResumo('Início', botao.attr('data-inicio')));
+                    grelha.append(itemResumo('Fim', botao.attr('data-fim')));
+                    grelha.append(itemResumo('Descrição / Fundamentação', botao.attr('data-descricao'), true));
+                    resumo.append(grelha);
+                    $('#pa-confirm-text').empty().append(resumo);
+                    $('#pa-decisao-aprovar,#pa-decisao-nao-aprovar,#pa-decisao-retirar').prop('checked', false);
+                    $('.pa-decisao-check').removeClass('selecionada');
+                    $('#pa-observacoes').val(botao.attr('data-observacoes') || '');
                     $('#pa-observacoes-label').html('Observações <small>(opcional)</small>');
-                    $('#pa-observacoes').attr('placeholder', 'Registe uma observação relevante para o requerente...');
+                    $('#pa-decisao-opcoes,#pa-observacoes-wrap').show();
+                    $('#pa-retirar-wrap').toggle(alterarDecisao);
+                    if (estadoAtual === 'aprovado') {
+                        $('#pa-decisao-aprovar').prop('checked', true).trigger('change');
+                    } else if (estadoAtual === 'recusado') {
+                        $('#pa-decisao-nao-aprovar').prop('checked', true).trigger('change');
+                    }
+                    $('#pa-confirm-submit').removeClass('btn-danger').addClass('btn-primary')
+                        .html('<i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Gravar');
+                    bootstrap.Modal.getOrCreateInstance('#pa-confirm-modal').show();
+                });
+                $(document).on('change', '#pa-decisao-aprovar,#pa-decisao-nao-aprovar,#pa-decisao-retirar', function () {
+                    var atual = $(this);
+                    $('#pa-decisao-aprovar,#pa-decisao-nao-aprovar,#pa-decisao-retirar').not(atual).prop('checked', false);
+                    $('.pa-decisao-check').removeClass('selecionada');
+                    if (atual.prop('checked')) {
+                        atual.closest('.pa-decisao-check').addClass('selecionada');
+                        confirmacao.decisao = atual.val();
+                    } else {
+                        confirmacao.decisao = null;
+                    }
+                    if (confirmacao.decisao === 'recusado') {
+                        $('#pa-observacoes-label').html('Observações <span class="text-danger">*</span>');
+                        $('#pa-observacoes').attr('placeholder', 'Indique obrigatoriamente o motivo para não aprovar...');
+                    } else {
+                        $('#pa-observacoes-label').html('Observações <small>(opcional)</small>');
+                        $('#pa-observacoes').attr('placeholder', 'Registe uma observação relevante para o requerente...');
+                    }
+                });
+                $('#pa-confirm-submit').on('click', function () {
+                    if (!confirmacao) return;
+                    var dados = {csrfmiddlewaretoken: '{{ csrf_token }}'};
+                    if (confirmacao.tipo === 'decidir') {
+                        if (!confirmacao.decisao) {
+                            alert('Selecione Aprovar ou Não aprovar.');
+                            return;
+                        }
+                        dados.decisao = confirmacao.decisao;
+                        dados.observacoes = $('#pa-observacoes').val().trim();
+                        if (confirmacao.decisao === 'recusado' && !dados.observacoes) {
+                            alert('As observações são obrigatórias quando o pedido não é aprovado.');
+                            $('#pa-observacoes').focus();
+                            return;
+                        }
+                    }
+                    $.post(confirmacao.url, dados).done(function () {
+                        location.reload();
+                    }).fail(erro);
+                });
+                var aprovacao = document.querySelector('a[href="#para-aprovacao"]');
+                if (location.hash === '#para-aprovacao' && aprovacao) {
+                    bootstrap.Tab.getOrCreateInstance(aprovacao).show();
                 }
             });
-            $('#pa-confirm-submit').on('click', function () {
-                if (!confirmacao) return;
-                var dados = {csrfmiddlewaretoken: '{{ csrf_token }}'};
-                if (confirmacao.tipo === 'decidir') {
-                    if (!confirmacao.decisao) {
-                        alert('Selecione Aprovar ou Não aprovar.');
-                        return;
-                    }
-                    dados.decisao = confirmacao.decisao;
-                    dados.observacoes = $('#pa-observacoes').val().trim();
-                    if (confirmacao.decisao === 'recusado' && !dados.observacoes) {
-                        alert('As observações são obrigatórias quando o pedido não é aprovado.');
-                        $('#pa-observacoes').focus();
-                        return;
-                    }
-                }
-                $.post(confirmacao.url, dados).done(function () {
-                    location.reload();
-                }).fail(erro);
-            });
-            $('.pa-tabs a[data-toggle="tab"]').on('click shown.bs.tab', function () {
-                var link = $(this);
-                link.closest('.pa-tabs').find('li').removeClass('active');
-                link.closest('li').addClass('active');
-            });
-            if (location.hash === '#para-aprovacao') $('a[href="#para-aprovacao"]').tab('show');
-        });
-    </script>
-{% endblock %}
+        </script>
+{% endblock ai_extras %}

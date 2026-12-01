@@ -7,8 +7,15 @@
 <html lang="pt">
 
 <head>
+    {% include "favicon.html" %}
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Ata {{ reuniao.numero|stringformat:"02d" }}</title>
+
+    <link rel="stylesheet" media="screen" href="{% static 'templates/inspinia_410/assets/css/vendors.min.css' %}">
+    <link rel="stylesheet" media="screen" href="{% static 'templates/inspinia_410/assets/css/app.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/impressao-acoes.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/impressao.css' %}?v=5">
 
     <style>
 
@@ -16,12 +23,10 @@
             margin: 0;
             padding: 0;
             background: #d8d8d8;
-            font-family: Arial, sans-serif;
-            font-size: 12px;
-            color: #000;
         }
 
-        body, table, th, td, p, div, span, h1, h2, h3, h4, h5, h6 {
+        .preview-wrapper,
+        .preview-wrapper :is(table, th, td, p, div, span, h1, h2, h3, h4, h5, h6) {
             font-family: Arial, sans-serif;
             font-size: 12px;
             color: #000;
@@ -38,31 +43,12 @@
             line-height: 1.4;
         }
 
-        /* barra superior */
-
-        .top-bar {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            min-height: 45px;
-            background: #f5f5f5;
-            border-bottom: 1px solid #ccc;
-            padding: 8px 15px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            z-index: 999;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-        }
-
         /* wrapper */
 
         .preview-wrapper {
             display: flex;
             justify-content: center;
-            margin-top: 65px;
-            padding: 20px;
+            padding: 35px 20px 20px;
         }
 
         /* folha A4 em preview */
@@ -71,7 +57,8 @@
             width: 210mm;
             min-height: 297mm;
             background: white;
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            box-shadow: 0 4px 18px #1c2c3740;
         }
 
         /* conteúdo */
@@ -151,24 +138,6 @@
 
         /* botões */
 
-        .btn {
-            padding: 5px 10px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 12px;
-        }
-
-        .btn-print {
-            background: #1c84c6;
-            color: white;
-        }
-
-        .btn-close {
-            background: #ed5565;
-            color: white;
-        }
-
         /* rodapé visual apenas no ecrã */
         .screen-footer {
             margin-top: 18px;
@@ -184,10 +153,6 @@
                 background: white;
             }
 
-            .top-bar {
-                display: none !important;
-            }
-
             .preview-wrapper {
                 margin-top: 0;
                 padding: 0;
@@ -196,6 +161,7 @@
             .page {
                 width: 100%;
                 min-height: auto;
+                border-radius: 0;
                 box-shadow: none;
             }
 
@@ -220,14 +186,6 @@
                     border-top: 1px solid grey;
                 }
             }
-        }
-
-        .btn-word {
-            background: #23c6c8;
-            color: white;
-            text-decoration: none;
-            display: inline-block;
-            line-height: normal;
         }
 
         .bloco-assinatura-comandante {
@@ -268,22 +226,8 @@
 
 <body>
 
-<div class="top-bar">
-
-    <div>
-        <strong>Ata da Reunião de Coordenação nº {{ reuniao.numero|stringformat:"02d" }} do RTm</strong>
-    </div>
-
-    <div>
-        <button class="btn btn-close" onclick="window.close()">Fechar</button>
-        <a class="btn btn-word"
-           href="{% url 'unidade_reuniao_comando_ata_exportar_word' reuniao.id %}">
-            Exportar Word
-        </a>
-        <button class="btn btn-print" onclick="window.print()">Imprimir</button>
-    </div>
-
-</div>
+{% url 'unidade_reuniao_comando_ata_exportar_word' reuniao.id as exportar_word_url %}
+{% with n=reuniao.numero|stringformat:'02d' %}{% with sub_ata='Ata n.º '|add:n|add:' do RTm' %}{% include 'impressao/_barra.html' with titulo='Ata da Reunião de Coordenação' subtitulo=sub_ata exportar_word_url=exportar_word_url %}{% endwith %}{% endwith %}
 
 <div class="preview-wrapper">
 

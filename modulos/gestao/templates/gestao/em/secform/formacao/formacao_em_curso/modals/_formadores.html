@@ -1,0 +1,78 @@
+{% load widget_tweaks %}{% comment %}
+    Formadores de uma formação em curso, num modal: lista + formulário (adicionar ou editar) + confirmação de apagar.
+    Os passos (editar/apagar/voltar) carregam-se no mesmo modal com data-sf-modal-passo.
+{% endcomment %}
+<div class="modal-header">
+    <h4 class="modal-title">Formadores · {{ formacao.codigo_curso }}/{{ formacao.ano }} {{ formacao.pfa.oferta_formativa.designacao }}</h4>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+</div>
+<div class="modal-body">
+    {% if apagar %}
+        <form method="post" action="{{ action_url }}" id="formFormadorApagar">
+            {% csrf_token %}
+            <p class="mb-3">Tem a certeza que pretende apagar o formador <strong>{% if apagar.formador_interno %}{{ apagar.formador_interno.formador }}{% else %}{{ apagar.formador_externo }}{% endif %}</strong> desta formação?</p>
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-light btn-sm" data-sf-modal-passo="{{ url_lista }}"><i class="ti ti-arrow-left me-1" aria-hidden="true"></i>Voltar</button>
+                <button type="submit" class="btn btn-danger btn-sm"><i class="ti ti-trash me-1" aria-hidden="true"></i>Apagar</button>
+            </div>
+        </form>
+    {% else %}
+        <div class="table-responsive mb-4">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Formador</th>
+                    <th>Módulo(s) atribuído(s)</th>
+                    <th class="text-center">Ano</th>
+                    <th>OS</th>
+                    <th><span class="visually-hidden">Ações</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for f in formadores %}
+                    <tr{% if editar and f.id == form.instance.id %} class="table-primary"{% endif %}>
+                        <td>{% if f.formador_interno %}{{ f.formador_interno.formador }}{% elif f.formador_externo %}{% if f.formador_externo.grau %}<b>{{ f.formador_externo.grau }}</b> {% endif %}{{ f.formador_externo.nome }}{% endif %}</td>
+                        <td class="small">{% for m in f.modulos.all %}<div>{% if m.codigo %}[{{ m.codigo }}] {% endif %}{{ m.designacao }}</div>{% endfor %}</td>
+                        <td class="text-center">{{ f.ano|default:"" }}</td>
+                        <td class="small text-nowrap">{% if f.ordem_servico %}{{ f.ordem_servico }}{% endif %}{% if f.data %} · {{ f.data|date:'d/m/Y' }}{% endif %}</td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-soft-primary btn-icon btn-sm" title="Editar" aria-label="Editar formador" data-sf-modal-passo="{% url 'em_secform_formacao_formacao_em_curso_formadores_editar' formacao.id f.id %}"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-soft-danger btn-icon btn-sm" title="Apagar" aria-label="Apagar formador" data-sf-modal-passo="{% url 'em_secform_formacao_formacao_em_curso_formadores_apagar' formacao.id f.id %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-3 small">Ainda não há formadores nesta formação.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <form method="post" action="{{ action_url }}" class="border rounded p-3 {% if editar %}border-primary bg-primary-subtle{% else %}bg-light-subtle{% endif %}" novalidate>
+            {% csrf_token %}
+            <div class="d-none">{{ form.formacao_em_curso }}</div>
+            <p class="fw-semibold mb-3"><i class="ti {% if editar %}ti-edit{% else %}ti-plus{% endif %} text-primary me-1" aria-hidden="true"></i>{% if editar %}Editar formador{% else %}Adicionar formador{% endif %}</p>
+            {% if form.non_field_errors %}<div class="alert alert-danger py-2">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+            <div class="row g-3">
+                {% include 'gestao/em/sois/_campo.html' with campo=form.formador_interno tipo='select' classe='col-md-6 js-pesquisa' %}
+                {% include 'gestao/em/sois/_campo.html' with campo=form.formador_externo tipo='select' classe='col-md-6 js-pesquisa' %}
+                <div class="col-12 js-pesquisa">
+                    <label class="form-label" for="id_modulos">Módulo(s)</label>
+                    <select class="form-select" name="modulos" id="id_modulos" multiple>
+                        {% for m in modulos %}<option value="{{ m.id }}"{% if m.id in modulos_selecionados %} selected{% endif %}>{% if m.codigo %}[{{ m.codigo }}] {% endif %}{{ m.designacao }}</option>{% endfor %}
+                    </select>
+                    {% for e in form.modulos.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                </div>
+                {% include 'gestao/em/sois/_campo.html' with campo=form.ano rotulo='Ano em que é ministrado' tipo='select' classe='col-md-4' %}
+                {% include 'gestao/em/sois/_campo.html' with campo=form.data classe='col-md-4 js-data' %}
+                {% include 'gestao/em/sois/_campo.html' with campo=form.ordem_servico classe='col-md-4' %}
+            </div>
+            <div class="d-flex justify-content-end gap-2 border-top pt-3 mt-3">
+                {% if editar %}<button type="button" class="btn btn-light btn-sm" data-sf-modal-passo="{{ url_lista }}"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>{% endif %}
+                <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>{% if editar %}Guardar{% else %}Adicionar formador{% endif %}</button>
+            </div>
+        </form>
+    {% endif %}
+</div>
+<div class="modal-footer">
+    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Fechar</button>
+</div>

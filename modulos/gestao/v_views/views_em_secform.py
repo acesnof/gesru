@@ -1,3 +1,5 @@
+from django.db.models import Max
+from django.db.models import Prefetch
 from modulos.gestao.services.documentos_curso import RelatorioFinalForm
 from functools import wraps
 from django.http import JsonResponse
@@ -9,7 +11,12 @@ from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from modulos.gestao.forms import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import (
+    admin_em_secform,
+    admin_em_secform_adicionar_utlizadores,
+    admin_em_secform_formacao,
+    admin_em_secform_sargento_formacao,
+)
 from django.db.models import Sum
 from django.db.models import Count
 from modulos.administracao.forms import *
@@ -23,232 +30,150 @@ from django.db import transaction, IntegrityError
 from django.core.exceptions import ValidationError
 
 
+DIAS_PREVISAO = 60
+MESES_CURTOS = ("JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEC")
+MESES_EXTENSO = ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
+DIAS_SEMANA = ("seg", "ter", "qua", "qui", "sex", "sáb", "dom")
+
+
+def _data_curta(valor):
+    """30NOV26 (forma militar usada na secção)."""
+    return f"{valor.day:02d}{MESES_CURTOS[valor.month - 1]}{str(valor.year)[-2:]}" if valor else ""
+
+
+def _celulas_periodo(dias, inicio, fim, hoje):
+    """Uma célula por dia: dentro do período, início/fim da barra, dia útil e hoje."""
+    celulas = []
+    for dia in dias:
+        dentro = bool(inicio and fim and inicio <= dia["data"] <= fim)
+        celulas.append({
+            "dentro": dentro,
+            "inicio": dentro and (dia["data"] == inicio or dia["indice"] == 0),
+            "fim": dentro and (dia["data"] == fim or dia["indice"] == len(dias) - 1),
+            "util": dia["util"],
+            "hoje": dia["data"] == hoje,
+        })
+    return celulas
+
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform, login_url="/acesso_negado/")
 def em_secform(request):
-    """
-    Dashboard otimizado da Secção de Formação.
-    Mantém a mesma informação e apresentação.
-    """
+    """Painel da Secção de Formação: previsão (calendário), acessos, formação em curso e pessoal da secção."""
+    from modulos.gestao.v_views.views_em_sois import _map_situacao_diaria_atual
 
     hoje = timezone.localdate()
     data_recebida = (request.GET.get("data") or "").strip()
-
+    inicio = hoje
     if data_recebida:
         try:
-            sf_data_convertida = datetime.strptime(
-                data_recebida,
-                "%d/%m/%Y",
-            ).date()
+            inicio = datetime.strptime(data_recebida, "%d/%m/%Y").date()
         except ValueError:
-            messages.warning(
-                request,
-                "A data indicada não é válida. Foi usada a data de hoje.",
-            )
-            sf_data_convertida = hoje
-    else:
-        sf_data_convertida = hoje
+            messages.warning(request, "A data indicada não é válida. Foi usada a data de hoje.")
+    fim = inicio + timedelta(days=DIAS_PREVISAO - 1)
 
-    data_final = sf_data_convertida + timedelta(days=59)
-
-    feriados_periodo = set(
-        FeriadosGlobal.objects.filter(
-            data__range=(sf_data_convertida, data_final)
-        ).values_list("data", flat=True)
-    )
-
-    calendario_dias = []
-    for indice in range(60):
-        dia = sf_data_convertida + timedelta(days=indice)
-        calendario_dias.append({
-            "numero": indice + 1,
+    # ---------- dias do calendário ----------
+    feriados = set(FeriadosGlobal.objects.filter(data__range=(inicio, fim)).values_list("data", flat=True))
+    dias, meses = [], []
+    for indice in range(DIAS_PREVISAO):
+        dia = inicio + timedelta(days=indice)
+        dias.append({
+            "indice": indice,
             "data": dia,
-            "util": (
-                dia.isoweekday() not in (6, 7)
-                and dia not in feriados_periodo
-            ),
+            "numero": f"{dia.day:02d}",
+            "semana": DIAS_SEMANA[dia.weekday()],
+            "util": dia.isoweekday() < 6 and dia not in feriados,
+            "feriado": dia in feriados,
+            "hoje": dia == hoje,
+            "inicio_mes": indice == 0 or dia.day == 1,
+        })
+        if not meses or meses[-1]["mes"] != (dia.year, dia.month):
+            meses.append({"mes": (dia.year, dia.month), "nome": f"{MESES_EXTENSO[dia.month - 1]} {dia.year}", "dias": 0})
+        meses[-1]["dias"] += 1
+
+    # ---------- férias escolares ----------
+    ferias = []
+    for f in FeriasEscolares.objects.filter(data_inicio__lte=fim, data_fim__gte=inicio).order_by("data_inicio"):
+        periodo = _data_curta(f.data_inicio) if f.data_inicio == f.data_fim else f"{_data_curta(f.data_inicio)} a {_data_curta(f.data_fim)}"
+        ferias.append({
+            "nome": f.designacao or "Férias escolares",
+            "detalhe": periodo,
+            "titulo": f"{f.designacao or 'Férias escolares'}: {periodo}",
+            "celulas": _celulas_periodo(dias, f.data_inicio, f.data_fim, hoje),
         })
 
-    formacoes_base = FormacaoEmCurso.objects.select_related(
-        "pfa",
-        "pfa__oferta_formativa",
+    # ---------- formações (atividades do calendário e tabelas) ----------
+    formacoes_base = (
+        FormacaoEmCurso.objects
+        .filter(pfa__estado="Confirmado")
+        .select_related(
+            "pfa", "pfa__oferta_formativa",
+            "diretor_curso__formador__user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "diretor_curso__formador__user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "diretor_curso__formador__user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+        )
     )
+    formacoes_a_decorrer = formacoes_base.filter(pfa__data_inicio__lte=hoje, pfa__data_fim__gte=hoje).order_by("pfa__data_inicio", "codigo_curso")
+    formacoes_futuras = formacoes_base.filter(pfa__data_inicio__gt=hoje).order_by("pfa__data_inicio", "codigo_curso")
 
-    formacoes_a_decorrer = formacoes_base.filter(
-        pfa__data_inicio__lte=hoje,
-        pfa__data_fim__gt=hoje,
-        pfa__estado="Confirmado",
-    ).order_by("pfa__data_inicio")
-
-    formacoes_futuras = formacoes_base.filter(
-        pfa__data_inicio__gt=hoje,
-        pfa__estado="Confirmado",
-    ).order_by("pfa__data_inicio")
-
-    atividades_qs = formacoes_base.filter(
-        pfa__data_inicio__lte=data_final,
-        pfa__data_fim__gte=sf_data_convertida,
-        pfa__estado="Confirmado",
-    ).order_by("pfa__data_inicio")
-
-    ferias_qs = FeriasEscolares.objects.filter(
-        data_inicio__lte=data_final,
-        data_fim__gte=sf_data_convertida,
-    ).order_by("data_inicio")
-
-    def formatar_data_curta(valor):
-        if not valor:
-            return ""
-
-        meses = (
-            "JAN", "FEV", "MAR", "ABR", "MAI", "JUN",
-            "JUL", "AGO", "SET", "OUT", "NOV", "DEC",
-        )
-        return (
-            f"{valor.day:02d}"
-            f"{meses[valor.month - 1]}"
-            f"{str(valor.year)[-2:]}"
-        )
-
-    ferias_calendario = []
-
-    for ferias in ferias_qs:
-        titulo = ferias.designacao or ""
-
-        if ferias.data_inicio == ferias.data_fim:
-            periodo = formatar_data_curta(ferias.data_inicio)
-        else:
-            periodo = (
-                f"{formatar_data_curta(ferias.data_inicio)} a "
-                f"{formatar_data_curta(ferias.data_fim)}"
-            )
-
-        celulas = []
-
-        for dia in calendario_dias:
-            dentro = (
-                ferias.data_inicio
-                <= dia["data"]
-                <= ferias.data_fim
-            )
-
-            if dentro:
-                classe = "fesc" if dia["util"] else "fesc_dar"
-                titulo_celula = f"{titulo}: {periodo}"
-            else:
-                classe = "sem_fesc" if dia["util"] else "sem_fesc_dar"
-                titulo_celula = ""
-
-            celulas.append({
-                "classe": classe,
-                "titulo": titulo_celula,
-            })
-
-        ferias_calendario.append({
-            "designacao": titulo,
-            "titulo": titulo,
-            "celulas": celulas,
-        })
-
-    atividades_calendario = []
-
-    for atividade in atividades_qs:
-        pfa = atividade.pfa
+    atividades = []
+    for formacao in formacoes_base.filter(pfa__data_inicio__lte=fim, pfa__data_fim__gte=inicio).order_by("pfa__data_inicio", "codigo_curso"):
+        pfa = formacao.pfa
         oferta = pfa.oferta_formativa
-
-        numero = pfa.numero or ""
-        designacao = (
-            oferta.designacao_abreviada
-            if oferta
-            else ""
-        )
-        nome = f"{numero} {designacao}".strip()
-        periodo = (
-            f"{formatar_data_curta(pfa.data_inicio)} a "
-            f"{formatar_data_curta(pfa.data_fim)}"
-        )
-
-        celulas = []
-
-        for dia in calendario_dias:
-            dentro = (
-                pfa.data_inicio
-                <= dia["data"]
-                <= pfa.data_fim
-            )
-
-            if dentro:
-                classe = "com_at" if dia["util"] else "com_at_dar"
-                titulo_celula = f"{nome}: {periodo}"
-            else:
-                classe = "sem_at" if dia["util"] else "sem_at_dar"
-                titulo_celula = ""
-
-            celulas.append({
-                "classe": classe,
-                "titulo": titulo_celula,
-            })
-
-        atividades_calendario.append({
-            "objeto": atividade,
-            "nome": nome,
-            "titulo": nome,
-            "celulas": celulas,
+        edicao = f"{pfa.so_numero}ª edição" if pfa.numero else ""
+        codigo = f"{formacao.codigo_curso}/{formacao.ano}" if formacao.codigo_curso else ""
+        linha1 = " ".join(x for x in (f"{formacao.tipo} - {codigo}" if codigo else formacao.tipo or "", edicao) if x)
+        linha2 = (oferta.designacao if oferta and oferta.designacao else "") or (oferta.designacao_abreviada if oferta else "")
+        periodo = f"{_data_curta(pfa.data_inicio)} a {_data_curta(pfa.data_fim)}"
+        atividades.append({
+            "linha1": linha1,
+            "linha2": linha2,
+            "periodo": periodo,
+            "titulo": f"{linha1} — {linha2} ({periodo})",
+            "celulas": _celulas_periodo(dias, pfa.data_inicio, pfa.data_fim, hoje),
         })
 
-    pessoas_vinculadas = (
+    # ---------- pessoal da secção ----------
+    pessoal = list(
         PessoaVinculada.objects
         .filter(
-            Q(conta_administrativa=False)
-            & Q(
-                user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso=(
-                    "Regimento de Transmissões"
-                )
-            )
-            & Q(
-                user__pessoa_vinculada_impedimento_funcao_cargo__funcao__dependencia__nome="SecForm"
-            )
-            & Q(
-                user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"
-            )
+            conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
+            user__pessoa_vinculada_impedimento_funcao_cargo__funcao__dependencia__nome="SecForm",
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
         )
         .select_related(
-            "user",
             "user__pessoa_vinculada_foto",
-            "user__pessoa_vinculada_identificacao",
-            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
-            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
-            "user__pessoa_vinculada_colocacao",
-            "user__pessoa_vinculada_funcao",
+            "user__pessoa_vinculada_identificacao__situacao_atual",
         )
-        .order_by(
-            "user__pessoa_vinculada_identificacao__"
-            "codigo_antiguidade_relativa"
-        )
+        .prefetch_related("user__pessoa_vinculada_impedimento_funcao_cargo__funcao__dependencia")
+        .order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
         .distinct()
     )
+    # Formadores internos fora de Ativo/Adido passam a inativos
+    FormadoresInternos.sincronizar_estado()
+
+    situacoes = _map_situacao_diaria_atual(user_ids=[p.user_id for p in pessoal])
+    for pessoa in pessoal:
+        pessoa.situacao_diaria_atual = situacoes.get(pessoa.user_id)
 
     context = {
         "hoje": hoje,
-        "sf_data_convertida": sf_data_convertida,
-        "sf_data_convertida_dezembro": (
-            sf_data_convertida.month == 12
-        ),
-        "calendario_dias": calendario_dias,
-        "ferias_escolares": ferias_qs,
-        "ferias_calendario": ferias_calendario,
-        "atividades": atividades_qs,
-        "atividades_calendario": atividades_calendario,
+        "sf_data_convertida": inicio,
+        "sf_data_fim": fim,
+        "sf_periodo": f"{_data_curta(inicio)} a {_data_curta(fim)}",
+        "sf_anterior": (inicio - timedelta(days=30)).strftime("%d/%m/%Y"),
+        "sf_seguinte": (inicio + timedelta(days=30)).strftime("%d/%m/%Y"),
+        "calendario_dias": dias,
+        "calendario_meses": meses,
+        "ferias_calendario": ferias,
+        "atividades_calendario": atividades,
         "formacoes_a_decorrer": formacoes_a_decorrer,
         "formacoes_futuras": formacoes_futuras,
-        "pessoas_vinculadas": pessoas_vinculadas,
+        "pessoal_secform": pessoal,
     }
+    return render(request, "gestao/em/secform/index.html", context)
 
-    return render(
-        request,
-        "gestao/em/secform/index.html",
-        context,
-    )
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform, login_url='/acesso_negado/')
@@ -376,7 +301,7 @@ def em_secform_formacao_oferta_formativa_adicionar(request):
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_oferta_formativa_detalhe(request, pk=None):
     oferta = get_object_or_404(OfertaFormativa, id=pk)
-    modulos = Modulos.objects.all()
+    modulos = Modulos.objects.filter(oferta_formativa=oferta).order_by('area_curricular_formacao', 'codigo')
 
     total_diurno_teoria = Modulos.objects.filter(oferta_formativa_id=pk).aggregate(Sum('tempo_formacao_diurno_teoria'))['tempo_formacao_diurno_teoria__sum'] or 0
     total_diurno_pratica = Modulos.objects.filter(oferta_formativa_id=pk).aggregate(Sum('tempo_formacao_diurno_pratica'))['tempo_formacao_diurno_pratica__sum'] or 0
@@ -434,7 +359,7 @@ def em_secform_formacao_oferta_formativa_apagar(request, pk=None):
 def em_secform_formacao_oferta_formativa_modulos(request, pk=None):
     oferta = get_object_or_404(OfertaFormativa, id=pk)
     form = OfertaFormativaModulosForm(request.POST or None, request.FILES or None, initial={'oferta_formativa': pk})
-    modulos = Modulos.objects.filter(Q(oferta_formativa=pk)).order_by('codigo')
+    modulos = Modulos.objects.filter(Q(oferta_formativa=pk)).order_by('area_curricular_formacao', 'codigo')
 
     total_diurno_teoria = Modulos.objects.filter(oferta_formativa_id=pk).aggregate(Sum('tempo_formacao_diurno_teoria'))['tempo_formacao_diurno_teoria__sum'] or 0
     total_diurno_pratica = Modulos.objects.filter(oferta_formativa_id=pk).aggregate(Sum('tempo_formacao_diurno_pratica'))['tempo_formacao_diurno_pratica__sum'] or 0
@@ -480,33 +405,24 @@ def em_secform_formacao_oferta_formativa_modulos_apagar(request, pk=None, pkk=No
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_pfa(request):
     pfa = PFA.objects.all().order_by('-ano')
-    formacao_em_curso = FormacaoEmCurso.objects.all()
+    return render(request, 'gestao/em/secform/formacao/pfa/index.html', {"pfa": pfa})
 
-    context = {
-        "pfa": pfa,
-        "formacao_em_curso": formacao_em_curso
-    }
-    return render(request, 'gestao/em/secform/formacao/pfa/index.html', context)
+
+def _pfa_modal_form(request, form, titulo, action_url):
+    """Modal do PFA (modelo de modais): GET devolve o formulário; POST com erros devolve-o com os erros."""
+    html = render_to_string('gestao/em/secform/formacao/pfa/modals/_form.html',
+                            {'form': form, 'titulo': titulo, 'action_url': action_url}, request=request)
+    return JsonResponse({'success': False, 'html': html}, status=400 if request.method == 'POST' else 200)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_pfa_adicionar(request):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    form = PFAForm(request.POST or None, request.FILES or None)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'PFA adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secform_formacao_pfa"))
-
-    context = {
-        "form": form,
-        "feriados_anuais": feriados_anuais,
-    }
-
-    return render(request, 'gestao/em/secform/formacao/pfa/adicionar.html', context)
+    form = PFAForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _pfa_modal_form(request, form, 'Adicionar PFA', reverse('em_secform_formacao_pfa_adicionar'))
 
 
 @login_required(login_url="/login/")
@@ -526,32 +442,30 @@ def em_secform_formacao_pfa_imprimir(request, pk=None):
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_pfa_editar(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
     pfa = get_object_or_404(PFA, id=pk)
-    form = PFAForm(request.POST or None, request.FILES or None, instance=pfa)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'PFA editado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secform_formacao_pfa"))
-
-    context = {
-        "form": form,
-        "feriados_anuais": feriados_anuais,
-    }
-
-    return render(request, 'gestao/em/secform/formacao/pfa/editar.html', context)
+    form = PFAForm(request.POST or None, instance=pfa)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _pfa_modal_form(request, form, f'Editar PFA {pfa.ano}', reverse('em_secform_formacao_pfa_editar', kwargs={'pk': pk}))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_pfa_apagar(request, pk=None):
-    pfa = get_object_or_404(PFA, id=pk).delete()
-    context = {
-        'pfa': pfa,
-    }
-    return HttpResponseRedirect(reverse("em_secform_formacao_pfa"))
+    """GET: confirmação (ou aviso, se tiver formações em curso); POST: apaga."""
+    pfa = get_object_or_404(PFA, id=pk)
+    com_formacoes = FormacaoEmCurso.objects.filter(pfa__pfa=pfa).count()
+    if request.method == 'POST':
+        if com_formacoes:
+            return JsonResponse({'success': False, 'message': 'O PFA tem formações em curso associadas.'}, status=400)
+        pfa.delete()
+        return JsonResponse({'success': True})
+    html = render_to_string('gestao/em/secform/formacao/pfa/modals/_apagar.html', {
+        'pfa': pfa, 'com_formacoes': com_formacoes,
+        'action_url': reverse('em_secform_formacao_pfa_apagar', kwargs={'pk': pk}),
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html})
 
 
 @login_required(login_url="/login/")
@@ -575,6 +489,8 @@ def em_secform_formacao_pfa_cursos(request, pk=None):
         "pfa_cursos": pfa_cursos,
         "formacao_em_curso": formacao_em_curso,
         "hoje": hoje,
+        # cursos com formações em curso associadas (não se podem apagar)
+        "cursos_com_formacao": set(FormacaoEmCurso.objects.filter(pfa__pfa=pk).values_list("pfa_id", flat=True)),
     }
 
     return render(request, 'gestao/em/secform/formacao/pfa/cursos.html', context)
@@ -602,6 +518,8 @@ def em_secform_formacao_pfa_cursos_editar(request, pk=None, pkk=None):
         "pfa_cursos": pfa_cursos,
         "editar": editar,
         "hoje": hoje,
+        # cursos com formações em curso associadas (não se podem apagar)
+        "cursos_com_formacao": set(FormacaoEmCurso.objects.filter(pfa__pfa=pk).values_list("pfa_id", flat=True)),
     }
 
     return render(request, 'gestao/em/secform/formacao/pfa/cursos.html', context)
@@ -682,6 +600,7 @@ def em_secform_formacao_formacao_em_curso_global(request):
         "formadores": formadores,
         "formacao_em_curso_global": formacao_em_curso_global,
         "ano": ano,
+        "anos_lista": range(2020, ano_atual + 11),
     }
     return render(request, 'gestao/em/secform/formacao/formacao_em_curso/index.html', context)
 
@@ -689,127 +608,89 @@ def em_secform_formacao_formacao_em_curso_global(request):
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_formacao_em_curso_pfa_adicionar(request):
-    pfa = 1
-    feriados_anuais = FeriadosGlobal.objects.all()
+    ultimo = FormacaoEmCurso.objects.order_by('-numero_ordem_mci1_ano', '-numero_ordem_mci1').first()
+    proximo = (ultimo.numero_ordem_mci1 or 0) + 1 if ultimo else 1
+    form = FormacaoEmCursoPFAForm(request.POST or None, initial={'numero_ordem_mci1': proximo})
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _fec_modal_form(request, form, 'Adicionar Curso/Formação', reverse('em_secform_formacao_formacao_em_curso_pfa_adicionar'))
 
-    last = FormacaoEmCurso.objects.order_by('-id').first()
-    hoje = timezone.now().date()
-    nr_formacao = FormacaoEmCurso.objects.all().count()
 
-    if nr_formacao > 0:
-        field_name_numero_ordem_mci1 = 'numero_ordem_mci1'
-        obj_numero_ordem_mci1 = FormacaoEmCurso.objects.all().order_by('-numero_ordem_mci1_ano', '-numero_ordem_mci1').first()
-        field_object_numero_ordem_mci1 = FormacaoEmCurso._meta.get_field(field_name_numero_ordem_mci1)
-        numero_ordem_mci1 = field_object_numero_ordem_mci1.value_from_object(obj_numero_ordem_mci1)
-        numero_ordem_mci1_plus_one = numero_ordem_mci1 + 1
-    else:
-        numero_ordem_mci1_plus_one = 0 + 1
-
-    form = FormacaoEmCursoPFAForm(request.POST or None, request.FILES or None)
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Formação em curso (PFA) adicionada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secform_formacao_formacao_em_curso"))
-
-    context = {
-        "pfa": pfa,
-        "feriados_anuais": feriados_anuais,
-        "form": form,
-        "last": last,
-        "hoje": hoje,
-        "numero_ordem_mci1_plus_one": numero_ordem_mci1_plus_one,
-    }
-
-    return render(request, 'gestao/em/secform/formacao/formacao_em_curso/adicionar.html', context)
+def _fec_modal_form(request, form, titulo, action_url):
+    html = render_to_string('gestao/em/secform/formacao/formacao_em_curso/modals/_form.html', {
+        'form': form, 'titulo': titulo, 'action_url': action_url,
+        'periodos': [(form[f'p{n}_modo'], form[f'p{n}_data_inicio'], form[f'p{n}_data_fim'], form[f'p{n}_observacoes']) for n in range(1, 11)],
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html}, status=400 if request.method == 'POST' else 200)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_formacao_em_curso_editar(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    formacao_em_curso = get_object_or_404(FormacaoEmCurso, id=pk)
-    form = FormacaoEmCursoPFAForm(request.POST or None, request.FILES or None, instance=formacao_em_curso)
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Formação em curso editada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secform_formacao_formacao_em_curso"))
-
-    context = {
-        "feriados_anuais": feriados_anuais,
-        "formacao_em_curso": formacao_em_curso,
-        "form": form,
-    }
-
-    return render(request, 'gestao/em/secform/formacao/formacao_em_curso/editar.html', context)
+    formacao = get_object_or_404(FormacaoEmCurso, id=pk)
+    form = FormacaoEmCursoPFAForm(request.POST or None, instance=formacao)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _fec_modal_form(request, form, f'Editar formação {formacao.codigo_curso}/{formacao.ano}',
+                           reverse('em_secform_formacao_formacao_em_curso_editar', kwargs={'pk': pk}))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_formacao_em_curso_formadores(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    formacao = get_object_or_404(FormacaoEmCurso, id=pk)
-    modulos = Modulos.objects.all()
-    formadores = FormacaoEmCursoFormadores.objects.all().order_by('formador_interno__formador__user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-    form = FormacaoEmCursoFormadoresForm(request.POST or None, request.FILES or None, initial={'formacao_em_curso': pk})
-
-    if form.is_valid():
+    """Modal dos formadores: lista + adicionar."""
+    formacao = get_object_or_404(FormacaoEmCurso.objects.select_related('pfa__oferta_formativa'), id=pk)
+    form = FormacaoEmCursoFormadoresForm(request.POST or None, initial={'formacao_em_curso': pk})
+    if request.method == 'POST' and form.is_valid():
         instance = form.save(commit=False)
+        instance.formacao_em_curso = formacao
         instance.save()
         form.save_m2m()
-        messages.success(request, 'Formador adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secform_formacao_formacao_em_curso_formadores", kwargs={'pk': pk}))
+        return JsonResponse({'success': True, 'seguinte': reverse('em_secform_formacao_formacao_em_curso_formadores', kwargs={'pk': pk})})
+    return _fec_modal_formadores(request, formacao, form, reverse('em_secform_formacao_formacao_em_curso_formadores', kwargs={'pk': pk}))
 
-    context = {
-        "feriados_anuais": feriados_anuais,
-        "formacao": formacao,
-        "modulos": modulos,
-        "formadores": formadores,
-        "form": form,
-    }
 
-    return render(request, 'gestao/em/secform/formacao/formacao_em_curso/formadores.html', context)
+def _fec_modal_formadores(request, formacao, form, action_url, editar=False, apagar=None):
+    formadores = (FormacaoEmCursoFormadores.objects.filter(formacao_em_curso=formacao)
+                  .select_related('formador_interno__formador', 'formador_externo').prefetch_related('modulos')
+                  .order_by('formador_interno__formador__user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa'))
+    oferta_id = formacao.pfa.oferta_formativa_id if formacao.pfa_id else None
+    selecionados = set(int(x) for x in (form['modulos'].value() or []) if str(x).isdigit()) if form is not None else set()
+    html = render_to_string('gestao/em/secform/formacao/formacao_em_curso/modals/_formadores.html', {
+        'formacao': formacao, 'formadores': formadores, 'form': form, 'editar': editar, 'apagar': apagar,
+        'action_url': action_url, 'modulos': Modulos.objects.filter(oferta_formativa_id=oferta_id).order_by('codigo') if oferta_id else [],
+        'modulos_selecionados': selecionados,
+        'url_lista': reverse('em_secform_formacao_formacao_em_curso_formadores', kwargs={'pk': formacao.pk}),
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html}, status=400 if request.method == 'POST' else 200)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_formacao_em_curso_formadores_editar(request, pk=None, pkk=None):
-    editar = 1
-    feriados_anuais = FeriadosGlobal.objects.all()
-    formacao = get_object_or_404(FormacaoEmCurso, id=pk)
-    formador_editar = get_object_or_404(FormacaoEmCursoFormadores, formacao_em_curso_id=pk, id=pkk)
-    modulos = Modulos.objects.all()
-    formadores = FormacaoEmCursoFormadores.objects.all().order_by('formador_interno__formador__user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-    form = FormacaoEmCursoFormadoresForm(request.POST or None, request.FILES or None, instance=formador_editar)
-
-    if form.is_valid():
+    formacao = get_object_or_404(FormacaoEmCurso.objects.select_related('pfa__oferta_formativa'), id=pk)
+    formador = get_object_or_404(FormacaoEmCursoFormadores, formacao_em_curso_id=pk, id=pkk)
+    form = FormacaoEmCursoFormadoresForm(request.POST or None, instance=formador)
+    if request.method == 'POST' and form.is_valid():
         instance = form.save(commit=False)
+        instance.formacao_em_curso = formacao
         instance.save()
         form.save_m2m()
-        messages.success(request, 'Formador editado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secform_formacao_formacao_em_curso_formadores", kwargs={'pk': pk}))
-
-    context = {
-        "editar": editar,
-        "feriados_anuais": feriados_anuais,
-        "formacao": formacao,
-        "modulos": modulos,
-        "formadores": formadores,
-        "form": form,
-    }
-
-    return render(request, 'gestao/em/secform/formacao/formacao_em_curso/formadores.html', context)
+        return JsonResponse({'success': True, 'seguinte': reverse('em_secform_formacao_formacao_em_curso_formadores', kwargs={'pk': pk})})
+    return _fec_modal_formadores(request, formacao, form, reverse('em_secform_formacao_formacao_em_curso_formadores_editar', kwargs={'pk': pk, 'pkk': pkk}), editar=True)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_formacao_em_curso_formadores_apagar(request, pk=None, pkk=None):
-    formador_apagar = get_object_or_404(FormacaoEmCursoFormadores, formacao_em_curso_id=pk, id=pkk).delete()
-    context = {
-        'formador_apagar': formador_apagar,
-    }
-    return HttpResponseRedirect(reverse("em_secform_formacao_formacao_em_curso_formadores", kwargs={'pk': pk}))
+    formacao = get_object_or_404(FormacaoEmCurso.objects.select_related('pfa__oferta_formativa'), id=pk)
+    formador = get_object_or_404(FormacaoEmCursoFormadores, formacao_em_curso_id=pk, id=pkk)
+    if request.method == 'POST':
+        formador.delete()
+        return JsonResponse({'success': True, 'seguinte': reverse('em_secform_formacao_formacao_em_curso_formadores', kwargs={'pk': pk})})
+    return _fec_modal_formadores(request, formacao, None, reverse('em_secform_formacao_formacao_em_curso_formadores_apagar', kwargs={'pk': pk, 'pkk': pkk}), apagar=formador)
 
 
 @login_required(login_url="/login/")
@@ -845,11 +726,19 @@ def em_secform_formacao_formacao_em_curso_imprimir(request, pk=None):
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_formacao_em_curso_apagar(request, pk=None):
-    formacao = get_object_or_404(FormacaoEmCurso, id=pk).delete()
-    context = {
-        'formacao': formacao,
-    }
-    return HttpResponseRedirect(reverse("em_secform_formacao_formacao_em_curso"))
+    """GET: confirmação (ou aviso, se ainda tiver formadores); POST: apaga."""
+    formacao = get_object_or_404(FormacaoEmCurso.objects.select_related('pfa__oferta_formativa'), id=pk)
+    n_formadores = FormacaoEmCursoFormadores.objects.filter(formacao_em_curso=formacao).count()
+    if request.method == 'POST':
+        if n_formadores:
+            return JsonResponse({'success': False, 'message': 'A formação ainda tem formadores associados.'}, status=400)
+        formacao.delete()
+        return JsonResponse({'success': True})
+    html = render_to_string('gestao/em/secform/formacao/formacao_em_curso/modals/_apagar.html', {
+        'formacao': formacao, 'n_formadores': n_formadores,
+        'action_url': reverse('em_secform_formacao_formacao_em_curso_apagar', kwargs={'pk': pk}),
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html})
 
 
 @login_required(login_url="/login/")
@@ -4140,7 +4029,7 @@ def _preview_certificado(request, pk, pkk, pkkk, melhor_classificado=False):
             assinatura_nome, assinatura_posto = entidade.outro_nome, entidade.outro_posto
     if not assinatura_nome or not assinatura_posto:
         erros.append('Configure o nome e o posto da entidade que assina os certificados.')
-    modulos = list(Modulos.objects.filter(oferta_formativa=oferta).order_by('codigo', 'pk'))
+    modulos = list(Modulos.objects.filter(oferta_formativa=oferta).order_by('area_curricular_formacao', 'codigo', 'pk'))
     campos_horas = ('tempo_formacao_diurno_teoria', 'tempo_formacao_diurno_pratica',
                     'tempo_formacao_noturno_teoria', 'tempo_formacao_noturno_pratica', 'tempo_formacao_nao_presencial')
     totais = [sum(getattr(m, campo) or 0 for m in modulos) for campo in campos_horas]
@@ -4165,8 +4054,8 @@ def em_secform_formandos_formando_diploma_certificado_melhor_classificado_geral(
 def em_secform_formandos_formando_diploma_certificado_melhor_classificado_complementar(request, pk=None, pkk=None, pkkk=None):
     complementar = 1
     formando = get_object_or_404(PessoaVinculada, user=pk)
-    formando_em_curso = get_object_or_404(FormandosFormacaoEmCurso, user=pk)
     diploma_certificado = get_object_or_404(FormandosFormacaoEmCurso, user=pk, formacao_em_curso=pkk)
+    formando_em_curso = diploma_certificado  # a inscrição deste curso (o formando pode ter várias)
     entidade_que_assina = get_object_or_404(EntidadeAssinaCertificados, id=1)
 
     oferta = get_object_or_404(OfertaFormativa, id=pkkk)
@@ -4204,7 +4093,7 @@ def em_secform_formandos_formando_diploma_certificado_melhor_classificado_comple
 def em_secform_formandos_formando_diploma_certificado_melhor_classificado_basica(request, pk=None, pkk=None, pkkk=None):
     formando = get_object_or_404(PessoaVinculada, user=pk)
     diploma_certificado = get_object_or_404(FormandosFormacaoEmCurso, user=pk, formacao_em_curso=pkk)
-    formando_em_curso = get_object_or_404(FormandosFormacaoEmCurso, user=pk)
+    formando_em_curso = diploma_certificado  # a inscrição deste curso (o formando pode ter várias)
     nome_cmdt = get_object_or_404(NomeEntidadeGuiasMarcha, id=1)
     posto_cmdt = "Cor Tm (Engº)"
 
@@ -4475,133 +4364,196 @@ def em_secform_formadores(request):
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 def em_secform_formadores_bolsa_formadores(request):
-    formadores_internos = FormadoresInternos.objects.all().order_by('formador__user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-    formadores_externos = FormadoresExternos.objects.all()
+    FormadoresInternos.sincronizar_estado()
+    formadores_internos = (FormadoresInternos.objects.all()
+                           .select_related('formador__user__pessoa_vinculada_foto', 'formador__user__pessoa_vinculada_identificacao__posto_categoria_civil',
+                                           'formador__user__pessoa_vinculada_identificacao__forma_prestacao_servico', 'formador__user__pessoa_vinculada_identificacao__situacao_atual', 'formador__user__pessoa_vinculada_carreira_qualificacao__arma_servico')
+                           .prefetch_related('gabinete', 'formador__user__pessoa_vinculada_impedimento_funcao_cargo__funcao__dependencia')
+                           .order_by('-ativo', 'formador__user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa'))
+    formadores_externos = FormadoresExternos.objects.all().order_by('-ativo', 'nome')
+    estado = request.GET.get('estado', 'ativos')
+    if estado not in ('ativos', 'inativos', 'todos'):
+        estado = 'ativos'
+    if estado != 'todos':
+        formadores_internos = formadores_internos.filter(ativo=(estado == 'ativos'))
+        formadores_externos = formadores_externos.filter(ativo=(estado == 'ativos'))
     context = {
         "formadores_internos": formadores_internos,
-        "formadores_externos": formadores_externos
+        "formadores_externos": formadores_externos,
+        "estado": estado,
     }
     return render(request, 'gestao/em/secform/formadores/bolsa_formadores/index.html', context)
+
+
+def _bolsa_modal_form(request, form, titulo, action_url, tipo):
+    html = render_to_string('gestao/em/secform/formadores/bolsa_formadores/modals/_form.html', {
+        'form': form, 'titulo': titulo, 'action_url': action_url, 'tipo': tipo,
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html}, status=400 if request.method == 'POST' else 200)
+
+
+def _bolsa_modal_apagar(request, formador, nome, action_url, n_atribuicoes):
+    html = render_to_string('gestao/em/secform/formadores/bolsa_formadores/modals/_apagar.html', {
+        'formador': formador, 'nome': nome, 'action_url': action_url, 'n_atribuicoes': n_atribuicoes,
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html})
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formadores_bolsa_formadores_internos_adicionar(request):
-    adicionar = 1
     form = FormadoresInternosForm(request.POST or None, request.FILES or None)
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        form.save_m2m()
-        messages.success(request, 'Formador Interno adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secform_formadores_bolsa_formadores"))
-
-    context = {
-        "adicionar": adicionar,
-        "form": form,
-    }
-
-    return render(request, 'gestao/em/secform/formadores/bolsa_formadores/interno.html', context)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _bolsa_modal_form(request, form, 'Adicionar formador interno', reverse('em_secform_formadores_bolsa_formadores_internos_adicionar'), 'interno')
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formadores_bolsa_formadores_internos_editar(request, pk=None):
-    editar = 1
     formador = get_object_or_404(FormadoresInternos, id=pk)
     form = FormadoresInternosForm(request.POST or None, request.FILES or None, instance=formador)
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        form.save_m2m()
-        messages.success(request, 'Formador Interno editado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secform_formadores_bolsa_formadores"))
-
-    context = {
-        "editar": editar,
-        "form": form,
-    }
-
-    return render(request, 'gestao/em/secform/formadores/bolsa_formadores/interno.html', context)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _bolsa_modal_form(request, form, 'Editar formador interno', reverse('em_secform_formadores_bolsa_formadores_internos_editar', kwargs={'pk': pk}), 'interno')
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formadores_bolsa_formadores_internos_apagar(request, pk=None):
-    formador_interno = get_object_or_404(FormadoresInternos, id=pk).delete()
-    context = {
-        'formador_interno': formador_interno,
-    }
-    return HttpResponseRedirect(reverse("em_secform_formadores_bolsa_formadores"))
+    formador = get_object_or_404(FormadoresInternos, id=pk)
+    if request.method == 'POST':
+        formador.delete()
+        return JsonResponse({'success': True})
+    n = FormacaoEmCursoFormadores.objects.filter(formador_interno=formador).count() + FormacaoEmCurso.objects.filter(diretor_curso=formador).count()
+    return _bolsa_modal_apagar(request, formador, str(formador.formador), reverse('em_secform_formadores_bolsa_formadores_internos_apagar', kwargs={'pk': pk}), n)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formadores_bolsa_formadores_externos_adicionar(request):
-    adicionar = 1
     form = FormadoresExternosForm(request.POST or None, request.FILES or None)
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        form.save_m2m()
-        messages.success(request, 'Formador Externo adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secform_formadores_bolsa_formadores"))
-
-    context = {
-        "adicionar": adicionar,
-        "form": form,
-    }
-
-    return render(request, 'gestao/em/secform/formadores/bolsa_formadores/externo.html', context)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _bolsa_modal_form(request, form, 'Adicionar formador externo', reverse('em_secform_formadores_bolsa_formadores_externos_adicionar'), 'externo')
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formadores_bolsa_formadores_externos_editar(request, pk=None):
-    editar = 1
     formador = get_object_or_404(FormadoresExternos, id=pk)
     form = FormadoresExternosForm(request.POST or None, request.FILES or None, instance=formador)
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        form.save_m2m()
-        messages.success(request, 'Formador Externo editado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secform_formadores_bolsa_formadores"))
-
-    context = {
-        "editar": editar,
-        "form": form,
-    }
-
-    return render(request, 'gestao/em/secform/formadores/bolsa_formadores/externo.html', context)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _bolsa_modal_form(request, form, 'Editar formador externo', reverse('em_secform_formadores_bolsa_formadores_externos_editar', kwargs={'pk': pk}), 'externo')
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formadores_bolsa_formadores_externos_apagar(request, pk=None):
-    apagar = 1
-    formador_externo = get_object_or_404(FormadoresExternos, id=pk)
+    formador = get_object_or_404(FormadoresExternos, id=pk)
     if request.method == 'POST':
-        formador_externo.delete()
-        messages.success(request, 'Formador Externo apagado com sucesso!')
-        return HttpResponseRedirect(
-            reverse("em_secform_formadores_bolsa_formadores"))
+        formador.delete()
+        return JsonResponse({'success': True})
+    n = FormacaoEmCursoFormadores.objects.filter(formador_externo=formador).count()
+    return _bolsa_modal_apagar(request, formador, formador.nome or '', reverse('em_secform_formadores_bolsa_formadores_externos_apagar', kwargs={'pk': pk}), n)
 
-    context = {
-        "apagar": apagar,
-        "formador_externo": formador_externo,
-    }
-
-    return render(request, 'gestao/em/secform/formadores/bolsa_formadores/externo.html', context)
-
-
-# FORMADORES - GABINETES
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 def em_secform_formadores_gabinetes(request):
-    context = {}
+    gabinetes = (SecFormGabinete.objects.all()
+                 .annotate(n_formadores=Count('formadores_internos', distinct=True), n_ofertas=Count('oferta_formativa_gabinete', distinct=True)))
+    context = {
+        'gabinetes': gabinetes,
+    }
     return render(request, 'gestao/em/secform/formadores/gabinetes/index.html', context)
+
+
+def _gabinete_modal(request, form, titulo, action_url, subtitulo=''):
+    html = render_to_string('gestao/em/secform/formadores/gabinetes/modals/_form.html', {
+        'form': form, 'titulo': titulo, 'subtitulo': subtitulo, 'action_url': action_url,
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html}, status=400 if request.method == 'POST' else 200)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+def em_secform_formadores_gabinetes_adicionar(request):
+    form = SecFormGabineteForm(request.POST or None, initial={'ordem': (SecFormGabinete.objects.aggregate(m=Max('ordem'))['m'] or 0) + 1})
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _gabinete_modal(request, form, 'Adicionar gabinete', reverse('em_secform_formadores_gabinetes_adicionar'))
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+def em_secform_formadores_gabinetes_editar(request, pk=None):
+    gabinete = get_object_or_404(SecFormGabinete, id=pk)
+    form = SecFormGabineteForm(request.POST or None, instance=gabinete)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _gabinete_modal(request, form, 'Editar gabinete', reverse('em_secform_formadores_gabinetes_editar', kwargs={'pk': pk}))
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+def em_secform_formadores_gabinetes_formadores(request, pk=None):
+    """Modal com os formadores internos do gabinete: Adicionar e Retirar (com confirmação); o modal mantém-se aberto."""
+    gabinete = get_object_or_404(SecFormGabinete, id=pk)
+    action_url = reverse('em_secform_formadores_gabinetes_formadores', kwargs={'pk': pk})
+    mensagem = ''
+    if request.method == 'GET' and request.GET.get('confirmar'):
+        alvo = get_object_or_404(gabinete.formadores_internos, pk=request.GET.get('confirmar'))
+        nome = str(alvo.formador.nim_posto_forma_arma_nome_completo if alvo.formador_id else alvo)
+        html = render_to_string('gestao/em/secform/formadores/gabinetes/modals/_retirar.html', {
+            'gabinete': gabinete, 'nome': nome, 'id': alvo.pk, 'action_url': action_url,
+        }, request=request)
+        return JsonResponse({'success': False, 'html': html})
+    if request.method == 'POST':
+        acao = request.POST.get('acao')
+        if acao == 'adicionar':
+            ids = request.POST.getlist('formadores')
+            for formador in FormadoresInternos.objects.filter(pk__in=ids):
+                formador.gabinete.add(gabinete)
+            mensagem = f'{len(ids)} formador(es) adicionado(s).' if ids else ''
+        elif acao == 'retirar':
+            for formador in FormadoresInternos.objects.filter(pk=request.POST.get('id')):
+                formador.gabinete.remove(gabinete)
+            mensagem = 'Formador retirado do gabinete.'
+
+    formadores = gabinete.formadores_internos.select_related('formador__user__pessoa_vinculada_identificacao__posto_categoria_civil', 'formador__user__pessoa_vinculada_foto'
+                                                            ).order_by('-ativo', 'formador__user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
+    # para adicionar: formadores ativos da Bolsa que ainda não estão no gabinete
+    formadores_livres = (FormadoresInternos.objects.filter(ativo=True).exclude(pk__in=formadores.values('pk'))
+                         .select_related('formador__user__pessoa_vinculada_identificacao__posto_categoria_civil')
+                         .order_by('formador__user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa'))
+    html = render_to_string('gestao/em/secform/formadores/gabinetes/modals/_lista.html', {
+        'gabinete': gabinete, 'formadores': formadores, 'formadores_livres': formadores_livres,
+        'mensagem': mensagem, 'action_url': action_url,
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+def em_secform_formadores_gabinetes_apagar(request, pk=None):
+    gabinete = get_object_or_404(SecFormGabinete, id=pk)
+    n_ofertas = gabinete.oferta_formativa_gabinete.count()
+    if request.method == 'POST' and not n_ofertas:
+        gabinete.delete()
+        return JsonResponse({'success': True})
+    html = render_to_string('gestao/em/secform/formadores/gabinetes/modals/_apagar.html', {
+        'gabinete': gabinete, 'n_ofertas': n_ofertas, 'n_formadores': gabinete.formadores_internos.count(),
+        'action_url': reverse('em_secform_formadores_gabinetes_apagar', kwargs={'pk': pk}),
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html})
 
 
 # CERTIFICAÇÕES
@@ -4609,80 +4561,67 @@ def em_secform_formadores_gabinetes(request):
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 def em_secform_formadores_certificacoes(request):
-    formadores_internos = FormadoresInternos.objects.all().order_by('formador__user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-    formadores_externos = FormadoresExternos.objects.all()
-
+    estado = request.GET.get('estado', 'ativos')
+    if estado not in ('ativos', 'inativos', 'todos'):
+        estado = 'ativos'
+    formadores_internos = (FormadoresInternos.objects.all()
+                           .select_related('formador__user__pessoa_vinculada_foto')
+                           .prefetch_related('gabinete', 'formador__user__pessoa_vinculada_certificacoes__certificacao')
+                           .order_by('formador__user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa'))
+    if estado == 'ativos':
+        formadores_internos = formadores_internos.filter(ativo=True)
+    elif estado == 'inativos':
+        formadores_internos = formadores_internos.filter(ativo=False)
     context = {
         "formadores_internos": formadores_internos,
-        "formadores_externos": formadores_externos
+        "estado": estado,
     }
     return render(request, 'gestao/em/secform/formadores/certificacoes/index.html', context)
+
+
+def _certificacao_modal_form(request, form, user, titulo, action_url):
+    html = render_to_string('gestao/em/secform/formadores/certificacoes/modals/_form.html', {
+        'form': form, 'pessoa': getattr(user, 'pessoa_vinculada', None), 'user_formador': user,
+        'titulo': titulo, 'action_url': action_url,
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html}, status=400 if request.method == 'POST' else 200)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 def em_secform_formadores_certificacoes_adicionar(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    carreira_certificacoes = PessoaVinculadaCarreiraCertificacoes.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
     form = PessoaVinculadaCarreiraCertificacoesForm(request.POST or None, request.FILES or None, initial={'user': pk})
-    if form.is_valid():
+    if request.method == 'POST' and form.is_valid():
         instance = form.save(commit=False)
+        instance.user = user
         instance.save()
-        messages.success(request, 'Certificação adicionada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secform_formadores_certificacoes"))
-
-    context = {
-        "user": user,
-        'pessoa_vinculada': pessoa_vinculada,
-        "form": form,
-        "carreira_certificacoes": carreira_certificacoes,
-        "feriados_anuais": feriados_anuais,
-    }
-
-    return render(request, 'gestao/em/secform/formadores/certificacoes/adicionar.html', context)
+        return JsonResponse({'success': True})
+    return _certificacao_modal_form(request, form, user, 'Adicionar certificação',
+                                    reverse('em_secform_formadores_certificacoes_adicionar', kwargs={'pk': pk}))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 def em_secform_formadores_certificacoes_editar(request, pk=None, pkk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    carreira_certificacoes = PessoaVinculadaCarreiraCertificacoes.objects.all()
     user = get_object_or_404(User, id=pk)
-    certificacao = get_object_or_404(PessoaVinculadaCarreiraCertificacoes, id=pkk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
+    certificacao = get_object_or_404(PessoaVinculadaCarreiraCertificacoes, id=pkk, user=user)
     form = PessoaVinculadaCarreiraCertificacoesForm(request.POST or None, request.FILES or None, instance=certificacao, initial={'user': pk})
-    if form.is_valid():
+    if request.method == 'POST' and form.is_valid():
         instance = form.save(commit=False)
+        instance.user = user
         instance.save()
-        messages.success(request, 'Certificação editada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secform_formadores_certificacoes"))
-
-    context = {
-        "user": user,
-        'pessoa_vinculada': pessoa_vinculada,
-        "form": form,
-        "carreira_certificacoes": carreira_certificacoes,
-        "feriados_anuais": feriados_anuais,
-    }
-
-    return render(request, 'gestao/em/secform/formadores/certificacoes/editar.html', context)
+        return JsonResponse({'success': True})
+    return _certificacao_modal_form(request, form, user, 'Editar certificação',
+                                    reverse('em_secform_formadores_certificacoes_editar', kwargs={'pk': pk, 'pkk': pkk}))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formadores_certificacoes_apagar(request, pk=None, pkk=None):
-    user = get_object_or_404(User, id=pk)
-    certificacao = get_object_or_404(PessoaVinculadaCarreiraCertificacoes, user=pk, id=pkk).delete()
-    context = {
-        'user': user,
-        'certificacao': certificacao,
-    }
+    get_object_or_404(PessoaVinculadaCarreiraCertificacoes, user=pk, id=pkk).delete()
     return HttpResponseRedirect(reverse("em_secform_formadores_certificacoes"))
 
-
-# CERTIFICAÇÕES - GESTÃO
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')

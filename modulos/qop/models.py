@@ -240,8 +240,6 @@ class QOPResumoThreshold(models.Model):
         return f"{self.valor_minimo}% - {self.valor_maximo}%"
 
 
-
-
 class SubunidadeCorrespondenciaQOP(models.Model):
     class Meta:
         ordering = ['subunidade__ordem']

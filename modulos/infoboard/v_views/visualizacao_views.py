@@ -11,6 +11,7 @@ from openpyxl import load_workbook
 
 from modulos.infoboard.models import *
 from modulos.gestao.filters import *
+import datetime as _dt  # módulo (as importações com * acima trazem a classe datetime com o mesmo nome)
 
 
 # ============================================================
@@ -142,10 +143,10 @@ def get_infoboard_escalas_servico_context():
         if value is None or value == "":
             return None, 1
 
-        if isinstance(value, datetime.datetime):
+        if isinstance(value, _dt.datetime):
             return value.date(), 0
 
-        if isinstance(value, datetime.date):
+        if isinstance(value, _dt.date):
             return value, 0
 
         return None, 1

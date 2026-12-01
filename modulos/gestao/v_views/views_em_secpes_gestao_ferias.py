@@ -4,10 +4,11 @@ from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_em_secpes_pessoal_sarg_pessoal
 from django.db.models import Q
 from django.db.models import Prefetch
 from django.utils import timezone
+import datetime as _dt  # módulo datetime (o nome datetime vem como classe pelas importações com *)
 
 
 # GESTÃO
@@ -22,7 +23,7 @@ def em_secpes_situacoes_diarias_gestao_ferias_atribuicao_dias(request):
     ano = request.GET.get('ano')
 
     if ano != '' and ano is not None:
-        ano_total = datetime.datetime.strptime(ano, "%Y")
+        ano_total = _dt.datetime.strptime(ano, "%Y")
         ano_escolhido = ano_total.year
     else:
         ano_escolhido = timezone.now().year
@@ -71,7 +72,7 @@ def em_secpes_situacoes_diarias_gestao_ferias_atribuicao_dias(request):
         'int_ano_escolhido': int_ano_escolhido,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/atribuicao_dias.html', context)
+    return render(request, 'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/atribuicao_dias.html', context)
 
 
 @login_required(login_url="/login/")
@@ -330,7 +331,7 @@ def em_secpes_situacoes_diarias_gestao_ferias_resumo_imprimir(request):
     ano = request.GET.get('ano')
 
     if ano != '' and ano is not None:
-        ano_total = datetime.datetime.strptime(ano, "%Y")
+        ano_total = _dt.datetime.strptime(ano, "%Y")
         ano_escolhido = ano_total.year
     else:
         ano_escolhido = timezone.now().year
@@ -370,7 +371,7 @@ def em_secpes_situacoes_diarias_gestao_ferias_resumo_imprimir(request):
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/imprimir.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/imprimir.html',
                   context)
 
 
@@ -380,7 +381,7 @@ def em_secpes_situacoes_diarias_gestao_ferias_resumo_imprimir_gozadas(request):
     ano = request.GET.get('ano')
 
     if ano != '' and ano is not None:
-        ano_total = datetime.datetime.strptime(ano, "%Y")
+        ano_total = _dt.datetime.strptime(ano, "%Y")
         ano_escolhido = ano_total.year
     else:
         ano_escolhido = timezone.now().year
@@ -420,7 +421,7 @@ def em_secpes_situacoes_diarias_gestao_ferias_resumo_imprimir_gozadas(request):
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/imprimir_gozadas.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/imprimir_gozadas.html',
                   context)
 
 
@@ -430,7 +431,7 @@ def em_secpes_situacoes_diarias_gestao_ferias_resumo_imprimir_nao_gozadas(reques
     ano = request.GET.get('ano')
 
     if ano != '' and ano is not None:
-        ano_total = datetime.datetime.strptime(ano, "%Y")
+        ano_total = _dt.datetime.strptime(ano, "%Y")
         ano_escolhido = ano_total.year
     else:
         ano_escolhido = timezone.now().year
@@ -470,7 +471,7 @@ def em_secpes_situacoes_diarias_gestao_ferias_resumo_imprimir_nao_gozadas(reques
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/imprimir_nao_gozadas.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/imprimir_nao_gozadas.html',
                   context)
 
 
@@ -489,7 +490,7 @@ def em_secpes_situacoes_diarias_gestao_ferias_indicacoes(request):
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/indicacoes.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/indicacoes.html',
                   context)
 
 
@@ -509,7 +510,7 @@ def em_secpes_situacoes_diarias_gestao_ferias_indicacoes_adicionar(request):
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/indicacoes_adicionar.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/indicacoes_adicionar.html',
                   context)
 
 
@@ -530,7 +531,7 @@ def em_secpes_situacoes_diarias_gestao_ferias_indicacoes_editar(request, pk=None
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/indicacoes_editar.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/indicacoes_editar.html',
                   context)
 
 
@@ -550,7 +551,7 @@ def em_secpes_situacoes_diarias_gestao_ferias_indicacoes_apagar(request, pk=None
         }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/indicacoes_apagar.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/indicacoes_apagar.html',
                   context)
 
 
@@ -568,7 +569,7 @@ def em_secpes_situacoes_diarias_planeamento_ferias_intervalos(request):
     field_object_minimo_pracas = GestaoEfetivosPlaneamentoFeriasThresholds._meta.get_field(field_name_minimo_pracas)
     minimo_pracas = field_object_minimo_pracas.value_from_object(obj_minimo_pracas)
 
-    intervalos = IntrevaloParaMarcarFerias.objects.all()
+    intervalos = IntrevaloParaMarcarFerias.objects.order_by('-data_hora_inicio', '-id')
     estado_controlo_ferias = get_object_or_404(ControloMarcacaoFerias, id=1)
     form = ControloMarcacaoFeriasForm(request.POST or None, request.FILES or None, instance=estado_controlo_ferias)
     if form.is_valid():
@@ -584,73 +585,66 @@ def em_secpes_situacoes_diarias_planeamento_ferias_intervalos(request):
         'minimo_pracas': minimo_pracas,
     }
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/planeamento_ferias/intervalos.html',
+                  'gestao/comum/situacoes_diarias/gestao/coletivo/planeamento_ferias/intervalos.html',
                   context)
+
+
+MODAIS_PLANEAMENTO = 'gestao/comum/situacoes_diarias/gestao/coletivo/planeamento_ferias/modals/'
+
+
+def _modal_planeamento(request, template, contexto):
+    """Resposta do modelo de modais: {success, html}."""
+    from django.http import JsonResponse
+    from django.template.loader import render_to_string
+    return JsonResponse({'success': False, 'html': render_to_string(MODAIS_PLANEAMENTO + template, contexto, request=request)})
+
+
+def _formulario_intervalo(request, intervalo=None):
+    from django.http import JsonResponse
+    form = IntrevaloParaMarcarFeriasForm(request.POST or None, instance=intervalo)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    if intervalo is None:
+        titulo, url = 'Adicionar intervalo', reverse('em_secpes_situacoes_diarias_planeamento_ferias_intervalos_adicionar')
+    else:
+        titulo, url = 'Editar intervalo', reverse('em_secpes_situacoes_diarias_planeamento_ferias_intervalos_editar', kwargs={'pk': intervalo.pk})
+    return _modal_planeamento(request, '_intervalo.html', {'form': form, 'titulo': titulo, 'action_url': url})
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
 def em_secpes_situacoes_diarias_planeamento_ferias_intervalos_adicionar(request):
-    form = IntrevaloParaMarcarFeriasForm(request.POST or None, request.FILES or None)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Intervalo adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_situacoes_diarias_planeamento_ferias_intervalos"))
-
-    context = {
-        "form": form,
-    }
-    return render(request, 'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/planeamento_ferias/adicionar.html', context)
+    return _formulario_intervalo(request)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
 def em_secpes_situacoes_diarias_planeamento_ferias_intervalos_editar(request, pk=None):
-    intervalo = get_object_or_404(IntrevaloParaMarcarFerias, id=pk)
-
-    form = IntrevaloParaMarcarFeriasForm(request.POST or None, request.FILES or None, instance=intervalo)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Intervalo editado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_situacoes_diarias_planeamento_ferias_intervalos"))
-
-    context = {
-        "form": form,
-    }
-    return render(request, 'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/planeamento_ferias/editar.html', context)
+    return _formulario_intervalo(request, get_object_or_404(IntrevaloParaMarcarFerias, id=pk))
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
 def em_secpes_situacoes_diarias_planeamento_ferias_percentagens_editar(request):
+    from django.http import JsonResponse
     percentagens = get_object_or_404(GestaoEfetivosPlaneamentoFeriasThresholds, id=1)
-
-    form = GestaoEfetivosPlaneamentoFeriasThresholdsForm(request.POST or None, request.FILES or None, instance=percentagens)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, '')
-        return HttpResponseRedirect(
-            reverse("em_secpes_situacoes_diarias_planeamento_ferias_intervalos"))
-
-    context = {
-        "form": form,
-    }
-    return render(request, 'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/planeamento_ferias/percentagens_editar.html', context)
+    form = GestaoEfetivosPlaneamentoFeriasThresholdsForm(request.POST or None, instance=percentagens)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return JsonResponse({'success': True})
+    return _modal_planeamento(request, '_percentagens.html', {'form': form})
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
 def em_secpes_situacoes_diarias_planeamento_ferias_intervalos_apagar(request, pk=None):
-    if pk is not None:
-        get_object_or_404(IntrevaloParaMarcarFerias, id=pk).delete()
-        messages.success(request, 'Intervalo apagado com sucesso!')
-    return HttpResponseRedirect(reverse("em_secpes_situacoes_diarias_planeamento_ferias_intervalos"))
+    from django.http import JsonResponse
+    intervalo = get_object_or_404(IntrevaloParaMarcarFerias, id=pk)
+    if request.method == 'POST':
+        intervalo.delete()
+        return JsonResponse({'success': True})
+    return _modal_planeamento(request, '_apagar.html', {'intervalo': intervalo})
 
 
 @login_required(login_url="/login/")
@@ -659,7 +653,7 @@ def em_secpes_situacoes_diarias_gestao_ferias_resumo_imprimir(request):
     ano = request.GET.get('ano')
 
     if ano != '' and ano is not None:
-        ano_total = datetime.datetime.strptime(ano, "%Y")
+        ano_total = _dt.datetime.strptime(ano, "%Y")
         ano_escolhido = ano_total.year
         ano_escolhido_limpo = ano
     else:
@@ -697,4 +691,4 @@ def em_secpes_situacoes_diarias_gestao_ferias_resumo_imprimir(request):
         'ano_escolhido_limpo': ano_escolhido_limpo,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/resumo_imprimir.html', context)
+    return render(request, 'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/resumo_imprimir.html', context)

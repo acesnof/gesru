@@ -3,7 +3,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_GET
 
 from modulos.administracao.views.views_ficha_individual import resposta_ficha_individual
-from modulos.gestao.decorators import admin_em_secpes_pessoal_sarg_pessoal
+from modulos.permissoes import admin_em_secpes_pessoal_sarg_pessoal
 from modulos.pessoas.vinculadas.models import PessoaVinculada
 
 

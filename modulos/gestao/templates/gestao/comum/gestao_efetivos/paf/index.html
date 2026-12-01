@@ -1,0 +1,234 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static perfil_secretaria %}
+
+{% block content %}
+    {% secretaria_da_pagina as secretaria %}
+    <style>
+        .paf-barra :is(.form-control, .form-select, .btn, .badge[role="status"]) { min-height: 32px; }
+        #tabelaPafSubunidade td { font-size: .75rem; }
+        #tabelaPafSubunidade tr.paf-linha:has(.paf-selecionar:checked) > td { background: rgba(var(--ins-primary-rgb), .07); }
+        #tabelaPafSubunidade .paf-foto { width: 34px; height: 34px; object-fit: cover; border-radius: 4px; }
+    </style>
+
+    <div class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto text-uppercase">{{ secretaria.titulo }}</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    {% include "gestao/comum/pessoas_vinculadas/_percurso_secretaria.html" %}
+                    <li class="breadcrumb-item"><a href="{{ secretaria.url }}gestao_efetivos/">Gestão de Efetivos</a></li>
+                    <li class="breadcrumb-item active"><strong>Provas de Aptidão Física</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title h5 mb-0">Provas de aptidão física</h2>
+                        <small class="text-muted">Perfis PAF do pessoal ativo da subunidade · os resultados são registados pela EFM</small>
+                    </div>
+                    <div class="card-body">
+                        <form method="get" class="paf-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                            <select class="form-select form-select-sm" name="ano" aria-label="Ano" style="width: auto;" onchange="this.form.submit()">
+                                {% for y in anos %}<option value="{{ y }}" {% if y == ano %}selected{% endif %}>{{ y }}</option>{% endfor %}
+                            </select>
+                            <select class="form-select form-select-sm" name="semestre" aria-label="Semestre" style="width: auto;" onchange="this.form.submit()">
+                                <option value="1" {% if semestre == "1" %}selected{% endif %}>1.º semestre</option>
+                                <option value="2" {% if semestre == "2" %}selected{% endif %}>2.º semestre</option>
+                            </select>
+                            {% if subunidades %}
+                                <select class="form-select form-select-sm" id="pafSubunidade" aria-label="Subunidade" style="width: auto;">
+                                    <option value="">Todas as subunidades</option>
+                                    {% for s in subunidades %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+                                </select>
+                            {% endif %}
+                            <select class="form-select form-select-sm" id="pafPerfil" aria-label="Perfil PAF" style="width: auto;">
+                                <option value="">Com e sem perfil</option>
+                                <option value="sim">Com perfil</option>
+                                <option value="nao">Sem perfil</option>
+                            </select>
+                            <div class="input-group input-group-sm unidade-campo-pesquisa" style="flex: 1 1 16rem; max-width: 26rem;">
+                                <span class="input-group-text"><i class="ti ti-search" aria-hidden="true"></i></span>
+                                <input type="text" id="pafPesquisa" class="form-control form-control-sm" placeholder="Pesquisa rápida..." aria-label="Pesquisa rápida" autocomplete="off">
+                            </div>
+                            <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" id="pafLimpar"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                            <span id="pafContador" class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status"></span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <span class="badge badge-soft-primary fs-sm fw-normal d-inline-flex align-items-center" style="min-height: 32px;">{{ total_com_perfil }} de {{ total }} com perfil</span>
+                                <button type="button" class="btn btn-soft-danger btn-sm js-paf-modal" id="pafAtribuirMassa" disabled><i class="ti ti-users-plus me-1" aria-hidden="true"></i>Atribuir perfil (<span id="pafSelecionados">0</span>)</button>
+                            </div>
+                        </form>
+
+                        <div class="table-responsive">
+                            <table id="tabelaPafSubunidade" class="table table-sm table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                <tr>
+                                    <th style="width: 1%;"><input class="form-check-input" type="checkbox" id="pafSelecionarTodas" aria-label="Selecionar todos os visíveis sem perfil"></th>
+                                    <th style="width: 1%;"><span class="visually-hidden">Foto</span></th>
+                                    <th>Identificação</th>
+                                    <th>Subunidade</th>
+                                    <th>Situação diária</th>
+                                    <th class="text-center">Perfil</th>
+                                    <th class="text-center">Dispensado</th>
+                                    <th>Obs. subunidade</th>
+                                    <th class="text-center">Estado</th>
+                                    <th class="text-center">Data</th>
+                                    <th class="text-center">Classificação</th>
+                                    <th class="text-end" style="width: 1%;"><span class="visually-hidden">Ações</span></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for linha in linhas %}
+                                    {% with p=linha.pessoa paf=linha.paf sd=linha.situacao %}
+                                    <tr class="paf-linha" data-subunidade="{{ p.user.pessoa_vinculada_colocacao.subunidade.abreviatura }}" data-perfil="{% if paf %}sim{% else %}nao{% endif %}">
+                                        <td>{% if paf %}{% else %}<input class="form-check-input paf-selecionar" type="checkbox" value="{{ p.user_id }}" aria-label="Selecionar {{ p.user.username }}">{% endif %}</td>
+                                        <td>
+                                            {% if p.user.pessoa_vinculada_foto.foto %}<img class="paf-foto" src="/mediafiles/{{ p.user.pessoa_vinculada_foto.foto }}" alt="">{% else %}<img class="paf-foto" src="{% static 'img/fotos/user.png' %}" alt="">{% endif %}
+                                        </td>
+                                        <td>{{ p.nim_posto_forma_arma_nome_completo }}</td>
+                                        <td class="text-nowrap">{{ p.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna|default:"" }}</td>
+                                        <td{% if sd %} title="{{ sd.periodo }}{% if sd.observacoes %} - {{ sd.observacoes }}{% endif %}"{% endif %}>
+                                            {% if sd %}<span class="badge {% if sd.presente %}badge-soft-success{% else %}badge-soft-warning{% endif %}">{{ sd.situacao }}{% if sd.tipo %} {{ sd.tipo }}{% endif %}</span>{% endif %}
+                                        </td>
+                                        <td class="text-center">{% if paf %}<span class="badge badge-soft-success">Sim</span>{% else %}<span class="badge badge-soft-danger">Não</span>{% endif %}</td>
+                                        <td class="text-center">{% if paf.dispensa %}<span class="badge badge-soft-warning">Sim</span>{% endif %}</td>
+                                        <td class="small text-muted">{{ paf.observacoes_subunidade|default:"" }}</td>
+                                        <td class="text-center">{% if paf %}{% if paf.realizacao %}<span class="badge badge-soft-success">Realizadas</span>{% else %}<span class="badge badge-soft-danger">Não realizadas</span>{% endif %}{% endif %}</td>
+                                        <td class="text-center text-nowrap">{{ paf.data|date:"d/m/Y"|default:"" }}</td>
+                                        <td class="text-center">
+                                            {% if paf.classificacao == "Cumpre" %}<span class="badge badge-soft-success">Cumpre</span>{% elif paf.classificacao == "Não Cumpre" %}<span class="badge badge-soft-danger">Não cumpre</span>{% elif paf.classificacao %}<span class="badge badge-soft-warning">{{ paf.classificacao }}</span>{% endif %}
+                                            {% if paf.observacoes_efm %}<i class="ti ti-info-circle text-info ms-1" title="{{ paf.observacoes_efm }}" aria-label="Observações da EFM: {{ paf.observacoes_efm }}"></i>{% endif %}
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            {% if paf %}
+                                                <button type="button" class="btn btn-soft-primary btn-icon btn-sm js-paf-modal" title="Editar perfil" aria-label="Editar perfil PAF"
+                                                        data-url="{% url url_editar pk=p.user_id pkk=paf.pk %}"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                                {% if not paf.realizacao and not paf.data and not paf.classificacao and not paf.observacoes_efm %}{# com Resultado (EFM) preenchido, a subunidade já não apaga #}
+                                                <button type="button" class="btn btn-soft-danger btn-icon btn-sm js-paf-modal" title="Apagar perfil" aria-label="Apagar perfil PAF"
+                                                        data-url="{{ request.path }}?modal=apagar&paf={{ paf.pk }}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                                {% endif %}
+                                            {% else %}
+                                                <button type="button" class="btn btn-soft-danger btn-icon btn-sm js-paf-modal" title="Adicionar perfil" aria-label="Adicionar perfil PAF"
+                                                        data-url="{% url url_adicionar pk=p.user_id %}?ano={{ ano }}&semestre={{ semestre }}"><i class="ti ti-plus" aria-hidden="true"></i></button>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endwith %}
+                                {% empty %}
+                                    <tr><td colspan="12" class="text-center text-muted py-3">Sem pessoal ativo na subunidade.</td></tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalPafSubunidade" tabindex="-1" aria-hidden="true" data-modelo-modal-formulario>
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content" id="modalPafSubunidadeConteudo"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const linhas = Array.from(document.querySelectorAll('#tabelaPafSubunidade tr.paf-linha'));
+            const pesquisa = document.getElementById('pafPesquisa');
+            const subunidade = document.getElementById('pafSubunidade');
+            const perfil = document.getElementById('pafPerfil');
+            const contador = document.getElementById('pafContador');
+            const normalizar = t => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+            function filtrar() {
+                const termo = normalizar(pesquisa.value.trim());
+                const sub = subunidade ? subunidade.value : '';
+                const per = perfil.value;
+                let visiveis = 0;
+                linhas.forEach(linha => {
+                    const mostrar = (!termo || normalizar(linha.textContent).includes(termo))
+                        && (!sub || linha.dataset.subunidade === sub)
+                        && (!per || linha.dataset.perfil === per);
+                    linha.hidden = !mostrar;
+                    if (mostrar) visiveis++;
+                });
+                contador.textContent = (visiveis === linhas.length ? linhas.length : visiveis + ' de ' + linhas.length) + (linhas.length === 1 ? ' registo' : ' registos');
+            }
+            pesquisa.addEventListener('input', filtrar);
+            perfil.addEventListener('change', filtrar);
+            subunidade?.addEventListener('change', filtrar);
+            document.getElementById('pafLimpar').addEventListener('click', () => {
+                pesquisa.value = ''; perfil.value = ''; if (subunidade) subunidade.value = '';
+                filtrar(); pesquisa.focus();
+            });
+            filtrar();
+
+            // Seleção para atribuir perfil em massa (só quem ainda não tem perfil)
+            const todas = document.getElementById('pafSelecionarTodas');
+            const botaoMassa = document.getElementById('pafAtribuirMassa');
+            const caixas = () => Array.from(document.querySelectorAll('#tabelaPafSubunidade .paf-selecionar:not(:disabled)'));
+            function atualizarSelecao() {
+                const visiveis = caixas().filter(c => !c.closest('tr').hidden);
+                const marcadas = caixas().filter(c => c.checked);
+                document.getElementById('pafSelecionados').textContent = marcadas.length;
+                botaoMassa.disabled = !marcadas.length;
+                todas.disabled = visiveis.length === 0;  // nada para selecionar (todos já têm perfil)
+                todas.title = todas.disabled ? 'Todos os visíveis já têm perfil' : 'Selecionar/desselecionar todos os visíveis sem perfil';
+                todas.checked = visiveis.length > 0 && visiveis.every(c => c.checked);
+                todas.indeterminate = !todas.checked && visiveis.some(c => c.checked);
+            }
+            todas.addEventListener('change', () => {
+                caixas().forEach(c => { if (!c.closest('tr').hidden) c.checked = todas.checked; });
+                atualizarSelecao();
+            });
+            document.getElementById('tabelaPafSubunidade').addEventListener('change', e => { if (e.target.classList.contains('paf-selecionar')) atualizarSelecao(); });
+            pesquisa.addEventListener('input', () => setTimeout(atualizarSelecao, 0));
+            document.getElementById('pafLimpar').addEventListener('click', () => setTimeout(atualizarSelecao, 0));
+            [perfil, subunidade].forEach(el => el && el.addEventListener('change', atualizarSelecao));
+            botaoMassa.addEventListener('click', () => {
+                const ids = caixas().filter(c => c.checked).map(c => c.value);
+                if (!ids.length) return;
+                botaoMassa.dataset.url = location.pathname + '?ano={{ ano }}&semestre={{ semestre }}&modal=massa&users=' + ids.join(',');
+            });
+            atualizarSelecao();
+
+            // Modal (modelo de modais: {success, html})
+            const modalEl = document.getElementById('modalPafSubunidade');
+            const conteudo = document.getElementById('modalPafSubunidadeConteudo');
+            const csrf = () => (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || '';
+            document.addEventListener('click', async evento => {
+                const botao = evento.target.closest('.js-paf-modal');
+                if (!botao) return;
+                conteudo.innerHTML = '<div class="modal-body text-center text-muted py-4 small"><span class="spinner-border spinner-border-sm me-1"></span>A carregar…</div>';
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                try {
+                    const resposta = await fetch(botao.dataset.url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                    conteudo.innerHTML = (await resposta.json()).html;
+                } catch (erro) {
+                    conteudo.innerHTML = '<div class="modal-body"><div class="alert alert-danger py-2 mb-0">Não foi possível abrir o formulário.</div></div>';
+                }
+            });
+            conteudo.addEventListener('submit', async evento => {
+                const form = evento.target.closest('form');
+                if (!form) return;
+                evento.preventDefault();
+                const submeter = form.querySelector('button[type="submit"]');
+                if (submeter) submeter.disabled = true;
+                try {
+                    const resposta = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'X-CSRFToken': csrf(), 'X-Requested-With': 'XMLHttpRequest'}});
+                    const dados = await resposta.json();
+                    if (dados.success) { location.reload(); return; }
+                    conteudo.innerHTML = dados.html;
+                } catch (erro) {
+                    alert('Não foi possível guardar.');
+                    if (submeter && submeter.isConnected) submeter.disabled = false;
+                }
+            });
+        });
+    </script>
+{% endblock content %}

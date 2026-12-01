@@ -1,58 +1,31 @@
 <form method="post" enctype="multipart/form-data" class="js-cm-form-submit" action="{% if objeto %}{% url 'em_sois_controlo_material_entregas_editar' objeto.pk %}{% else %}{% url 'em_sois_controlo_material_entregas_adicionar' %}{% endif %}">{% csrf_token %}<input type="hidden" name="ano_filtro" value="{{ ano_filtro }}"><input type="hidden" name="separador" value="{{ separador }}">
-    <div class="cm-modal-header">
-        <div class="cm-modal-icon">{% if objeto %}<i class="fa-solid fa-pen-to-square"></i>{% else %}<i class="fa-solid fa-person-carry-box"></i>{% endif %}</div>
-        <div class="cm-modal-title"><h4>{% if objeto %}EDITAR ENTREGA{% else %}ADICIONAR ENTREGA{% endif %}</h4><small>Regista o material entregue e o destinatário.</small></div>
-        <div class="cm-modal-head-actions">
-            <button type="button" class="cm-modal-close" data-dismiss="modal"><i class="fa-solid fa-xmark"></i></button>
-        </div>
+    <div class="modal-header">
+        <h4 class="modal-title" id="cmModalTitulo">{% if objeto %}Editar entrega{% else %}Adicionar entrega{% endif %}</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
     </div>
-    <div class="modal-body cm-modal-body">{% if form.non_field_errors %}
-        <div class="alert alert-danger cm-errors">{{ form.non_field_errors }}</div>{% endif %}
-        <div class="row">
-            <div class="col-lg-6">
-                <div class="form-group"><label for="{{ form.material.id_for_label }}">{{ form.material.label }}</label>{{ form.material }}{% if form.material.errors %}
-                    <div class="cm-errors">{{ form.material.errors }}</div>{% endif %}</div>
-            </div>
-            <div class="col-lg-3">
-                <div class="form-group"><label for="{{ form.quantidade_entregue.id_for_label }}">{{ form.quantidade_entregue.label }}</label>{{ form.quantidade_entregue }}{% if form.quantidade_entregue.errors %}
-                    <div class="cm-errors">{{ form.quantidade_entregue.errors }}</div>{% endif %}</div>
-            </div>
-            <div class="col-lg-3">
-                <div class="form-group"><label for="{{ form.data.id_for_label }}">{{ form.data.label }}</label>{{ form.data }}{% if form.data.errors %}
-                    <div class="cm-errors">{{ form.data.errors }}</div>{% endif %}</div>
+    <div class="modal-body cm-modal-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger py-2">{% for erro in form.non_field_errors %}<div>{{ erro }}</div>{% endfor %}</div>{% endif %}
+        <div class="row g-3">
+            {% include 'gestao/em/sois/_campo.html' with campo=form.material tipo='select' classe='col-lg-6' %}
+            {% include 'gestao/em/sois/_campo.html' with campo=form.quantidade_entregue classe='col-sm-6 col-lg-3' %}
+            {% include 'gestao/em/sois/_campo.html' with campo=form.data classe='col-sm-6 col-lg-3' %}
+        </div>
+        <div class="border-top mt-3 pt-3">
+            <div class="bg-primary-subtle rounded px-3 py-2" role="group" aria-labelledby="cmEntregueTitulo">
+                <p id="cmEntregueTitulo" class="fw-semibold mb-1">Entregue a</p>
+                <p class="small text-muted mb-2">Escolha uma pessoa vinculada ou deixe vazio e preencha os dados manualmente.</p>
+                <div class="row g-3 pb-1">
+                    {% include 'gestao/em/sois/_campo.html' with campo=form.user rotulo='Pessoa vinculada' tipo='select' classe='col-12' %}
+                    {% include 'gestao/em/sois/_campo.html' with campo=form.entregue_nim classe='col-sm-4 col-lg-3' %}
+                    {% include 'gestao/em/sois/_campo.html' with campo=form.entregue_posto tipo='select' classe='col-sm-8 col-lg-3' %}
+                    {% include 'gestao/em/sois/_campo.html' with campo=form.entregue_nome classe='col-lg-6' %}
+                </div>
             </div>
         </div>
-        <hr>
-        <div class="row">
-            <div class="col-lg-12">
-                <div class="form-group"><label for="{{ form.user.id_for_label }}">{{ form.user.label }}</label>{{ form.user }}{% if form.user.errors %}
-                    <div class="cm-errors">{{ form.user.errors }}</div>{% endif %}</div>
-            </div>
-        </div>
-        <div class="alert alert-info" style="color:#174b66!important;background:#eaf6fc!important">Seleciona uma pessoa vinculada acima ou deixa vazio e preenche manualmente os campos abaixo.</div>
-        <div class="row">
-            <div class="col-lg-3">
-                <div class="form-group"><label for="{{ form.entregue_nim.id_for_label }}">{{ form.entregue_nim.label }}</label>{{ form.entregue_nim }}{% if form.entregue_nim.errors %}
-                    <div class="cm-errors">{{ form.entregue_nim.errors }}</div>{% endif %}</div>
-            </div>
-            <div class="col-lg-3">
-                <div class="form-group"><label for="{{ form.entregue_posto.id_for_label }}">{{ form.entregue_posto.label }}</label>{{ form.entregue_posto }}{% if form.entregue_posto.errors %}
-                    <div class="cm-errors">{{ form.entregue_posto.errors }}</div>{% endif %}</div>
-            </div>
-            <div class="col-lg-6">
-                <div class="form-group"><label for="{{ form.entregue_nome.id_for_label }}">{{ form.entregue_nome.label }}</label>{{ form.entregue_nome }}{% if form.entregue_nome.errors %}
-                    <div class="cm-errors">{{ form.entregue_nome.errors }}</div>{% endif %}</div>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col-lg-12">
-                <div class="form-group"><label for="{{ form.observacoes.id_for_label }}">{{ form.observacoes.label }}</label>{{ form.observacoes }}{% if form.observacoes.errors %}
-                    <div class="cm-errors">{{ form.observacoes.errors }}</div>{% endif %}</div>
-            </div>
-        </div>
+        <div class="mt-3">{% include 'gestao/em/sois/_campo.html' with campo=form.observacoes %}</div>
     </div>
-    <div class="modal-footer cm-modal-footer">
-        <button type="button" class="btn btn-white" data-dismiss="modal"><i class="fa-solid fa-xmark"></i> Fechar</button>
-        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Gravar</button>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
     </div>
 </form>

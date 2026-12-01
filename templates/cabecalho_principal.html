@@ -1,737 +1,211 @@
 {% load static %}
 {% load admin_tags %}
-<link rel="stylesheet" href="{% static 'gestao/comando/gac/alertas.css' %}">
 
-<nav class="navbar navbar-fixed-top" role="navigation" style="margin-bottom: 0">
-    <div class="navbar-header">
-        <a class="navbar-minimalize minimalize-styl-2 btn btn-primary " href="#"><i class="fa fa-bars"></i>
-        </a>
-    </div>
-
-    <ul class="nav navbar-top-links navbar-right">
-        <template id="gac-alerts-anchor"></template>
-        {% include 'gestao/comando/gabinete_apoio_comandante/includes/alertas_cabecalho.html' %}
-
-        {% if request.user|has_group:'EM SecLog Reabastecimento' %}
-            {% if total_requisicoes_reabastecimento > 0 %}
-                <li class="dropdown">
-                    <a class="dropdown-toggle count-info" data-toggle="dropdown" href="#">
-                        <i title="Reabastecimento" class="fa-regular fa-bell"></i> <span class="label label-danger">{{ total_requisicoes_reabastecimento }}</span>
-                    </a>
-                    <ul class="dropdown-menu dropdown-messages dropdown-menu-right">
-                        <li class="dropdown-divider"></li>
-                        <li>
-                            <div class="dropdown-messages-box">
-                                <div class="media-body">
-                                    <a href="/gestao/em/seclog/reabastecimento/requisicoes/" class="dropdown-item">
-                                        <div>
-                                            <span class="label label-danger">{{ total_requisicoes_reabastecimento }}</span> <span class="small">{% if total_requisicoes_reabastecimento > 1 %}Requisições para tratar{% else %}Requisição para tratar{% endif %}</span>
-                                            <span class="float-right text-danger"><i class="fa-solid fa-warehouse"></i></span>
-                                        </div>
-                                    </a>
-                                </div>
-                            </div>
-                        </li>
-                        <li class="dropdown-divider"></li>
-                    </ul>
-                </li>
-
-
-                <li style="padding: 5px">
-                    <span class="m-r-sm welcome-message" style="color: white;">|</span>
-                </li>
-
-            {% endif %}
-        {% endif %}
-
-
-        {% if request.user|has_group:'UNIDADE - Requisições' %}
-            {% if total_requisicoes_levantamento > 0 or total_notificacoes_para_aprovacao > 0 %}
-                <li class="dropdown" title="Requisições">
-                    <a class="dropdown-toggle count-info" data-toggle="dropdown" href="#">
-                        <i class="fa-regular fa-bell"></i> <span class="label label-success">{{ total_notificacoes_entidades }}</span>
-                    </a>
-                    <ul class="dropdown-menu dropdown-messages dropdown-menu-right">
-                        <li class="dropdown-divider"></li>
-                        {% if total_notificacoes_para_aprovacao > 0 %}
-                            <li>
-                                <div class="dropdown-messages-box">
-                                    <div class="media-body">
-                                        <a href="/unidade/requisicoes/" class="dropdown-item">
-                                            <div>
-                                                <span class="label label-success">{{ total_notificacoes_para_aprovacao }}</span> <span class="small">{% if total_notificacoes_para_aprovacao > 1 %}Requisições para aprovação{% else %}Requisição para aprovação{% endif %}</span>
-                                                <span class="float-right text-success"><i class="fa-regular fa-memo-circle-check"></i></span>
-                                            </div>
-                                        </a>
-                                    </div>
-                                </div>
-                            </li>
-                            <li class="dropdown-divider"></li>
-                        {% endif %}
-                        {% if total_requisicoes_levantamento > 0 %}
-                            <li>
-                                <div class="dropdown-messages-box">
-                                    <div class="media-body">
-                                        <a href="/unidade/requisicoes/" class="dropdown-item">
-                                            <div title="Requisição para Levantamento">
-                                                <span class="label label-success">{{ total_requisicoes_levantamento }}</span> <span class="small">Requisição pronta para levantamento!</span>
-                                                <span class="float-right text-success"><i class="fa-solid fa-truck-fast"></i></span>
-                                            </div>
-                                        </a>
-                                    </div>
-                                </div>
-                            </li>
-                            <li class="dropdown-divider"></li>
-                        {% endif %}
-                    </ul>
-                </li>
-            {% endif %}
-
-            {% if total_requisicoes_levantamento > 0 or total_notificacoes_para_aprovacao > 0 %}
-                <li style="padding: 5px">
-                    <span class="m-r-sm welcome-message" style="color: white;">|</span>
-                </li>
-            {% endif %}
-        {% endif %}
-
-
-        {% if notificacoes.individual_licencas_proximos_10_dias_verificacao > 0 %}
-            <li class="dropdown">
-                <a class="dropdown-toggle count-info " data-toggle="dropdown" href="#">
-                    <i class="fa fa-user text-white"><span
-                            class="label">{{ notificacoes.individual_licencas_proximos_10_dias_verificacao }}</span></i>
+<!-- Topbar Start -->
+<header class="app-topbar">
+    <div class="container-fluid topbar-menu">
+        <div class="d-flex align-items-center gap-2">
+            <!-- Topbar Brand Logo -->
+            <div class="logo-topbar">
+                <!-- Logo light -->
+                <a href="/inicio/" class="logo-light">
+                            <span class="logo-lg">
+                                <img src="{% static 'img/logos/logo.png' %}" alt="logo">
+                            </span>
+                    <span class="logo-sm">
+                                <img src="{% static 'img/logos/logo-sm.png' %}" alt="small logo">
+                            </span>
                 </a>
-                <ul class="dropdown-menu dropdown-messages dropdown-menu-right">
-                    {% if notificacoes.individual_licencas_proximos_1_dias %}
-                        <li class="dropdown-divider"></li>
-                        <li>
-                            <a href="/gestao/area_individual/gestao/ferias/" class="dropdown-item">
-                                <div>
-                                    <i class="fa fa-calendar fa-fw"></i> <small>Licença</small>
-                                    <span class="float-right text-danger small">Falta 1 dia</span>
-                                </div>
-                            </a>
-                        </li>
-                    {% endif %}
-                    {% if notificacoes.individual_licencas_proximos_2_dias %}
-                        <li class="dropdown-divider"></li>
-                        <li>
-                            <a href="/gestao/area_individual/gestao/ferias/" class="dropdown-item">
-                                <div>
-                                    <i class="fa fa-calendar fa-fw"></i> <small>Licença</small>
-                                    <span class="float-right text-danger small">Falta 2 dias</span>
-                                </div>
-                            </a>
-                        </li>
-                    {% endif %}
-                    {% if notificacoes.individual_licencas_proximos_3_dias %}
-                        <li class="dropdown-divider"></li>
-                        <li>
-                            <a href="/gestao/area_individual/gestao/ferias/" class="dropdown-item">
-                                <div>
-                                    <i class="fa fa-calendar fa-fw"></i> <small>Licença</small>
-                                    <span class="float-right text-danger small">Falta 3 dias</span>
-                                </div>
-                            </a>
-                        </li>
-                    {% endif %}
-                    {% if notificacoes.individual_licencas_proximos_4_dias %}
-                        <li class="dropdown-divider"></li>
-                        <li>
-                            <a href="/gestao/area_individual/gestao/ferias/" class="dropdown-item">
-                                <div>
-                                    <i class="fa fa-calendar fa-fw"></i> <small>Licença</small>
-                                    <span class="float-right text-danger small">Falta 4 dias</span>
-                                </div>
-                            </a>
-                        </li>
-                    {% endif %}
-                    {% if notificacoes.individual_licencas_proximos_5_dias %}
-                        <li class="dropdown-divider"></li>
-                        <li>
-                            <a href="/gestao/area_individual/gestao/ferias/" class="dropdown-item">
-                                <div>
-                                    <i class="fa fa-calendar fa-fw"></i> <small>Licença</small>
-                                    <span class="float-right text-danger small">Falta 5 dias</span>
-                                </div>
-                            </a>
-                        </li>
-                    {% endif %}
-                    {% if notificacoes.individual_licencas_proximos_6_dias %}
-                        <li class="dropdown-divider"></li>
-                        <li>
-                            <a href="/gestao/area_individual/gestao/ferias/" class="dropdown-item">
-                                <div>
-                                    <i class="fa fa-calendar fa-fw"></i> <small>Licença</small>
-                                    <span class="float-right text-warning small">Falta 6 dias</span>
-                                </div>
-                            </a>
-                        </li>
-                    {% endif %}
-                    {% if notificacoes.individual_licencas_proximos_7_dias %}
-                        <li class="dropdown-divider"></li>
-                        <li>
-                            <a href="/gestao/area_individual/gestao/ferias/" class="dropdown-item">
-                                <div>
-                                    <i class="fa fa-calendar fa-fw"></i> <small>Licença</small>
-                                    <span class="float-right text-navy small">Falta 7 dias</span>
-                                </div>
-                            </a>
-                        </li>
-                    {% endif %}
-                    {% if notificacoes.individual_licencas_proximos_8_dias %}
-                        <li class="dropdown-divider"></li>
-                        <li>
-                            <a href="/gestao/area_individual/gestao/ferias/" class="dropdown-item">
-                                <div>
-                                    <i class="fa fa-calendar fa-fw"></i> <small>Licença</small>
-                                    <span class="float-right text-navy small">Falta 8 dias</span>
-                                </div>
-                            </a>
-                        </li>
-                    {% endif %}
-                    {% if notificacoes.individual_licencas_proximos_9_dias %}
-                        <li class="dropdown-divider"></li>
-                        <li>
-                            <a href="/gestao/area_individual/gestao/ferias/" class="dropdown-item">
-                                <div>
-                                    <i class="fa fa-calendar fa-fw"></i> <small>Licença</small>
-                                    <span class="float-right text-navy small">Falta 9 dias</span>
-                                </div>
-                            </a>
-                        </li>
-                    {% endif %}
-                    {% if notificacoes.individual_licencas_proximos_10_dias %}
-                        <li class="dropdown-divider"></li>
-                        <li>
-                            <a href="/gestao/area_individual/gestao/ferias/" class="dropdown-item">
-                                <div>
-                                    <i class="fa fa-calendar fa-fw"></i> <small>Licença</small>
-                                    <span class="float-right text-navy small">Falta 10 dias</span>
-                                </div>
-                            </a>
-                        </li>
-                    {% endif %}
-                </ul>
-            </li>
-        {% endif %}
 
-
-        {% if request.user|has_group:'EM SecPes Pessoal Sargento de Pessoal' %}
-            {% if notificacoes.nr_total_alertas > 0 %}
-                <li class="dropdown">
-                    <a class="dropdown-toggle count-info " data-toggle="dropdown" href="#">
-                        <i title="Secção de Pessoal" class="fa fa-bell"><span class="label label-danger">{{ notificacoes.nr_total_alertas }}</span></i>
-                    </a>
-                    <ul class="dropdown-menu dropdown-messages dropdown-menu-right">
-                        <li>
-                            <div>
-
-                                <table style="width: 100%;">
-
-                                    <tr>
-                                        <td style="border-bottom: 2px solid grey; width: 100%;">
-                                            <span class="text-muted font-bold"> SECÇÃO DE PESSOAL</span>
-                                        </td>
-                                    </tr>
-
-                                    {% for alerta in notificacoes.secpes_alerta_unico_hoje %}
-                                        <tr>
-                                            <td style="border-bottom: 1px dotted grey; width: 100%;">
-                                                <span class="text-danger small">{{ alerta.descricao }}</span><span class="float-right text-muted font-bold"><small>Até ás</small> {{ alerta.data_hora_fim|date:'H:i' }}</span>
-                                            </td>
-                                        </tr>
-                                    {% endfor %}
-
-                                    {% for alerta in notificacoes.secpes_alerta_rep_semanal_segunda %}
-                                        <tr>
-                                            <td style="border-bottom: 1px dotted grey; width: 100%;">
-                                                <span class="text-danger small">{{ alerta.descricao }}</span><span class="float-right text-muted font-bold"><small>Até ás</small> {{ alerta.hora_fim|date:'H:i' }}</span>
-                                            </td>
-                                        </tr>
-                                    {% endfor %}
-
-                                    {% for alerta in notificacoes.secpes_alerta_rep_semanal_terca %}
-                                        <tr>
-                                            <td style="border-bottom: 1px dotted grey; width: 100%;">
-                                                <span class="text-danger small">{{ alerta.descricao }}</span><span class="float-right text-muted font-bold"><small>Até ás</small> {{ alerta.hora_fim|date:'H:i' }}</span>
-                                            </td>
-                                        </tr>
-                                    {% endfor %}
-
-                                    {% for alerta in notificacoes.secpes_alerta_rep_semanal_quarta %}
-                                        <tr>
-                                            <td style="border-bottom: 1px dotted grey; width: 100%;">
-                                                <span class="text-danger small">{{ alerta.descricao }}</span><span class="float-right text-muted font-bold"><small>Até ás</small> {{ alerta.hora_fim|date:'H:i' }}</span>
-                                            </td>
-                                        </tr>
-                                    {% endfor %}
-
-                                    {% for alerta in notificacoes.secpes_alerta_rep_semanal_quinta %}
-                                        <tr>
-                                            <td style="border-bottom: 1px dotted grey; width: 100%;">
-                                                <span class="text-danger small">{{ alerta.descricao }}</span><span class="float-right text-muted font-bold"><small>Até ás</small> {{ alerta.hora_fim|date:'H:i' }}</span>
-                                            </td>
-                                        </tr>
-                                    {% endfor %}
-
-                                    {% for alerta in notificacoes.secpes_alerta_rep_semanal_sexta %}
-                                        <tr>
-                                            <td style="border-bottom: 1px dotted grey; width: 100%;">
-                                                <span class="text-danger small">{{ alerta.descricao }}</span><span class="float-right text-muted font-bold"><small>Até ás</small> {{ alerta.hora_fim|date:'H:i' }}</span>
-                                            </td>
-                                        </tr>
-                                    {% endfor %}
-
-                                    {% for alerta in notificacoes.secpes_alerta_rep_semanal_sabado %}
-                                        <tr>
-                                            <td style="border-bottom: 1px dotted grey; width: 100%;">
-                                                <span class="text-danger small">{{ alerta.descricao }}</span><span class="float-right text-muted font-bold"><small>Até ás</small> {{ alerta.hora_fim|date:'H:i' }}</span>
-                                            </td>
-                                        </tr>
-                                    {% endfor %}
-
-                                    {% for alerta in notificacoes.secpes_alerta_rep_semanal_domingo %}
-                                        <tr>
-                                            <td style="border-bottom: 1px dotted grey; width: 100%;">
-                                                <span class="text-danger small">{{ alerta.descricao }}</span><span class="float-right text-muted font-bold"><small>Até ás</small> {{ alerta.hora_fim|date:'H:i' }}</span>
-                                            </td>
-                                        </tr>
-                                    {% endfor %}
-
-                                    {% for alerta in notificacoes.secpes_alerta_mensal %}
-                                        <tr>
-                                            <td style="border-bottom: 1px dotted grey; width: 100%;">
-                                                <span class="text-danger small">{{ alerta.descricao }}</span><span class="float-right text-muted font-bold"><small>Até dia</small> {{ alerta.dia_de_fim }}</span>
-                                            </td>
-                                        </tr>
-                                    {% endfor %}
-
-                                </table>
-
-                            </div>
-                        </li>
-                    </ul>
-                </li>
-            {% endif %}
-        {% endif %}
-
-
-        {% if request.user|has_group:'CCS Secretaria' %}
-            {% if notificacoes.ccs_licencas_proximos_10_dias > 0 or notificacoes.ccs_lancamento_os_inicio > 0 or notificacoes.ccs_lancamento_os_apresentacao > 0 %}
-                <li class="dropdown">
-                    <a class="dropdown-toggle count-info" data-toggle="dropdown" href="#">
-                        <i title="CCS" class="fa fa-bell text-white"><span class="label label-warning">{{ notificacoes.ccs_total_notificacoes }}</span></i>
-                    </a>
-                    <ul class="dropdown-menu dropdown-messages dropdown-menu-right">
-
-                        {% if notificacoes.ccs_licencas_proximos_10_dias > 0 %}
-                            <li class="dropdown-divider"></li>
-                            <li>
-                                <a href="/gestao/ccs/secretaria/situacoes_diarias/licencas/proximas_licencas/"
-                                   class="dropdown-item">
-                                    <div>
-                                        <span class="label label-warning"> {{ notificacoes.ccs_licencas_proximos_10_dias }}</span>
-                                        <small>Licenças - Sem Passaportes!</small>
-                                        <span class="float-right text-muted small">CCS</span>
-                                    </div>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                        {% if notificacoes.ccs_lancamento_os_inicio > 0 %}
-                            <li class="dropdown-divider"></li>
-                            <li>
-                                <a href="/gestao/ccs/secretaria/situacoes_diarias/licencas/lancamento_os/inicio/lista/"
-                                   class="dropdown-item">
-                                    <div>
-                                        <span class="label label-primary"> {{ notificacoes.ccs_lancamento_os_inicio }}</span>
-                                        <small>OS - Início!</small>
-                                        <span class="float-right text-muted small">CCS</span>
-                                    </div>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                        {% if notificacoes.ccs_lancamento_os_apresentacao > 0 %}
-                            <li class="dropdown-divider"></li>
-                            <li>
-                                <a href="/gestao/ccs/secretaria/situacoes_diarias/licencas/lancamento_os/apresentacao/lista/"
-                                   class="dropdown-item">
-                                    <div>
-                                        <span class="label label-primary"> {{ notificacoes.ccs_lancamento_os_apresentacao }}</span>
-                                        <small>OS - Apresentação!</small>
-                                        <span class="float-right text-muted small">CCS</span>
-                                    </div>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                    </ul>
-                </li>
-            {% endif %}
-        {% endif %}
-        {% if request.user|has_group:'CompGE Secretaria' %}
-            {% if notificacoes.compge_licencas_proximos_10_dias > 0 or notificacoes.compge_lancamento_os_inicio > 0 or notificacoes.compge_lancamento_os_apresentacao > 0 %}
-                <li class="dropdown">
-                    <a class="dropdown-toggle count-info" data-toggle="dropdown" href="#">
-                        <i title="CompGE" class="fa fa-bell text-white"><span
-                                class="label label-warning">{{ notificacoes.compge_total_notificacoes }}</span></i>
-                    </a>
-                    <ul class="dropdown-menu dropdown-messages dropdown-menu-right">
-
-                        {% if notificacoes.compge_licencas_proximos_10_dias > 0 %}
-                            <li class="dropdown-divider"></li>
-                            <li>
-                                <a href="/gestao/compge/secretaria/situacoes_diarias/licencas/proximas_licencas/"
-                                   class="dropdown-item">
-                                    <div>
-                                        <span class="label label-warning"> {{ notificacoes.compge_licencas_proximos_10_dias }}</span>
-                                        <small>Licenças - Sem Passaportes!</small>
-                                        <span class="float-right text-muted small">CompGE</span>
-                                    </div>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                        {% if notificacoes.compge_lancamento_os_inicio > 0 %}
-                            <li class="dropdown-divider"></li>
-                            <li>
-                                <a href="/gestao/compge/secretaria/situacoes_diarias/licencas/lancamento_os/inicio/lista/"
-                                   class="dropdown-item">
-                                    <div>
-                                        <span class="label label-primary"> {{ notificacoes.compge_lancamento_os_inicio }}</span>
-                                        <small>OS - Início!</small>
-                                        <span class="float-right text-muted small">CompGE</span>
-                                    </div>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                        {% if notificacoes.compge_lancamento_os_apresentacao > 0 %}
-                            <li class="dropdown-divider"></li>
-                            <li>
-                                <a href="/gestao/compge/secretaria/situacoes_diarias/licencas/lancamento_os/apresentacao/lista/"
-                                   class="dropdown-item">
-                                    <div>
-                                        <span class="label label-primary"> {{ notificacoes.compge_lancamento_os_apresentacao }}</span>
-                                        <small>OS - Apresentação!</small>
-                                        <span class="float-right text-muted small">CompGE</span>
-                                    </div>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                    </ul>
-                </li>
-            {% endif %}
-        {% endif %}
-        {% if request.user|has_group:'BTm CCS Secretaria' %}
-            {% if notificacoes.btm_ccs_licencas_proximos_10_dias > 0 or notificacoes.btm_ccs_lancamento_os_inicio > 0 or notificacoes.btm_ccs_lancamento_os_apresentacao > 0 %}
-                <li class="dropdown">
-                    <a class="dropdown-toggle count-info" data-toggle="dropdown" href="#">
-                        <i title="CCS/BTm" class="fa fa-bell text-white"><span
-                                class="label label-warning">{{ notificacoes.btm_ccs_total_notificacoes }}</span></i>
-                    </a>
-                    <ul class="dropdown-menu dropdown-messages dropdown-menu-right">
-
-                        {% if notificacoes.btm_ccs_licencas_proximos_10_dias > 0 %}
-                            <li class="dropdown-divider"></li>
-                            <li>
-                                <a href="/gestao/btm/ccs/secretaria/situacoes_diarias/licencas/proximas_licencas/"
-                                   class="dropdown-item">
-                                    <div>
-                                        <span class="label label-warning"> {{ notificacoes.btm_ccs_licencas_proximos_10_dias }}</span>
-                                        <small>Licenças - Sem Passaportes!</small>
-                                        <span class="float-right text-muted small">BTm/CCS</span>
-                                    </div>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                        {% if notificacoes.btm_ccs_lancamento_os_inicio > 0 %}
-                            <li class="dropdown-divider"></li>
-                            <li>
-                                <a href="/gestao/btm/ccs/secretaria/situacoes_diarias/licencas/lancamento_os/inicio/lista/"
-                                   class="dropdown-item">
-                                    <div>
-                                        <span class="label label-primary"> {{ notificacoes.btm_ccs_lancamento_os_inicio }}</span>
-                                        <small>OS - Início!</small>
-                                        <span class="float-right text-muted small">BTm/CCS</span>
-                                    </div>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                        {% if notificacoes.btm_ccs_lancamento_os_apresentacao > 0 %}
-                            <li class="dropdown-divider"></li>
-                            <li>
-                                <a href="/gestao/btm/ccs/secretaria/situacoes_diarias/licencas/lancamento_os/apresentacao/lista/"
-                                   class="dropdown-item">
-                                    <div>
-                                        <span class="label label-primary"> {{ notificacoes.btm_ccs_lancamento_os_apresentacao }}</span>
-                                        <small>OS - Apresentação!</small>
-                                        <span class="float-right text-muted small">BTm/CCS</span>
-                                    </div>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                    </ul>
-                </li>
-            {% endif %}
-        {% endif %}
-        {% if request.user|has_group:'BTm CTm Secretaria' %}
-            {% if notificacoes.btm_ctm_licencas_proximos_10_dias > 0 or notificacoes.btm_ctm_lancamento_os_inicio > 0 or notificacoes.btm_ctm_lancamento_os_apresentacao > 0 %}
-                <li class="dropdown">
-                    <a class="dropdown-toggle count-info" data-toggle="dropdown" href="#">
-                        <i title="CTm/BTm" class="fa fa-bell text-white"><span
-                                class="label label-warning">{{ notificacoes.btm_ctm_total_notificacoes }}</span></i>
-                    </a>
-                    <ul class="dropdown-menu dropdown-messages dropdown-menu-right">
-
-                        {% if notificacoes.btm_ctm_licencas_proximos_10_dias > 0 %}
-                            <li class="dropdown-divider"></li>
-                            <li>
-                                <a href="/gestao/btm/ctm/secretaria/situacoes_diarias/licencas/proximas_licencas/"
-                                   class="dropdown-item">
-                                    <div>
-                                        <span class="label label-warning"> {{ notificacoes.btm_ctm_licencas_proximos_10_dias }}</span>
-                                        <small>Licenças - Sem Passaportes!</small>
-                                        <span class="float-right text-muted small">BTm/CTm</span>
-                                    </div>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                        {% if notificacoes.btm_ctm_lancamento_os_inicio > 0 %}
-                            <li class="dropdown-divider"></li>
-                            <li>
-                                <a href="/gestao/btm/ctm/secretaria/situacoes_diarias/licencas/lancamento_os/inicio/lista/"
-                                   class="dropdown-item">
-                                    <div>
-                                        <span class="label label-primary"> {{ notificacoes.btm_ctm_lancamento_os_inicio }}</span>
-                                        <small>OS - Início!</small>
-                                        <span class="float-right text-muted small">BTm/CTm</span>
-                                    </div>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                        {% if notificacoes.btm_ctm_lancamento_os_apresentacao > 0 %}
-                            <li class="dropdown-divider"></li>
-                            <li>
-                                <a href="/gestao/btm/ctm/secretaria/situacoes_diarias/licencas/lancamento_os/apresentacao/lista/"
-                                   class="dropdown-item">
-                                    <div>
-                                        <span class="label label-primary"> {{ notificacoes.btm_ctm_lancamento_os_apresentacao }}</span>
-                                        <small>OS - Apresentação!</small>
-                                        <span class="float-right text-muted small">BTm/CTm</span>
-                                    </div>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                    </ul>
-                </li>
-            {% endif %}
-        {% endif %}
-        {% if request.user|has_group:'BTm CTmAp Secretaria' %}
-            {% if notificacoes.btm_ctmap_licencas_proximos_10_dias > 0 or notificacoes.btm_ctmap_lancamento_os_inicio > 0 or notificacoes.btm_ctmap_lancamento_os_apresentacao > 0 %}
-                <li class="dropdown">
-                    <a class="dropdown-toggle count-info" data-toggle="dropdown" href="#">
-                        <i title="CTmAp/BTm" class="fa fa-bell text-white"><span
-                                class="label label-warning">{{ notificacoes.btm_ctmap_total_notificacoes }}</span></i>
-                    </a>
-                    <ul class="dropdown-menu dropdown-messages dropdown-menu-right">
-
-                        {% if notificacoes.btm_ctmap_licencas_proximos_10_dias > 0 %}
-                            <li class="dropdown-divider"></li>
-                            <li>
-                                <a href="/gestao/btm/ctmap/secretaria/situacoes_diarias/licencas/proximas_licencas/"
-                                   class="dropdown-item">
-                                    <div>
-                                        <span class="label label-warning"> {{ notificacoes.btm_ctmap_licencas_proximos_10_dias }}</span>
-                                        <small>Licenças - Sem Passaportes!</small>
-                                        <span class="float-right text-muted small">BTm/CTmAp</span>
-                                    </div>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                        {% if notificacoes.btm_ctmap_lancamento_os_inicio > 0 %}
-                            <li class="dropdown-divider"></li>
-                            <li>
-                                <a href="/gestao/btm/ctmap/secretaria/situacoes_diarias/licencas/lancamento_os/inicio/lista/"
-                                   class="dropdown-item">
-                                    <div>
-                                        <span class="label label-primary"> {{ notificacoes.btm_ctmap_lancamento_os_inicio }}</span>
-                                        <small>OS - Início!</small>
-                                        <span class="float-right text-muted small">BTm/CTmAp</span>
-                                    </div>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                        {% if notificacoes.btm_ctmap_lancamento_os_apresentacao > 0 %}
-                            <li class="dropdown-divider"></li>
-                            <li>
-                                <a href="/gestao/btm/ctmap/secretaria/situacoes_diarias/licencas/lancamento_os/apresentacao/lista/"
-                                   class="dropdown-item">
-                                    <div>
-                                        <span class="label label-primary"> {{ notificacoes.btm_ctmap_lancamento_os_apresentacao }}</span>
-                                        <small>OS - Apresentação!</small>
-                                        <span class="float-right text-muted small">BTm/CTmAp</span>
-                                    </div>
-                                </a>
-                            </li>
-                        {% endif %}
-
-                    </ul>
-                </li>
-            {% endif %}
-        {% endif %}
-
-        <li>
-            <form id="logout-form" action="{% url 'autenticacao_logout' %}" method="post" style="display: inline;">
-                {% csrf_token %}
-                <a href="#" class="text-white" onclick="document.getElementById('logout-form').submit(); return false;">
-                    <i class="fa fa-sign-out text-white"></i> Log out
+                <!-- Logo Dark -->
+                <a href="/inicio/" class="logo-dark">
+                            <span class="logo-lg">
+                                <img src="{% static 'img/logos/logo-black.png' %}" alt="dark logo">
+                            </span>
+                    <span class="logo-sm">
+                                <img src="{% static 'img/logos/logo-sm.png' %}" alt="small logo">
+                            </span>
                 </a>
-            </form>
-        </li>
-
-    </ul>
-</nav>
-
-<div class="modal inmodal" id="changelog" tabindex="-1"
-     role="dialog"
-     aria-hidden="true"
-     style="display: none;">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content animated flipInY">
-            <div class="modal-header">
-                <button type="button" class="close"
-                        data-dismiss="modal"><span
-                        aria-hidden="true">×</span><span
-                        class="sr-only">Close</span>
-                </button>
-                <h4 class="modal-title"><i
-                        class="far fa-code"></i>
-                    CHANGELOG</h4>
-                <small class="font-bold">Atualizações efetuadas em cada versão.
-                </small>
             </div>
-            <div class="modal-body">
-                <div class="ibox-content">
-                    <h2>
-                        Versão 5.0<br>
-                    </h2>
-                    <span class="small">
-                        <li>Melhoramentos na aplicação em todos os níveis</li>
-                    </span>
-                    <br>
-                    <h2>
-                        Versão 4.9<br>
-                    </h2>
-                    <span class="small">
-                        <li>Melhoramentos na aplicação em todos os níveis</li>
-                    </span>
-                    <br>
-                    <h2>
-                        Versão 4.3 <br>
-                    </h2>
-                    <span class="small">
-                        <li>Implementado o módulo Reuniões do Comando</li>
-                        <li>Correção da Gestão das Faltas dos Civis</li>
-                        <li>Adicionado nas licenças a indicação de transição para o ano seguinte</li>
-                        <li>Licenças só são validas quando têm o visto em "Passaporte pronto"</li>
-                        <li>Adicionado ao Planeamento Anual de Férias, o tipo "Outras"</li>
-                        <li>Correcção de multiplos bugs</li>
-                    </span>
-                    <br>
-                    <h2>
-                        Versão 4.2 <br>
-                    </h2>
-                    <span class="small">
-                        <li>Implementado o módulo de gestão do alojamento</li>
-                        <li>Implementado o módulo de gestão do CoViD19</li>
-                        <li>Correcção de multiplos bugs</li>
-                         </span>
-                    <br>
-                    <h2>
-                        Versão 4.1 <br>
-                    </h2>
-                    <span class="small">
-                        <li>Implementado o controlo da gestão de férias</li>
-                        <li>Adicionada a gestão do intervalo para planear férias</li>
-                        <li>Correcção de multiplos bugs</li>
-                         </span>
-                    <br>
-                    <h2>
-                        Versão 4 <br>
-                    </h2>
-                    <span class="small">
-                        <li>Adicionada possibilidade de Anular Licenças sem as eliminar</li>
-                        <li>Melhoramento da Gestão de Férias</li>
-                        <li>Contabilização de dias gozados quando aprovados/emissão do passaporte</li>
-                        <li>Adicionadas vários tipos de listagens</li>
-                        <li>Adicionada Gestão das PAF</li>
-                        <li>Adicionada Gestão/Vizualização PAMEEx</li>
-                        <li>Adicionada Gestão/Vizualização do módulo CoViD-19</li>
-                        <li>Adicionado Nº Ordem </li>
-                        <li>Correcção de multiplos bugs</li>
-                         </span>
-                    <br>
-                    <h2>
-                        Versão 3.2 <br>
-                    </h2>
-                    <span class="small">
-                        <li>Melhoramento no Dashboard</li>
-                        <li>Adicionadas listagens</li>
-                        <li>Adicionados novos alertas</li>
-                        <li>Melhorado a Gestão dos Impedimentos/Funções/Cargos </li>
-                        <li>Correcção de multiplos bugs</li>
-                         </span>
-                    <br>
-                    <h2>
-                        Versão 3.1 <br>
-                    </h2>
-                    <span class="small">
-                        <li>Adicionado MDU (Subunidades/Unidade)</li>
-                        <li>Adicionada Gestão de Impedimentos/Funções Não Orgânicas</li>
-                        <li>Adicionada a Previsão Semanal e Pauta de Chamada</li>
-                        <li>Adicionada a Gestao de GMP/AGPS</li>
-                        <li>Correcção de multiplos bugs</li>
-                         </span>
-                    <br>
-                    <h2>
-                        Versão 3.0 <br>
-                    </h2>
-                    <span class="small">
-                        <li>Adicionada a Gestão Contratual</li>
-                        <li>Adicionado o Pedido de Alimentação</li>
-                        <li>Adicionados alertas para a Gestão Contratual e Pedido de Alimentação</li>
-                        <li>Adicionado os Lembretes manuais</li>
-                        <li>Correcção de multiplos bugs</li>
-                         </span>
-                    <br>
-                    <h2>
-                        Versão 2.4 (BETA)<br>
-                    </h2>
-                    <span class="small">
-                        <li>Adicionada a Gestão das Provas Aptidão Fisica</li>
-                        <li>Correcção de multiplos bugs</li>
-                         </span>
-                    <br>
+
+            <!-- Sidebar Menu Toggle Button -->
+            <button class="sidenav-toggle-button btn btn-primary btn-icon">
+                <i class="ti ti-menu-4 fs-22"></i>
+            </button>
+
+            <!-- Horizontal Menu Toggle Button -->
+            <button class="topnav-toggle-button px-2" data-bs-toggle="collapse" data-bs-target="#topnav-menu-content">
+                <i class="ti ti-menu-4 fs-22"></i>
+            </button>
+
+            <!-- Mega Menu Dropdown -->
+            <div class="topbar-item d-none d-md-flex">
+                <div class="dropdown">
+                    <div class="dropdown-menu dropdown-menu-xxl p-0">
+                        <div class="h-100" style="max-height: 380px;" data-simplebar>
+                            <div class="row g-0">
+                                <div class="col-12">
+                                    <div class="p-3 text-center bg-light bg-opacity-50">
+                                        <h4 class="mb-0 fs-lg fw-semibold">Welcome to <span class="text-primary">INSPINIA+</span> Admin Theme.</h4>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row g-0">
+                                <div class="col-md-4">
+                                    <div class="p-3">
+                                        <h5 class="mb-2 fw-semibold fs-sm dropdown-header">Dashboard & Analytics</h5>
+                                        <ul class="list-unstyled megamenu-list">
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Sales Dashboard</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Marketing Dashboard</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Finance Overview</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">User Analytics</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Traffic Insights</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Performance Metrics</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Conversion Tracking</a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <div class="p-3">
+                                        <h5 class="mb-2 fw-semibold fs-sm dropdown-header">Project Management</h5>
+                                        <ul class="list-unstyled megamenu-list">
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Task Overview</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Kanban Board</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Gantt Chart</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Team Collaboration</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Project Milestones</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Workflow Automation</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Timesheets & Reports</a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <div class="p-3">
+                                        <h5 class="mb-2 fw-semibold fs-sm dropdown-header">User Management</h5>
+                                        <ul class="list-unstyled megamenu-list">
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">User Profiles</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Access Control</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Role Permissions</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Activity Logs</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Security Settings</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">User Groups</a>
+                                            </li>
+                                            <li>
+                                                <a href="javascript:void(0);" class="dropdown-item">Authentication & Login</a>
+                                            </li>
+                                        </ul>
+                                    </div> <!-- end dropdown-->
+                                </div> <!-- end col-->
+                            </div> <!-- end row-->
+
+                        </div> <!-- end .h-100-->
+                    </div> <!-- .dropdown-menu-->
+                </div> <!-- .dropdown-->
+            </div> <!-- end topbar-item -->
+        </div> <!-- .d-flex-->
+
+        <div class="d-flex align-items-center gap-2">
+
+            <!-- Notification Dropdown -->
+            <template id="gac-alerts-anchor"></template>
+            {% include 'gestao/comando/gabinete_apoio_comandante/includes/alertas_cabecalho.html' %}
+            {% include 'alertas/cabecalho.html' %}
+
+            <!-- Button Trigger Customizer Offcanvas -->
+            <div class="topbar-item d-none d-sm-flex">
+                <button class="topbar-link" data-bs-toggle="offcanvas" data-bs-target="#theme-settings-offcanvas" type="button">
+                    <i data-lucide="settings" class="fs-xxl"></i>
+                </button>
+            </div>
+
+            <!-- Light/Dark Mode Button -->
+            <div class="topbar-item d-none d-sm-flex">
+                <button class="topbar-link" id="light-dark-mode" type="button">
+                    <i data-lucide="moon" class="fs-xxl mode-light-moon"></i>
+                    <i data-lucide="sun" class="fs-xxl mode-light-sun"></i>
+                </button>
+            </div>
+
+            <!-- User Dropdown -->
+            <div class="topbar-item nav-user">
+                <div class="dropdown">
+                    <a class="topbar-link dropdown-toggle drop-arrow-none px-2" data-bs-toggle="dropdown" data-bs-offset="0,16" href="#!" aria-haspopup="false" aria-expanded="false">
+                        {% with foto=request.user.pessoa_vinculada_foto.foto %}
+                        <img src="{% if foto %}/mediafiles/{{ foto }}{% else %}{% static 'img/fotos/user.png' %}{% endif %}" width="32" height="32" class="rounded-circle me-lg-2 d-flex" alt="user-image">
+                        {% endwith %}
+                        <div class="d-lg-flex align-items-center gap-1 d-none">
+                            <h5 class="my-0">{{ request.user.pessoa_vinculada.forma_arma_ou_servico }} {{ request.user.pessoa_vinculada.nome_apelido_em_uso }}</h5>
+                            <i class="ti ti-chevron-down align-middle"></i>
+                        </div>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-end">
+                        <!-- Header -->
+                        <div class="dropdown-header noti-title">
+                            <h6 class="text-overflow m-0">Bem vindo!</h6>
+                        </div>
+
+                        <!-- My Profile -->
+                        <a href="/gestao/area_individual/perfil/" class="dropdown-item">
+                            <i class="ti ti-user-circle me-2 fs-17 align-middle"></i>
+                            <span class="align-middle">Perfil</span>
+                        </a>
+
+                        <!-- Divider -->
+                        <div class="dropdown-divider"></div>
+
+                        <!-- Logout -->
+                        <form method="post" action="{% url 'autenticacao_logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="dropdown-item text-danger fw-semibold">
+                                <i class="ti ti-logout-2 me-2 fs-17 align-middle" aria-hidden="true"></i>
+                                <span class="align-middle">Log Out</span>
+                            </button>
+                        </form>
+                    </div>
                 </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-white"
-                        data-dismiss="modal">
-                    Fechar
-                </button>
             </div>
         </div>
     </div>
-</div>
+</header>
+<!-- Topbar End -->

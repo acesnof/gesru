@@ -46,12 +46,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!response.ok || response.redirected) throw new Error('Requisição guardada. Atualize a página para consultar a tabela.');
                 const page = new DOMParser().parseFromString(await response.text(), 'text/html');
                 for (const id of ['lg-linhas', 'lg-total', 'lg-alerta-requisicoes']) {
-                    document.getElementById(id).innerHTML = page.getElementById(id).innerHTML;
+                    const atual = document.getElementById(id), novo = page.getElementById(id);
+                    if (atual && novo) atual.innerHTML = novo.innerHTML;
                 }
                 document.getElementById('lg-sem-resultados').innerHTML = page.getElementById('lg-sem-resultados').innerHTML;
                 document.dispatchEvent(new Event('lg:updated'));
                 saving = false;
-                window.jQuery(modal).modal('hide');
+                bootstrap.Modal.getOrCreateInstance(modal).hide();
             } catch (error) { showError(error.message); }
             finally { saving = false; button.disabled = false; }
         });
@@ -63,12 +64,12 @@ document.addEventListener('DOMContentLoaded', () => {
         endpoint = new URL(document.getElementById('lg-nim-form').dataset.url, window.location.href);
         endpoint.searchParams.set('acao', 'requisicao'); endpoint.searchParams.set('inscricao', button.dataset.inscricao);
         content.replaceChildren(); message.className = ''; message.textContent = 'A carregar…';
-        window.jQuery(modal).modal({backdrop: 'static', keyboard: false});
+        bootstrap.Modal.getOrCreateInstance(modal, {backdrop: 'static', keyboard: false}).show();
         try {
             const data = await jsonResponse(await fetch(endpoint, {credentials: 'same-origin'}));
             if (current !== version) return;
             content.innerHTML = data.html; message.textContent = ''; bindForm();
         } catch (error) { if (current === version) showError(error.message); }
     });
-    window.jQuery(modal).on('hide.bs.modal', event => { if (saving) event.preventDefault(); else version++; });
+    modal.addEventListener('hide.bs.modal', event => { if (saving) event.preventDefault(); else version++; });
 });

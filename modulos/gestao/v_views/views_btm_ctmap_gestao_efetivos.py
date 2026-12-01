@@ -21,7 +21,10 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 
 from modulos.administracao.models import FeriadosGlobal
-from modulos.gestao.decorators import *
+from modulos.permissoes import (
+    admin_btm_ctmap_adj_cmdt,
+    admin_btm_ctmap_secretaria,
+)
 from modulos.gestao.filters import *
 from modulos.gestao.forms import *
 from modulos.pessoas.vinculadas.models import (
@@ -56,7 +59,7 @@ GESTAO_EFETIVOS_CONFIG = {
         "base_url_gestao": "/gestao/ccs/secretaria",
         "subunidades": ["CCS"],
         "barra_lateral_ativo_template": "barra_lateral/ccs/ativo_gestao_efetivos.html",
-        "barra_lateral_template": "gestao/ccs/secretaria/gestao_efetivos/barra_lateral.html",
+        "barra_lateral_template": "gestao/comum/barra_lateral.html",
         "url_lista_name": "ccs_secretaria_gestao_efetivos_previsao_efetivo_lista",
         "url_material_atribuido_name": "ccs_secretaria_material_atribuido",
         "url_material_adicionar_name": "ccs_secretaria_material_atribuido_adicionar",
@@ -65,8 +68,8 @@ GESTAO_EFETIVOS_CONFIG = {
         "url_material_cartoes_name": "ccs_secretaria_material_atribuido_cartao_arma",
         "url_material_exportar_name": "ccs_secretaria_material_atribuido_exportar_xls",
         "template_material_index": "gestao/comum/gestao_efetivos/material/atribuicao.html",
-        "template_material_adicionar": "gestao/ccs/secretaria/gestao_efetivos/material_atribuido/adicionar.html",
-        "template_material_editar": "gestao/ccs/secretaria/gestao_efetivos/material_atribuido/editar.html",
+        "template_material_adicionar": "gestao/comum/gestao_efetivos/material_atribuido/adicionar.html",
+        "template_material_editar": "gestao/comum/gestao_efetivos/material_atribuido/editar.html",
         "cartoes": {
             "titulo_topo": "CCS",
             "subunidade_extenso": "Companhia de Comando e Serviços",
@@ -74,7 +77,7 @@ GESTAO_EFETIVOS_CONFIG = {
         },
         "breadcrumbs": [
             {"label": "Início", "url": "/inicio/"},
-            {"label": "CCS", "url": "/gestao/ccs/"},
+            {"label": "CCS", "url": "/gestao/ccs/secretaria/"},
             {"label": "Secretaria", "url": "/gestao/ccs/secretaria/"},
             {"label": "Gestão de Efetivos", "url": "/gestao/ccs/secretaria/gestao_efetivos/"},
             {"label": "Gestão de Efetivos", "url": None},
@@ -86,7 +89,7 @@ GESTAO_EFETIVOS_CONFIG = {
         "base_url_gestao": "/gestao/compge/secretaria",
         "subunidades": ["CompGE"],
         "barra_lateral_ativo_template": "barra_lateral/compge/ativo_gestao_efetivos.html",
-        "barra_lateral_template": "gestao/compge/secretaria/gestao_efetivos/barra_lateral.html",
+        "barra_lateral_template": "gestao/comum/barra_lateral.html",
         "url_lista_name": "compge_secretaria_gestao_efetivos_previsao_efetivo_lista",
         "url_material_atribuido_name": "compge_secretaria_material_atribuido",
         "url_material_adicionar_name": "compge_secretaria_material_atribuido_adicionar",
@@ -95,8 +98,8 @@ GESTAO_EFETIVOS_CONFIG = {
         "url_material_cartoes_name": "compge_secretaria_material_atribuido_cartao_arma",
         "url_material_exportar_name": "compge_secretaria_material_atribuido_exportar_xls",
         "template_material_index": "gestao/comum/gestao_efetivos/material/atribuicao.html",
-        "template_material_adicionar": "gestao/compge/secretaria/gestao_efetivos/material_atribuido/adicionar.html",
-        "template_material_editar": "gestao/compge/secretaria/gestao_efetivos/material_atribuido/editar.html",
+        "template_material_adicionar": "gestao/comum/gestao_efetivos/material_atribuido/adicionar.html",
+        "template_material_editar": "gestao/comum/gestao_efetivos/material_atribuido/editar.html",
         "cartoes": {
             "titulo_topo": "CompGE",
             "subunidade_extenso": "Companhia de Guerra Eletrónica",
@@ -104,7 +107,7 @@ GESTAO_EFETIVOS_CONFIG = {
         },
         "breadcrumbs": [
             {"label": "Início", "url": "/inicio/"},
-            {"label": "CompGE", "url": "/gestao/compge/"},
+            {"label": "CompGE", "url": "/gestao/compge/secretaria/"},
             {"label": "Secretaria", "url": "/gestao/compge/secretaria/"},
             {"label": "Gestão de Efetivos", "url": "/gestao/compge/secretaria/gestao_efetivos/"},
             {"label": "Gestão de Efetivos", "url": None},
@@ -116,7 +119,7 @@ GESTAO_EFETIVOS_CONFIG = {
         "base_url_gestao": "/gestao/btm/secretaria",
         "subunidades": ["BTm/CCS", "BTm/CTm", "BTm/CTmAp"],
         "barra_lateral_ativo_template": "barra_lateral/btm/ativo_secretaria_gestao_efetivos.html",
-        "barra_lateral_template": "gestao/btm/secretaria/gestao_efetivos/barra_lateral.html",
+        "barra_lateral_template": "gestao/comum/barra_lateral.html",
         "url_lista_name": "btm_secretaria_gestao_efetivos_previsao_efetivo_lista",
         "url_material_atribuido_name": "btm_secretaria_material_atribuido",
         "url_material_adicionar_name": "btm_secretaria_material_atribuido_adicionar",
@@ -125,8 +128,8 @@ GESTAO_EFETIVOS_CONFIG = {
         "url_material_cartoes_name": "btm_secretaria_material_atribuido_cartao_arma",
         "url_material_exportar_name": "btm_secretaria_material_atribuido_exportar_xls",
         "template_material_index": "gestao/comum/gestao_efetivos/material/atribuicao.html",
-        "template_material_adicionar": "gestao/btm/secretaria/gestao_efetivos/material_atribuido/adicionar.html",
-        "template_material_editar": "gestao/btm/secretaria/gestao_efetivos/material_atribuido/editar.html",
+        "template_material_adicionar": "gestao/comum/gestao_efetivos/material_atribuido/adicionar.html",
+        "template_material_editar": "gestao/comum/gestao_efetivos/material_atribuido/editar.html",
         "cartoes": {
             "titulo_topo": "BTm",
             "subunidade_extenso": "Batalhão de Transmissões",
@@ -134,7 +137,7 @@ GESTAO_EFETIVOS_CONFIG = {
         },
         "breadcrumbs": [
             {"label": "Início", "url": "/inicio/"},
-            {"label": "BTm", "url": "/gestao/btm/"},
+            {"label": "BTm", "url": "/gestao/btm/secretaria/"},
             {"label": "Secretaria", "url": "/gestao/btm/secretaria/"},
             {"label": "Gestão de Efetivos", "url": "/gestao/btm/secretaria/gestao_efetivos/"},
             {"label": "Gestão de Efetivos", "url": None},
@@ -146,7 +149,7 @@ GESTAO_EFETIVOS_CONFIG = {
         "base_url_gestao": "/gestao/btm/ccs/secretaria",
         "subunidades": ["BTm/CCS"],
         "barra_lateral_ativo_template": "barra_lateral/btm/ativo_btm_ccs_gestao_efetivos.html",
-        "barra_lateral_template": "gestao/btm/ccs/secretaria/gestao_efetivos/barra_lateral.html",
+        "barra_lateral_template": "gestao/comum/barra_lateral.html",
         "url_lista_name": "btm_ccs_secretaria_gestao_efetivos_previsao_efetivo_lista",
         "url_material_atribuido_name": "btm_ccs_secretaria_material_atribuido",
         "url_material_adicionar_name": "btm_ccs_secretaria_material_atribuido_adicionar",
@@ -155,8 +158,8 @@ GESTAO_EFETIVOS_CONFIG = {
         "url_material_cartoes_name": "btm_ccs_secretaria_material_atribuido_cartao_arma",
         "url_material_exportar_name": "btm_ccs_secretaria_material_atribuido_exportar_xls",
         "template_material_index": "gestao/comum/gestao_efetivos/material/atribuicao.html",
-        "template_material_adicionar": "gestao/btm/ccs/secretaria/gestao_efetivos/material_atribuido/adicionar.html",
-        "template_material_editar": "gestao/btm/ccs/secretaria/gestao_efetivos/material_atribuido/editar.html",
+        "template_material_adicionar": "gestao/comum/gestao_efetivos/material_atribuido/adicionar.html",
+        "template_material_editar": "gestao/comum/gestao_efetivos/material_atribuido/editar.html",
         "cartoes": {
             "titulo_topo": "CCS/BTm",
             "subunidade_extenso": "Companhia de Comando e Serviços do Batalhão de Transmissões",
@@ -164,8 +167,8 @@ GESTAO_EFETIVOS_CONFIG = {
         },
         "breadcrumbs": [
             {"label": "Início", "url": "/inicio/"},
-            {"label": "BTm", "url": "/gestao/btm/"},
-            {"label": "CCS", "url": "/gestao/btm/ccs/"},
+            {"label": "BTm", "url": "/gestao/btm/secretaria/"},
+            {"label": "CCS", "url": "/gestao/btm/ccs/secretaria/"},
             {"label": "Secretaria", "url": "/gestao/btm/ccs/secretaria/"},
             {"label": "Gestão de Efetivos", "url": "/gestao/btm/ccs/secretaria/gestao_efetivos/"},
             {"label": "Gestão de Efetivos", "url": None},
@@ -177,7 +180,7 @@ GESTAO_EFETIVOS_CONFIG = {
         "base_url_gestao": "/gestao/btm/ctm/secretaria",
         "subunidades": ["BTm/CTm"],
         "barra_lateral_ativo_template": "barra_lateral/btm/ativo_btm_ctm_gestao_efetivos.html",
-        "barra_lateral_template": "gestao/btm/ctm/secretaria/gestao_efetivos/barra_lateral.html",
+        "barra_lateral_template": "gestao/comum/barra_lateral.html",
         "url_lista_name": "btm_ctm_secretaria_gestao_efetivos_previsao_efetivo_lista",
         "url_material_atribuido_name": "btm_ctm_secretaria_material_atribuido",
         "url_material_adicionar_name": "btm_ctm_secretaria_material_atribuido_adicionar",
@@ -186,8 +189,8 @@ GESTAO_EFETIVOS_CONFIG = {
         "url_material_cartoes_name": "btm_ctm_secretaria_material_atribuido_cartao_arma",
         "url_material_exportar_name": "btm_ctm_secretaria_material_atribuido_exportar_xls",
         "template_material_index": "gestao/comum/gestao_efetivos/material/atribuicao.html",
-        "template_material_adicionar": "gestao/btm/ctm/secretaria/gestao_efetivos/material_atribuido/adicionar.html",
-        "template_material_editar": "gestao/btm/ctm/secretaria/gestao_efetivos/material_atribuido/editar.html",
+        "template_material_adicionar": "gestao/comum/gestao_efetivos/material_atribuido/adicionar.html",
+        "template_material_editar": "gestao/comum/gestao_efetivos/material_atribuido/editar.html",
         "cartoes": {
             "titulo_topo": "CTm",
             "subunidade_extenso": "Companhia de Transmissões",
@@ -195,8 +198,8 @@ GESTAO_EFETIVOS_CONFIG = {
         },
         "breadcrumbs": [
             {"label": "Início", "url": "/inicio/"},
-            {"label": "BTm", "url": "/gestao/btm/"},
-            {"label": "CTm", "url": "/gestao/btm/ctm/"},
+            {"label": "BTm", "url": "/gestao/btm/secretaria/"},
+            {"label": "CTm", "url": "/gestao/btm/ctm/secretaria/"},
             {"label": "Secretaria", "url": "/gestao/btm/ctm/secretaria/"},
             {"label": "Gestão de Efetivos", "url": "/gestao/btm/ctm/secretaria/gestao_efetivos/"},
             {"label": "Gestão de Efetivos", "url": None},
@@ -208,7 +211,7 @@ GESTAO_EFETIVOS_CONFIG = {
         "base_url_gestao": "/gestao/btm/ctmap/secretaria",
         "subunidades": ["BTm/CTmAp"],
         "barra_lateral_ativo_template": "barra_lateral/btm/ativo_btm_ctmap_gestao_efetivos.html",
-        "barra_lateral_template": "gestao/btm/ctmap/secretaria/gestao_efetivos/barra_lateral.html",
+        "barra_lateral_template": "gestao/comum/barra_lateral.html",
         "url_lista_name": "btm_ctmap_secretaria_gestao_efetivos_previsao_efetivo_lista",
         "url_material_atribuido_name": "btm_ctmap_secretaria_material_atribuido",
         "url_material_adicionar_name": "btm_ctmap_secretaria_material_atribuido_adicionar",
@@ -217,8 +220,8 @@ GESTAO_EFETIVOS_CONFIG = {
         "url_material_cartoes_name": "btm_ctmap_secretaria_material_atribuido_cartao_arma",
         "url_material_exportar_name": "btm_ctmap_secretaria_material_atribuido_exportar_xls",
         "template_material_index": "gestao/comum/gestao_efetivos/material/atribuicao.html",
-        "template_material_adicionar": "gestao/btm/ctmap/secretaria/gestao_efetivos/material_atribuido/adicionar.html",
-        "template_material_editar": "gestao/btm/ctmap/secretaria/gestao_efetivos/material_atribuido/editar.html",
+        "template_material_adicionar": "gestao/comum/gestao_efetivos/material_atribuido/adicionar.html",
+        "template_material_editar": "gestao/comum/gestao_efetivos/material_atribuido/editar.html",
         "cartoes": {
             "titulo_topo": "CTmAp",
             "subunidade_extenso": "Companhia de Transmissões de Apoio",
@@ -226,8 +229,8 @@ GESTAO_EFETIVOS_CONFIG = {
         },
         "breadcrumbs": [
             {"label": "Início", "url": "/inicio/"},
-            {"label": "BTm", "url": "/gestao/btm/"},
-            {"label": "CTmAp", "url": "/gestao/btm/ctmap/"},
+            {"label": "BTm", "url": "/gestao/btm/secretaria/"},
+            {"label": "CTmAp", "url": "/gestao/btm/ctmap/secretaria/"},
             {"label": "Secretaria", "url": "/gestao/btm/ctmap/secretaria/"},
             {"label": "Gestão de Efetivos", "url": "/gestao/btm/ctmap/secretaria/gestao_efetivos/"},
             {"label": "Gestão de Efetivos", "url": None},
@@ -1011,275 +1014,10 @@ def _render_material_xls_response(*, titulo, subtitulo, linhas, filename):
     return response
 
 
-def _material_form_bootstrap(form):
-    """
-    Aplica classes Bootstrap ao formulário sem depender de crispy no fragmento AJAX.
-    """
-
-    for field_name, field in form.fields.items():
-        widget = field.widget
-        css_class = widget.attrs.get("class", "")
-
-        if field_name == "user":
-            field.widget = forms.HiddenInput()
-            continue
-
-        if widget.__class__.__name__ in ["CheckboxInput"]:
-            widget.attrs["class"] = (css_class + " material-check").strip()
-        elif widget.__class__.__name__ in ["Textarea"]:
-            widget.attrs["class"] = (css_class + " form-control material-modal-control").strip()
-            widget.attrs.setdefault("rows", 3)
-        else:
-            widget.attrs["class"] = (css_class + " form-control material-modal-control").strip()
-
-        if field_name == "data":
-            valor_inicial = None
-
-            if getattr(form, "instance", None) is not None:
-                valor_inicial = getattr(form.instance, "data", None)
-
-            attrs = widget.attrs.copy()
-            attrs["class"] = (attrs.get("class", "") + " form-control material-modal-control material-date-input").strip()
-            attrs["type"] = "date"
-            attrs.setdefault("placeholder", "aaaa-mm-dd")
-
-            field.input_formats = ["%Y-%m-%d", "%d/%m/%Y"]
-            field.widget = forms.DateInput(
-                attrs=attrs,
-                format="%Y-%m-%d"
-            )
-
-            if valor_inicial and not form.is_bound:
-                form.initial[field_name] = valor_inicial.strftime("%Y-%m-%d")
-
-    return form
-
-
-def _material_render_form_fields(form):
-    """
-    Renderiza os campos do formulário para dentro do modal premium.
-    """
-
-    hidden_html = []
-    visible_html = []
-
-    for field in form:
-        if field.is_hidden:
-            hidden_html.append(str(field))
-            continue
-
-        errors = field.errors
-        error_html = ""
-        field_class = "material-modal-field"
-
-        if field.name in ["descricao", "observacoes"]:
-            field_class += " material-modal-field-full"
-
-        if errors:
-            field_class += " has-error"
-            error_html = '<div class="material-field-error">{}</div>'.format(
-                " ".join([html_escape(str(error)) for error in errors])
-            )
-
-        help_html = ""
-        if field.help_text:
-            help_html = '<small class="material-field-help">{}</small>'.format(
-                html_escape(str(field.help_text))
-            )
-
-        visible_html.append(
-            """
-            <div class="{field_class}">
-                <label>{label}</label>
-                {field}
-                {help_html}
-                {error_html}
-            </div>
-            """.format(
-                field_class=field_class,
-                label=html_escape(str(field.label or "")),
-                field=str(field),
-                help_html=help_html,
-                error_html=error_html,
-            )
-        )
-
-    non_field_errors = ""
-    if form.non_field_errors():
-        non_field_errors = '<div class="alert alert-danger material-modal-alert">{}</div>'.format(
-            " ".join([html_escape(str(error)) for error in form.non_field_errors()])
-        )
-
-    return "{}{}<div class=\"material-modal-grid\">{}</div>".format(
-        "".join(hidden_html),
-        non_field_errors,
-        "".join(visible_html)
-    )
-
-
-def _material_modal_form_html(
-        *,
-        titulo,
-        subtitulo,
-        icon,
-        form,
-        action_url,
-        submit_text="Gravar",
-        submit_icon="fa fa-save",
-        accent_class="material-modal-accent-green"
-):
-    """
-    HTML premium para os modais AJAX de adicionar/editar material.
-    """
-
-    form = _material_form_bootstrap(form)
-    form_html = _material_render_form_fields(form)
-
-    return """
-        <form method="post"
-              action="{action_url}"
-              class="js-material-ajax-form"
-              autocomplete="off">
-
-            <div class="modal-header material-modal-header {accent_class}">
-                <button type="button"
-                        class="close material-modal-close"
-                        data-dismiss="modal">
-                    <span aria-hidden="true">×</span>
-                    <span class="sr-only">Fechar</span>
-                </button>
-
-                <div class="material-modal-title-wrap">
-                    <div class="material-modal-title-icon">
-                        <i class="{icon}"></i>
-                    </div>
-
-                    <div>
-                        <h4 class="modal-title">{titulo}</h4>
-                        <small>{subtitulo}</small>
-                    </div>
-                </div>
-            </div>
-
-            <div class="modal-body material-modal-body">
-                {form_html}
-            </div>
-
-            <div class="modal-footer material-modal-footer">
-                <button type="button"
-                        class="material-btn material-btn-light"
-                        data-dismiss="modal">
-                    <i class="fa fa-times"></i> Fechar
-                </button>
-
-                <button type="submit"
-                        class="material-btn material-btn-green">
-                    <i class="{submit_icon}"></i> {submit_text}
-                </button>
-            </div>
-        </form>
-    """.format(
-        action_url=html_escape(action_url),
-        accent_class=html_escape(accent_class),
-        icon=html_escape(icon),
-        titulo=html_escape(titulo),
-        subtitulo=html_escape(str(subtitulo)),
-        form_html=form_html,
-        submit_icon=html_escape(submit_icon),
-        submit_text=html_escape(submit_text),
-    )
-
-
-def _material_modal_delete_html(*, material, pessoa, action_url):
-    """
-    HTML premium para confirmação AJAX de apagar material.
-    """
-
-    descricao = material.descricao or "Material sem descrição"
-    numero = material.numero or "Sem número/identificação"
-    tipo = material.tipo or "Sem tipo"
-
-    return """
-        <form method="post"
-              action="{action_url}"
-              class="js-material-ajax-form">
-
-            <div class="modal-header material-modal-header material-modal-accent-red">
-                <button type="button"
-                        class="close material-modal-close"
-                        data-dismiss="modal">
-                    <span aria-hidden="true">×</span>
-                    <span class="sr-only">Fechar</span>
-                </button>
-
-                <div class="material-modal-title-wrap">
-                    <div class="material-modal-title-icon">
-                        <i class="fa fa-trash"></i>
-                    </div>
-
-                    <div>
-                        <h4 class="modal-title">Apagar material</h4>
-                        <small>Confirmação de remoção do material atribuído</small>
-                    </div>
-                </div>
-            </div>
-
-            <div class="modal-body material-modal-body">
-                <div class="material-delete-warning">
-                    <div class="material-delete-icon">
-                        <i class="fa fa-exclamation-triangle"></i>
-                    </div>
-
-                    <div>
-                        <strong>Tem a certeza que pretende apagar este material?</strong>
-                        <p>Esta ação remove definitivamente o registo da atribuição.</p>
-                    </div>
-                </div>
-
-                <div class="material-delete-card">
-                    <div>
-                        <span>Militar/Civil</span>
-                        <strong>{pessoa_nome}</strong>
-                    </div>
-
-                    <div>
-                        <span>Tipo</span>
-                        <strong>{tipo}</strong>
-                    </div>
-
-                    <div>
-                        <span>Descrição</span>
-                        <strong>{descricao}</strong>
-                    </div>
-
-                    <div>
-                        <span>Número/Identificação</span>
-                        <strong>{numero}</strong>
-                    </div>
-                </div>
-            </div>
-
-            <div class="modal-footer material-modal-footer">
-                <button type="button"
-                        class="material-btn material-btn-light"
-                        data-dismiss="modal">
-                    <i class="fa fa-times"></i> Cancelar
-                </button>
-
-                <button type="submit"
-                        class="material-btn material-btn-red">
-                    <i class="fa fa-trash"></i> Apagar
-                </button>
-            </div>
-        </form>
-    """.format(
-        action_url=html_escape(action_url),
-        pessoa_nome=html_escape(getattr(pessoa, "nome", "") or str(pessoa)),
-        tipo=html_escape(tipo),
-        descricao=html_escape(descricao),
-        numero=html_escape(numero),
-    )
-
+from modulos.gestao.material_modais import (  # noqa: E402
+    _material_form_bootstrap, _material_modal_delete_html,
+    _material_modal_form_html, _material_render_form_fields,
+)
 
 
 def _get_material_lista_plana(pessoas):

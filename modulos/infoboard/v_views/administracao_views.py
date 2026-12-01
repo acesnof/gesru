@@ -1,5 +1,9 @@
 from modulos.infoboard.forms import *
-from modulos.infoboard.decorators import *
+from modulos.permissoes import (
+    admin_infoboard_ementa,
+    admin_infoboard_noticias_fotos,
+    admin_infoboard_servicos,
+)
 from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -12,6 +16,7 @@ import os
 from django.conf import settings
 from contextlib import closing
 from openpyxl import load_workbook
+import datetime as _dt  # módulo (as importações com * trazem a classe datetime com o mesmo nome)
 
 
 def infoboard(request):
@@ -96,7 +101,6 @@ def administracao_noticias_guardar(request):
 
     instancia = form.save()
     msg = "Notícia adicionada com sucesso!" if a_criar else "Notícia editada com sucesso!"
-    messages.success(request, msg)
 
     linha_html = render_to_string(
         "infoboard/administracao/noticias/partials/_linha.html",
@@ -141,7 +145,6 @@ def administracao_noticias_apagar_ajax(request):
     noticia = get_object_or_404(Noticias, pk=pk)
     noticia.delete()
     msg = "Notícia apagada com sucesso!"
-    messages.success(request, msg)
 
     return JsonResponse({"ok": True, "id": int(pk), "message": msg})
 
@@ -188,7 +191,6 @@ def administracao_fotos_adicionar_ajax(request):
 
     foto = form.save()
     msg = "Foto adicionada com sucesso!"
-    messages.success(request, msg)
 
     card_html = render_to_string(
         "infoboard/administracao/fotos/partials/_card.html",
@@ -228,7 +230,6 @@ def administracao_fotos_apagar_ajax(request):
     foto.delete()
 
     msg = "Foto apagada com sucesso!"
-    messages.success(request, msg)
 
     return JsonResponse({"ok": True, "id": int(pk), "message": msg})
 
@@ -271,7 +272,6 @@ def administracao_controlo_visualizacao_fotos_guardar_ajax(request):
     estado = bool(instancia.controlo)
 
     msg = "Controlo de visualização alterado com sucesso!"
-    messages.success(request, msg)
 
     # devolvemos também o HTML do widget para atualizar a UI sem refresh
     widget_html = render_to_string(
@@ -344,9 +344,9 @@ def administracao_servicos(request):
     def norm_date(v):
         if v in (None, ''):
             return None, 1
-        if isinstance(v, datetime.datetime):
+        if isinstance(v, _dt.datetime):
             return v.date(), 0
-        if isinstance(v, datetime.date):
+        if isinstance(v, _dt.date):
             return v, 0
         return None, 1
 
@@ -624,9 +624,9 @@ def administracao_servicos_editar(request, pk=None):
     def norm_date(v):
         if v in (None, ''):
             return None, 1
-        if isinstance(v, datetime.datetime):
+        if isinstance(v, _dt.datetime):
             return v.date(), 0
-        if isinstance(v, datetime.date):
+        if isinstance(v, _dt.date):
             return v, 0
         return None, 1
 
@@ -902,14 +902,35 @@ def administracao_ementa(request):
         "ano_selecionado": ano_selecionado,
     }
 
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return JsonResponse({
+            "html": render_to_string("infoboard/administracao/ementa/_linhas.html", context, request=request),
+        })
     return render(request, "infoboard/administracao/ementa/lista.html", context)
+
+
+def _resposta_modal_ementa(request, titulo, mensagem, form=None, ementa=None):
+    if request.method == "POST" and (form is None or form.is_valid()):
+        if form is None:
+            ementa.delete()
+        else:
+            form.save()
+        return JsonResponse({"mensagem": mensagem})
+
+    html = render_to_string(
+        "infoboard/administracao/ementa/_modal_form.html",
+        {"titulo": titulo, "form": form, "registo": ementa},
+        request=request,
+    )
+    return JsonResponse({"html": html}, status=422 if request.method == "POST" else 200)
 
 
 @login_required()
 @user_passes_test(admin_infoboard_ementa, login_url='/acesso_negado/')
 def administracao_ementa_adicionar(request):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    form = EmentaForm(request.POST or None, request.FILES or None)
+    form = EmentaForm(request.POST if request.method == "POST" else None, request.FILES or None)
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return _resposta_modal_ementa(request, "Adicionar ementa", "Ementa adicionada.", form=form)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
@@ -917,7 +938,7 @@ def administracao_ementa_adicionar(request):
         return HttpResponseRedirect(reverse('administracao_ementa'))
     context = {
         "form": form,
-        "feriados_anuais": feriados_anuais,
+        "feriados_anuais": FeriadosGlobal.objects.all(),
     }
 
     return render(request, "infoboard/administracao/ementa/adicionar.html",
@@ -927,9 +948,10 @@ def administracao_ementa_adicionar(request):
 @login_required()
 @user_passes_test(admin_infoboard_ementa, login_url='/acesso_negado/')
 def administracao_ementa_editar(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
     ementa = get_object_or_404(Ementa, id=pk)
-    form = EmentaForm(request.POST or None, request.FILES or None, instance=ementa)
+    form = EmentaForm(request.POST if request.method == "POST" else None, request.FILES or None, instance=ementa)
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return _resposta_modal_ementa(request, "Editar ementa", "Ementa atualizada.", form=form, ementa=ementa)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
@@ -938,7 +960,7 @@ def administracao_ementa_editar(request, pk=None):
     context = {
         "ementa": ementa,
         "form": form,
-        "feriados_anuais": feriados_anuais,
+        "feriados_anuais": FeriadosGlobal.objects.all(),
     }
 
     return render(request, "infoboard/administracao/ementa/editar.html",
@@ -948,8 +970,11 @@ def administracao_ementa_editar(request, pk=None):
 @login_required()
 @user_passes_test(admin_infoboard_ementa, login_url='/acesso_negado/')
 def administracao_ementa_apagar(request, pk):
-    ementa = get_object_or_404(Ementa, id=pk).delete()
-    context = {
-        'ementa': ementa,
-    }
-    return HttpResponseRedirect(reverse("administracao_ementa"))
+    ementa = get_object_or_404(Ementa, id=pk)
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return _resposta_modal_ementa(request, "Apagar ementa", "Ementa apagada.", ementa=ementa)
+    if request.method == "POST":
+        ementa.delete()
+        messages.success(request, "Ementa apagada.")
+        return HttpResponseRedirect(reverse("administracao_ementa"))
+    return render(request, "infoboard/administracao/ementa/apagar.html", {"registo": ementa})

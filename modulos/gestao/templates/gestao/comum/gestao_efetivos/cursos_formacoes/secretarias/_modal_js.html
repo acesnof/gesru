@@ -1,0 +1,97 @@
+{# Modal do nosso modelo para a tabela «tabela_id»: abrir (.js-curso-modal), gravar e atualizar a tabela, imprimir pré-requisitos #}
+<div class="modal fade" id="modalCurso" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content" id="modalCursoConteudo"></div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEl = document.getElementById('modalCurso');
+        const conteudo = document.getElementById('modalCursoConteudo');
+        const tabelaId = '{{ tabela_id }}';
+        const csrf = () => (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || '';
+
+        function mostrarConteudo(html) {
+            const anterior = conteudo.querySelector('select[data-pessoa]');
+            if (anterior && window.jQuery && $(anterior).data('select2')) $(anterior).select2('destroy');
+            conteudo.innerHTML = html;
+            modalEl.toggleAttribute('data-modelo-modal-formulario', !!conteudo.querySelector('form [name="data_oferecimento"]'));
+            const pessoa = conteudo.querySelector('select[data-pessoa]');
+            if (pessoa && window.jQuery && $.fn.select2) {
+                $(pessoa).select2({dropdownParent: $(modalEl), width: '100%', placeholder: 'Pesquisar por NIM, posto ou nome...'});
+            }
+        }
+
+        async function atualizarTabela() {
+            const resposta = await fetch(window.location.href, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+            const pagina = new DOMParser().parseFromString(await resposta.text(), 'text/html');
+            const novoCorpo = pagina.querySelector('#' + tabelaId + ' tbody');
+            if (novoCorpo) document.querySelector('#' + tabelaId + ' tbody').replaceWith(novoCorpo);
+            document.dispatchEvent(new CustomEvent('tabela-atualizada'));
+        }
+
+        document.addEventListener('click', async function (evento) {
+            const botao = evento.target.closest('.js-curso-modal');
+            if (!botao) return;
+            evento.preventDefault();
+            try {
+                const resposta = await fetch(botao.dataset.url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                mostrarConteudo((await resposta.json()).html);
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            } catch (erro) {
+                alert('Não foi possível abrir o formulário.');
+            }
+        });
+
+        conteudo.addEventListener('submit', async function (evento) {
+            const form = evento.target.closest('form.js-curso-form');
+            if (!form) return;
+            evento.preventDefault();
+            const submeter = form.querySelector('button[type="submit"]');
+            if (submeter) submeter.disabled = true;
+            try {
+                const resposta = await fetch(form.action, {
+                    method: 'POST', body: new FormData(form),
+                    headers: {'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': csrf()},
+                });
+                const dados = await resposta.json();
+                if (dados.success) {
+                    bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                    await atualizarTabela();
+                } else if (dados.html) {
+                    mostrarConteudo(dados.html);
+                }
+            } catch (erro) {
+                alert('Não foi possível gravar.');
+            } finally {
+                if (submeter && submeter.isConnected) submeter.disabled = false;
+            }
+        });
+
+        // Imprimir os pré-requisitos (só o conteúdo do modal)
+        conteudo.addEventListener('click', function (evento) {
+            if (!evento.target.closest('#prereqImprimir')) return;
+            const folha = conteudo.querySelector('.prereq-folha');
+            const moldura = document.createElement('iframe');
+            moldura.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0;';
+            document.body.appendChild(moldura);
+            const doc = moldura.contentDocument;
+            doc.open();
+            doc.write('<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Pré-requisitos</title><style>'
+                + '@page { size: A4; margin: 18mm; }'
+                + 'body { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; }'
+                + 'h1 { font-size: 18px; margin: 0 0 4px; } .prereq-edicao { margin: 0 0 10px; }'
+                + 'dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; margin: 0 0 14px; }'
+                + 'dt { font-weight: bold; } dd { margin: 0; }'
+                + 'h2 { font-size: 14px; border-bottom: 1px solid #000; padding-bottom: 3px; margin: 14px 0 8px; }'
+                + 'ul { margin: 0; padding-left: 0; list-style: none; } li { margin: 0 0 4px; text-align: justify; }'
+                + 'li.prereq-subitem { padding-left: 14px; }'
+                + '</style></head><body>' + folha.innerHTML + '</body></html>');
+            doc.close();
+            moldura.contentWindow.focus();
+            moldura.contentWindow.print();
+            setTimeout(function () { moldura.remove(); }, 1000);
+        });
+    });
+</script>

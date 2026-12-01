@@ -9,7 +9,6 @@ from django.db.models import Q, Prefetch, F, Case, When, Value, DateField
 from django.db.models.functions import Coalesce
 from modulos.qop.models import *
 from modulos.unidade.forms import *
-from modulos.unidade.filters import *
 from modulos.unidade.models import *
 from datetime import timedelta
 from django.utils import timezone

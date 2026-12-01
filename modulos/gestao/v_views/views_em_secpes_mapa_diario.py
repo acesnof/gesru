@@ -1,9 +1,10 @@
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.filters import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_em_secpes_pessoal
 from django.db.models import Q
 from datetime import timedelta
+import datetime as _dt  # módulo datetime (o nome datetime vem como classe pelas importações com *)
 
 
 @login_required(login_url="/login/")
@@ -14,7 +15,7 @@ def em_secpes_situacoes_diarias_mapa_diario(request):
     data_convertida = timezone.now()
 
     if data != '' and data is not None:
-        data_convertida = datetime.datetime.strptime(data, "%d/%m/%Y %H:%M")
+        data_convertida = _dt.datetime.strptime(data, "%d/%m/%Y %H:%M")
 
     data_convertida_dezembro = data_convertida.month == 12
 
@@ -27,60 +28,60 @@ def em_secpes_situacoes_diarias_mapa_diario(request):
     previsao = data_convertida.date() > dia_atual.date()
 
     segunda_feira_normal = hoje.isoweekday() == 1 and hoje not in feriados and (
-            (hoje - datetime.timedelta(days=3)) not in feriados)
+            (hoje - _dt.timedelta(days=3)) not in feriados)
 
     terca_feira_normal = hoje.isoweekday() == 2 and hoje not in feriados and (
-            (hoje - datetime.timedelta(days=1)) not in feriados)
+            (hoje - _dt.timedelta(days=1)) not in feriados)
 
     quarta_feira_normal = hoje.isoweekday() == 3 and hoje not in feriados and (
-            (hoje - datetime.timedelta(days=1)) not in feriados)
+            (hoje - _dt.timedelta(days=1)) not in feriados)
 
     quinta_feira_normal = hoje.isoweekday() == 4 and hoje not in feriados and (
-            (hoje - datetime.timedelta(days=1)) not in feriados)
+            (hoje - _dt.timedelta(days=1)) not in feriados)
 
     sexta_feira_normal = hoje.isoweekday() == 5 and hoje not in feriados and (
-            (hoje - datetime.timedelta(days=1)) not in feriados)
+            (hoje - _dt.timedelta(days=1)) not in feriados)
 
     segunda_feira_e_sexta_feira_foi_feriado = hoje.isoweekday() == 1 and hoje not in feriados and (
-            (hoje - datetime.timedelta(days=3)) in feriados)
+            (hoje - _dt.timedelta(days=3)) in feriados)
 
     terca_feira_e_segunda_feira_foi_feriado = hoje.isoweekday() == 2 and hoje not in feriados and (
-            (hoje - datetime.timedelta(days=1)) in feriados)
+            (hoje - _dt.timedelta(days=1)) in feriados)
 
     quarta_feira_e_terca_feira_foi_feriado = hoje.isoweekday() == 3 and hoje not in feriados and (
-            (hoje - datetime.timedelta(days=1)) in feriados)
+            (hoje - _dt.timedelta(days=1)) in feriados)
 
     quinta_feira_e_quarta_feira_foi_feriado = hoje.isoweekday() == 4 and hoje not in feriados and (
-            (hoje - datetime.timedelta(days=1)) in feriados)
+            (hoje - _dt.timedelta(days=1)) in feriados)
 
     sexta_feira_e_quinta_feira_foi_feriado = hoje.isoweekday() == 5 and hoje not in feriados and (
-            (hoje - datetime.timedelta(days=1)) in feriados)
+            (hoje - _dt.timedelta(days=1)) in feriados)
 
-    sexta_feira_e_segunda_feira_e_feriado = hoje.isoweekday() == 5 and ((hoje + datetime.timedelta(days=3)) in feriados)
+    sexta_feira_e_segunda_feira_e_feriado = hoje.isoweekday() == 5 and ((hoje + _dt.timedelta(days=3)) in feriados)
 
     # DOIS DIAS SEGUIDOS FERIADOS
 
     segunda_feira_e_quinta_feira_e_sexta_feira_foram_feriados = hoje.isoweekday() == 1 and hoje not in feriados and (
-            ((hoje - datetime.timedelta(days=3)) in feriados) and ((hoje - datetime.timedelta(days=4)) in feriados))
+            ((hoje - _dt.timedelta(days=3)) in feriados) and ((hoje - _dt.timedelta(days=4)) in feriados))
 
     terca_feira_e_sexta_feira_e_segunda_feira_foram_feriados = hoje.isoweekday() == 2 and hoje not in feriados and (
-            ((hoje - datetime.timedelta(days=1)) in feriados) and ((hoje - datetime.timedelta(days=4)) in feriados))
+            ((hoje - _dt.timedelta(days=1)) in feriados) and ((hoje - _dt.timedelta(days=4)) in feriados))
 
     quarta_feira_e_segunda_e_terca_feira_foram_feriados = hoje.isoweekday() == 3 and hoje not in feriados and (
-            ((hoje - datetime.timedelta(days=1)) in feriados) and ((hoje - datetime.timedelta(days=2)) in feriados))
+            ((hoje - _dt.timedelta(days=1)) in feriados) and ((hoje - _dt.timedelta(days=2)) in feriados))
 
     quinta_feira_e_terca_feira_e_quarta_feira_foram_feriados = hoje.isoweekday() == 4 and hoje not in feriados and (
-            ((hoje - datetime.timedelta(days=1)) in feriados) and ((hoje - datetime.timedelta(days=2)) in feriados))
+            ((hoje - _dt.timedelta(days=1)) in feriados) and ((hoje - _dt.timedelta(days=2)) in feriados))
 
     sexta_feira_e_quarta_feira_e_quinta_feira_foram_feriados = hoje.isoweekday() == 5 and hoje not in feriados and (
-            ((hoje - datetime.timedelta(days=1)) in feriados) and ((hoje - datetime.timedelta(days=2)) in feriados))
+            ((hoje - _dt.timedelta(days=1)) in feriados) and ((hoje - _dt.timedelta(days=2)) in feriados))
 
     sexta_feira_e_segunda_feira_e_terca_feira_sao_feriados = hoje.isoweekday() == 5 and hoje not in feriados and (
-            ((hoje + datetime.timedelta(days=3)) in feriados) and ((hoje + datetime.timedelta(days=4)) in feriados))
+            ((hoje + _dt.timedelta(days=3)) in feriados) and ((hoje + _dt.timedelta(days=4)) in feriados))
 
     dia_feriado = hoje in feriados
-    dia_anterior_feriado = (hoje - datetime.timedelta(days=1)) in feriados
-    dia_posterior_feriado = (hoje + datetime.timedelta(days=1)) in feriados
+    dia_anterior_feriado = (hoje - _dt.timedelta(days=1)) in feriados
+    dia_posterior_feriado = (hoje + _dt.timedelta(days=1)) in feriados
     fim_de_semana = hoje.isoweekday() == 6 and hoje.isoweekday() == 7
 
     # LICENÇAS
@@ -2131,122 +2132,122 @@ def em_secpes_situacoes_diarias_mapa_diario(request):
         "data_convertida": data_convertida,
         "data_convertida_dezembro": data_convertida_dezembro,
 
-        "em_secpes_nr_oficiais_efetivo_organico": em_secpes_nr_oficiais_efetivo_organico,
-        "em_secpes_nr_oficiais_efetivo_adidos": em_secpes_nr_oficiais_efetivo_adidos,
-        "em_secpes_nr_oficiais_efetivos_sold_recruta": em_secpes_nr_oficiais_efetivos_sold_recruta,
-        "em_secpes_nr_oficiais_efetivo_total": em_secpes_nr_oficiais_efetivo_total,
-        "em_secpes_nr_oficiais_indisponiveis_diligencia": em_secpes_nr_oficiais_indisponiveis_diligencia,
-        "em_secpes_nr_oficiais_indisponiveis_ausentes_sl": em_secpes_nr_oficiais_indisponiveis_ausentes_sl,
-        "em_secpes_nr_oficiais_indisponiveis_doentes_convalescentes": em_secpes_nr_oficiais_indisponiveis_doentes_convalescentes,
-        "em_secpes_nr_oficiais_indisponiveis_licenca": em_secpes_nr_oficiais_indisponiveis_licenca,
-        "em_secpes_nr_oficiais_indisponiveis_entram_servico": em_secpes_nr_oficiais_indisponiveis_entram_servico,
-        "em_secpes_nr_oficiais_indisponiveis_cursos_estagios": em_secpes_nr_oficiais_indisponiveis_cursos_estagios,
-        "em_secpes_nr_oficiais_indisponiveis_presos_detidos": em_secpes_nr_oficiais_indisponiveis_presos_detidos,
-        "em_secpes_nr_oficiais_indisponiveis_total": em_secpes_nr_oficiais_indisponiveis_total,
-        "em_secpes_nr_oficiais_efetivo_disponivel": em_secpes_nr_oficiais_efetivo_disponivel,
-        "em_secpes_oficiais_nr_refeicoes_refeitorios_3": em_secpes_oficiais_nr_refeicoes_refeitorios_3,
-        "em_secpes_oficiais_nr_refeicoes_refeitorios_1": em_secpes_oficiais_nr_refeicoes_refeitorios_1,
-        "em_secpes_oficiais_nr_refeicoes_refeitorios_2": em_secpes_oficiais_nr_refeicoes_refeitorios_2,
+        "nr_oficiais_efetivo_organico": em_secpes_nr_oficiais_efetivo_organico,
+        "nr_oficiais_efetivo_adidos": em_secpes_nr_oficiais_efetivo_adidos,
+        "nr_oficiais_efetivos_sold_recruta": em_secpes_nr_oficiais_efetivos_sold_recruta,
+        "nr_oficiais_efetivo_total": em_secpes_nr_oficiais_efetivo_total,
+        "nr_oficiais_indisponiveis_diligencia": em_secpes_nr_oficiais_indisponiveis_diligencia,
+        "nr_oficiais_indisponiveis_ausentes_sl": em_secpes_nr_oficiais_indisponiveis_ausentes_sl,
+        "nr_oficiais_indisponiveis_doentes_convalescentes": em_secpes_nr_oficiais_indisponiveis_doentes_convalescentes,
+        "nr_oficiais_indisponiveis_licenca": em_secpes_nr_oficiais_indisponiveis_licenca,
+        "nr_oficiais_indisponiveis_entram_servico": em_secpes_nr_oficiais_indisponiveis_entram_servico,
+        "nr_oficiais_indisponiveis_cursos_estagios": em_secpes_nr_oficiais_indisponiveis_cursos_estagios,
+        "nr_oficiais_indisponiveis_presos_detidos": em_secpes_nr_oficiais_indisponiveis_presos_detidos,
+        "nr_oficiais_indisponiveis_total": em_secpes_nr_oficiais_indisponiveis_total,
+        "nr_oficiais_efetivo_disponivel": em_secpes_nr_oficiais_efetivo_disponivel,
+        "oficiais_nr_refeicoes_refeitorios_3": em_secpes_oficiais_nr_refeicoes_refeitorios_3,
+        "oficiais_nr_refeicoes_refeitorios_1": em_secpes_oficiais_nr_refeicoes_refeitorios_1,
+        "oficiais_nr_refeicoes_refeitorios_2": em_secpes_oficiais_nr_refeicoes_refeitorios_2,
 
-        "em_secpes_nr_sargentos_efetivo_organico": em_secpes_nr_sargentos_efetivo_organico,
-        "em_secpes_nr_sargentos_efetivo_adidos": em_secpes_nr_sargentos_efetivo_adidos,
-        "em_secpes_nr_sargentos_efetivos_sold_recruta": em_secpes_nr_sargentos_efetivos_sold_recruta,
-        "em_secpes_nr_sargentos_efetivo_total": em_secpes_nr_sargentos_efetivo_total,
-        "em_secpes_nr_sargentos_indisponiveis_diligencia": em_secpes_nr_sargentos_indisponiveis_diligencia,
-        "em_secpes_nr_sargentos_indisponiveis_ausentes_sl": em_secpes_nr_sargentos_indisponiveis_ausentes_sl,
-        "em_secpes_nr_sargentos_indisponiveis_doentes_convalescentes": em_secpes_nr_sargentos_indisponiveis_doentes_convalescentes,
-        "em_secpes_nr_sargentos_indisponiveis_licenca": em_secpes_nr_sargentos_indisponiveis_licenca,
-        "em_secpes_nr_sargentos_indisponiveis_entram_servico": em_secpes_nr_sargentos_indisponiveis_entram_servico,
-        "em_secpes_nr_sargentos_indisponiveis_cursos_estagios": em_secpes_nr_sargentos_indisponiveis_cursos_estagios,
-        "em_secpes_nr_sargentos_indisponiveis_presos_detidos": em_secpes_nr_sargentos_indisponiveis_presos_detidos,
-        "em_secpes_nr_sargentos_indisponiveis_total": em_secpes_nr_sargentos_indisponiveis_total,
-        "em_secpes_nr_sargentos_efetivo_disponivel": em_secpes_nr_sargentos_efetivo_disponivel,
-        "em_secpes_sargentos_nr_refeicoes_refeitorios_3": em_secpes_sargentos_nr_refeicoes_refeitorios_3,
-        "em_secpes_sargentos_nr_refeicoes_refeitorios_1": em_secpes_sargentos_nr_refeicoes_refeitorios_1,
-        "em_secpes_sargentos_nr_refeicoes_refeitorios_2": em_secpes_sargentos_nr_refeicoes_refeitorios_2,
+        "nr_sargentos_efetivo_organico": em_secpes_nr_sargentos_efetivo_organico,
+        "nr_sargentos_efetivo_adidos": em_secpes_nr_sargentos_efetivo_adidos,
+        "nr_sargentos_efetivos_sold_recruta": em_secpes_nr_sargentos_efetivos_sold_recruta,
+        "nr_sargentos_efetivo_total": em_secpes_nr_sargentos_efetivo_total,
+        "nr_sargentos_indisponiveis_diligencia": em_secpes_nr_sargentos_indisponiveis_diligencia,
+        "nr_sargentos_indisponiveis_ausentes_sl": em_secpes_nr_sargentos_indisponiveis_ausentes_sl,
+        "nr_sargentos_indisponiveis_doentes_convalescentes": em_secpes_nr_sargentos_indisponiveis_doentes_convalescentes,
+        "nr_sargentos_indisponiveis_licenca": em_secpes_nr_sargentos_indisponiveis_licenca,
+        "nr_sargentos_indisponiveis_entram_servico": em_secpes_nr_sargentos_indisponiveis_entram_servico,
+        "nr_sargentos_indisponiveis_cursos_estagios": em_secpes_nr_sargentos_indisponiveis_cursos_estagios,
+        "nr_sargentos_indisponiveis_presos_detidos": em_secpes_nr_sargentos_indisponiveis_presos_detidos,
+        "nr_sargentos_indisponiveis_total": em_secpes_nr_sargentos_indisponiveis_total,
+        "nr_sargentos_efetivo_disponivel": em_secpes_nr_sargentos_efetivo_disponivel,
+        "sargentos_nr_refeicoes_refeitorios_3": em_secpes_sargentos_nr_refeicoes_refeitorios_3,
+        "sargentos_nr_refeicoes_refeitorios_1": em_secpes_sargentos_nr_refeicoes_refeitorios_1,
+        "sargentos_nr_refeicoes_refeitorios_2": em_secpes_sargentos_nr_refeicoes_refeitorios_2,
 
-        "em_secpes_nr_pracas_efetivo_organico": em_secpes_nr_pracas_efetivo_organico,
-        "em_secpes_nr_pracas_efetivo_adidos": em_secpes_nr_pracas_efetivo_adidos,
-        "em_secpes_nr_pracas_efetivos_sold_recruta": em_secpes_nr_pracas_efetivos_sold_recruta,
-        "em_secpes_nr_pracas_efetivo_total": em_secpes_nr_pracas_efetivo_total,
-        "em_secpes_nr_pracas_indisponiveis_diligencia": em_secpes_nr_pracas_indisponiveis_diligencia,
-        "em_secpes_nr_pracas_indisponiveis_ausentes_sl": em_secpes_nr_pracas_indisponiveis_ausentes_sl,
-        "em_secpes_nr_pracas_indisponiveis_doentes_convalescentes": em_secpes_nr_pracas_indisponiveis_doentes_convalescentes,
-        "em_secpes_nr_pracas_indisponiveis_licenca": em_secpes_nr_pracas_indisponiveis_licenca,
-        "em_secpes_nr_pracas_indisponiveis_entram_servico": em_secpes_nr_pracas_indisponiveis_entram_servico,
-        "em_secpes_nr_pracas_indisponiveis_cursos_estagios": em_secpes_nr_pracas_indisponiveis_cursos_estagios,
-        "em_secpes_nr_pracas_indisponiveis_presos_detidos": em_secpes_nr_pracas_indisponiveis_presos_detidos,
-        "em_secpes_nr_pracas_indisponiveis_total": em_secpes_nr_pracas_indisponiveis_total,
-        "em_secpes_nr_pracas_efetivo_disponivel": em_secpes_nr_pracas_efetivo_disponivel,
-        "em_secpes_pracas_nr_refeicoes_refeitorios_3": em_secpes_pracas_nr_refeicoes_refeitorios_3,
-        "em_secpes_pracas_nr_refeicoes_refeitorios_1": em_secpes_pracas_nr_refeicoes_refeitorios_1,
-        "em_secpes_pracas_nr_refeicoes_refeitorios_2": em_secpes_pracas_nr_refeicoes_refeitorios_2,
+        "nr_pracas_efetivo_organico": em_secpes_nr_pracas_efetivo_organico,
+        "nr_pracas_efetivo_adidos": em_secpes_nr_pracas_efetivo_adidos,
+        "nr_pracas_efetivos_sold_recruta": em_secpes_nr_pracas_efetivos_sold_recruta,
+        "nr_pracas_efetivo_total": em_secpes_nr_pracas_efetivo_total,
+        "nr_pracas_indisponiveis_diligencia": em_secpes_nr_pracas_indisponiveis_diligencia,
+        "nr_pracas_indisponiveis_ausentes_sl": em_secpes_nr_pracas_indisponiveis_ausentes_sl,
+        "nr_pracas_indisponiveis_doentes_convalescentes": em_secpes_nr_pracas_indisponiveis_doentes_convalescentes,
+        "nr_pracas_indisponiveis_licenca": em_secpes_nr_pracas_indisponiveis_licenca,
+        "nr_pracas_indisponiveis_entram_servico": em_secpes_nr_pracas_indisponiveis_entram_servico,
+        "nr_pracas_indisponiveis_cursos_estagios": em_secpes_nr_pracas_indisponiveis_cursos_estagios,
+        "nr_pracas_indisponiveis_presos_detidos": em_secpes_nr_pracas_indisponiveis_presos_detidos,
+        "nr_pracas_indisponiveis_total": em_secpes_nr_pracas_indisponiveis_total,
+        "nr_pracas_efetivo_disponivel": em_secpes_nr_pracas_efetivo_disponivel,
+        "pracas_nr_refeicoes_refeitorios_3": em_secpes_pracas_nr_refeicoes_refeitorios_3,
+        "pracas_nr_refeicoes_refeitorios_1": em_secpes_pracas_nr_refeicoes_refeitorios_1,
+        "pracas_nr_refeicoes_refeitorios_2": em_secpes_pracas_nr_refeicoes_refeitorios_2,
 
-        "em_secpes_servico_oficial_dia": em_secpes_servico_oficial_dia,
-        "em_secpes_servico_cmdt_guarda": em_secpes_servico_cmdt_guarda,
-        "em_secpes_servico_sargento_dia": em_secpes_servico_sargento_dia,
-        "em_secpes_servico_cabo_guarda": em_secpes_servico_cabo_guarda,
-        "em_secpes_servico_condutor_dia": em_secpes_servico_condutor_dia,
-        "em_secpes_servico_guarda_policia_ou_reforco": em_secpes_servico_guarda_policia_ou_reforco,
-        "em_secpes_servico_plantao": em_secpes_servico_plantao,
-        "em_secpes_servico_quarteleiro": em_secpes_servico_quarteleiro,
+        "servico_oficial_dia": em_secpes_servico_oficial_dia,
+        "servico_cmdt_guarda": em_secpes_servico_cmdt_guarda,
+        "servico_sargento_dia": em_secpes_servico_sargento_dia,
+        "servico_cabo_guarda": em_secpes_servico_cabo_guarda,
+        "servico_condutor_dia": em_secpes_servico_condutor_dia,
+        "servico_guarda_policia_ou_reforco": em_secpes_servico_guarda_policia_ou_reforco,
+        "servico_plantao": em_secpes_servico_plantao,
+        "servico_quarteleiro": em_secpes_servico_quarteleiro,
 
         # LICENÇAS
 
         # LICENÇAS - Artigo referidos a toque de ordem do dia útil anterior
         # Início
-        "em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_feriado": em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_feriado,
-        "em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior": em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior,
-        "em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_sexta_feira": em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_sexta_feira,
-        "em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_quinta_e_sexta_feira_feriado": em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_quinta_e_sexta_feira_feriado,
+        "lancamento_os_licencas_inicio_to_dia_util_anterior_feriado": em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_feriado,
+        "lancamento_os_licencas_inicio_to_dia_util_anterior": em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior,
+        "lancamento_os_licencas_inicio_to_dia_util_anterior_sexta_feira": em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_sexta_feira,
+        "lancamento_os_licencas_inicio_to_dia_util_anterior_quinta_e_sexta_feira_feriado": em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_quinta_e_sexta_feira_feriado,
         # Apresentação
-        "em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_apresentacao": em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_apresentacao,
+        "lancamento_os_licencas_inicio_to_dia_util_anterior_apresentacao": em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_apresentacao,
         # - Início - Continuação de Licença
-        "em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_continuacao": em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_continuacao,
+        "lancamento_os_licencas_inicio_to_dia_util_anterior_continuacao": em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_continuacao,
         # Apresentação - Continuação de Licença
-        "em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_apresentacao_continuacao": em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_apresentacao_continuacao,
+        "lancamento_os_licencas_inicio_to_dia_util_anterior_apresentacao_continuacao": em_secpes_lancamento_os_licencas_inicio_to_dia_util_anterior_apresentacao_continuacao,
 
         # LICENÇAS - Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)
         # Início
-        "em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_inicio": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_inicio,
+        "lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_inicio": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_inicio,
         # Apresentação
-        "em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao,
-        "em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_segunda_feira": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_segunda_feira,
-        "em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_segunda_sexta_feriado": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_segunda_sexta_feriado,
-        "em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_dia_anterior_feriado": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_dia_anterior_feriado,
+        "lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao,
+        "lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_segunda_feira": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_segunda_feira,
+        "lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_segunda_sexta_feriado": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_segunda_sexta_feriado,
+        "lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_dia_anterior_feriado": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_dia_anterior_feriado,
 
         # LICENÇAS - Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)
         # Início
-        "em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos,
-        "em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_feriado": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_feriado,
-        "em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sexta_feira": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sexta_feira,
-        "em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_quinta_e_sexta_feira_feriado": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_quinta_e_sexta_feira_feriado,
+        "lancamento_os_licenca_mesmo_dia_contagem_seguidos": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos,
+        "lancamento_os_licenca_mesmo_dia_contagem_seguidos_feriado": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_feriado,
+        "lancamento_os_licenca_mesmo_dia_contagem_seguidos_sexta_feira": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_sexta_feira,
+        "lancamento_os_licenca_mesmo_dia_contagem_seguidos_quinta_e_sexta_feira_feriado": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_quinta_e_sexta_feira_feriado,
         # Apresentação
-        "em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao,
-        "em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_segunda_feira": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_segunda_feira,
-        "em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_segunda_sexta_feriado": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_segunda_sexta_feriado,
-        "em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_dia_anterior_feriado": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_dia_anterior_feriado,
+        "lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao,
+        "lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_segunda_feira": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_segunda_feira,
+        "lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_segunda_sexta_feriado": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_segunda_sexta_feriado,
+        "lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_dia_anterior_feriado": em_secpes_lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_dia_anterior_feriado,
 
         # CIT
         # Início
-        "em_secpes_lancamento_os_cit_inicio_segunda_feira": em_secpes_lancamento_os_cit_inicio_segunda_feira,
-        "em_secpes_lancamento_os_cit_inicio_sexta_feira_ou_segunda_feira_feriado": em_secpes_lancamento_os_cit_inicio_sexta_feira_ou_segunda_feira_feriado,
-        "em_secpes_lancamento_os_cit_inicio_normal": em_secpes_lancamento_os_cit_inicio_normal,
-        "em_secpes_lancamento_os_cit_inicio_dia_anterior_feriado": em_secpes_lancamento_os_cit_inicio_dia_anterior_feriado,
+        "lancamento_os_cit_inicio_segunda_feira": em_secpes_lancamento_os_cit_inicio_segunda_feira,
+        "lancamento_os_cit_inicio_sexta_feira_ou_segunda_feira_feriado": em_secpes_lancamento_os_cit_inicio_sexta_feira_ou_segunda_feira_feriado,
+        "lancamento_os_cit_inicio_normal": em_secpes_lancamento_os_cit_inicio_normal,
+        "lancamento_os_cit_inicio_dia_anterior_feriado": em_secpes_lancamento_os_cit_inicio_dia_anterior_feriado,
         # Apresentação
-        "em_secpes_lancamento_os_cit_apresentacao": em_secpes_lancamento_os_cit_apresentacao,
-        "em_secpes_lancamento_os_cit_apresentacao_segunda_feira": em_secpes_lancamento_os_cit_apresentacao_segunda_feira,
-        "em_secpes_lancamento_os_cit_apresentacao_segunda_sexta_feriado": em_secpes_lancamento_os_cit_apresentacao_segunda_sexta_feriado,
-        "em_secpes_lancamento_os_cit_apresentacao_dia_anterior_feriado": em_secpes_lancamento_os_cit_apresentacao_dia_anterior_feriado,
+        "lancamento_os_cit_apresentacao": em_secpes_lancamento_os_cit_apresentacao,
+        "lancamento_os_cit_apresentacao_segunda_feira": em_secpes_lancamento_os_cit_apresentacao_segunda_feira,
+        "lancamento_os_cit_apresentacao_segunda_sexta_feriado": em_secpes_lancamento_os_cit_apresentacao_segunda_sexta_feriado,
+        "lancamento_os_cit_apresentacao_dia_anterior_feriado": em_secpes_lancamento_os_cit_apresentacao_dia_anterior_feriado,
 
         # BAIXA HOSPITALAR
         # Início
         "em_secpes_lancamento_os_baixa_hospitalar_inicio": em_secpes_lancamento_os_baixa_hospitalar_inicio,
         # Apresentação
-        "em_secpes_lancamento_os_baixa_hospitalar_apresentacao": em_secpes_lancamento_os_baixa_hospitalar_apresentacao,
+        "lancamento_os_baixa_hospitalar_apresentacao": em_secpes_lancamento_os_baixa_hospitalar_apresentacao,
 
-        "em_secpes_identificacao_convalescentes": em_secpes_identificacao_convalescentes,
-        "em_secpes_identificacao_presos_detidos": em_secpes_identificacao_presos_detidos,
+        "identificacao_convalescentes": em_secpes_identificacao_convalescentes,
+        "identificacao_presos_detidos": em_secpes_identificacao_presos_detidos,
 
         "dia_feriado": dia_feriado,
         "dia_anterior_feriado": dia_anterior_feriado,
@@ -2270,18 +2271,18 @@ def em_secpes_situacoes_diarias_mapa_diario(request):
     }
 
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/mapa_diario/mapa_diario.html', context)
+                  'gestao/comum/situacoes_diarias/mapa_diario/mapa_diario.html', context)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_situacoes_diarias_mapa_diario_manual(request):
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/mapa_diario/mapa_diario_manual.html')
+                  'gestao/comum/situacoes_diarias/mapa_diario/mapa_diario_manual.html')
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_situacoes_diarias_mapa_diario_folha_extra(request):
     return render(request,
-                  'gestao/em/secpes/pessoal/situacoes_diarias/mapa_diario/folha_extra.html')
+                  'gestao/comum/situacoes_diarias/mapa_diario/folha_extra.html')

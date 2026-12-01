@@ -1,0 +1,47 @@
+{% load static %}{# Formadores internos do gabinete: Adicionar e Retirar (com confirmação); o modal mantém-se aberto #}
+<div data-gab-lista>
+    <div class="modal-header">
+        <div>
+            <h4 class="modal-title">{{ gabinete.nome }}</h4>
+            <small class="text-muted">{{ formadores|length }} formador{{ formadores|length|pluralize:"es" }} interno{{ formadores|length|pluralize }}</small>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body">
+        {% if mensagem %}<div class="badge badge-soft-success fs-xs mb-2"><i class="ti ti-check me-1" aria-hidden="true"></i>{{ mensagem }}</div>{% endif %}
+        <form method="post" action="{{ action_url }}" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+            {% csrf_token %}
+            <input type="hidden" name="acao" value="adicionar">
+            <div class="flex-grow-1" style="min-width: 18rem;">
+                <label class="form-label mb-1" for="gab-formadores">Adicionar formadores internos (ativos da Bolsa)</label>
+                <select name="formadores" id="gab-formadores" class="form-select js-pesquisa" multiple>
+                    {% for f in formadores_livres %}<option value="{{ f.pk }}">{{ f.formador.user.username }} - {{ f.formador.user.pessoa_vinculada_identificacao.posto_categoria_civil|default:'' }} - {{ f.formador.nome|default:'' }}</option>{% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-soft-primary btn-sm"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar</button>
+        </form>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light"><tr><th style="width: 44px;"></th><th>Identificação</th><th>Designação</th><th>Estado</th><th style="width: 1%;"><span class="visually-hidden">Ações</span></th></tr></thead>
+                <tbody>
+                {% for f in formadores %}
+                    <tr>
+                        <td><img src="{% if f.formador.user.pessoa_vinculada_foto.foto %}/mediafiles/{{ f.formador.user.pessoa_vinculada_foto.foto }}{% else %}{% static 'img/fotos/user.png' %}{% endif %}" alt="" style="width: 32px; height: 32px; border-radius: .375rem; object-fit: cover;"></td>
+                        <td class="fw-semibold text-nowrap">{{ f.formador.nim_posto_forma_arma_nome_completo|default:f.formador }}</td>
+                        <td>{{ f.tipo|default:'' }}</td>
+                        <td>{% if f.ativo %}<span class="badge badge-soft-success">Ativo</span>{% else %}<span class="badge badge-soft-danger">Inativo</span>{% endif %}</td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-soft-danger btn-sm text-nowrap" title="Retirar do gabinete" data-sf-modal-passo="{{ action_url }}?confirmar={{ f.pk }}"><i class="ti ti-user-minus me-1" aria-hidden="true"></i>Retirar</button>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-4 small">Sem formadores neste gabinete.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Fechar</button>
+    </div>
+</div>

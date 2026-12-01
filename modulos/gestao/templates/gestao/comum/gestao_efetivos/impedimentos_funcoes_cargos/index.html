@@ -1,0 +1,304 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load perfil_secretaria %}
+
+{% block content %}
+    {% secretaria_da_pagina as secretaria %}
+
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">{{ secretaria.titulo }}</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    {% include "gestao/comum/pessoas_vinculadas/_percurso_secretaria.html" %}
+                    {% if secretaria.rota != 'em_secpes' %}<li class="breadcrumb-item"><a href="{{ secretaria.url }}gestao_efetivos/">Gestão de Efetivos</a></li>{% endif %}
+                    <li class="breadcrumb-item active"><strong>Impedimento/Função/Cargo</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                {% card_perfil_secretaria user %}
+
+                <style>
+                    .imp-barra :is(.form-control, .btn, .badge[role="status"]) { min-height: 32px; }
+                    .imp-tabela td { font-size: .75rem; }
+                    .imp-tabela th { white-space: nowrap; }
+                    .imp-atribuicao + .imp-atribuicao { border-top: 1px dashed var(--ins-border-color); margin-top: .25rem; padding-top: .25rem; }
+                    .imp-tabela .btn-icone { --bs-btn-padding-y: .125rem; --bs-btn-padding-x: .375rem; --bs-btn-font-size: .75rem; }
+                </style>
+
+                <div class="row g-3">
+                    {# ---------------- Atribuídos ---------------- #}
+                    <div class="col-xxl-7">
+                        <div class="card h-100 mb-0">
+                            <div class="card-header">
+                                <h2 class="card-title h5 mb-0">Impedimentos/Funções/Cargos atribuídos</h2>
+                                <small class="text-muted">Militares/civis da subunidade e respetivas atribuições</small>
+                            </div>
+                            <div class="card-body">
+                                <div class="imp-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                                    {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='imp-pesquisa-atribuidos' pesquisa_placeholder='Pesquisar por NIM, nome, impedimento...' %}
+                                    <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1 js-imp-limpar" data-pesquisa="imp-pesquisa-atribuidos">
+                                        <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
+                                    </button>
+                                    <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" id="imp-total-atribuidos" role="status"></span>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                        <a class="btn btn-soft-success btn-sm" target="_blank" rel="noopener"
+                                           href="{{ secretaria.pesquisas_url }}imprimir/?get_foto=1&get_nim=1&get_posto=1&get_nome=1&get_impedimento=1">
+                                            <i class="ti ti-printer me-1" aria-hidden="true"></i>Imprimir
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover align-middle mb-0 imp-tabela" id="imp-tabela-atribuidos"
+                                           data-pesquisa="imp-pesquisa-atribuidos" data-total="imp-total-atribuidos">
+                                        <thead class="table-light">
+                                        <tr>
+                                            <th>NIM</th>
+                                            <th>Identificação</th>
+                                            <th>SubUn</th>
+                                            <th>Impedimento/Função/Cargo</th>
+                                            <th class="text-end"><span class="visually-hidden">Ações</span></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for pessoa in impedidos %}
+                                            {% with ident=pessoa.user.pessoa_vinculada_identificacao base=secretaria.url|add:'gestao_efetivos/impedimentos/' %}
+                                                <tr class="imp-linha">
+                                                    <td class="text-nowrap">{{ pessoa.user.username }}</td>
+                                                    <td class="text-nowrap">
+                                                        <span class="fw-semibold">{{ ident.posto_abreviatura }}</span>
+                                                        {% if ident.forma_prestacao_servico.abreviatura == "RV" or ident.forma_prestacao_servico.abreviatura == "RC" %}{{ ident.forma_prestacao_servico.abreviatura }}{% elif ident.forma_prestacao_servico.abreviatura == "QP" %}{{ pessoa.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura|default:'' }}{% endif %}
+                                                        {{ pessoa.nome_apelido_em_uso }}
+                                                    </td>
+                                                    <td class="text-nowrap">{{ pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna|default:'' }}</td>
+                                                    <td>
+                                                        {% for atribuicao in pessoa.user.impedimentos_atribuidos %}
+                                                            <div class="imp-atribuicao d-flex align-items-center gap-2">
+                                                                <span class="flex-grow-1">
+                                                                    {% if atribuicao.funcao %}
+                                                                        <span class="fw-semibold">{{ atribuicao.funcao.nome }}</span>
+                                                                        {% if atribuicao.funcao.dependencia %}<span class="text-muted">— {{ atribuicao.funcao.dependencia.nome }}</span>{% endif %}
+                                                                    {% else %}
+                                                                        <span class="text-danger">Impedimento removido do catálogo</span>
+                                                                    {% endif %}
+                                                                    {% if atribuicao.data_inicio or atribuicao.ordem_servico %}
+                                                                        <span class="d-block text-muted small">
+                                                                            {% if atribuicao.data_inicio %}desde {{ atribuicao.data_inicio|date:'d/m/Y' }}{% endif %}
+                                                                            {% if atribuicao.ordem_servico %}(O.S. {{ atribuicao.ordem_servico }}){% endif %}
+                                                                        </span>
+                                                                    {% endif %}
+                                                                </span>
+                                                                <span class="text-nowrap">
+                                                                    <button type="button" class="btn btn-soft-primary btn-icone js-imp-modal" title="Editar" aria-label="Editar {{ atribuicao.funcao.nome|default:'atribuição' }}"
+                                                                            data-url="{{ base }}{{ pessoa.user_id }}/impedimento/{{ atribuicao.id }}/editar/">
+                                                                        <i class="ti ti-edit" aria-hidden="true"></i>
+                                                                    </button>
+                                                                    <button type="button" class="btn btn-soft-danger btn-icone js-imp-modal" title="Remover" aria-label="Remover {{ atribuicao.funcao.nome|default:'atribuição' }}"
+                                                                            data-url="{{ base }}{{ pessoa.user_id }}/impedimento/{{ atribuicao.id }}/apagar/">
+                                                                        <i class="ti ti-trash" aria-hidden="true"></i>
+                                                                    </button>
+                                                                </span>
+                                                            </div>
+                                                        {% empty %}
+                                                            <span class="text-muted">—</span>
+                                                        {% endfor %}
+                                                    </td>
+                                                    <td class="text-end text-nowrap">
+                                                        <button type="button" class="btn btn-soft-primary btn-sm js-imp-modal" title="Adicionar impedimento/função/cargo" aria-label="Adicionar impedimento/função/cargo"
+                                                                data-url="{{ base }}{{ pessoa.user_id }}/impedimento/adicionar/">
+                                                            <i class="ti ti-plus" aria-hidden="true"></i>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            {% endwith %}
+                                        {% empty %}
+                                            <tr><td colspan="5" class="text-center text-muted py-3">Sem militares/civis para listar.</td></tr>
+                                        {% endfor %}
+                                        <tr class="imp-sem-resultados" hidden><td colspan="5" class="text-center text-muted py-3">Nenhum registo corresponde à pesquisa.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {# ---------------- Catálogo ---------------- #}
+                    <div class="col-xxl-5">
+                        <div class="card h-100 mb-0">
+                            <div class="card-header">
+                                <h2 class="card-title h5 mb-0">Impedimentos/Funções/Cargos disponíveis</h2>
+                                <small class="text-muted">A gestão do catálogo é feita pela administração da {{ nome_aplicacao }}.</small>
+                            </div>
+                            <div class="card-body">
+                                <div class="imp-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                                    {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='imp-pesquisa-catalogo' pesquisa_placeholder='Pesquisar no catálogo...' %}
+                                    <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1 js-imp-limpar" data-pesquisa="imp-pesquisa-catalogo">
+                                        <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
+                                    </button>
+                                    <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" id="imp-total-catalogo" role="status"></span>
+                                    {% if pode_gerir_catalogo %}
+                                        <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                            <button type="button" class="btn btn-soft-primary btn-sm js-imp-modal" data-url="{% url 'admin_impedimento_funcao_cargo_adicionar' %}">
+                                                <i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar
+                                            </button>
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover align-middle mb-0 imp-tabela" id="imp-tabela-catalogo"
+                                           data-pesquisa="imp-pesquisa-catalogo" data-total="imp-total-catalogo">
+                                        <thead class="table-light">
+                                        <tr>
+                                            <th>Dependência</th>
+                                            <th>Impedimento/Função/Cargo</th>
+                                            <th>Chefe de Serviço</th>
+                                            {% if pode_gerir_catalogo %}<th class="text-end"><span class="visually-hidden">Ações</span></th>{% endif %}
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for impedimento in impedimentos %}
+                                            <tr class="imp-linha">
+                                                <td class="text-nowrap">{{ impedimento.dependencia.nome|default:'' }}</td>
+                                                <td>{{ impedimento.nome|default:'' }}</td>
+                                                <td>
+                                                    {% with chefe=impedimento.chefe_servico %}
+                                                        {% if chefe %}{{ chefe.pessoa_vinculada.posto_forma_arma_primeiro_e_ultimo_nome }}{% endif %}
+                                                    {% endwith %}
+                                                </td>
+                                                {% if pode_gerir_catalogo %}
+                                                    <td class="text-end text-nowrap">
+                                                        <button type="button" class="btn btn-soft-primary btn-icone js-imp-modal" title="Editar" aria-label="Editar {{ impedimento.nome }}"
+                                                                data-url="{% url 'admin_impedimento_funcao_cargo_editar' impedimento.pk %}">
+                                                            <i class="ti ti-edit" aria-hidden="true"></i>
+                                                        </button>
+                                                        <button type="button" class="btn btn-soft-danger btn-icone js-imp-modal" title="Apagar" aria-label="Apagar {{ impedimento.nome }}"
+                                                                data-url="{% url 'admin_impedimento_funcao_cargo_apagar' impedimento.pk %}">
+                                                            <i class="ti ti-trash" aria-hidden="true"></i>
+                                                        </button>
+                                                    </td>
+                                                {% endif %}
+                                            </tr>
+                                        {% empty %}
+                                            <tr><td colspan="4" class="text-center text-muted py-3">O catálogo está vazio.</td></tr>
+                                        {% endfor %}
+                                        <tr class="imp-sem-resultados" hidden><td colspan="4" class="text-center text-muted py-3">Nenhum registo corresponde à pesquisa.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="modal-impedimentos" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+            <div class="modal-content" id="modal-impedimentos-conteudo"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const modalEl = document.getElementById("modal-impedimentos");
+            const conteudo = document.getElementById("modal-impedimentos-conteudo");
+            const csrf = () => (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || "";
+            const normalizar = texto => (texto || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+            const TABELAS = ["imp-tabela-atribuidos", "imp-tabela-catalogo"];
+
+            // ---------------- Pesquisa (uma por tabela)
+            function filtrar(idTabela) {
+                const tabela = document.getElementById(idTabela);
+                const termo = normalizar(document.getElementById(tabela.dataset.pesquisa).value);
+                const linhas = tabela.querySelectorAll("tbody tr.imp-linha");
+                let visiveis = 0;
+                linhas.forEach(linha => {
+                    const mostrar = !termo || normalizar(linha.textContent).includes(termo);
+                    linha.hidden = !mostrar;
+                    if (mostrar) visiveis++;
+                });
+                tabela.querySelector(".imp-sem-resultados").hidden = linhas.length === 0 || visiveis > 0;
+                document.getElementById(tabela.dataset.total).textContent = visiveis + (visiveis === 1 ? " registo" : " registos");
+            }
+
+            TABELAS.forEach(id => {
+                const tabela = document.getElementById(id);
+                document.getElementById(tabela.dataset.pesquisa).addEventListener("input", () => filtrar(id));
+                filtrar(id);
+            });
+            document.querySelectorAll(".js-imp-limpar").forEach(botao => botao.addEventListener("click", function () {
+                document.getElementById(botao.dataset.pesquisa).value = "";
+                TABELAS.forEach(filtrar);
+            }));
+
+            async function atualizarTabelas() {
+                const resposta = await fetch(window.location.href, {headers: {"X-Requested-With": "XMLHttpRequest"}});
+                const pagina = new DOMParser().parseFromString(await resposta.text(), "text/html");
+                TABELAS.forEach(id => {
+                    const novo = pagina.querySelector(`#${id} tbody`);
+                    if (novo) document.querySelector(`#${id} tbody`).replaceWith(novo);
+                    filtrar(id);
+                });
+            }
+
+            // ---------------- Modais AJAX (atribuições e catálogo)
+            function mostrar(html) {
+                const anterior = conteudo.querySelector("select.js-select2");
+                if (anterior && $(anterior).data("select2")) $(anterior).select2("destroy");
+                conteudo.innerHTML = html;
+                iniciarCalendarioComando(conteudo.querySelectorAll(".campo-data-impedimento"), {formato: "d/m/Y"});
+                conteudo.querySelectorAll("select.js-select2").forEach(select => {
+                    if ($.fn.select2) $(select).select2({dropdownParent: $(modalEl), width: "100%", placeholder: select.dataset.placeholder || "Pesquisar..."});
+                });
+            }
+
+
+            document.addEventListener("click", async function (evento) {
+                const botao = evento.target.closest(".js-imp-modal");
+                if (!botao) return;
+                evento.preventDefault();
+                try {
+                    const resposta = await fetch(botao.dataset.url, {headers: {"X-Requested-With": "XMLHttpRequest"}});
+                    mostrar((await resposta.json()).html);
+                    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                } catch (erro) {
+                    alert("Não foi possível abrir o formulário.");
+                }
+            });
+
+            conteudo.addEventListener("submit", async function (evento) {
+                const form = evento.target.closest("form.js-imp-form");
+                if (!form) return;
+                evento.preventDefault();
+                const submeter = form.querySelector("button[type='submit']");
+                if (submeter) submeter.disabled = true;
+                try {
+                    const resposta = await fetch(form.action, {
+                        method: "POST", body: new FormData(form),
+                        headers: {"X-Requested-With": "XMLHttpRequest", "X-CSRFToken": csrf()},
+                    });
+                    const dados = await resposta.json();
+                    if (dados.success) {
+                        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                        await atualizarTabelas();
+                    } else if (dados.html) {
+                        mostrar(dados.html);
+                    }
+                } catch (erro) {
+                    alert("Não foi possível gravar.");
+                } finally {
+                    if (submeter && submeter.isConnected) submeter.disabled = false;
+                }
+            });
+        });
+    </script>
+{% endblock content %}

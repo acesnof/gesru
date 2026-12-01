@@ -1,11 +1,12 @@
 from django.contrib import messages
 from django.http import HttpResponseRedirect
 from modulos.gestao.forms import *
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_ccs_secretaria
 from modulos.gestao.models import *
 from django.utils import timezone
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db.models import Q
+from modulos.gestao.templates_secretarias import render_secretaria
 from django.shortcuts import render
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -79,7 +80,7 @@ def ccs_secretaria_gestao_guia_marcha_vap_adicionar(request, pk=None):
         "guia_marcha": guia_marcha,
     }
 
-    return render(request, 'gestao/ccs/secretaria/gestao_efetivos/guias_marcha/vap/adicionar.html', context)
+    return render(request, 'gestao/comum/gestao_efetivos/guias_marcha/vap/adicionar.html', context)
 
 
 @login_required(login_url="/login/")
@@ -104,7 +105,7 @@ def ccs_secretaria_gestao_guia_marcha_vap_editar(request, pk=None):
         "quantidade_transportados": quantidade_transportados,
     }
 
-    return render(request, 'gestao/ccs/secretaria/gestao_efetivos/guias_marcha/vap/editar.html', context)
+    return render(request, 'gestao/comum/gestao_efetivos/guias_marcha/vap/editar.html', context)
 
 
 @login_required(login_url="/login/")
@@ -130,7 +131,7 @@ def ccs_secretaria_gestao_guia_marcha_vap_imprimir(request, pk=None):
         "quantidade_transportados": quantidade_transportados,
     }
 
-    return render(request, 'gestao/ccs/secretaria/gestao_efetivos/guias_marcha/vap/imprimir.html', context)
+    return render_secretaria(request, 'gestao/comum/gestao_efetivos/guias_marcha/vap/imprimir.html', context, area="ccs")
 
 
 @login_required(login_url="/login/")
@@ -142,4 +143,4 @@ def ccs_secretaria_gestao_guia_marcha_vap_autorizacao_proprietario(request, pk=N
         "guia_marcha": guia_marcha,
     }
 
-    return render(request, 'gestao/ccs/secretaria/gestao_efetivos/guias_marcha/vap/autorizacao_proprietario.html', context)
+    return render(request, 'gestao/comum/gestao_efetivos/guias_marcha/vap/autorizacao_proprietario.html', context)

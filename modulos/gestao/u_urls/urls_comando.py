@@ -1,30 +1,27 @@
 from django.urls import path
-from modulos.gestao.v_views import (
-    views_comando,
-    views_comando_seccmd,
-    views_comando_seccmd_guias_marcha_internas,
-    views_comando_seccmd_guias_marcha_externas,
-    views_comando_seccmd_escalas_servico,
-    views_comando_seccmd_sinopses,
-    views_comando_cmdt_dashboard,
-    views_comando_2cmdt_dashboard,
-    views_comando_gab_apoio_cmdt)
+from modulos.gestao.v_views import views_comando_gac_multimedia
+from modulos.gestao.v_views import views_comando, views_comando_seccmd, views_comando_seccmd_guias_marcha_internas, views_comando_seccmd_guias_marcha_externas, views_comando_seccmd_escalas_servico, views_comando_seccmd_sinopses, views_comando_cmdt_dashboard, views_comando_2cmdt_dashboard, views_comando_gac
 
 urlpatterns = [
 
     path('comando/', views_comando.comando, name='comando'),
     path('comando/2cmdt/dashboard/', views_comando_2cmdt_dashboard.comando_2cmdt_dashboard, name='comando_2cmdt_dashboard'),
     path('comando/cmdt/dashboard/', views_comando_cmdt_dashboard.comando_cmdt_dashboard, name='comando_cmdt_dashboard'),
+    path('comando/gac/alertas/', views_comando_gac.comando_gac_alertas, name='comando_gac_alertas'),
+    path('comando/gac/categorias/', views_comando_gac.comando_gac_categorias, name='comando_gac_categorias'),
+    path('comando/gac/dashboard/', views_comando_gac.comando_gac_dashboard, name='comando_gac_dashboard'),
+    path('comando/gac/eventos/', views_comando_gac.comando_gac_eventos, name='comando_gac_eventos'),
+    path('comando/gac/eventos/<int:pk>/', views_comando_gac.comando_gac_evento, name='comando_gac_evento'),
+    path('comando/gac/multimedia/pessoas_fotos/', views_comando_gac_multimedia.comando_gac_multimedia_pessoas_fotos, name='comando_gac_multimedia_pessoas_fotos'),
+    path('comando/gac/multimedia/pessoas_fotos/<int:pessoa_id>/guardar/', views_comando_gac_multimedia.comando_gac_multimedia_pessoas_fotos_guardar, name='comando_gac_multimedia_pessoas_fotos_guardar'),
+    path('comando/gac/multimedia/pessoas_fotos/<int:pessoa_id>/modal/', views_comando_gac_multimedia.comando_gac_multimedia_pessoas_fotos_modal, name='comando_gac_multimedia_pessoas_fotos_modal'),
+    path('comando/secr_cmd/consultas/ultimo_contrato/', views_comando_seccmd.comando_secr_cmd_consultas_ultimo_contrato, name='comando_secr_cmd_consultas_ultimo_contrato'),
     path('comando/secr_cmd/dashboard/', views_comando_seccmd.comando_secr_cmd_dashboard, name='comando_secr_cmd_dashboard'),
     path('comando/secr_cmd/dashboard/guias_alertas/gravar/', views_comando_seccmd.ajax_comando_secr_cmd_guias_alertas_gravar, name='ajax_comando_secr_cmd_guias_alertas_gravar'),
     path('comando/secr_cmd/dashboard/guias_alertas/modal/', views_comando_seccmd.ajax_comando_secr_cmd_guias_alertas_modal, name='ajax_comando_secr_cmd_guias_alertas_modal'),
     path('comando/secr_cmd/gestao/', views_comando_seccmd.comando_secr_cmd_gestao, name='comando_secr_cmd_gestao'),
     path('comando/secr_cmd/gestao/condutores/', views_comando_seccmd.comando_secrcmd_gestao_efetivos_condutores, name='comando_secrcmd_gestao_efetivos_condutores'),
     path('comando/secr_cmd/gestao/escalas_servico/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico, name='comando_secrcmd_gestao_escalas_servico'),
-    path('comando/secr_cmd/gestao/escalas_servico/previsao/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_previsao, name='comando_secrcmd_gestao_escalas_servico_previsao'),
-    path('comando/secr_cmd/gestao/escalas_servico/previsao_efetivo/servico_interno/', views_comando_seccmd_escalas_servico.comando_secrcmd_previsao_efetivo_geral_servico_interno, name='comando_secrcmd_previsao_efetivo_geral_servico_interno'),
-    path('comando/secr_cmd/gestao/escalas_servico/previsao_efetivo/servico_externo/', views_comando_seccmd_escalas_servico.comando_secrcmd_previsao_efetivo_geral_servico_externo, name='comando_secrcmd_previsao_efetivo_geral_servico_externo'),
-    path('comando/secr_cmd/gestao/escalas_servico/previsao/efetivo/<int:pk>/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_previsao_efetivo, name='comando_secrcmd_gestao_escalas_servico_previsao_efetivo'),
     path('comando/secr_cmd/gestao/escalas_servico/<int:pk>/apagar/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_apagar, name='comando_secrcmd_gestao_escalas_servico_apagar'),
     path('comando/secr_cmd/gestao/escalas_servico/<int:pk>/editar/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_editar, name='comando_secrcmd_gestao_escalas_servico_editar'),
     path('comando/secr_cmd/gestao/escalas_servico/<int:pk>/livros_escala/<int:pkk>/apagar/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_livro_escalas_apagar, name='comando_secrcmd_gestao_escalas_servico_livro_escalas_apagar'),
@@ -44,6 +41,10 @@ urlpatterns = [
     path('comando/secr_cmd/gestao/escalas_servico/escala/<int:pk>/escalados/global/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_escala_escalados_global, name='comando_secrcmd_gestao_escalas_servico_escala_escalados_global'),
     path('comando/secr_cmd/gestao/escalas_servico/livro_escalas/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_livro_escalas, name='comando_secrcmd_gestao_escalas_servico_livro_escalas'),
     path('comando/secr_cmd/gestao/escalas_servico/livros_escala/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_livros_escala, name='comando_secrcmd_gestao_escalas_servico_livros_escala'),
+    path('comando/secr_cmd/gestao/escalas_servico/previsao/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_previsao, name='comando_secrcmd_gestao_escalas_servico_previsao'),
+    path('comando/secr_cmd/gestao/escalas_servico/previsao/efetivo/<int:pk>/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_previsao_efetivo, name='comando_secrcmd_gestao_escalas_servico_previsao_efetivo'),
+    path('comando/secr_cmd/gestao/escalas_servico/previsao_efetivo/servico_externo/', views_comando_seccmd_escalas_servico.comando_secrcmd_previsao_efetivo_geral_servico_externo, name='comando_secrcmd_previsao_efetivo_geral_servico_externo'),
+    path('comando/secr_cmd/gestao/escalas_servico/previsao_efetivo/servico_interno/', views_comando_seccmd_escalas_servico.comando_secrcmd_previsao_efetivo_geral_servico_interno, name='comando_secrcmd_previsao_efetivo_geral_servico_interno'),
     path('comando/secr_cmd/gestao/escalas_servico/registo_escala/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_registo_escala, name='comando_secrcmd_gestao_escalas_servico_registo_escala'),
     path('comando/secr_cmd/gestao/escalas_servico/registo_escala/controlo_efetivo_inopinado/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_registo_escala_controlo_efetivo_inopinado, name='comando_secrcmd_gestao_escalas_servico_registo_escala_controlo_efetivo_inopinado'),
     path('comando/secr_cmd/gestao/escalas_servico/registo_escala/controlo_efetivo_inopinado/editar/<int:item_id>/', views_comando_seccmd_escalas_servico.ajax_atualizar_efetivo_inopinado, name='ajax_atualizar_efetivo_inopinado'),
@@ -92,8 +93,6 @@ urlpatterns = [
     path('comando/secr_cmd/gestao/guias_marcha/internas/requisicao_transporte/<int:pk>/imprimir/', views_comando_seccmd_guias_marcha_internas.comando_secr_cmd_gestao_guias_marcha_internas_requisicao_transporte_imprimir, name='comando_secr_cmd_gestao_guias_marcha_internas_requisicao_transporte_imprimir'),
     path('comando/secr_cmd/gestao/guias_marcha/internas/requisicao_transporte/adicionar/', views_comando_seccmd_guias_marcha_internas.comando_secr_cmd_gestao_guias_marcha_internas_requisicao_transporte_adicionar, name='comando_secr_cmd_gestao_guias_marcha_internas_requisicao_transporte_adicionar'),
     path('comando/secr_cmd/gestao/servico_externo/', views_comando_seccmd.comandosecr_cmd_gestao_servico_externo, name='comandosecr_cmd_gestao_servico_externo'),
-    path('comando/secr_cmd/gestao/servico_externo/eoptc/', views_comando_seccmd.comando_secrcmd_gestao_escalas_servico_externo_eoptc, name='comando_secrcmd_gestao_escalas_servico_externo_eoptc'),
-    path('comando/secr_cmd/gestao/servico_externo/eoptc/imprimir/', views_comando_seccmd.comando_secrcmd_gestao_escalas_servico_externo_eoptc_imprimir, name='comando_secrcmd_gestao_escalas_servico_externo_eoptc_imprimir'),
     path('comando/secr_cmd/gestao/servico_externo/escalas/', views_comando_seccmd.comando_secrcmd_gestao_escalas_servico_externo_escalas, name='comando_secrcmd_gestao_escalas_servico_externo_escalas'),
     path('comando/secr_cmd/gestao/servico_externo/escalas/<int:pk>/editar/', views_comando_seccmd.comando_secrcmd_gestao_escalas_servico_externo_escalas_editar, name='comando_secrcmd_gestao_escalas_servico_externo_escalas_editar'),
     path('comando/secr_cmd/gestao/servico_externo/pameex/', views_comando_seccmd.comando_secrcmd_gestao_escalas_servico_externo_pameex, name='comando_secrcmd_gestao_escalas_servico_externo_pameex'),
@@ -143,11 +142,5 @@ urlpatterns = [
     path('filtrar_guias_marcha_internas_global/', views_comando_seccmd_sinopses.filtrar_guias_marcha_internas_global, name='filtrar_guias_marcha_internas_global'),
     path('get-subunidade/', views_comando_seccmd_guias_marcha_internas.get_subunidade, name='get_subunidade'),
     path('previsao/<str:dia_str>/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_previsao_pdf, name='comando_secrcmd_gestao_escalas_servico_previsao_pdf'),
-    path('comando/secr_cmd/consultas/ultimo_contrato/', views_comando_seccmd.comando_secr_cmd_consultas_ultimo_contrato, name='comando_secr_cmd_consultas_ultimo_contrato'),
-    path('comando/gac/dashboard/', views_comando_gab_apoio_cmdt.comando_gac_dashboard, name='comando_gac_dashboard'),
-    path('comando/gac/alertas/', views_comando_gab_apoio_cmdt.comando_gac_alertas, name='comando_gac_alertas'),
-    path('comando/gac/eventos/', views_comando_gab_apoio_cmdt.comando_gac_eventos, name='comando_gac_eventos'),
-    path('comando/gac/eventos/<int:pk>/', views_comando_gab_apoio_cmdt.comando_gac_evento, name='comando_gac_evento'),
-    path('comando/gac/categorias/', views_comando_gab_apoio_cmdt.comando_gac_categorias, name='comando_gac_categorias'),
 
 ]

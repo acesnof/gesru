@@ -1,0 +1,55 @@
+{# Modal «Adicionar pessoa» (botões .js-adicionar-pessoa; abre sozinho com ?adicionar=1) #}
+<div class="modal fade" id="modalAdicionarPessoa" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" id="modalAdicionarPessoaConteudo"></div>
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEl = document.getElementById('modalAdicionarPessoa');
+        const conteudo = document.getElementById('modalAdicionarPessoaConteudo');
+        const url = "{% url 'em_secpes_pessoal_administracao_utilizadores_adicionar' %}";
+        const csrf = () => (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || '';
+
+        function mostrar(html) {
+            conteudo.innerHTML = html;
+            modalEl.setAttribute('data-modelo-modal-formulario', '');
+            setTimeout(() => conteudo.querySelector('#adicionarNim')?.focus(), 200);
+        }
+        async function abrir() {
+            try {
+                const resposta = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                mostrar((await resposta.json()).html);
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            } catch (erro) {
+                alert('Não foi possível abrir o formulário.');
+            }
+        }
+        document.addEventListener('click', evento => {
+            const botao = evento.target.closest('.js-adicionar-pessoa');
+            if (!botao) return;
+            evento.preventDefault();
+            abrir();
+        });
+        conteudo.addEventListener('submit', async evento => {
+            const form = evento.target.closest('#form-adicionar-pessoa');
+            if (!form) return;
+            evento.preventDefault();
+            const submeter = form.querySelector('button[type="submit"]');
+            if (submeter) submeter.disabled = true;
+            try {
+                const resposta = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'X-CSRFToken': csrf(), 'X-Requested-With': 'XMLHttpRequest'}});
+                const dados = await resposta.json();
+                if (dados.success) {
+                    window.location.href = dados.url;  // perfil do novo utilizador
+                } else {
+                    mostrar(dados.html);
+                }
+            } catch (erro) {
+                alert('Não foi possível adicionar.');
+                if (submeter && submeter.isConnected) submeter.disabled = false;
+            }
+        });
+        if (new URLSearchParams(location.search).get('adicionar') === '1') abrir();
+    });
+</script>

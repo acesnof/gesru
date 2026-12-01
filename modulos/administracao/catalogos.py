@@ -319,6 +319,18 @@ def obter_catalogo(slug):
 
 
 def catalogos_para_template():
+    icones_tabler = {
+        "fa-calendar-star": "ti-calendar-star",
+        "fa-shield-alt": "ti-shield",
+        "fa-sitemap": "ti-sitemap",
+        "fa-user-tie": "ti-user",
+        "fa-user-shield": "ti-user-shield",
+        "fa-user": "ti-user",
+        "fa-building": "ti-building",
+        "fa-briefcase": "ti-briefcase",
+        "fa-graduation-cap": "ti-school",
+        "fa-certificate": "ti-certificate",
+    }
     return [
         {
             "slug": config.slug,
@@ -326,6 +338,7 @@ def catalogos_para_template():
             "titulo": config.titulo,
             "descricao": config.descricao,
             "icone": config.icone,
+            "icone_tabler": icones_tabler.get(config.icone, "ti-settings"),
             "cor": config.cor,
             "total": config.model.objects.count(),
         }

@@ -1,223 +1,32 @@
-{% extends 'base.html' %}
+{% extends 'gestao/comum/layout.html' %}
 {% load static %}
-{% load admin_tags %}
-{% load crispy_forms_tags %}
 
 {% block content %}
-    <link rel="stylesheet" href="{% static 'administracao/css/administracao-base.css' %}">
-    <link rel="stylesheet" href="{% static 'administracao/css/catalogos.css' %}">
-    <div id="wrapper" class="admin-ui">
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
         {% include 'barra_lateral/barra_lateral.html' %}
-        <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
-            <div class="row wrapper border-bottom white-bg page-heading">
-                <div class="col-lg-10">
-                    <h2>SECÇÃO DE PESSOAL</h2>
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item active"><strong>Secção de Pessoal — Administração</strong></li>
-                    </ol>
-                </div>
-                <div class="col-lg-2">
-                </div>
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE PESSOAL</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção de Pessoal</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                    <li class="breadcrumb-item">Administração</li>
+                    <li class="breadcrumb-item active"><strong>Gestão de catálogos</strong></li>
+                </ol></nav>
             </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
 
-                <div class="admin-ui-header">
-                    <h1><i class="fa fa-cogs"></i> Administração — Secção de Pessoal</h1>
-                    <div class="admin-ui-header-subtitle">
-                        Administração e gestão de dados da aplicação.
-                    </div>
-                </div>
-
+            <div class="container-fluid">
                 {% if catalogos_administracao %}
-                    <div class="ibox admin-catalogos-ibox">
-                        <div class="ibox-content" style="">
-
-                            {% regroup catalogos_administracao by grupo as grupos_catalogos %}
-
-                            <div class="catalogos-shell admin-ui-surface" id="catalogos-admin">
-                                <aside class="catalogos-sidebar">
-                                    <h3 class="catalogos-sidebar-title">Gestão de catálogos</h3>
-                                    <p class="catalogos-sidebar-copy">
-                                        Configure os dados transversais utilizados em todo o GesRU.
-                                    </p>
-
-                                    <div class="catalogos-filter-wrap">
-                                        <i class="fa fa-filter"></i>
-                                        <input
-                                                type="search"
-                                                class="catalogos-filter"
-                                                placeholder="Filtrar catálogos..."
-                                                autocomplete="off"
-                                                aria-label="Filtrar catálogos"
-                                        >
-                                    </div>
-
-                                    <nav class="catalogos-nav" aria-label="Catálogos de administração">
-                                        {% for grupo in grupos_catalogos %}
-                                            <section class="catalogos-group">
-                                                <h4 class="catalogos-group-title">{{ grupo.grouper }}</h4>
-                                                {% for catalogo in grupo.list %}
-                                                    <button
-                                                            type="button"
-                                                            class="catalogo-nav-item"
-                                                            style="--item-color: {{ catalogo.cor }};"
-                                                            data-slug="{{ catalogo.slug }}"
-                                                            data-title="{{ catalogo.titulo }}"
-                                                            data-description="{{ catalogo.descricao }}"
-                                                            data-icon="{{ catalogo.icone }}"
-                                                            data-color="{{ catalogo.cor }}"
-                                                            data-list-url="{% url 'em_secpes_administracao_catalogo_lista' catalogo.slug %}"
-                                                    >
-                                                        <span class="catalogo-nav-icon">
-                                                            <i class="fa {{ catalogo.icone }}"></i>
-                                                        </span>
-                                                        <span class="catalogo-nav-label">{{ catalogo.titulo }}</span>
-                                                        <span class="catalogo-nav-count">{{ catalogo.total }}</span>
-                                                    </button>
-                                                {% endfor %}
-                                            </section>
-                                        {% endfor %}
-                                    </nav>
-                                </aside>
-
-                                <main class="catalogos-main">
-                                    <header class="catalogos-hero">
-                                        <div class="catalogos-heading">
-                                            <span class="catalogos-heading-icon"><i class="fa fa-cog"></i></span>
-                                            <div>
-                                                <h3>Gestão de catálogos</h3>
-                                                <p>Selecione um catálogo para consultar e gerir os seus registos.</p>
-                                            </div>
-                                        </div>
-                                        <button type="button" class="btn btn-primary btn-sm catalogos-new" disabled>
-                                            <i class="fa fa-plus m-r-xs"></i>Novo registo
-                                        </button>
-                                    </header>
-
-                                    <div class="catalogos-toolbar">
-                                        <div class="catalogos-search-wrap">
-                                            <i class="fa fa-search"></i>
-                                            <input
-                                                    type="search"
-                                                    class="catalogos-search"
-                                                    placeholder="Pesquisar neste catálogo..."
-                                                    autocomplete="off"
-                                                    aria-label="Pesquisar registos"
-                                            >
-                                            <button type="button" class="catalogos-clear-search" title="Limpar pesquisa">
-                                                <i class="fa fa-times"></i>
-                                            </button>
-                                        </div>
-                                        <span class="catalogos-meta">A preparar catálogo…</span>
-                                    </div>
-
-                                    <div class="catalogos-table-area">
-                                        <div class="catalogos-loading show">
-                                            <i class="fa fa-spinner fa-spin"></i>
-                                            <span>A carregar registos…</span>
-                                        </div>
-
-                                        <div class="catalogos-empty">
-                                            <i class="fa fa-folder-open"></i>
-                                            <strong>Sem registos</strong>
-                                            <span>Não existem resultados para este catálogo ou pesquisa.</span>
-                                        </div>
-
-                                        <div class="catalogos-error">
-                                            <i class="fa fa-exclamation-triangle"></i>
-                                            <strong>Não foi possível carregar</strong>
-                                            <span>Ocorreu um erro ao consultar este catálogo.</span>
-                                            <button type="button" class="btn btn-default btn-xs m-t-sm">
-                                                <i class="fa fa-redo m-r-xs"></i>Tentar novamente
-                                            </button>
-                                        </div>
-
-                                        <table class="catalogos-table" style="display: none;">
-                                            <thead></thead>
-                                            <tbody></tbody>
-                                        </table>
-                                    </div>
-
-                                    <footer class="catalogos-footer">
-                                        <span class="catalogos-range"></span>
-                                        <div class="catalogos-pagination" aria-label="Paginação"></div>
-                                    </footer>
-                                </main>
-                            </div>
-
-                            <form id="catalogos-csrf" class="d-none">{% csrf_token %}</form>
-
-                            <div class="modal fade catalogo-modal" id="catalogoFormModal" tabindex="-1" role="dialog" aria-hidden="true">
-                                <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
-                                    <div class="modal-content">
-                                        <div class="modal-header">
-                                            <h4 class="modal-title">Novo registo</h4>
-                                            <button type="button" class="close" data-dismiss="modal" aria-label="Fechar">
-                                                <span aria-hidden="true">&times;</span>
-                                            </button>
-                                        </div>
-                                        <form novalidate>
-                                            <div class="modal-body catalogo-modal-form-body"></div>
-                                            <div class="modal-footer">
-                                                <button type="button" class="btn btn-default btn-sm" data-dismiss="modal">
-                                                    Cancelar
-                                                </button>
-                                                <button type="submit" class="btn btn-primary btn-sm catalogo-save">
-                                                    <i class="fa fa-check m-r-xs"></i>Guardar
-                                                </button>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="modal fade catalogo-modal" id="catalogoDeleteModal" tabindex="-1" role="dialog" aria-hidden="true">
-                                <div class="modal-dialog modal-dialog-centered" role="document">
-                                    <div class="modal-content">
-                                        <div class="modal-header">
-                                            <h4 class="modal-title">Eliminar registo</h4>
-                                            <button type="button" class="close" data-dismiss="modal" aria-label="Fechar">
-                                                <span aria-hidden="true">&times;</span>
-                                            </button>
-                                        </div>
-                                        <div class="modal-body">
-                                            <div class="catalogo-delete-copy">
-                                                <span class="catalogo-delete-icon"><i class="fa fa-trash"></i></span>
-                                                <div>
-                                                    <h4>Confirma a eliminação?</h4>
-                                                    <p>
-                                                        Vai eliminar <strong class="catalogo-delete-name"></strong>.
-                                                        Esta ação é permanente e pode afetar registos dependentes.
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="modal-footer">
-                                            <button type="button" class="btn btn-default btn-sm" data-dismiss="modal">
-                                                Cancelar
-                                            </button>
-                                            <button type="button" class="btn btn-danger btn-sm catalogo-delete-confirm">
-                                                <i class="fa fa-trash m-r-xs"></i>Eliminar
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="catalogos-toast-wrap" aria-live="polite"></div>
-
-
-                        </div>
-                    </div>
+                    {% include 'administracao/catalogos/_gestao_catalogos.html' with catalogos=catalogos_administracao url_lista='em_secpes_administracao_catalogo_lista' %}
+                {% else %}
+                    <div class="alert alert-light">Sem catálogos disponíveis.</div>
                 {% endif %}
-
-
             </div>
+            {% include 'footer.html' %}
         </div>
     </div>
-    {% if catalogos_administracao %}
-        <script defer src="{% static 'administracao/js/catalogos.js' %}?v=3"></script>
-    {% endif %}
 {% endblock content %}

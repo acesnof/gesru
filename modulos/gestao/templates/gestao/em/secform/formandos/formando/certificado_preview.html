@@ -2,19 +2,25 @@
 <!doctype html>
 <html lang="pt">
 <head>
+    {% include "favicon.html" %}
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Certificado{% if diploma_certificado.numero_diploma_certificado %} {{ diploma_certificado.numero_diploma_certificado }}{% endif %} — {{ formando.nome }}</title>
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/vendors.min.css' %}">
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/app.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/impressao-acoes.css' %}?v=4">
     <style>
         * { box-sizing: border-box; }
-        html, body { margin: 0; padding: 0; background: #d8d8d8; color: #000; font-family: Arial, sans-serif; }
+        html, body { margin: 0; padding: 0; background: #e9ecef; color: #000; font-family: Arial, sans-serif; }
+        .sheet, .sheet * { color: #000; }
+        .sheet .front-title, .front h1 { color: #c00 !important; }
         .top-bar { position: fixed; top: 0; left: 0; right: 0; min-height: 45px; padding: 8px 15px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #f5f5f5; border-bottom: 1px solid #ccc; box-shadow: 0 2px 6px #0002; z-index: 10; font-size: 12px; }
         .top-actions { display: flex; gap: 6px; flex-shrink: 0; }
         .btn { padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer; font: 12px Arial, sans-serif; color: #fff; }
         .btn-print { background: #1c84c6; } .btn-close { background: #ed5565; }
         .btn:disabled { opacity: .5; cursor: default; }
         :root { --sheet-width: {% if melhor_classificado %}297mm{% else %}210mm{% endif %}; --sheet-height: {% if melhor_classificado %}210mm{% else %}297mm{% endif %}; }
-        .preview-wrapper { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: flex-start; padding: 24px; margin: 55px auto 0; max-width: 1800px; }
-        .sheet { position: relative; width: var(--sheet-width); height: var(--sheet-height); flex: 0 0 var(--sheet-width); overflow: hidden; background-color: #fff; box-shadow: 0 0 10px #0005; background-size: 100% 100%; background-repeat: no-repeat; }
+        .preview-wrapper { display: flex; flex-direction: column; gap: 28px; align-items: center; padding: 28px 16px 40px; margin: 0 auto; }
+        .sheet { position: relative; width: var(--sheet-width); height: var(--sheet-height); flex: 0 0 var(--sheet-width); overflow: hidden; background-color: #fff; border-radius: 10px; box-shadow: 0 .5rem 1.75rem rgba(15, 23, 42, .16), 0 .125rem .375rem rgba(15, 23, 42, .08); background-size: 100% 100%; background-repeat: no-repeat; }
         .front { background-image: url('{% if melhor_classificado %}{% static "img/secform/bg_horizontal.png" %}{% else %}{% static "img/secform/bg.png" %}{% endif %}'); }
         .back { background-image: url('{% static "img/secform/bg_verso.png" %}'); }
         .fit-slot { position: absolute; top: 21mm; left: 23mm; right: 23mm; bottom: 25mm; }
@@ -31,10 +37,10 @@
         .back h3 { font-size: 13px; margin: 15px 0 6px; }
         .back p { margin: 0; font-size: 11px; line-height: 1.45; text-align: justify; white-space: pre-line; overflow-wrap: anywhere; }
         .audience { text-align: center !important; margin-bottom: 14px !important; }
-        table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 9px; }
-        th, td { border: 1px solid #333; padding: 5px 3px; vertical-align: middle; overflow-wrap: anywhere; }
-        th { background: #eee; text-align: center; } td.hours { text-align: center; }
-        .totals { background: #e9f1ed; font-weight: bold; }
+        .sheet table { border-collapse: collapse !important; width: 100%; table-layout: fixed; font-size: 9px; color: #000; }
+        .sheet table th, .sheet table td { border: 1px solid #555 !important; padding: 4px 3px; vertical-align: middle; overflow-wrap: anywhere; line-height: 1.3; }
+        .sheet table th { background: #eef1f4 !important; text-align: center; font-weight: 700; } .sheet td.hours, .sheet td.area { text-align: center; }
+        .sheet .totals td { background: #e9f1ed !important; font-weight: bold; } .sheet .totals td:first-child { text-align: right; }
         .legend { font-size: 9px !important; margin-top: 6px !important; }
         .notice { max-width: 1050px; margin: 75px auto 0; padding: 20px; background: #fff8dd; border: 1px solid #e5c86c; font-size: 14px; }
         #fit-notice { display: none; margin: 65px auto 0; max-width: 1100px; background: #fff8dd; padding: 10px; font-size: 12px; }
@@ -49,13 +55,14 @@
             html, body { margin: 0 !important; padding: 0 !important; background: #fff; }
             .top-bar, #fit-notice, .notice { display: none !important; }
             .preview-wrapper { display: block; margin: 0; padding: 0; max-width: none; }
-            .sheet { margin: 0; width: var(--sheet-width); height: var(--sheet-height); box-shadow: none; break-inside: avoid; page-break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            .sheet { margin: 0; width: var(--sheet-width); height: var(--sheet-height); box-shadow: none; border-radius: 0; break-inside: avoid; page-break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
             .sheet + .sheet { break-before: page; page-break-before: always; }
         }
     </style>
 </head>
 <body>
-<div class="top-bar"><strong>Certificado{% if melhor_classificado %} de melhor classificado{% endif %}{% if diploma_certificado.numero_diploma_certificado %} {{ diploma_certificado.numero_diploma_certificado }}{% endif %} — {{ formando.nome }}</strong><div class="top-actions"><button class="btn btn-close" type="button" onclick="window.close()">Fechar</button><button class="btn btn-print" id="print-certificate" type="button" {% if erros_certificado %}disabled{% endif %}>Imprimir</button></div></div>
+{% include 'impressao/_barra.html' with titulo='Certificado' subtitulo='Pré-visualização do documento para impressão' acoes_extra='gestao/em/secform/impressao/_certificado_acoes.html' sem_imprimir=True %}
+{% include 'impressao/_compat_barra.html' %}
 {% if erros_certificado %}
 <div class="notice"><strong>O certificado ainda não está pronto para emissão.</strong><ul>{% for erro in erros_certificado %}<li>{{ erro }}</li>{% endfor %}</ul>Corrija os dados e volte a abrir o certificado.</div>
 {% else %}
@@ -82,7 +89,7 @@
         <h3>3. Estrutura Modular</h3>
         <table><colgroup><col style="width:16%"><col style="width:10%"><col style="width:32%"><col span="6" style="width:7%"></colgroup>
             <thead><tr><th rowspan="3">Áreas Curriculares de Formação</th><th colspan="2">Módulo / UFCD</th><th colspan="6">Tempos de Formação (H)</th></tr><tr><th rowspan="2">Código</th><th rowspan="2">Designação</th><th colspan="2">Diurno</th><th colspan="2">Noturno</th><th rowspan="2">NP</th><th rowspan="2">Total</th></tr><tr><th>T</th><th>P</th><th>T</th><th>P</th></tr></thead>
-            <tbody>{% for modulo in modulos %}<tr><td>{{ modulo.area_curricular_formacao|default:'' }}</td><td>{{ modulo.codigo|default:'' }}</td><td>{{ modulo.designacao|default:'' }}</td><td class="hours">{{ modulo.tempo_formacao_diurno_teoria|default_if_none:'—' }}</td><td class="hours">{{ modulo.tempo_formacao_diurno_pratica|default_if_none:'—' }}</td><td class="hours">{{ modulo.tempo_formacao_noturno_teoria|default_if_none:'—' }}</td><td class="hours">{{ modulo.tempo_formacao_noturno_pratica|default_if_none:'—' }}</td><td class="hours">{{ modulo.tempo_formacao_nao_presencial|default_if_none:'—' }}</td><td class="hours">{{ modulo.total_horas }}</td></tr>{% empty %}<tr><td colspan="9">Sem módulos configurados.</td></tr>{% endfor %}
+            <tbody>{% regroup modulos by area_curricular_formacao as grupos %}{% for grupo in grupos %}{% for modulo in grupo.list %}<tr>{% if forloop.first %}<td class="area" rowspan="{{ grupo.list|length }}">{{ grupo.grouper|default:'' }}</td>{% endif %}<td>{{ modulo.codigo|default:'' }}</td><td>{{ modulo.designacao|default:'' }}</td><td class="hours">{{ modulo.tempo_formacao_diurno_teoria|default_if_none:'—' }}</td><td class="hours">{{ modulo.tempo_formacao_diurno_pratica|default_if_none:'—' }}</td><td class="hours">{{ modulo.tempo_formacao_noturno_teoria|default_if_none:'—' }}</td><td class="hours">{{ modulo.tempo_formacao_noturno_pratica|default_if_none:'—' }}</td><td class="hours">{{ modulo.tempo_formacao_nao_presencial|default_if_none:'—' }}</td><td class="hours">{{ modulo.total_horas }}</td></tr>{% endfor %}{% empty %}<tr><td colspan="9">Sem módulos configurados.</td></tr>{% endfor %}
             <tr class="totals"><td colspan="3">TOTAL</td>{% for valor in totais %}<td class="hours">{{ valor }}</td>{% endfor %}<td class="hours">{{ total }}</td></tr></tbody>
         </table><p class="legend">T — Teoria · P — Prática · NP — Não presencial</p>
     </div></div></section>{% endif %}

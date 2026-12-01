@@ -1,0 +1,268 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+
+{% block content %}
+    <style>
+        .alteracoes-barra :is(.form-control, .form-select, .btn, .badge[role="status"]) { min-height: 32px; }
+        .alteracoes-barra .alteracoes-ano { width: auto; min-width: 6.5rem; font-size: .75rem; }
+        #tabela-alteracoes-wrapper table td { font-size: .75rem; }
+        /* Filtros por coluna (Select2) compactos */
+        #tabela-alteracoes-wrapper .alteracoes-filtros th { padding: .25rem .35rem; background: var(--ins-tertiary-bg, #f6f7fb); font-weight: 400; }
+        #tabela-alteracoes-wrapper .alteracoes-filtros .select2-container { width: 100% !important; min-width: 6rem; }
+        #tabela-alteracoes-wrapper .alteracoes-filtros .select2-selection--multiple { min-height: 28px !important; border-color: var(--ins-border-color) !important; border-radius: var(--ins-border-radius-sm, .25rem) !important; font-size: .7rem; }
+        #tabela-alteracoes-wrapper .alteracoes-filtros .select2-search__field { font-size: .7rem; height: 22px !important; margin-top: 3px !important; }
+        #tabela-alteracoes-wrapper .alteracoes-filtros .select2-selection__choice { font-size: .65rem; margin-top: 3px !important; }
+        #tabela-alteracoes-wrapper .select2-results__option { font-size: .7rem; }
+    </style>
+
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE PESSOAL</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção de Pessoal</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                    <li class="breadcrumb-item active"><strong>Alterações Individuais</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Alterações Individuais</h2>
+                            <small class="text-muted">Registo das alterações individuais do pessoal da unidade</small>
+                        </div>
+                        <a class="btn btn-soft-secondary btn-sm" href="{% url 'alteracoes_individuais_gestao_tipos_index' %}">
+                            <i class="ti ti-settings me-1" aria-hidden="true"></i>Gestão de tipos
+                        </a>
+                    </div>
+
+                    <div class="card-body">
+                        {# Tipos (escolha múltipla) #}
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="tipos-wrapper" role="group" aria-label="Tipos de alteração">
+                            <span class="small text-muted me-1">Tipos:</span>
+                            {% for t in tipos %}
+                                <button type="button" class="btn btn-light btn-sm js-tipo" data-tipo-id="{{ t.id }}" aria-pressed="false">{{ t.nome }}</button>
+                            {% empty %}
+                                <span class="text-danger small">Não existem tipos configurados.</span>
+                            {% endfor %}
+                        </div>
+
+                        <div class="alteracoes-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
+                            <select id="filtro-ano" class="form-select form-select-sm alteracoes-ano" aria-label="Ano">
+                                {% for a in anos %}<option value="{{ a }}"{% if a == ano_atual %} selected{% endif %}>{{ a }}</option>{% endfor %}
+                            </select>
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='pesquisa-rapida' pesquisa_placeholder='Pesquisar por identificação, GesDoc, motivo...' %}
+                            <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" id="alteracoesLimpar">
+                                <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
+                            </button>
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" id="alteracoesTotal" role="status"></span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <button id="btn-adicionar-alteracao" type="button" class="btn btn-soft-primary btn-sm">
+                                    <i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar alteração
+                                </button>
+                                <button id="btn-exportar-excel" type="button" class="btn btn-soft-success btn-sm">
+                                    <i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i>Exportar Excel
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive" id="tabela-alteracoes-wrapper">
+                            <div class="text-center text-muted py-4 small">A carregar…</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="modal-generico" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
+            <div class="modal-content" id="modal-generico-body"></div>
+        </div>
+    </div>
+
+    <script src="{% static 'templates/inspinia_410/assets/plugins/select2/select2.min.js' %}"></script>
+    <script src="{% static 'assets/xlsx.full.min.js' %}"></script>
+    <script>
+        (function () {
+            const wrapper = document.getElementById('tabela-alteracoes-wrapper');
+            const modalEl = document.getElementById('modal-generico');
+            const modalCorpo = document.getElementById('modal-generico-body');
+            const pesquisa = document.getElementById('pesquisa-rapida');
+            const csrf = () => (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || '';
+            const normalizar = t => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+            const limpar = t => (t || '').replace(/\s+/g, ' ').trim();
+            const tipoDefault = "{{ tipo_default_id }}";
+            let tiposAtivos = tipoDefault ? [String(tipoDefault)] : [];
+            let anoAtivo = "{{ ano_atual }}";
+
+            // ---------------- Modal (o nosso modelo)
+            function mostrarModal(html) {
+                $(modalCorpo).find('select.select2-hidden-accessible').select2('destroy');
+                modalCorpo.innerHTML = html;
+                modalEl.toggleAttribute('data-modelo-modal-formulario', !!modalCorpo.querySelector('[name="identificacao"], [name="nome"]'));
+                inicializarSelectsModal();
+            }
+            async function abrirModal(url) {
+                try {
+                    const resposta = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                    mostrarModal((await resposta.json()).html_form);
+                    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                } catch (erro) {
+                    alert('Não foi possível abrir o formulário.');
+                }
+            }
+            modalCorpo.addEventListener('submit', async evento => {
+                const form = evento.target.closest('form');
+                if (!form) return;
+                evento.preventDefault();
+                const submeter = form.querySelector('button[type="submit"]');
+                if (submeter) submeter.disabled = true;
+                try {
+                    const resposta = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'X-CSRFToken': csrf(), 'X-Requested-With': 'XMLHttpRequest'}});
+                    const dados = await resposta.json();
+                    if (dados.ok) {
+                        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                        carregarTabela();
+                    } else if (dados.html_form) {
+                        mostrarModal(dados.html_form);
+                    }
+                } catch (erro) {
+                    alert('Não foi possível gravar.');
+                } finally {
+                    if (submeter && submeter.isConnected) submeter.disabled = false;
+                }
+            });
+
+            // Identificação e forma de serviço: escolher da lista ou escrever (tags)
+            function initTags($el, placeholder) {
+                if (!$el.length) return;
+                $el.select2({
+                    width: '100%', dropdownParent: $(modalEl), placeholder: placeholder, allowClear: true, tags: true,
+                    createTag: params => { const termo = $.trim(params.term); return termo ? {id: termo, text: termo, newTag: true} : null; },
+                });
+            }
+            function inicializarSelectsModal() {
+                initTags($('#id_identificacao_select2'), 'Escolha ou escreva...');
+                initTags($('#id_forma_prestacao_servico_select2'), 'Escolha ou escreva...');
+                const $tipo = $(modalCorpo).find('#id_tipo');
+                if ($tipo.length) $tipo.select2({width: '100%', dropdownParent: $(modalEl), placeholder: 'Tipo...', allowClear: true});
+            }
+
+            // ---------------- Tabela
+            function linhas() { return Array.from(wrapper.querySelectorAll('tr.alteracao-linha')); }
+
+            function marcarTipos() {
+                document.querySelectorAll('.js-tipo').forEach(botao => {
+                    const ativo = tiposAtivos.includes(String(botao.dataset.tipoId));
+                    botao.classList.toggle('btn-soft-primary', ativo);
+                    botao.classList.toggle('btn-light', !ativo);
+                    botao.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+                });
+            }
+
+            function filtrar() {
+                const termo = normalizar(pesquisa.value);
+                const filtros = Array.from(wrapper.querySelectorAll('.filtro-select2')).map(sel => ({coluna: Number(sel.dataset.coluna), valores: $(sel).val() || []}));
+                let visiveis = 0;
+                linhas().forEach(linha => {
+                    const tds = linha.querySelectorAll('td');
+                    const passaColunas = filtros.every(f => !f.valores.length || f.valores.includes(limpar(tds[f.coluna].textContent)));
+                    const mostrar = passaColunas && (!termo || normalizar(linha.textContent).includes(termo));
+                    linha.hidden = !mostrar;
+                    if (mostrar) visiveis++;
+                });
+                const vazio = wrapper.querySelector('.alteracoes-sem-resultados');
+                if (vazio) vazio.hidden = !linhas().length || visiveis > 0;
+                document.getElementById('alteracoesTotal').textContent = visiveis + (visiveis === 1 ? ' registo' : ' registos');
+            }
+
+            function prepararFiltrosColunas() {
+                const $filtros = $(wrapper).find('.filtro-select2');
+                $filtros.each(function () {
+                    const coluna = Number(this.dataset.coluna);
+                    const valores = new Set(linhas().map(l => limpar(l.querySelectorAll('td')[coluna].textContent)).filter(Boolean));
+                    const ordenados = Array.from(valores);
+                    if (coluna === 1) {
+                        // datas dd/mm/aaaa: ordem cronológica
+                        ordenados.sort((a, b) => a.split('/').reverse().join('').localeCompare(b.split('/').reverse().join('')));
+                    } else {
+                        ordenados.sort((a, b) => a.localeCompare(b, 'pt'));
+                    }
+                    this.replaceChildren(...ordenados.map(v => new Option(v, v)));
+                });
+                $filtros.select2({placeholder: 'Filtro...', width: '100%', allowClear: true, dropdownParent: $(wrapper)});
+                $filtros.on('change', filtrar);
+            }
+
+            async function carregarTabela() {
+                const params = new URLSearchParams({ano: anoAtivo});
+                tiposAtivos.forEach(id => params.append('tipo_ids', id));
+                try {
+                    const resposta = await fetch("{% url 'alteracoes_individuais_tabela' %}?" + params, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                    $(wrapper).find('.filtro-select2.select2-hidden-accessible').select2('destroy');
+                    wrapper.innerHTML = (await resposta.json()).html;
+                    prepararFiltrosColunas();
+                    marcarTipos();
+                    filtrar();
+                } catch (erro) {
+                    wrapper.innerHTML = '<div class="text-center text-danger py-4 small">Não foi possível carregar a tabela.</div>';
+                }
+            }
+
+            // ---------------- Eventos
+            pesquisa.addEventListener('input', filtrar);
+            document.getElementById('filtro-ano').addEventListener('change', evento => { anoAtivo = evento.target.value; carregarTabela(); });
+            document.getElementById('tipos-wrapper').addEventListener('click', evento => {
+                const botao = evento.target.closest('.js-tipo');
+                if (!botao) return;
+                const id = String(botao.dataset.tipoId);
+                tiposAtivos = tiposAtivos.includes(id) ? tiposAtivos.filter(x => x !== id) : tiposAtivos.concat(id);
+                carregarTabela();
+            });
+            document.getElementById('alteracoesLimpar').addEventListener('click', () => {
+                pesquisa.value = '';
+                $(wrapper).find('.filtro-select2').val(null).trigger('change.select2');
+                filtrar();
+            });
+            document.getElementById('btn-adicionar-alteracao').addEventListener('click', () => {
+                abrirModal("{% url 'alteracoes_individuais_criar_modal' %}?tipo_id=" + encodeURIComponent(tiposAtivos[0] || ''));
+            });
+            wrapper.addEventListener('click', evento => {
+                const botao = evento.target.closest('.js-editar-alteracao, .js-apagar-alteracao');
+                if (botao) abrirModal(botao.dataset.url);
+            });
+
+            // ---------------- Exportar Excel (linhas visíveis)
+            document.getElementById('btn-exportar-excel').addEventListener('click', () => {
+                const cabecalhos = ['Tipo', 'Data', 'Identificação', 'Forma Prestação Serviço', 'Subunidade', 'GesDoc Entrada', 'GesDoc SecPes', 'Motivo', 'O.S.', 'Referências', 'Observações'];
+                const dados = [cabecalhos];
+                linhas().filter(l => !l.hidden).forEach(linha => {
+                    const tds = linha.querySelectorAll('td');
+                    const valores = Array.from(tds).slice(0, 10).map(td => limpar(td.innerText));
+                    const obs = tds[10].querySelector('[data-observacoes]');
+                    valores.push(obs ? obs.dataset.observacoes : '');
+                    dados.push(valores);
+                });
+                if (dados.length <= 1) { alert('Não há linhas visíveis para exportar.'); return; }
+                const folha = XLSX.utils.aoa_to_sheet(dados);
+                folha['!cols'] = cabecalhos.map((c, i) => ({wch: Math.min(Math.max(c.length, ...dados.slice(1).map(l => (l[i] || '').length)) + 2, 60)}));
+                const livro = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(livro, folha, 'Alterações Individuais');
+                const hoje = new Date();
+                XLSX.writeFile(livro, `Alteracoes_Individuais_${String(hoje.getDate()).padStart(2, '0')}_${String(hoje.getMonth() + 1).padStart(2, '0')}_${hoje.getFullYear()}.xlsx`);
+            });
+
+            marcarTipos();
+            carregarTabela();
+        })();
+    </script>
+{% endblock content %}

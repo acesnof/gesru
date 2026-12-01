@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 
 from modulos.administracao.models import FeriadosGlobal
-from modulos.gestao.decorators import *
+from modulos.permissoes import admin_btm_adj_cmdt, admin_btm_secretaria
 from modulos.pessoas.vinculadas.models import (
     PessoaVinculada,
     PessoaVinculadaCarreiraCursos,
@@ -39,11 +39,11 @@ GESTAO_EFETIVOS_CONFIG = {
         "base_url_gestao": "/gestao/btm/secretaria",
         "subunidades": ["BTm/CCS", "BTm/CTm", "BTm/CTmAp"],
         "barra_lateral_ativo_template": "barra_lateral/btm/ativo_secretaria_gestao_efetivos.html",
-        "barra_lateral_template": "gestao/btm/secretaria/gestao_efetivos/barra_lateral.html",
+        "barra_lateral_template": "gestao/comum/barra_lateral.html",
         "url_lista_name": "btm_secretaria_gestao_efetivos_previsao_efetivo_lista",
         "breadcrumbs": [
             {"label": "Início", "url": "/inicio/"},
-            {"label": "BTm", "url": "/gestao/btm/"},
+            {"label": "BTm", "url": "/gestao/btm/secretaria/"},
             {"label": "Secretaria", "url": "/gestao/btm/secretaria/"},
             {"label": "Gestão de Efetivos", "url": "/gestao/btm/secretaria/gestao_efetivos/"},
             {"label": "Gestão de Efetivos", "url": None},
@@ -55,12 +55,12 @@ GESTAO_EFETIVOS_CONFIG = {
         "base_url_gestao": "/gestao/btm/ccs/secretaria",
         "subunidades": ["BTm/CCS"],
         "barra_lateral_ativo_template": "barra_lateral/btm/ativo_btm_ccs_gestao_efetivos.html",
-        "barra_lateral_template": "gestao/btm/ccs/secretaria/gestao_efetivos/barra_lateral.html",
+        "barra_lateral_template": "gestao/comum/barra_lateral.html",
         "url_lista_name": "btm_ccs_secretaria_gestao_efetivos_previsao_efetivo_lista",
         "breadcrumbs": [
             {"label": "Início", "url": "/inicio/"},
-            {"label": "BTm", "url": "/gestao/btm/"},
-            {"label": "CCS", "url": "/gestao/btm/ccs/"},
+            {"label": "BTm", "url": "/gestao/btm/secretaria/"},
+            {"label": "CCS", "url": "/gestao/btm/ccs/secretaria/"},
             {"label": "Secretaria", "url": "/gestao/btm/ccs/secretaria/"},
             {"label": "Gestão de Efetivos", "url": "/gestao/btm/ccs/secretaria/gestao_efetivos/"},
             {"label": "Gestão de Efetivos", "url": None},
@@ -72,12 +72,12 @@ GESTAO_EFETIVOS_CONFIG = {
         "base_url_gestao": "/gestao/btm/ctm/secretaria",
         "subunidades": ["BTm/CTm"],
         "barra_lateral_ativo_template": "barra_lateral/btm/ativo_btm_ctm_gestao_efetivos.html",
-        "barra_lateral_template": "gestao/btm/ctm/secretaria/gestao_efetivos/barra_lateral.html",
+        "barra_lateral_template": "gestao/comum/barra_lateral.html",
         "url_lista_name": "btm_ctm_secretaria_gestao_efetivos_previsao_efetivo_lista",
         "breadcrumbs": [
             {"label": "Início", "url": "/inicio/"},
-            {"label": "BTm", "url": "/gestao/btm/"},
-            {"label": "CTm", "url": "/gestao/btm/ctm/"},
+            {"label": "BTm", "url": "/gestao/btm/secretaria/"},
+            {"label": "CTm", "url": "/gestao/btm/ctm/secretaria/"},
             {"label": "Secretaria", "url": "/gestao/btm/ctm/secretaria/"},
             {"label": "Gestão de Efetivos", "url": "/gestao/btm/ctm/secretaria/gestao_efetivos/"},
             {"label": "Gestão de Efetivos", "url": None},
@@ -89,12 +89,12 @@ GESTAO_EFETIVOS_CONFIG = {
         "base_url_gestao": "/gestao/btm/ctmap/secretaria",
         "subunidades": ["BTm/CTmAp"],
         "barra_lateral_ativo_template": "barra_lateral/btm/ativo_btm_ctmap_gestao_efetivos.html",
-        "barra_lateral_template": "gestao/btm/ctmap/secretaria/gestao_efetivos/barra_lateral.html",
+        "barra_lateral_template": "gestao/comum/barra_lateral.html",
         "url_lista_name": "btm_ctmap_secretaria_gestao_efetivos_previsao_efetivo_lista",
         "breadcrumbs": [
             {"label": "Início", "url": "/inicio/"},
-            {"label": "BTm", "url": "/gestao/btm/"},
-            {"label": "CTmAp", "url": "/gestao/btm/ctmap/"},
+            {"label": "BTm", "url": "/gestao/btm/secretaria/"},
+            {"label": "CTmAp", "url": "/gestao/btm/ctmap/secretaria/"},
             {"label": "Secretaria", "url": "/gestao/btm/ctmap/secretaria/"},
             {"label": "Gestão de Efetivos", "url": "/gestao/btm/ctmap/secretaria/gestao_efetivos/"},
             {"label": "Gestão de Efetivos", "url": None},
@@ -541,3 +541,53 @@ def btm_secretaria_gestao_efetivos_previsao_efetivo_lista(request):
         "gestao/comum/gestao_efetivos/previsao_efetivo/partials/lista.html",
         context
     )
+
+# =============================================================================
+# MATERIAL ATRIBUÍDO (BTm: BTm/CCS, BTm/CTm e BTm/CTmAp) - lógica comum em views_btm_ccs_gestao_efetivos
+# =============================================================================
+
+def _config_material_btm():
+    from modulos.gestao.v_views.views_btm_ccs_gestao_efetivos import GESTAO_EFETIVOS_CONFIG as CONFIG_MATERIAL
+    return CONFIG_MATERIAL["btm"]
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_btm_secretaria, login_url="/acesso_negado/")
+def btm_secretaria_material_atribuido(request):
+    from modulos.gestao.v_views.views_btm_ccs_gestao_efetivos import material_atribuido_lista
+    return material_atribuido_lista(request, _config_material_btm())
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_btm_secretaria, login_url="/acesso_negado/")
+def btm_secretaria_material_atribuido_adicionar(request, pk=None):
+    from modulos.gestao.v_views.views_btm_ccs_gestao_efetivos import material_atribuido_adicionar
+    return material_atribuido_adicionar(request, _config_material_btm(), pk)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_btm_secretaria, login_url="/acesso_negado/")
+def btm_secretaria_material_atribuido_editar(request, pk=None, pkk=None):
+    from modulos.gestao.v_views.views_btm_ccs_gestao_efetivos import material_atribuido_editar
+    return material_atribuido_editar(request, _config_material_btm(), pk, pkk)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_btm_secretaria, login_url="/acesso_negado/")
+def btm_secretaria_material_atribuido_apagar(request, pk=None, pkk=None):
+    from modulos.gestao.v_views.views_btm_ccs_gestao_efetivos import material_atribuido_apagar
+    return material_atribuido_apagar(request, _config_material_btm(), pk, pkk)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_btm_secretaria, login_url="/acesso_negado/")
+def btm_secretaria_material_atribuido_exportar_xls(request):
+    from modulos.gestao.v_views.views_btm_ccs_gestao_efetivos import material_atribuido_exportar_xls
+    return material_atribuido_exportar_xls(request, _config_material_btm())
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_btm_adj_cmdt, login_url="/acesso_negado/")
+def btm_secretaria_material_atribuido_cartao_arma(request):
+    from modulos.gestao.v_views.views_btm_ccs_gestao_efetivos import _material_atribuido_cartao_arma_common
+    return _material_atribuido_cartao_arma_common(request, _config_material_btm())

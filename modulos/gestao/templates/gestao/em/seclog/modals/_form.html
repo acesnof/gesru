@@ -1,0 +1,53 @@
+{% load widget_tweaks %}{% comment %}
+    Modal genérico da SecLog (adicionar/editar): titulo, subtitulo (opcional), action_url, form.
+    Campos visíveis em grelha (col-md-6; textarea e campos marcados em largos ocupam a linha toda);
+    listas com mais de 8 opções ganham pesquisa (select2).
+{% endcomment %}
+<form method="post" action="{{ action_url }}" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <div class="modal-header">
+        <div>
+            <h4 class="modal-title">{{ titulo }}</h4>
+            {% if subtitulo %}<small class="text-muted">{{ subtitulo }}</small>{% endif %}
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger py-2">{% for e in form.non_field_errors %}<div><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>{{ e }}</div>{% endfor %}</div>{% endif %}
+        {% for campo in form.hidden_fields %}{{ campo }}{% endfor %}
+        <div class="row g-3">
+            {% for campo in form.visible_fields %}
+                {% if campo.field.widget.input_type == 'checkbox' %}
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            {{ campo|attr:"class:form-check-input"|attr:"role:switch" }}
+                            <label class="form-check-label fw-semibold" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                        </div>
+                        {% for e in campo.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                    </div>
+                {% elif campo.field.widget.input_type == 'select' or campo.field.widget.allow_multiple_selected %}
+                    {% if campo.field.choices|length > 8 %}
+                        {% include 'gestao/em/sois/_campo.html' with tipo='select' classe='col-md-6 js-pesquisa' %}
+                    {% else %}
+                        {% include 'gestao/em/sois/_campo.html' with tipo='select' classe='col-md-6' %}
+                    {% endif %}
+                {% elif campo.field.widget.input_type == 'file' %}
+                    <div class="col-12">
+                        <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                        <input type="file" name="{{ campo.html_name }}" id="{{ campo.id_for_label }}" class="form-control">
+                        {% if campo.value %}<div class="form-text">Atual: <a href="/mediafiles/{{ campo.value }}" target="_blank" rel="noopener">{{ campo.value }}</a></div>{% endif %}
+                        {% for e in campo.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                    </div>
+                {% elif campo.field.widget.input_type == None or campo.name in largos %}
+                    {% include 'gestao/em/sois/_campo.html' with classe='col-12' %}
+                {% else %}
+                    {% include 'gestao/em/sois/_campo.html' with classe='col-md-6' %}
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
+    </div>
+</form>

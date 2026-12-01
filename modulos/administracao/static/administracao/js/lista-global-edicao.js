@@ -139,7 +139,7 @@
             var descricao = abrir ? 'Bloquear NIM e repor o valor original' : 'Desbloquear NIM';
             cadeado.setAttribute('aria-label', descricao);
             cadeado.title = descricao;
-            cadeado.querySelector('i').className = 'fa ' + (abrir ? 'fa-lock-open' : 'fa-lock');
+            cadeado.querySelector('i').className = 'ti ' + (abrir ? 'ti-lock-open' : 'ti-lock');
             if (abrir) nim.focus();
             return;
         }

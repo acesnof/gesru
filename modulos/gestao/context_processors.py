@@ -2,7 +2,7 @@ from modulos.pessoas.vinculadas.models import *
 from django.utils import timezone
 from datetime import timedelta
 from modulos.gestao.models import Requisicao, AcessosRequisitante, GACEvento
-from modulos.gestao.decorators import admin_comando_gac
+from modulos.permissoes import admin_comando_gac
 from django.db.models import Q, Count, F
 from django.urls import reverse
 
@@ -41,6 +41,59 @@ def alertas_gac(request):
                 'url': f'{dashboard}?evento={evento.pk}', 'icone': 'fa-envelope', 'atrasado': atrasado,
             })
     return {'gac_alertas': context}
+
+
+# Prefixo do contexto -> abreviatura da subunidade
+NOTIFICACOES_SUBUNIDADES = {
+    'ccs': 'CCS',
+    'compge': 'CompGE',
+    'btm_ccs': 'BTm/CCS',
+    'btm_ctm': 'BTm/CTm',
+    'btm_ctmap': 'BTm/CTmAp',
+}
+
+
+def _contagens_notificacoes_secretarias(agora):
+    """Licenças nos próximos 10 dias e lançamentos em O.S. por fazer, por subunidade.
+
+    Uma única consulta agrupada por subunidade (antes eram 15 contagens separadas,
+    cada uma com as mesmas junções, feitas em todas as páginas).
+    """
+    situacoes_os = (Q(situacao_diaria__situacao="Licença")
+                    | Q(situacao_diaria__codigo_situacao__in=["CIT1", "BH01"]))
+    licencas = Q(situacao_diaria__situacao="Licença", verificacao=False,
+                 data_hora_inicio__gte=agora, data_hora_inicio__lte=agora + timedelta(days=10))
+    linhas = (
+        PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
+            situacoes_os,
+            anulado=False,
+            user__pessoa_vinculada__conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=NOTIFICACOES_SUBUNIDADES.values(),
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=[
+                "Ativo", "Adido", "Adido Permanente", "Soldado Recruta"],
+        )
+        .values(subunidade=F('user__pessoa_vinculada_colocacao__subunidade__abreviatura'))
+        .annotate(
+            licencas=Count('pk', filter=licencas),
+            os_inicio=Count('pk', filter=Q(lancamento_os_inicio=False, data_hora_inicio__lte=agora)),
+            os_apresentacao=Count('pk', filter=Q(lancamento_os_apresentacao=False, data_hora_fim__lte=agora)),
+        )
+        .order_by()
+    )
+    por_subunidade = {linha['subunidade']: linha for linha in linhas}
+    contexto = {}
+    for prefixo, abreviatura in NOTIFICACOES_SUBUNIDADES.items():
+        linha = por_subunidade.get(abreviatura, {})
+        contexto[f'{prefixo}_licencas_proximos_10_dias'] = linha.get('licencas', 0)
+        contexto[f'{prefixo}_lancamento_os_inicio'] = linha.get('os_inicio', 0)
+        contexto[f'{prefixo}_lancamento_os_apresentacao'] = linha.get('os_apresentacao', 0)
+        contexto[f'{prefixo}_total_notificacoes'] = (
+            contexto[f'{prefixo}_licencas_proximos_10_dias']
+            + contexto[f'{prefixo}_lancamento_os_inicio']
+            + contexto[f'{prefixo}_lancamento_os_apresentacao']
+        )
+    return contexto
 
 
 def notificacoes(request):
@@ -197,259 +250,8 @@ def notificacoes(request):
             Q(data_hora_inicio__gte=timezone.now() + timedelta(days=0)) &
             Q(data_hora_inicio__lte=timezone.now() + timedelta(days=1))).count()
 
-        # Licenças para os proximos 10 dias.
-
-        context['ccs_licencas_proximos_10_dias'] = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") &
-            (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            Q(situacao_diaria__situacao="Licença") &
-            Q(anulado=False) &
-            Q(verificacao=False) &
-            Q(data_hora_inicio__gte=timezone.now()) &
-            Q(data_hora_inicio__lte=timezone.now() + timedelta(days=10))
-        ).count()
-
-        context['compge_licencas_proximos_10_dias'] = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") &
-            (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            Q(situacao_diaria__situacao="Licença") &
-            Q(anulado=False) &
-            Q(verificacao=False) &
-            Q(data_hora_inicio__gte=timezone.now()) &
-            Q(data_hora_inicio__lte=timezone.now() + timedelta(days=10))
-        ).count()
-
-        context['btm_ccs_licencas_proximos_10_dias'] = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") &
-            (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            Q(situacao_diaria__situacao="Licença") &
-            Q(anulado=False) &
-            Q(verificacao=False) &
-            Q(data_hora_inicio__gte=timezone.now()) &
-            Q(data_hora_inicio__lte=timezone.now() + timedelta(days=10))
-        ).count()
-
-        context['btm_ctm_licencas_proximos_10_dias'] = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") &
-            (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            Q(situacao_diaria__situacao="Licença") &
-            Q(anulado=False) &
-            Q(verificacao=False) &
-            Q(data_hora_inicio__gte=timezone.now()) &
-            Q(data_hora_inicio__lte=timezone.now() + timedelta(days=10))
-        ).count()
-
-        context['btm_ctmap_licencas_proximos_10_dias'] = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
-            (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            Q(situacao_diaria__situacao="Licença") &
-            Q(anulado=False) &
-            Q(verificacao=False) &
-            Q(data_hora_inicio__gte=timezone.now()) &
-            Q(data_hora_inicio__lte=timezone.now() + timedelta(days=10))
-        ).count()
-
-        # LANÇAMENTO EM ORDEM DE SERVIÇO
-
-        context['ccs_lancamento_os_inicio'] = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") &
-            (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            (Q(situacao_diaria__situacao="Licença") |
-             Q(situacao_diaria__codigo_situacao="CIT1") |
-             Q(situacao_diaria__codigo_situacao="BH01")) &
-            Q(lancamento_os_inicio=False) &
-            Q(anulado=False) &
-            Q(data_hora_inicio__lte=timezone.now())
-        ).count()
-
-        context['ccs_lancamento_os_apresentacao'] = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") &
-            (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            (Q(situacao_diaria__situacao="Licença") |
-             Q(situacao_diaria__codigo_situacao="CIT1") |
-             Q(situacao_diaria__codigo_situacao="BH01")) &
-            Q(lancamento_os_apresentacao=False) &
-            Q(anulado=False) &
-            Q(data_hora_fim__lte=timezone.now())
-        ).count()
-
-        context['ccs_total_notificacoes'] = (context['ccs_licencas_proximos_10_dias']) + (
-        context['ccs_lancamento_os_inicio']) + (context['ccs_lancamento_os_apresentacao'])
-
-        context['compge_lancamento_os_inicio'] = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") &
-            (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            (Q(situacao_diaria__situacao="Licença") |
-             Q(situacao_diaria__codigo_situacao="CIT1") |
-             Q(situacao_diaria__codigo_situacao="BH01")) &
-            Q(lancamento_os_inicio=False) &
-            Q(anulado=False) &
-            Q(data_hora_inicio__lte=timezone.now())
-        ).count()
-
-        context['compge_lancamento_os_apresentacao'] = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") &
-            (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            (Q(situacao_diaria__situacao="Licença") |
-             Q(situacao_diaria__codigo_situacao="CIT1") |
-             Q(situacao_diaria__codigo_situacao="BH01")) &
-            Q(lancamento_os_apresentacao=False) &
-            Q(anulado=False) &
-            Q(data_hora_fim__lte=timezone.now())
-        ).count()
-
-        context['compge_total_notificacoes'] = (context['compge_licencas_proximos_10_dias']) + (
-        context['compge_lancamento_os_inicio']) + (context['compge_lancamento_os_apresentacao'])
-
-        context['btm_ccs_lancamento_os_inicio'] = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") &
-            (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            (Q(situacao_diaria__situacao="Licença") |
-             Q(situacao_diaria__codigo_situacao="CIT1") |
-             Q(situacao_diaria__codigo_situacao="BH01")) &
-            Q(lancamento_os_inicio=False) &
-            Q(anulado=False) &
-            Q(data_hora_inicio__lte=timezone.now())
-        ).count()
-
-        context['btm_ccs_lancamento_os_apresentacao'] = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") &
-            (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            (Q(situacao_diaria__situacao="Licença") |
-             Q(situacao_diaria__codigo_situacao="CIT1") |
-             Q(situacao_diaria__codigo_situacao="BH01")) &
-            Q(lancamento_os_apresentacao=False) &
-            Q(anulado=False) &
-            Q(data_hora_fim__lte=timezone.now())
-        ).count()
-
-        context['btm_ccs_total_notificacoes'] = (context['btm_ccs_licencas_proximos_10_dias']) + (
-        context['btm_ccs_lancamento_os_inicio']) + (context['btm_ccs_lancamento_os_apresentacao'])
-
-        context['btm_ctm_lancamento_os_inicio'] = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") &
-            (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            (Q(situacao_diaria__situacao="Licença") |
-             Q(situacao_diaria__codigo_situacao="CIT1") |
-             Q(situacao_diaria__codigo_situacao="BH01")) &
-            Q(lancamento_os_inicio=False) &
-            Q(anulado=False) &
-            Q(data_hora_inicio__lte=timezone.now())
-        ).count()
-
-        context['btm_ctm_lancamento_os_apresentacao'] = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") &
-            (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            (Q(situacao_diaria__situacao="Licença") |
-             Q(situacao_diaria__codigo_situacao="CIT1") |
-             Q(situacao_diaria__codigo_situacao="BH01")) &
-            Q(lancamento_os_apresentacao=False) &
-            Q(anulado=False) &
-            Q(data_hora_fim__lte=timezone.now())
-        ).count()
-
-        context['btm_ctm_total_notificacoes'] = (context['btm_ctm_licencas_proximos_10_dias']) + (
-        context['btm_ctm_lancamento_os_inicio']) + (context['btm_ctm_lancamento_os_apresentacao'])
-
-        context['btm_ctmap_lancamento_os_inicio'] = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
-            (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            (Q(situacao_diaria__situacao="Licença") |
-             Q(situacao_diaria__codigo_situacao="CIT1") |
-             Q(situacao_diaria__codigo_situacao="BH01")) &
-            Q(lancamento_os_inicio=False) &
-            Q(anulado=False) &
-            Q(data_hora_inicio__lte=timezone.now())
-        ).count()
-
-        context['btm_ctmap_lancamento_os_apresentacao'] = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-            Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
-            (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")) &
-            (Q(situacao_diaria__situacao="Licença") |
-             Q(situacao_diaria__codigo_situacao="CIT1") |
-             Q(situacao_diaria__codigo_situacao="BH01")) &
-            Q(lancamento_os_apresentacao=False) &
-            Q(anulado=False) &
-            Q(data_hora_fim__lte=timezone.now())
-        ).count()
-
-        context['btm_ctmap_total_notificacoes'] = (context['btm_ctmap_licencas_proximos_10_dias']) + (
-        context['btm_ctmap_lancamento_os_inicio']) + (context['btm_ctmap_lancamento_os_apresentacao'])
+        # Licenças nos próximos 10 dias e lançamentos em O.S. por fazer, por subunidade.
+        context.update(_contagens_notificacoes_secretarias(timezone.now()))
 
     return {'notificacoes': context}
 

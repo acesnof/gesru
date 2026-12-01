@@ -9,10 +9,13 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="shortcut icon" href="{% static 'img/icones/favicon.ico' %}">
 
     <title>Pauta de Chamada - {{ subunidade }} - {{ semana_inicio|date:'d/m/Y' }} a {{ semana_fim|date:'d/m/Y' }}</title>
 
-    {% include 'css.html' %}
+    <link rel="stylesheet" media="screen" href="{% static 'templates/inspinia_410/assets/css/vendors.min.css' %}">
+    {% include 'componentes/recursos_paginas.html' %}
+    <link rel="stylesheet" href="{% static 'css/impressao-acoes.css' %}?v=4">
 
     <style>
         @page {
@@ -30,83 +33,16 @@
             color: rgba(35, 35, 35, 1);
             font-family: Arial, Helvetica, sans-serif;
             font-size: 11px;
-            padding-top: 46px;
         }
 
-        /* Cabeçalho exterior igual ao modelo de impressão: barra no topo,
-           de fora a fora, sem cartão grande nem título solto. */
-        .landscape_tit {
-            width: 100%;
-            margin: 0;
-            padding: 7px 18px;
-            border: none;
-            border-top: 3px solid #1ab394;
-            background: #f8f8f8;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-            overflow: visible;
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 9999;
-        }
-
-        .landscape_tit .row {
-            display: flex;
-            align-items: center;
-            width: 100%;
-            margin: 0;
-        }
-
-        .barra-filtros-esquerda {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .barra-filtros-centro {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-            flex-wrap: wrap;
-        }
-
-        .barra-filtros-direita {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 5px;
-        }
-
-        .label-filtro-pauta {
-            margin: 0;
-            font-size: 12px;
-            font-weight: 600;
-            color: #111827;
-        }
-
-        .semana-filtro-box {
-            height: 28px;
-            min-width: 190px;
-            padding: 5px 12px;
-            border: 1px solid #cbd5e1;
+        .pauta-semana {
+            min-width: 11rem;
+            padding: 5px 10px;
+            border: 1px solid var(--ins-border-color, #cbd5e1);
             border-radius: 4px;
-            background: #ffffff;
-            color: #111827;
-            font-size: 12px;
-            font-weight: 700;
-            line-height: 16px;
+            background: #fff;
+            font-weight: 600;
             text-align: center;
-            display: inline-block;
-        }
-
-        .info-total {
-            font-size: 11px;
-            color: #4b5563;
-            white-space: nowrap;
-            margin-left: 4px;
         }
 
         /* Folha no ecrã: igual ao exemplo — sem border, com radius e shadow. */
@@ -493,60 +429,7 @@
 
 <body>
 
-<div class="landscape_tit" id="nao_imprimir">
-    <div class="row">
-        <div class="col-sm-4">
-            <div class="barra-filtros-esquerda">
-                <label class="label-filtro-pauta">Semana:</label>
-
-                <a class="btn btn-primary btn-outline btn-xs"
-                   href="?semana={{ semana_anterior|date:'Y-m-d' }}&tipo={{ tipo }}"
-                   title="Semana anterior">
-                    <i class="fa-solid fa-angles-left"></i>
-                </a>
-
-                <span class="semana-filtro-box">
-                    {{ semana_inicio|date:'d/m/Y' }} a {{ semana_fim|date:'d/m/Y' }}
-                </span>
-
-                <a class="btn btn-primary btn-outline btn-xs"
-                   href="?semana={{ semana_seguinte|date:'Y-m-d' }}&tipo={{ tipo }}"
-                   title="Próxima semana">
-                    <i class="fa-solid fa-angles-right"></i>
-                </a>
-            </div>
-        </div>
-
-        <div class="col-sm-4">
-            <div class="barra-filtros-centro">
-                <a class="btn {% if tipo == 'pracas' %}btn-danger{% else %}btn-danger btn-outline{% endif %} btn-xs"
-                   href="?semana={{ semana_inicio|date:'Y-m-d' }}&tipo=pracas">
-                    Praças
-                </a>
-                <a class="btn {% if tipo == 'graduados' %}btn-danger{% else %}btn-danger btn-outline{% endif %} btn-xs"
-                   href="?semana={{ semana_inicio|date:'Y-m-d' }}&tipo=graduados">
-                    Graduados
-                </a>
-                <a class="btn {% if tipo == 'todos' %}btn-danger{% else %}btn-danger btn-outline{% endif %} btn-xs"
-                   href="?semana={{ semana_inicio|date:'Y-m-d' }}&tipo=todos">
-                    Todos
-                </a>
-                <span class="info-total">Universo: <b>{{ tipo_label }}</b> · Total: <b>{{ total_linhas }}</b></span>
-            </div>
-        </div>
-
-        <div class="col-sm-4">
-            <div class="barra-filtros-direita">
-                <button class="btn btn-danger btn-xs" type="button" onclick="window.close();">
-                    <i class="fas fa-times"></i> Fechar
-                </button>
-                <button class="btn btn-primary btn-xs" type="button" onclick="window.print();">
-                    <i class="fa fa-print"></i> Imprimir
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
+{% with subtitulo_pauta=subunidade|add:' · '|add:tipo_label %}{% include 'impressao/_barra.html' with titulo='Pauta de Chamada' subtitulo=subtitulo_pauta filtros_template='gestao/comum/dashboard/pauta_chamada/_filtros.html' %}{% endwith %}
 
 <div class="landscape">
     <div class="cabecalho-documento">
@@ -666,9 +549,8 @@
     </div>
 </div>
 
-<div id="nao_imprimir"><br><br></div>
 
-{% include 'js.html' %}
+{% include 'componentes/comportamentos_aplicacao.html' %}
 
 </body>
 </html>
