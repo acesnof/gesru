@@ -1625,8 +1625,8 @@ class SituacaoDiariaGuiaDeMarchaForm(forms.ModelForm):
     alteracao_referencias = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label='Refêrencia(s)')
     lancamento_os_inicio_nr_os = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label=False)
     lancamento_os_apresentacao_nr_os = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label=False)
-    data_hora_inicio = forms.DateTimeField(input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={'autocomplete': 'off'}), label='Data/Hora Início')
-    data_hora_fim = forms.DateTimeField(input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={'autocomplete': 'off'}), label='Data/Hora Fim')
+    data_hora_inicio = forms.DateTimeField(input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={'data-gesrud-data-hora-portugues': '', 'autocomplete': 'off'}), label='Data/Hora Início')
+    data_hora_fim = forms.DateTimeField(input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={'data-gesrud-data-hora-portugues': '', 'autocomplete': 'off'}), label='Data/Hora Fim')
 
     class Meta:
         model = PessoaVinculadaSituacaoDiariaIndividual
@@ -3293,8 +3293,8 @@ class GuiasMarchaForm(forms.ModelForm):
     anexos_49 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label=False)
     anexos_50 = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label=False)
     nr_gesdoc = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label=False)
-    data_hora_inicio = forms.DateTimeField(required=True, input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y %H:%M', attrs={'autocomplete': 'off', 'class': 'form-control', 'style': 'font-size: 18px; background-color: rgba(255, 241, 133, 1);'}))
-    data_hora_fim = forms.DateTimeField(required=True, input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y %H:%M', attrs={'autocomplete': 'off', 'class': 'form-control', 'style': 'font-size: 18px; background-color: rgba(255, 241, 133, 1);'}))
+    data_hora_inicio = forms.DateTimeField(required=True, input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y %H:%M', attrs={'data-gesrud-data-hora-portugues': '', 'autocomplete': 'off', 'class': 'form-control', 'style': 'font-size: 18px; background-color: rgba(255, 241, 133, 1);'}))
+    data_hora_fim = forms.DateTimeField(required=True, input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y %H:%M', attrs={'data-gesrud-data-hora-portugues': '', 'autocomplete': 'off', 'class': 'form-control', 'style': 'font-size: 18px; background-color: rgba(255, 241, 133, 1);'}))
     colocacao_transfererencia = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off', 'class': 'checkbox'}), label=False)
     ignorar_alertas = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off', 'class': 'checkbox'}), label=False)
 
@@ -3564,9 +3564,9 @@ class GuiasMarchaEditarForm(forms.ModelForm):
     ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem'), required=False, widget=forms.Select(attrs={'class': 'escolha_individual_pedido'}), label=False)
     para_pedido = forms.ModelChoiceField(queryset=DestinoGuiasMarcha.objects.all().order_by('nome'), required=False, widget=forms.Select(attrs={'class': 'escolha_para_pedido'}), label=False)
     nr_gesdoc = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label=False)
-    data = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'class': 'form-control', 'style': 'font-size: 18px; background-color: rgba(255, 241, 133, 1); text-align: center;'}))
-    data_hora_inicio = forms.DateTimeField(required=True, input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y %H:%M', attrs={'autocomplete': 'off', 'class': 'form-control', 'style': 'font-size: 18px; background-color: rgba(255, 241, 133, 1);'}))
-    data_hora_fim = forms.DateTimeField(required=True, input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y %H:%M', attrs={'autocomplete': 'off', 'class': 'form-control', 'style': 'font-size: 18px; background-color: rgba(255, 241, 133, 1);'}))
+    data = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'data-gesrud-data-portugues': '', 'autocomplete': 'off', 'class': 'form-control', 'style': 'font-size: 18px; background-color: rgba(255, 241, 133, 1); text-align: center;'}))
+    data_hora_inicio = forms.DateTimeField(required=True, input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y %H:%M', attrs={'data-gesrud-data-hora-portugues': '', 'autocomplete': 'off', 'class': 'form-control', 'style': 'font-size: 18px; background-color: rgba(255, 241, 133, 1);'}))
+    data_hora_fim = forms.DateTimeField(required=True, input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y %H:%M', attrs={'data-gesrud-data-hora-portugues': '', 'autocomplete': 'off', 'class': 'form-control', 'style': 'font-size: 18px; background-color: rgba(255, 241, 133, 1);'}))
     colocacao_transfererencia = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off', 'class': 'checkbox'}), label=False)
     ignorar_alertas = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off', 'class': 'checkbox'}), label='Ignorar Alertas')
 
@@ -4013,8 +4013,8 @@ class GuiasMarchaImprimirForm(forms.ModelForm):
     nome_quem_assina = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'style': 'border: 1px solid transparent; background-color: rgba(255, 241, 133, 1); color: rgba(68, 68, 68, 1); border-radius: 4px; text-align: center;'}), label=False)
     posto_quem_assina = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'style': 'border: 1px solid transparent; background-color: rgba(255, 241, 133, 1); color: rgba(68, 68, 68, 1); border-radius: 4px; text-align: center;'}), label=False)
     nr_gesdoc = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label=False)
-    data_hora_inicio = forms.DateTimeField(input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={'autocomplete': 'off'}), label='Data/Hora Início')
-    data_hora_fim = forms.DateTimeField(input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={'autocomplete': 'off'}), label='Data/Hora Fim')
+    data_hora_inicio = forms.DateTimeField(input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={'data-gesrud-data-hora-portugues': '', 'autocomplete': 'off'}), label='Data/Hora Início')
+    data_hora_fim = forms.DateTimeField(input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={'data-gesrud-data-hora-portugues': '', 'autocomplete': 'off'}), label='Data/Hora Fim')
 
     class Meta:
         model = GuiasMarcha
@@ -4511,7 +4511,7 @@ class GuiasMarchaPedidoVAPEstadoForm(_GuiaMarchaUnicaMixin, forms.ModelForm):
 class GuiasMarchaPedidoVAPEstadoModalForm(forms.ModelForm):
     """Modal de alteração do estado do pedido VAP: só estado, data e observações."""
     estado = forms.ChoiceField(required=False, choices=ESTADO_ATUAL_VAP, widget=forms.Select(attrs={'class': 'form-select'}), label="Estado")
-    data_estado = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'class': 'form-control js-data'}), label="Data")
+    data_estado = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'data-gesrud-data-portugues': '', 'autocomplete': 'off', 'class': 'form-control js-data'}), label="Data")
     observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Observações")
 
     class Meta:
@@ -4521,7 +4521,7 @@ class GuiasMarchaPedidoVAPEstadoModalForm(forms.ModelForm):
 
 class GuiasMarchaPedidoVAPContaCorrenteForm(_GuiaMarchaUnicaMixin, forms.ModelForm):
     conta_corrente = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label="Conta Corrente")
-    data_regresso_gm = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'class': 'form-control2'}), label="Data de Regresso")
+    data_regresso_gm = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'data-gesrud-data-portugues': '', 'autocomplete': 'off', 'class': 'form-control2'}), label="Data de Regresso")
     distancia_manual = forms.IntegerField(required=False, widget=forms.TextInput(attrs={'style': 'font-size:12px; width:100%;'}), label="Distância (manual)")
     transporta_1 = PessoaVinculadaChoiceField(required=False, queryset=PessoaVinculada.objects.filter(
         Q(user__pessoa_vinculada__conta_administrativa=False) &
@@ -6841,17 +6841,17 @@ class GuiasMarchaExternaForm(forms.ModelForm):
     origem = forms.ModelChoiceField(queryset=DestinoGuiasMarcha.objects.all().order_by('nome'), widget=forms.Select(attrs={'class': 'form-control'}), label="Unidade Origem")
     identificacao = forms.CharField(required=True, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Identificação do Militar")
     arquivamento = forms.ChoiceField(choices=ARQUIVAMENTO, initial='Individual', required=True, widget=forms.Select(attrs={'autocomplete': 'off'}), label="Arquivamento")
-    data_hora_apresentacao = forms.DateTimeField(required=True, input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={'autocomplete': 'off'}), label='Data/Hora de Apresentação')
+    data_hora_apresentacao = forms.DateTimeField(required=True, input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={'data-gesrud-data-hora-portugues': '', 'autocomplete': 'off'}), label='Data/Hora de Apresentação')
     pedido_vp = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off'}), label="Tem pedido de uso de VP")
     envio_copia_vp = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off'}), label="Cópia enviada para Unidade de Origem")
-    data_envio = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Envio')
+    data_envio = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'data-gesrud-data-portugues': '', 'autocomplete': 'off'}), label='Data de Envio')
     publicada_os = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off'}), label="Publicada em O.S.")
     entregue = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off'}), label="Entregue ao Militar")
-    data_entrega = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data da Entrega')
+    data_entrega = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'data-gesrud-data-portugues': '', 'autocomplete': 'off'}), label='Data da Entrega')
     ordem_servico = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="N.º da O.S.")
-    data_ordem_servico = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
+    data_ordem_servico = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'data-gesrud-data-portugues': '', 'autocomplete': 'off'}), label='Data')
     conclusao = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off'}), label="Concluído")
-    data_conclusao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data da Conclusão')
+    data_conclusao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'data-gesrud-data-portugues': '', 'autocomplete': 'off'}), label='Data da Conclusão')
     observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Observações")
     curso_formacao = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off', 'class': 'checkbox'}), label='Curso/Formação')
     ignorar_alertas = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off', 'class': 'checkbox'}), label='Ignorar Alertas')
@@ -6888,11 +6888,11 @@ class GuiasMarchaExternasSinopsesAnoAtualForm(forms.ModelForm):
     numero = forms.CharField(required=True, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'readonly': 'readonly'}), label="Número")
     destino = forms.ModelChoiceField(queryset=DestinoGuiasMarcha.objects.all().order_by('nome'), widget=forms.Select(attrs={'class': 'form-control'}), label="Destino", empty_label=None)
     nr_gesdoc = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="N.º Entrada GesDoc")
-    data = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
+    data = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'data-gesrud-data-portugues': '', 'autocomplete': 'off'}), label='Data')
     via_a_devolver = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Devolver depois de assinada pela seguinte via:")
     observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Observações")
     guias_marcha = forms.ModelMultipleChoiceField(queryset=GuiasMarchaExternas.objects.filter(data_hora_apresentacao__year=ano_atual), widget=forms.SelectMultiple(attrs={'class': 'form-control select2'}), label="Guias de Marcha")
-    data_recebido = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
+    data_recebido = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'data-gesrud-data-portugues': '', 'autocomplete': 'off'}), label='Data')
 
     class Meta:
         model = GuiasMarchaExternasSinopses
@@ -6913,11 +6913,11 @@ class GuiasMarchaExternasSinopsesGlobalForm(forms.ModelForm):
     numero = forms.CharField(required=True, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'readonly': 'readonly'}), label="Número")
     destino = forms.ModelChoiceField(queryset=DestinoGuiasMarcha.objects.all().order_by('nome'), widget=forms.Select(attrs={'class': 'form-control'}), label="Destino", empty_label=None)
     nr_gesdoc = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="N.º Entrada GesDoc")
-    data = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
+    data = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'data-gesrud-data-portugues': '', 'autocomplete': 'off'}), label='Data')
     via_a_devolver = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Devolver depois de assinada pela seguinte via:")
     observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Observações")
     guias_marcha = forms.ModelMultipleChoiceField(queryset=GuiasMarchaExternas.objects.all(), widget=forms.SelectMultiple(attrs={'class': 'form-control'}), label="Guias de Marcha")
-    data_recebido = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
+    data_recebido = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'data-gesrud-data-portugues': '', 'autocomplete': 'off'}), label='Data')
 
     class Meta:
         model = GuiasMarchaExternasSinopses
@@ -6952,11 +6952,11 @@ class GuiasMarchaInternasSinopsesAnoAtualForm(forms.ModelForm):
     numero = forms.CharField(required=True, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'readonly': 'readonly'}), label="Número")
     destino = forms.ModelChoiceField(queryset=DestinoGuiasMarcha.objects.all().order_by('nome'), widget=forms.Select(attrs={'class': 'form-control'}), label="Destino", empty_label=None)
     nr_gesdoc = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="N.º Entrada GesDoc")
-    data = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
+    data = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'data-gesrud-data-portugues': '', 'autocomplete': 'off'}), label='Data')
     via_a_devolver = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Devolver depois de assinada pela seguinte via:")
     observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Observações")
     guias_marcha = forms.ModelMultipleChoiceField(queryset=GuiasMarcha.objects.all(), widget=forms.SelectMultiple(attrs={'class': 'form-control select2'}), label="Guias de Marcha")
-    data_recebido = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
+    data_recebido = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'data-gesrud-data-portugues': '', 'autocomplete': 'off'}), label='Data')
 
 
 class GuiasMarchaInternasSinopsesGlobalForm(forms.ModelForm):
@@ -6977,11 +6977,11 @@ class GuiasMarchaInternasSinopsesGlobalForm(forms.ModelForm):
     numero = forms.CharField(required=True, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'readonly': 'readonly'}), label="Número")
     destino = forms.ModelChoiceField(queryset=DestinoGuiasMarcha.objects.all().order_by('nome'), widget=forms.Select(attrs={'class': 'form-control'}), label="Destino", empty_label=None)
     nr_gesdoc = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="N.º Entrada GesDoc")
-    data = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
+    data = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'data-gesrud-data-portugues': '', 'autocomplete': 'off'}), label='Data')
     via_a_devolver = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Devolver depois de assinada pela seguinte via:")
     observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Observações")
     guias_marcha = forms.ModelMultipleChoiceField(queryset=GuiasMarcha.objects.all(), widget=forms.SelectMultiple(attrs={'class': 'form-control select2'}), label="Guias de Marcha")
-    data_recebido = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
+    data_recebido = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'data-gesrud-data-portugues': '', 'autocomplete': 'off'}), label='Data')
 
 
 class SinopsesManuaisForm(forms.ModelForm):

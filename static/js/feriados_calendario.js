@@ -74,7 +74,7 @@
     const onReady = [].concat(flatpickr.defaultConfig.onReady || [], adicionarBotaoHoje);
     flatpickr.setDefaults({disableMobile: true, plugins: [...plugins, marcarFeriados], onReady});
 
-    const camposCalendario = 'input[type="date"], input[type="datetime-local"], input[data-gesrud-data-portugues]';
+    const camposCalendario = 'input[type="date"], input[type="datetime-local"], input[data-gesrud-data-portugues], input[data-gesrud-data-hora-portugues]';
     const camposConvertidos = 'input[data-gesru-calendario-nativo]';
     const camposConfigurados = new WeakSet();
 
@@ -103,8 +103,9 @@
             campo._flatpickr.destroy();
         }
 
-        const comHora = opcoes?.enableTime ?? (campo.type === 'datetime-local');
-        const dataEmPortugues = campo.hasAttribute('data-gesrud-data-portugues');
+        const dataHoraEmPortugues = campo.hasAttribute('data-gesrud-data-hora-portugues');
+        const comHora = opcoes?.enableTime ?? (campo.type === 'datetime-local' || dataHoraEmPortugues);
+        const dataEmPortugues = campo.hasAttribute('data-gesrud-data-portugues') || dataHoraEmPortugues;
         const valorInicial = campo.defaultValue;
         const passo = Number(campo.getAttribute('step'));
         const comSegundos = comHora && (
@@ -115,12 +116,13 @@
         const id = campo.id;
         const modal = campo.closest('.modal, dialog');
         const ancorado = campo.hasAttribute('data-gesrud-calendario-ancorado');
-        const formato = opcoes?.dateFormat ?? (comHora ? (comSegundos ? 'Y-m-d\\TH:i:S' : 'Y-m-d\\TH:i') : (dataEmPortugues ? 'd/m/Y' : 'Y-m-d'));
+        const formato = opcoes?.dateFormat ?? (dataHoraEmPortugues ? 'd/m/Y H:i' : comHora ? (comSegundos ? 'Y-m-d\\TH:i:S' : 'Y-m-d\\TH:i') : (dataEmPortugues ? 'd/m/Y' : 'Y-m-d'));
         const {mes, ...configuracao} = opcoes || {};
         const valor = campo.value;
         const dataInicial = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?$/.test(valor)
             ? flatpickr.parseDate(valor, valor.includes('T') ? (valor.length > 16 ? 'Y-m-d\\TH:i:S' : 'Y-m-d\\TH:i') : 'Y-m-d')
-            : undefined;
+            : (dataHoraEmPortugues && /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/.test(valor) ? flatpickr.parseDate(valor, 'd/m/Y H:i')
+            : (dataEmPortugues && /^\d{2}\/\d{2}\/\d{4}$/.test(valor) ? flatpickr.parseDate(valor, 'd/m/Y') : undefined));
         const calendario = flatpickr(campo, {
             enableTime: comHora,
             enableSeconds: comSegundos,
@@ -156,6 +158,10 @@
             }
         });
 
+        // campos de texto em português (ex.: Guias de Marcha): o campo visível mantém o estilo do original
+        if (dataEmPortugues && campo.getAttribute('style') && calendario.altInput) {
+            calendario.altInput.setAttribute('style', campo.getAttribute('style'));
+        }
         if (opcoes) camposConfigurados.add(campo);
         campo.dataset.gesruCalendarioNativo = dataInicial ? calendario.formatDate(dataInicial, formato) : valorInicial;
         atualizarEstadoCampo(campo);
