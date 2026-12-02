@@ -8110,3 +8110,31 @@ class SecFormGabineteForm(forms.ModelForm):
 
     def clean_ordem(self):
         return self.cleaned_data.get('ordem') or 0
+
+# --- Guias de Marcha: calendário em todos os campos de data ---
+def _guias_marcha_com_calendario(classe):
+    """Campos de data sem widget próprio (gerados a partir do modelo) passam a usar o calendário da aplicação
+    (dd/mm/aaaa); os de data/hora já estão marcados na declaração."""
+    inicial = classe.__init__
+
+    def __init__(self, *args, **kwargs):
+        inicial(self, *args, **kwargs)
+        for campo in self.fields.values():
+            atributos = campo.widget.attrs
+            if 'data-gesrud-data-portugues' in atributos or 'data-gesrud-data-hora-portugues' in atributos:
+                continue
+            if isinstance(campo, forms.DateTimeField):
+                campo.widget.format = '%d/%m/%Y %H:%M'
+                campo.input_formats = settings.DATETIME_INPUT_FORMATS
+                atributos.update({'data-gesrud-data-hora-portugues': '', 'autocomplete': 'off'})
+            elif isinstance(campo, forms.DateField):
+                campo.widget.format = '%d/%m/%Y'
+                campo.input_formats = settings.DATE_INPUT_FORMATS
+                atributos.update({'data-gesrud-data-portugues': '', 'autocomplete': 'off'})
+
+    classe.__init__ = __init__
+    return classe
+
+
+for _classe in (GuiasMarchaForm, GuiasMarchaEditarForm, GuiasMarchaImprimirForm, GuiasMarchaExternaForm):
+    _guias_marcha_com_calendario(_classe)

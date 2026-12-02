@@ -175,25 +175,46 @@ def alteracoes_individuais_tipo_apagar_modal(request, pk):
 
 def _pessoas_para_dropdown():
     """
-    Apenas pessoas ATIVAS, não em formação, com subunidade definida e não administrativas.
+    Todas as pessoas (exceto contas administrativas), independentemente da situação atual:
+    uma alteração (ex.: promoção em 2025) continua a ser registável depois de a pessoa sair da unidade.
+    Primeiro os ativos (por antiguidade), depois os restantes por nome.
     Valor = label porque 'identificacao' é TextField no model.
     """
+    from django.db.models import Case, IntegerField, Value, When
+
     pessoas = (
         PessoaVinculada.objects
-        .select_related("user")
-        .filter(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
-            user__pessoa_vinculada_identificacao__em_formacao=False,
-            user__pessoa_vinculada_colocacao__subunidade__isnull=False,
-            conta_administrativa=False,
+        .filter(conta_administrativa=False)
+        .select_related(
+            "user",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_identificacao__situacao_geral",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
         )
-        .distinct()
+        .annotate(_ativo=Case(
+            When(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo", then=Value(0)),
+            default=Value(1), output_field=IntegerField(),
+        ))
+        .order_by("_ativo", "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa", "nome")
     )
 
     return [
         (p.nim_posto_forma_arma_nome_completo, p.nim_posto_forma_arma_nome_completo)
         for p in pessoas
     ]
+
+
+def _subunidades_para_dropdown():
+    """Subunidades da unidade (abreviatura interna, ex.: CCS, CTm/BTm). Guardamos texto no model."""
+    from modulos.pessoas.vinculadas.models import PessoaVinculadaColocacaoGeral
+    Subunidades = PessoaVinculadaColocacaoGeral._meta.get_field("subunidade").related_model
+    opcoes = []
+    for s in Subunidades.objects.order_by("ordem", "abreviatura_interna"):
+        abrev = (s.abreviatura_interna or s.abreviatura or "").strip()
+        if abrev and (abrev, abrev) not in opcoes:
+            opcoes.append((abrev, abrev))
+    return opcoes
 
 
 def _formas_para_dropdown():
@@ -239,6 +260,7 @@ def alteracoes_individuais_criar_modal(request):
             "titulo": "Adicionar Alteração",
             "pessoas_opcoes": _pessoas_para_dropdown(),
             "formas_opcoes": _formas_para_dropdown(),
+            "subunidades_opcoes": _subunidades_para_dropdown(),
             "action_url": action_url,
         },
         request=request,
@@ -267,6 +289,7 @@ def alteracoes_individuais_editar_modal(request, pk):
             "titulo": "Editar Alteração",
             "pessoas_opcoes": _pessoas_para_dropdown(),
             "formas_opcoes": _formas_para_dropdown(),
+            "subunidades_opcoes": _subunidades_para_dropdown(),
             "action_url": action_url,
             "obj": obj,
         },

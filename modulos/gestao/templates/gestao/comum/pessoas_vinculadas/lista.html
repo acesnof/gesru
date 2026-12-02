@@ -365,6 +365,7 @@
         </div>
     </div>
 
+    <script src="{% static 'assets/xlsx.full.min.js' %}"></script>
     <script>
         document.getElementById("exportar-excel").addEventListener("click", function () {
             const tabela = document.getElementById("tabela-pessoas");
@@ -375,12 +376,16 @@
                 return;
             }
 
-            const headers = Array.from(tabela.querySelectorAll("thead tr")[0].children)
-                .map(th => th.textContent.trim());
+            // sem a fotografia e sem as ações; texto de cada célula numa linha
+            const cabecalhos = Array.from(tabela.querySelectorAll("thead tr")[0].children);
+            const colunas = cabecalhos.map((th, i) => [th, i])
+                .filter(([th]) => !th.classList.contains("foto-coluna") && th.textContent.trim() !== "Ações")
+                .map(([, i]) => i);
+            const texto = el => (el ? el.innerText : "").replace(/\s*\n\s*/g, "; ").replace(/\s+/g, " ").trim();
 
-            const dados = [headers];
+            const dados = [colunas.map(i => cabecalhos[i].innerText.replace(/\s+/g, " ").trim())];
             linhas.forEach(tr => {
-                dados.push(Array.from(tr.children).map(td => td.textContent.trim()));
+                dados.push(colunas.map(i => texto(tr.children[i])));
             });
 
             const ws = XLSX.utils.aoa_to_sheet(dados);
