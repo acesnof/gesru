@@ -3045,7 +3045,8 @@ ANO = (
 class GuiasMarchaForm(forms.ModelForm):
     ano_get = timezone.now().year
     ano_atual = str(ano_get)
-    INDIVIDUAL = [("-------------------------------------------------------------------------- TRANCADO --------------------------------------------------------------------------", "-------------------------------------------------------------------------- TRANCADO --------------------------------------------------------------------------")]
+    LINHA_TRANCADA = "-------------------------------------------------------------------------- TRANCADO --------------------------------------------------------------------------"
+    INDIVIDUAL = [("", ""), (LINHA_TRANCADA, "--------------- TRANCADO ---------------")]
     INDIVIDUAL += [(x, x) for x in PessoaVinculada.objects.filter(
         Q(user__pessoa_vinculada__conta_administrativa=False) &
         Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
@@ -3550,6 +3551,22 @@ class GuiasMarchaForm(forms.ModelForm):
 
 
 class GuiasMarchaEditarForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        escolhas = [(str(valor), rotulo) for valor, rotulo in GuiasMarchaForm.INDIVIDUAL]
+        valores = {valor for valor, _ in escolhas}
+        for numero in range(1, 24):
+            nome = f"coletiva_{numero}"
+            campo = self.fields[nome]
+            escolha_atual = self[nome].value()
+            escolhas_linha = escolhas
+            if escolha_atual and escolha_atual not in valores:
+                escolhas_linha = [*escolhas, (escolha_atual, escolha_atual)]
+            campo.widget = forms.Select(
+                attrs={"class": "escolha_coletiva_marcha"},
+                choices=escolhas_linha,
+            )
+
     publicacao_marcha = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label=False)
     publicacao_regresso = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label=False)
     individual_pedido = PessoaVinculadaChoiceField(queryset=PessoaVinculada.objects.filter(
