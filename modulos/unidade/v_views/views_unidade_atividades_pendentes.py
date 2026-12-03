@@ -419,6 +419,7 @@ def unidade_atividades_pendentes(request):
 
     context = {
         "atividades": atividades,
+        "hoje": timezone.localdate(),
         "mostrar": mostrar,
         "admin_atividades": admin_atividades,
         "pessoa_user": pessoa_user,

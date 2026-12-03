@@ -11,6 +11,12 @@ from django.utils import timezone
 from modulos.pessoas.vinculadas import models as pessoas
 from modulos.qop.funcoes_pessoa import funcoes_qop_pessoa
 
+CONSENTIMENTO_RGPD = (
+    'Declaro, para os efeitos previstos no artigo 13º do Regulamento Geral de Proteção de Dados '
+    '(EU) 2016/679 do Parlamento Europeu e do Conselho, de 27 de abril de 2016 (RGPD), prestar, '
+    'por este meio, o meu consentimento para o tratamento dos meus dados pessoais contidos no formulário'
+)
+
 
 # Deliberately restricted to the three personnel tabs. In particular, there
 # is no discovery of other reverse relations (accounts, justice, payroll...).
@@ -183,6 +189,8 @@ def contexto_ficha(pessoa, exportador, incluir_internos=False):
         partes = []
         for subtitulo, model in blocos:
             registos = [pessoa] if model is pessoas.PessoaVinculada else _registos(model, pessoa.user_id)
+            if model is pessoas.PessoaVinculadaOutrosDados and not registos:
+                registos = [model(user_id=pessoa.user_id)]
             fichas = []
             for registo in registos:
                 campos = _campos_registo(registo, incluir_internos=incluir_internos)
@@ -221,7 +229,7 @@ def contexto_ficha(pessoa, exportador, incluir_internos=False):
         'pessoa': pessoa, 'identificacao': pessoa.nim_posto_forma_arma_nome_completo,
         'secoes': secoes, 'fotos': fotos, 'colocacao': colocacao,
         'emitido_em': timezone.localtime(), 'exportador': identidade_exportador(exportador),
-        # Declaração final: a pessoa assina a atestar que a informação está correta
+        'consentimento_rgpd': CONSENTIMENTO_RGPD,
         'assinatura_nome': pessoa.nome or '',
         'assinatura_posto': ' '.join(pessoa.nim_posto_forma_arma.split()[1:]),
         'rodape': texto_rodape(timezone.localtime(), autor_rodape(exportador)),
@@ -456,6 +464,7 @@ def documento_word(contexto):
     # Bloco inteiro na mesma página (se não couber, passa para a seguinte), precedido de linha separadora
     linhas_declaracao = [
         ('Declaro que a informação constante desta ficha individual está correta.', 14, WD_ALIGN_PARAGRAPH.LEFT),
+        (contexto['consentimento_rgpd'], 8, WD_ALIGN_PARAGRAPH.LEFT),
         (f'Quartel em Porto, {hoje.day} de {meses[hoje.month - 1]} de {hoje.year}', 12, WD_ALIGN_PARAGRAPH.CENTER),
         ('O Declarante,', 10, WD_ALIGN_PARAGRAPH.CENTER),
         ('___________________________', 28, WD_ALIGN_PARAGRAPH.CENTER),

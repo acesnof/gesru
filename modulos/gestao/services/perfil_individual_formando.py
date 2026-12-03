@@ -6,6 +6,13 @@ from modulos.gestao.services.curso_formacao import InscricaoCursoForm, CAMPOS_CU
 from modulos.gestao.services.perfis_formandos import PerfilFormandoTabelaForm
 
 
+class PerfilFormandoIndividualForm(PerfilFormandoTabelaForm):
+    class Meta(PerfilFormandoTabelaForm.Meta):
+        fields = PerfilFormandoTabelaForm.Meta.fields + ('entrada_gesdoc',)
+
+    field_order = PerfilFormandoTabelaForm.Meta.fields + ('tipo_formacao', 'entrada_gesdoc')
+
+
 class FormacaoIndividualForm(InscricaoCursoForm):
     class Meta(InscricaoCursoForm.Meta):
         fields = CAMPOS_CURSO + CAMPOS_GUIA + ('classificacao_ib', 'data_fim_ib', 'data_inicio_ic')
@@ -70,7 +77,7 @@ def guardar_perfil(owner, data):
     if len(perfis) > 1:
         raise ValidationError('Existem perfis repetidos. Resolva-os antes de guardar.')
     perfil = perfis[0] if perfis else FormandosPerfil(**owner_fields)
-    form = PerfilFormandoTabelaForm(data, instance=perfil)
+    form = PerfilFormandoIndividualForm(data, instance=perfil)
     form.auto_id = 'pi-perfil-%s'
     if form.is_valid():
         form.save()

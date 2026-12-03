@@ -101,7 +101,11 @@
                                             <td>{{ linha.subunidade.abreviatura|default:'—' }}</td>
                                             <td>{% if linha.unidade_nome or linha.unidade_abreviatura %}{{ linha.unidade_abreviatura }}{% if linha.unidade_nome != linha.unidade_abreviatura %}<small>{{ linha.unidade_nome }}</small>{% endif %}{% else %}—{% endif %}</td>
                                             <td>{% if linha.material.cartoes %}{% include 'gestao/em/secform/formandos/perfil_individual/_estado_cartoes.html' with resumo=linha.material compacto=True %}{% endif %}{% if linha.perfil.observacoes %}<small>{{ linha.perfil.observacoes }}</small>{% elif not linha.material.cartoes %}—{% endif %}</td>
-                                            <td class="lg-row-actions text-end text-nowrap"><button type="button" class="btn btn-soft-primary btn-sm lg-requisicao" data-inscricao="{{ linha.inscricao.pk }}"><i class="ti ti-id me-1" aria-hidden="true"></i>Requisi&ccedil;&atilde;o</button> <a href="{{ linha.perfil_url }}" class="btn btn-soft-info btn-sm"><i class="ti ti-user me-1" aria-hidden="true"></i>Perfil</a></td>
+                                            <td class="lg-row-actions text-end text-nowrap">
+                                                <button type="button" class="btn btn-light btn-sm lg-observacoes" data-inscricao="{{ linha.inscricao.pk }}" data-formando="{% if linha.inscricao.user_id %}user-{{ linha.inscricao.user_id }}{% else %}externo-{{ linha.inscricao.user_nao_vinculado_id }}{% endif %}" aria-label="{% if linha.perfil.observacoes_listagem %}Editar observações guardadas{% else %}Adicionar observações{% endif %}"><span class="lg-observacoes-adicionar me-1{% if linha.perfil.observacoes_listagem %} d-none{% endif %}" aria-hidden="true">+</span><i class="lg-observacoes-indicador ti ti-info-circle text-warning me-1{% if not linha.perfil.observacoes_listagem %} d-none{% endif %}" aria-hidden="true"></i>Obs.</button>
+                                                <button type="button" class="btn btn-soft-primary btn-sm lg-requisicao" data-inscricao="{{ linha.inscricao.pk }}"><i class="ti ti-id me-1" aria-hidden="true"></i>Requisi&ccedil;&atilde;o</button>
+                                                <a href="{{ linha.perfil_url }}" class="btn btn-soft-info btn-sm"><i class="ti ti-user me-1" aria-hidden="true"></i>Perfil</a>
+                                            </td>
                                         </tr>{% endfor %}</tbody>
                                 </table>
                             </div>
@@ -116,6 +120,27 @@
     </div>
     <div class="modal fade" id="lg-modal-requisicao" tabindex="-1" role="dialog" aria-labelledby="lg-requisicao-title"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document"><div class="modal-content"><div class="modal-header"><h4 class="modal-title" id="lg-requisicao-title"><i class="ti ti-id me-1" aria-hidden="true"></i>Requisi&ccedil;&atilde;o de material</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div><div class="modal-body"><div id="lg-req-message" role="status" aria-live="polite"></div><div id="lg-req-content"></div></div></div></div></div>
     <div class="modal fade" id="lg-modal-cartoes" tabindex="-1" role="dialog" aria-labelledby="lg-cartoes-title"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document"><div class="modal-content"><div class="modal-header"><h4 class="modal-title" id="lg-cartoes-title">Gest&atilde;o de cart&otilde;es de acesso</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div><div class="modal-body" id="lg-cartoes-content"></div></div></div></div>
+    <div class="modal fade" id="lg-modal-observacoes" tabindex="-1" aria-labelledby="lg-observacoes-title">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" method="post">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h4 class="modal-title" id="lg-observacoes-title">Observações do formando</h4>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2" role="status" aria-live="polite"></div>
+                    <label class="form-label" for="lg-observacoes">Observações</label>
+                    <textarea class="form-control" id="lg-observacoes" name="observacoes" rows="5" disabled></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" disabled>Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script defer src="{% static 'gestao/js/listagem_observacoes_formandos.js' %}?v=2"></script>
     <script defer src="{% static 'gestao/js/gestao_cartoes.js' %}?v=2"></script>
     <script defer src="{% static 'gestao/js/listagem_requisicoes.js' %}?v=2"></script>
     <script defer src="{% static 'gestao/js/listagem_formandos.js' %}?v=4"></script>

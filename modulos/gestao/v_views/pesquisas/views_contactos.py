@@ -1,7 +1,7 @@
 import secrets
 
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.db.models import Q
+from django.db.models import F, Q
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -48,24 +48,10 @@ def _contactos_queryset_base():
     """
 
     pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
-        &
-        (
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
-        )
-        &
-        (
-            Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-            Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-            Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-            Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")
-        )
+        user__pessoa_vinculada__conta_administrativa=False,
+        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
+        user__pessoa_vinculada_colocacao__subunidade__isnull=False,
+        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
     )
 
     pessoas_vinculadas = pessoas_vinculadas.select_related(
@@ -92,8 +78,8 @@ def _contactos_queryset_base():
         "user__pessoa_vinculada_impedimento_funcao_cargo__funcao",
         "user__pessoa_vinculada_impedimento_funcao_cargo__funcao__dependencia",
     ).order_by(
-        "user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
-        "nome"
+        F("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa").asc(nulls_last=True),
+        "pk",
     )
 
     return pessoas_vinculadas

@@ -34,7 +34,7 @@ class PerfilFormandoTabelaForm(forms.ModelForm):
         instance.tpo, instance.cfs = tipo == 'TPO', tipo == 'CFS'
         if commit:
             if instance.pk:
-                instance.save(update_fields=CAMPOS_PERFIL + ('tpo', 'cfs'))
+                instance.save(update_fields=tuple(self._meta.fields) + ('tpo', 'cfs'))
             else:
                 instance.save()
         return instance

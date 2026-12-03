@@ -703,7 +703,11 @@ def unidade_gestao_eventos_tarefas(request):
     anos = list(range(2020, ano_atual + 11))
 
     eventos = GestaoEventosTarefas.objects.select_related(
-        "grupo"
+        "grupo",
+        "criado_por__user__pessoa_vinculada_identificacao__posto_categoria_civil",
+        "criado_por__user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+        "criado_por__user__pessoa_vinculada_identificacao__situacao_geral",
+        "criado_por__user__pessoa_vinculada_carreira_qualificacao__arma_servico",
     ).filter(
         data_hora_inicio__year=ano
     ).order_by("-data_hora_inicio", "-numero", "-id")
@@ -792,7 +796,7 @@ def unidade_gestao_eventos_tarefas_guardar_evento(request):
         if not _user_pode_gerir_evento(request.user, evento):
             return JsonResponse({"success": False, "erro": "Sem permissão."}, status=403)
     else:
-        evento = GestaoEventosTarefas()
+        evento = GestaoEventosTarefas(criado_por=_user_pessoa_vinculada(request.user))
 
     grupos_user = _grupos_user_gestao_eventos(request.user)
 

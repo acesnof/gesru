@@ -1378,6 +1378,11 @@ class GestaoEventosTarefas(models.Model):
         verbose_name='Secção/Grupo'
     )
 
+    criado_por = models.ForeignKey(
+        PessoaVinculada, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='+', verbose_name='Criado por',
+    )
+
     designacao = models.CharField(
         max_length=255,
         null=True,

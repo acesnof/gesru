@@ -489,6 +489,7 @@ class PessoaVinculadaOutrosDadosForm(forms.ModelForm):
             'numero_carta_conducao_militar',
             'data_validade_carta_conducao_militar',
             'numero_identificacao_bancaria',
+            'chave_movel_digital_valida',
         ]
 
 

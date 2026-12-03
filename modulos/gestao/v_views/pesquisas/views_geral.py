@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.db.models import Exists, F, OuterRef, Q
+from django.db.models import Count, Exists, F, OuterRef, Q, Subquery
 from django.utils import timezone
 from datetime import timedelta
 
@@ -19,7 +19,7 @@ from modulos.permissoes import (
 from modulos.qop.models import *
 from modulos.administracao.models import PostosCategoriasCivisFiltros, CategoriasMilitares
 from modulos.gestao.cartas_conducao import designacao_carta
-from modulos.pessoas.vinculadas.models import PessoaVinculadaSituacaoDiariaIndividual
+from modulos.pessoas.vinculadas.models import PessoaVinculadaDescendentes, PessoaVinculadaSituacaoDiariaIndividual
 
 
 DIAS_EXCLUSAO_PADRAO = 7
@@ -219,6 +219,13 @@ PESQUISAS_GERAIS_COLUNAS = [
         "label": "Hab. Literárias",
         "grupo": "Formação",
         "param": "get_hab_literarias",
+        "default": False,
+    },
+    {
+        "codigo": "numero_descendentes",
+        "label": "N.º de descendentes",
+        "grupo": "Dados biográficos",
+        "param": "get_numero_descendentes",
         "default": False,
     },
 ]
@@ -690,6 +697,9 @@ def _valor_coluna(pessoa, codigo):
     if codigo == "hab_literarias":
         return _txt(_get_attr(pessoa, "user.pessoa_vinculada_formacao_academica.habilitacoes_literarias"))
 
+    if codigo == "numero_descendentes":
+        return pessoa.numero_descendentes or ""
+
     return ""
 
 
@@ -868,6 +878,12 @@ def _pesquisas_geral_render(request, config_key):
 
     qs_base = _query_base_pessoas(config)
 
+    excluir_sem_descendentes = _campo_ativo(request, "excluir_sem_descendentes")
+    if excluir_sem_descendentes:
+        qs_base = qs_base.filter(Exists(
+            PessoaVinculadaDescendentes.objects.filter(user_id=OuterRef("user_id"))
+        ))
+
     excluir_situacoes_diarias = _campo_ativo(request, "excluir_situacoes_diarias")
     try:
         dias_exclusao = int(request.GET.get("dias_exclusao", DIAS_EXCLUSAO_PADRAO))
@@ -915,7 +931,14 @@ def _pesquisas_geral_render(request, config_key):
     )
 
     colunas_ativas = _colunas_ativas(request)
-    linhas = _linhas_pesquisa(pessoas_vinculadas_filter.qs, colunas_ativas)
+    pessoas = pessoas_vinculadas_filter.qs
+    if any(coluna["codigo"] == "numero_descendentes" for coluna in colunas_ativas):
+        descendentes = (
+            PessoaVinculadaDescendentes.objects.filter(user_id=OuterRef("user_id"))
+            .order_by().values("user_id").annotate(total=Count("pk")).values("total")
+        )
+        pessoas = pessoas.annotate(numero_descendentes=Subquery(descendentes))
+    linhas = _linhas_pesquisa(pessoas, colunas_ativas)
 
     funcoes_organicas = QOPCargoPostoPessoal.objects.all()
 
@@ -930,6 +953,7 @@ def _pesquisas_geral_render(request, config_key):
 
         "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
         "excluir_situacoes_diarias": excluir_situacoes_diarias,
+        "excluir_sem_descendentes": excluir_sem_descendentes,
         "dias_exclusao": dias_exclusao,
         "dias_exclusao_max": DIAS_EXCLUSAO_MAX,
         "grupos_postos_filtro": _agrupar_botoes_postos(pessoas_vinculadas_filter, config["flags"]),

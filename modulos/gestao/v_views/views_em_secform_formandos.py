@@ -364,6 +364,8 @@ def em_secform_formacao_formandos_listagem_geral(request):
     from datetime import date
     from django.utils import timezone
     from modulos.gestao.services.listagem_formandos import inscricoes_no_dia, linhas_listagem, procurar_perfil_nim
+    if request.GET.get('acao') == 'observacoes':
+        return _observacoes_formando(request)
     if request.GET.get('acao') in ('cartoes_gerir', 'cartoes_disponibilidade'):
         from django.template.loader import render_to_string
         from django.db import transaction
@@ -451,6 +453,38 @@ def em_secform_formacao_formandos_listagem_geral(request):
     return render(request, 'gestao/em/secform/formandos/listagem_geral/index.html', context)
 
 
+def _observacoes_formando(request):
+    from django.http import Http404
+    from modulos.pessoas.vinculadas.models import FormandosPerfil
+
+    inscricao_id = request.GET.get('inscricao', '')
+    if not inscricao_id.isascii() or not inscricao_id.isdecimal():
+        raise Http404
+    inscricao = get_object_or_404(
+        FormandosFormacaoEmCurso.objects.select_related('user', 'user_nao_vinculado'),
+        pk=inscricao_id, formacao_em_curso__pfa__pfa__ativo=True,
+    )
+    formando = inscricao.user or inscricao.user_nao_vinculado
+    if formando is None:
+        raise Http404
+    titular = {'user_id': formando.pk} if inscricao.user_id else {'user_nao_vinculado_id': formando.pk}
+    perfis = FormandosPerfil.objects.filter(**titular).order_by('pk')
+    if request.method == 'GET':
+        perfil = perfis.first()
+        return JsonResponse({'observacoes': perfil.observacoes_listagem if perfil else ''})
+
+    observacoes = request.POST.get('observacoes', '').strip()
+    with transaction.atomic():
+        type(formando).objects.select_for_update().get(pk=formando.pk)
+        perfil = perfis.select_for_update().first()
+        if perfil:
+            perfil.observacoes_listagem = observacoes
+            perfil.save(update_fields=['observacoes_listagem'])
+        elif observacoes:
+            perfis.create(**titular, observacoes_listagem=observacoes)
+    return JsonResponse({'tem_observacoes': bool(observacoes)})
+
+
 
 @login_required(login_url='/login/')
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
@@ -463,8 +497,7 @@ def em_secform_formacao_formandos_perfil_individual(request, pk, externo=False):
     from django.utils import timezone
     from modulos.pessoas.vinculadas.models import PessoaNaoVinculada, FormandosPerfil, FormandosControloRequisicoes
     from modulos.gestao.services.perfil_individual_formando import (
-        FormacaoIndividualForm, RequisicaoForm, guardar_perfil, guardar_formacao)
-    from modulos.gestao.services.perfis_formandos import PerfilFormandoTabelaForm
+        FormacaoIndividualForm, PerfilFormandoIndividualForm, RequisicaoForm, guardar_perfil, guardar_formacao)
     from modulos.gestao.services.requisicoes_formandos import estado_formacao, resumo_requisicao
     model = PessoaNaoVinculada if externo else User
     owner = get_object_or_404(model, pk=pk)
@@ -498,7 +531,7 @@ def em_secform_formacao_formandos_perfil_individual(request, pk, externo=False):
     perfis = list(FormandosPerfil.objects.filter(**filtro).order_by('pk'))
     perfil = perfis[0] if perfis else FormandosPerfil(**filtro)
     ramo = getattr(getattr(owner, 'pessoa_vinculada_identificacao', None), 'ramo', '') if not externo else ''
-    perfil_form = PerfilFormandoTabelaForm(instance=perfil, ramo_inicial=ramo)
+    perfil_form = PerfilFormandoIndividualForm(instance=perfil, ramo_inicial=ramo)
     perfil_form.auto_id = 'pi-perfil-%s'
     curso_form = FormacaoIndividualForm(instance=selecionada['inscricao']) if selecionada else None
     requisicao = getattr(selecionada['inscricao'], 'controlo_requisicoes', None) if selecionada else None

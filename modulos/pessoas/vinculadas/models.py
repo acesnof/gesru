@@ -81,6 +81,19 @@ class PessoaVinculada(models.Model):
     def nim(self):
         return '{}'.format(self.user.username)
 
+    @property
+    def qualificacao_abreviatura(self):
+        identificacao = getattr(self.user, 'pessoa_vinculada_identificacao', None)
+        carreira = getattr(self.user, 'pessoa_vinculada_carreira_qualificacao', None)
+        forma_servico = getattr(getattr(identificacao, 'forma_prestacao_servico', None), 'abreviatura', '')
+        categoria = getattr(getattr(identificacao, 'categoria_militar', None), 'extenso', '')
+        categorias = {'Oficial': 'oficial', 'Sargento': 'sargento', 'Praça': 'praca'}
+        regimes = {'QP': 'qp', 'RCE': 'rc_rv', 'RC': 'rc_rv', 'RV': 'rc_rv'}
+        if carreira is None or categoria not in categorias or forma_servico not in regimes:
+            return ''
+        qualificacao = getattr(carreira, f'qualificacao_{categorias[categoria]}_{regimes[forma_servico]}')
+        return getattr(qualificacao, 'abreviatura', '')
+
     def nome_apelido_em_uso(self):
         if self.nome and self.apelido_em_uso:
             n = self.nome.split()
@@ -876,6 +889,7 @@ class PessoaVinculadaOutrosDados(models.Model):
     numero_carta_conducao_militar = models.CharField(max_length=300, null=True, blank=True, verbose_name='Nº da Carta Condução Militar')
     data_validade_carta_conducao_militar = models.DateField(null=True, blank=True, verbose_name='Data de Validade')
     numero_identificacao_bancaria = models.CharField(max_length=21, null=True, blank=True, verbose_name='NIB (21 dígitos)')
+    chave_movel_digital_valida = models.BooleanField(default=False, verbose_name='Assinatura/Chave Móvel Digital válida')
 
     def __str__(self):
         return 'CC: {}'.format(self.numero_cartao_cidadao)
@@ -4136,6 +4150,8 @@ class FormandosPerfil(models.Model):
     cfs = models.BooleanField(default=False, verbose_name='CFS')
     nr_cfs = models.CharField(max_length=50, null=True, blank=True, verbose_name='Nº do CFS')
     observacoes = models.CharField(max_length=50, null=True, blank=True, verbose_name='Observações')
+    observacoes_listagem = models.TextField(blank=True, default='', verbose_name='Observações')
+    entrada_gesdoc = models.CharField(max_length=255, blank=True, default='', verbose_name='Entrada GesDoc/Documentação')
     ramo_fonte = models.CharField(max_length=50, choices=RAMO, null=True, blank=True, verbose_name='Ramo/Fonte')
     arma_servico = models.CharField(max_length=50, choices=ARMA_SERVICO, null=True, blank=True, verbose_name='Arma/Serviço')
     proveniencia_aumentos = models.CharField(max_length=50, choices=PROVENIENCIA_AUMENTOS, null=True, blank=True, verbose_name='Proveniência/Aumentos')

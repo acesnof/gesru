@@ -1032,13 +1032,9 @@ def em_secpes_pessoas_vinculadas_ativas(request):
         carreira_qualificacao = getattr(user, 'pessoa_vinculada_carreira_qualificacao', None)
         arma_servico_abrev = ''
         arma_servico_ordem = None
-        qualificacao_str = ''
-
-        categoria_militar = getattr(getattr(identificacao, 'categoria_militar', None), 'extenso', '') or ''
-        forma_servico = fps_abrev
 
         if carreira_qualificacao:
-            if forma_servico == "QP":
+            if fps_abrev == "QP":
                 arma = carreira_qualificacao.arma_servico
                 if arma:
                     arma_servico_abrev = arma.abreviatura or ''
@@ -1048,22 +1044,6 @@ def em_secpes_pessoas_vinculadas_ativas(request):
                 if area:
                     arma_servico_abrev = area.abreviatura or ''
                     arma_servico_ordem = area.ordem
-
-            # Qualificação
-            if forma_servico == "QP":
-                if categoria_militar == "Oficial":
-                    qualificacao_str = getattr(carreira_qualificacao.qualificacao_oficial_qp, 'abreviatura', '')
-                elif categoria_militar == "Sargento":
-                    qualificacao_str = getattr(carreira_qualificacao.qualificacao_sargento_qp, 'abreviatura', '')
-                elif categoria_militar == "Praça":
-                    qualificacao_str = getattr(carreira_qualificacao.qualificacao_praca_qp, 'abreviatura', '')
-            elif forma_servico in ["RCE", "RC", "RV"]:
-                if categoria_militar == "Oficial":
-                    qualificacao_str = getattr(carreira_qualificacao.qualificacao_oficial_rc_rv, 'abreviatura', '')
-                elif categoria_militar == "Sargento":
-                    qualificacao_str = getattr(carreira_qualificacao.qualificacao_sargento_rc_rv, 'abreviatura', '')
-                elif categoria_militar == "Praça":
-                    qualificacao_str = getattr(carreira_qualificacao.qualificacao_praca_rc_rv, 'abreviatura', '')
 
         # Funções / Impedimentos
         funcoes_qs = (
@@ -1107,7 +1087,7 @@ def em_secpes_pessoas_vinculadas_ativas(request):
             'funcao_ordem': funcao_ordem,
             'arma_servico': arma_servico_abrev,
             'arma_servico_ordem': arma_servico_ordem,
-            'qualificacao': qualificacao_str,
+            'qualificacao': pessoa.qualificacao_abreviatura,
         })
 
     # Ativos mantêm a ordem de antiguidade; os restantes (Adido, Adido Permanente, Soldado Recruta...)

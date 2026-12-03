@@ -148,6 +148,8 @@ def _bloco_incompleto(pessoa, titulo):
     objeto = pessoa if relacao is None else getattr(user, relacao, None)
     if objeto is None:
         return True
+    if titulo == 'Documentos e outros dados' and not objeto.chave_movel_digital_valida:
+        return True
     if titulo == 'Identificação':
         militar = getattr(getattr(objeto, 'situacao_geral', None), 'situacao_geral', '') == 'Militar'
         if militar:
