@@ -36,7 +36,9 @@ def remover_fundo(ficheiro):
     entrada = np.ascontiguousarray(((pixels - media) / desvio).transpose(2, 0, 1)[None])
     sessao = _sessao_modelo()
     saida = sessao.run([sessao.get_outputs()[0].name], {sessao.get_inputs()[0].name: entrada})[0][0, 0]
-    mascara = Image.fromarray((np.clip(saida, 0, 1) * 255).astype(np.uint8))
+    # Preserva zonas prováveis da pessoa sem recuperar o fundo de confiança baixa.
+    opacidade = np.clip((saida - 0.05) / (0.65 - 0.05), 0, 1)
+    mascara = Image.fromarray((opacidade * 255).astype(np.uint8))
     mascara = mascara.resize(original.size, Image.Resampling.LANCZOS)
     mascara = ImageChops.multiply(mascara, original.getchannel('A'))
     resultado = Image.composite(original.convert('RGB'), branco, mascara)

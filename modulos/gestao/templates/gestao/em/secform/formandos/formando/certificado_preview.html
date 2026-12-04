@@ -4,26 +4,32 @@
 <head>
     {% include "favicon.html" %}
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Certificado{% if diploma_certificado.numero_diploma_certificado %} {{ diploma_certificado.numero_diploma_certificado }}{% endif %} — {{ formando.nome }}</title>
+    <title>{% if melhor_classificado %}Certificado Melhor Classificado - {{ formando.nome }}{% else %}Certificado{% if diploma_certificado.numero_diploma_certificado %} {{ diploma_certificado.numero_diploma_certificado }}{% endif %} — {{ formando.nome }}{% endif %}</title>
     <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/vendors.min.css' %}">
     <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/app.min.css' %}">
     <link rel="stylesheet" href="{% static 'css/impressao-acoes.css' %}?v=4">
+    <script src="{% static 'gestao/js/visor_impressao.js' %}"></script>
     <style>
         * { box-sizing: border-box; }
         html, body { margin: 0; padding: 0; background: #e9ecef; color: #000; font-family: Arial, sans-serif; }
         .sheet, .sheet * { color: #000; }
         .sheet .front-title, .front h1 { color: #c00 !important; }
         .top-bar { position: fixed; top: 0; left: 0; right: 0; min-height: 45px; padding: 8px 15px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #f5f5f5; border-bottom: 1px solid #ccc; box-shadow: 0 2px 6px #0002; z-index: 10; font-size: 12px; }
-        .top-actions { display: flex; gap: 6px; flex-shrink: 0; }
-        .btn { padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer; font: 12px Arial, sans-serif; color: #fff; }
-        .btn-print { background: #1c84c6; } .btn-close { background: #ed5565; }
-        .btn:disabled { opacity: .5; cursor: default; }
         :root { --sheet-width: {% if melhor_classificado %}297mm{% else %}210mm{% endif %}; --sheet-height: {% if melhor_classificado %}210mm{% else %}297mm{% endif %}; }
-        .preview-wrapper { display: flex; flex-direction: column; gap: 28px; align-items: center; padding: 28px 16px 40px; margin: 0 auto; }
-        .sheet { position: relative; width: var(--sheet-width); height: var(--sheet-height); flex: 0 0 var(--sheet-width); overflow: hidden; background-color: #fff; border-radius: 10px; box-shadow: 0 .5rem 1.75rem rgba(15, 23, 42, .16), 0 .125rem .375rem rgba(15, 23, 42, .08); background-size: 100% 100%; background-repeat: no-repeat; }
-        .front { background-image: url('{% if melhor_classificado %}{% static "img/secform/bg_horizontal.png" %}{% else %}{% static "img/secform/bg.png" %}{% endif %}'); }
+        @media screen {
+            .impressao-barra-alinhada { margin-bottom: 0 !important; }
+            #certificado-visor { height: max(180px, calc(100dvh - var(--altura-barra-visor, 0px))); overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
+            #certificado-visor.visor-a-arrastar { cursor: grabbing; }
+            .preview-wrapper { min-width: max(100%, calc(var(--sheet-width) + 48px)); transform-origin: top left; }
+        }
+        .preview-wrapper { display: flex; flex-direction: column; gap: 28px; align-items: center; padding: 24px; margin: 0 auto; }
+        .sheet { position: relative; width: var(--sheet-width); height: var(--sheet-height); flex: none; overflow: hidden; background-color: #fff; border-radius: 0; box-shadow: 0 4px 18px #1c2c3740; background-size: 100% 100%; background-repeat: no-repeat; }
+        .front { background-image: url('{% if melhor_classificado %}{% static "img/secform/bg_horizontal.png" %}{% else %}{% static "img/secform/bg_certificado.png" %}{% endif %}'); }
         .back { background-image: url('{% static "img/secform/bg_verso.png" %}'); }
         .fit-slot { position: absolute; top: 21mm; left: 23mm; right: 23mm; bottom: 25mm; }
+        {% if not melhor_classificado %}
+        .front .fit-slot { top: 30mm; left: 29mm; right: 29mm; bottom: 29mm; }
+        {% endif %}
         .fit-content { transform-origin: top left; display: flow-root; }
         .national { text-align: center; font-size: 13px; }
         .national img { width: 72px; vertical-align: middle; margin: 0 8px; }
@@ -43,8 +49,9 @@
         .sheet .totals td { background: #e9f1ed !important; font-weight: bold; } .sheet .totals td:first-child { text-align: right; }
         .legend { font-size: 9px !important; margin-top: 6px !important; }
         .notice { max-width: 1050px; margin: 75px auto 0; padding: 20px; background: #fff8dd; border: 1px solid #e5c86c; font-size: 14px; }
-        #fit-notice { display: none; margin: 65px auto 0; max-width: 1100px; background: #fff8dd; padding: 10px; font-size: 12px; }
+        #fit-notice { display: none; margin: 0 auto; max-width: 1100px; background: #fff8dd; padding: 10px; font-size: 12px; }
         {% if melhor_classificado %}
+        .front { background-position: calc(50% - 0.5mm) calc(50% + 5mm); }
         .front h1 { margin: 5mm 0 6mm; }
         .certificate-text { text-align: center; text-indent: 0; }
         .signature { margin-top: 8mm; }
@@ -54,7 +61,7 @@
         @media print {
             html, body { margin: 0 !important; padding: 0 !important; background: #fff; }
             .top-bar, #fit-notice, .notice { display: none !important; }
-            .preview-wrapper { display: block; margin: 0; padding: 0; max-width: none; }
+            .preview-wrapper { display: block; margin: 0; padding: 0; max-width: none; transform: none !important; }
             .sheet { margin: 0; width: var(--sheet-width); height: var(--sheet-height); box-shadow: none; border-radius: 0; break-inside: avoid; page-break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
             .sheet + .sheet { break-before: page; page-break-before: always; }
         }
@@ -67,7 +74,8 @@
 <div class="notice"><strong>O certificado ainda não está pronto para emissão.</strong><ul>{% for erro in erros_certificado %}<li>{{ erro }}</li>{% endfor %}</ul>Corrija os dados e volte a abrir o certificado.</div>
 {% else %}
 <div id="fit-notice">O conteúdo foi reduzido para caber {% if melhor_classificado %}na página{% else %}nas duas páginas{% endif %}. Confirme a legibilidade antes de imprimir.</div>
-<main class="preview-wrapper">
+<main id="certificado-visor" tabindex="0" aria-label="Pr?-visualiza??o do certificado">
+<div class="preview-wrapper" id="certificado-paginas">
     <section class="sheet front" aria-label="Certificado — frente"><div class="fit-slot"><div class="fit-content">
         <div class="national">S. <img src="{% static 'img/secform/sr.png' %}" alt="Armas de Portugal"> R.</div>
         <div class="institution">MINISTÉRIO DA DEFESA NACIONAL<br><b>EXÉRCITO PORTUGUÊS</b><br>COMANDO DAS FORÇAS TERRESTRES<br><strong>REGIMENTO DE TRANSMISSÕES</strong></div>
@@ -93,9 +101,20 @@
             <tr class="totals"><td colspan="3">TOTAL</td>{% for valor in totais %}<td class="hours">{{ valor }}</td>{% endfor %}<td class="hours">{{ total }}</td></tr></tbody>
         </table><p class="legend">T — Teoria · P — Prática · NP — Não presencial</p>
     </div></div></section>{% endif %}
+</div>
 </main>
 {% endif %}
 <script>
+    const visor = document.getElementById('certificado-visor');
+    if (visor) {
+        configurarVisorImpressao(
+            visor,
+            document.getElementById('certificado-paginas'),
+            document.getElementById('certificado-repor-vista'),
+            document.querySelector('.impressao-barra-alinhada'),
+        );
+    }
+
     function fitPages() {
         let small = false;
         document.querySelectorAll('.fit-slot').forEach(slot => {
