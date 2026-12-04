@@ -204,7 +204,9 @@ document.addEventListener('DOMContentLoaded', () => {
         aplicarModeloConfirmacao(apagar);
         guardar.classList.toggle('d-none', !formulario);
         const campos = editor.querySelectorAll('input:not([type="hidden"]), select, textarea').length;
-        const larguraMaior = campos >= 10 || !!editor.querySelector('table');
+        const fotografias = formulario?.hasAttribute('data-perfil-fotografia');
+        caixa.classList.toggle('perfil-dialogo-documentos', Boolean(formulario?.hasAttribute('data-perfil-documentos')));
+        const larguraMaior = fotografias || campos >= 10 || !!editor.querySelector('table');
         caixa.classList.toggle('modal-lg', (campos >= 4 || formulario?.hasAttribute('data-perfil-fotografia')) && !larguraMaior);
         caixa.classList.toggle('modal-xl', larguraMaior);
         textoCancelar.textContent = formulario ? (listaUrl ? 'Voltar à lista' : 'Cancelar') : 'Fechar';
@@ -216,6 +218,8 @@ document.addEventListener('DOMContentLoaded', () => {
             botao.classList.add('d-none');
         });
         const fragmentoInserido = editor.querySelector('[data-perfil-fragmento]');
+        guardar.disabled = false;
+        if (fotografias) editorFotosPessoal.iniciar(formulario, guardar);
         iniciarEditorPerfil(fragmentoInserido);
         iniciarCascatasPerfil(fragmentoInserido, erro => mostrarEstado(erro));
         const datas = fragmentoInserido.querySelectorAll(
@@ -304,6 +308,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const topo = document.getElementById(blocoId)?.getBoundingClientRect().top;
         ficha.replaceChildren(...atualizado.childNodes);
+        for (const avatar of document.querySelectorAll('[data-foto-utilizador]')) {
+            const novoAvatar = html.querySelector(`[data-foto-utilizador="${avatar.dataset.fotoUtilizador}"]`);
+            if (novoAvatar) avatar.setAttribute('src', novoAvatar.getAttribute('src'));
+        }
         const bloco = document.getElementById(blocoId);
         if (topo !== undefined && bloco) window.scrollBy(0, bloco.getBoundingClientRect().top - topo);
         origem = bloco?.querySelector('[data-editar-perfil]');
@@ -312,19 +320,31 @@ document.addEventListener('DOMContentLoaded', () => {
     editor.addEventListener('submit', async evento => {
         evento.preventDefault();
         if (aGuardar) return;
+        const form = evento.target;
+        const fotografias = form.hasAttribute('data-perfil-fotografia');
+        if (fotografias && form.querySelector('[data-foto-fundo-pendente]')) return;
         if (editor.querySelector('[data-perfil-cascata-pendente]')) {
             mostrarEstado('Aguarde pelo carregamento das opções dependentes.');
             return;
         }
         aGuardar = true;
         guardar.disabled = true;
+        if (fotografias) form.inert = true;
         mostrarEstado('A guardar…');
         let gravado = false;
         try {
-            const form = evento.target;
+            const dados = fotografias ? await editorFotosPessoal.preparar(form) : new FormData(form);
             const resposta = await fetch(form.action, {
-                method: 'POST', headers: cabecalhos, body: new FormData(form),
+                method: 'POST', headers: cabecalhos, body: dados,
             });
+            if (fotografias && resposta.status === 400 && resposta.headers.get('Content-Type')?.includes('application/json')) {
+                const {erros} = await resposta.json();
+                for (const painel of form.querySelectorAll('[data-foto-editor]')) {
+                    painel.querySelector('[data-foto-erro]').textContent = (erros?.[painel.dataset.campo] || []).join(' ');
+                }
+                mostrarEstado((erros?.__all__ || []).join(' '));
+                return;
+            }
             if (!resposta.ok || resposta.redirected) throw new Error();
             if (resposta.status !== 204) {
                 apresentar(await resposta.text());
@@ -346,6 +366,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } finally {
             aGuardar = false;
             guardar.disabled = false;
+            if (fotografias) form.inert = false;
         }
     });
 

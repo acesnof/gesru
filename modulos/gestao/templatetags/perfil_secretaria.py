@@ -70,7 +70,7 @@ def card_perfil_secretaria(context, utilizador):
 
     identificacao = getattr(utilizador, "pessoa_vinculada_identificacao", None)
     colocacao = getattr(utilizador, "pessoa_vinculada_colocacao", None)
-    foto = getattr(getattr(utilizador, "pessoa_vinculada_foto", None), "foto", None)
+    foto = getattr(getattr(utilizador, "pessoa_vinculada_foto", None), "url_frontal", None)
     return {
         "perfil": perfil,
         "menu_pessoas": f"{base}pessoas_vinculadas/lista/",

@@ -103,6 +103,12 @@ def _campos_registo(registo, incluir_internos=False):
     omitidos = {'user', 'conta_administrativa'} if incluir_internos else CAMPOS_OMITIDOS
     omitidos = set(omitidos) | {'acesso_a_aplicacao'}
     fields = list((*registo._meta.fields, *registo._meta.many_to_many))
+    if isinstance(registo, pessoas.PessoaVinculadaOutrosDados):
+        omitidos.update({
+            'fav_assinada', 'email_siammfa', 'compromisso_etica_assinado',
+            'notificacao_nota_apresentacao_assinada', 'numero_nota_apresentacao',
+            'registo_criminal_entregue', 'autorizacao_rgpd', 'chave_movel_digital_valida',
+        })
     if isinstance(registo, pessoas.PessoaVinculadaIdentificacao):
         omitidos = set(omitidos) | {'codigo_antiguidade_relativa', 'em_formacao', 'subcategoria_militar'}
         data_inicio = next(field for field in fields if field.name == 'data_inicio_situacao')
@@ -185,12 +191,15 @@ def texto_rodape(emitido_em, exportador):
 
 def contexto_ficha(pessoa, exportador, incluir_internos=False):
     secoes = []
+    outros_dados = None
     for titulo, blocos in SECOES:
         partes = []
         for subtitulo, model in blocos:
             registos = [pessoa] if model is pessoas.PessoaVinculada else _registos(model, pessoa.user_id)
             if model is pessoas.PessoaVinculadaOutrosDados and not registos:
                 registos = [model(user_id=pessoa.user_id)]
+            if model is pessoas.PessoaVinculadaOutrosDados:
+                outros_dados = registos[0]
             fichas = []
             for registo in registos:
                 campos = _campos_registo(registo, incluir_internos=incluir_internos)
@@ -223,13 +232,33 @@ def contexto_ficha(pessoa, exportador, incluir_internos=False):
     foto = pessoas.PessoaVinculadaFoto.objects.filter(user_id=pessoa.user_id).first()
     fotos = []
     if foto and foto.foto:
-        fotos.append({'titulo': 'Fotografia', 'url': foto.foto.url, 'ficheiro': foto.foto})
+        fotos.append({'titulo': 'Fotografia', 'url': foto.url_frontal, 'ficheiro': foto.foto})
     colocacao = pessoas.PessoaVinculadaColocacaoGeral.objects.filter(user_id=pessoa.user_id).select_related('unidade_estabelecimento_orgao', 'subunidade').first()
+    verificacoes = (
+        ('chave_movel_digital_valida', 'Tenho', 'Não tenho', 'Assinatura/Chave Móvel Digital válida'),
+        ('fav_assinada', 'Já assinei pelo menos uma vez', 'Ainda não assinei', 'uma FAV'),
+        ('compromisso_etica_assinado', 'Assinei', 'Ainda não assinei',
+         'a declaração de compromisso de tomada de conhecimento do Código de Ética e Conduta do Exército'),
+        ('notificacao_nota_apresentacao_assinada', 'Assinei', 'Ainda não assinei',
+         'a Notificação de tomada de conhecimento do teor da Nota de Apresentação'),
+        ('registo_criminal_entregue', 'Já entreguei', 'Ainda não entreguei', 'o Registo Criminal'),
+    )
+    linhas_verificacoes = ['✓ Declaro que a informação constante desta ficha individual está correta.']
+    for campo, afirmacao, negacao, complemento in verificacoes:
+        confirmado = getattr(outros_dados, campo, False)
+        inicio = f'✓ {afirmacao}' if confirmado else f'✗ {negacao}'
+        texto = f'{inicio} {complemento}.'
+        if campo == 'fav_assinada':
+            email = (getattr(outros_dados, 'email_siammfa', '') or '').strip()
+            if email:
+                texto = f'{texto} · E-mail SIAMMFA: {email}'
+        linhas_verificacoes.append(texto)
+    linhas_verificacoes.append(f'✓ {CONSENTIMENTO_RGPD}')
     return {
         'pessoa': pessoa, 'identificacao': pessoa.nim_posto_forma_arma_nome_completo,
         'secoes': secoes, 'fotos': fotos, 'colocacao': colocacao,
         'emitido_em': timezone.localtime(), 'exportador': identidade_exportador(exportador),
-        'consentimento_rgpd': CONSENTIMENTO_RGPD,
+        'verificacoes_admissao': linhas_verificacoes,
         'assinatura_nome': pessoa.nome or '',
         'assinatura_posto': ' '.join(pessoa.nim_posto_forma_arma.split()[1:]),
         'rodape': texto_rodape(timezone.localtime(), autor_rodape(exportador)),
@@ -463,8 +492,7 @@ def documento_word(contexto):
              'setembro', 'outubro', 'novembro', 'dezembro']
     # Bloco inteiro na mesma página (se não couber, passa para a seguinte), precedido de linha separadora
     linhas_declaracao = [
-        ('Declaro que a informação constante desta ficha individual está correta.', 14, WD_ALIGN_PARAGRAPH.LEFT),
-        (contexto['consentimento_rgpd'], 8, WD_ALIGN_PARAGRAPH.LEFT),
+        *((texto, 3, WD_ALIGN_PARAGRAPH.LEFT) for texto in contexto['verificacoes_admissao']),
         (f'Quartel em Porto, {hoje.day} de {meses[hoje.month - 1]} de {hoje.year}', 12, WD_ALIGN_PARAGRAPH.CENTER),
         ('O Declarante,', 10, WD_ALIGN_PARAGRAPH.CENTER),
         ('___________________________', 28, WD_ALIGN_PARAGRAPH.CENTER),

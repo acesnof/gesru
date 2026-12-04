@@ -382,26 +382,9 @@ def ccs_dados_biograficos_identificacao_editar(request, pk=None):
 @login_required(login_url="/login/")
 @user_passes_test(admin_ccs_adj_cmdt, login_url='/acesso_negado/')
 def ccs_dados_biograficos_foto_editar(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
-    pessoa_vinculada_foto = get_object_or_404(PessoaVinculadaFoto, user_id=pk)
-    form = PessoaVinculadaFotoForm(request.POST or None, request.FILES or None, instance=pessoa_vinculada_foto)
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Foto editada com sucesso!')
-        return HttpResponseRedirect(reverse("ccs_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
-    context = {
-        "user": user,
-        "pessoa_vinculada": pessoa_vinculada,
-        "form": form,
-        "feriados_anuais": feriados_anuais,
-    }
+    from modulos.gestao.services.fotos_pessoal import editar_fotos_perfil
 
-    return render_secretaria(request,
-                  'gestao/comum/pessoas/edicao/dados_biograficos_foto_editar.html',
-                  context, area="ccs")
+    return editar_fotos_perfil(request, pk, area='ccs')
 
 
 # Pessoas Vinculadas - Dados Biográficos - Filiação - Editar

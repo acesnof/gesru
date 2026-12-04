@@ -2,6 +2,7 @@
 {% load static %}
 
 {% block content %}
+    <link rel="stylesheet" href="{% static 'gestao/css/editor_fotos_pessoal.css' %}?v=6">
     <style>
         /* =========================
            ÁREA SUPERIOR
@@ -74,31 +75,6 @@
         /* =========================
            MODAL
            ========================= */
-        .modal-fotos-preview {
-            width: 250px;
-            max-width: 100%;
-            height: auto;
-            border: 1px solid rgba(0, 0, 0, 0.15);
-            background: #fff;
-            padding: 4px;
-        }
-
-        .bloco-preview-foto {
-            text-align: center;
-            margin-bottom: 15px;
-        }
-
-        .bloco-preview-foto h5 {
-            margin-bottom: 12px;
-            font-weight: 600;
-        }
-
-        .subtexto-sem-foto {
-            margin-top: 8px;
-            color: #888;
-            font-size: 11px;
-        }
-
         #tabelaPessoasFotos td { font-size: .75rem; }
         #tabelaPessoasFotos :is(th, td).col-foto, #tabelaPessoasFotos :is(th, td).col-foto-lateral { width: 1%; text-align: center; white-space: nowrap; }
         .mm-barra :is(.form-control, .btn, .badge[role="status"]) { min-height: 32px; }
@@ -130,6 +106,7 @@
                             <div style="flex: 1 1 18rem; max-width: 30rem;">{% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='pesquisaRapidaPessoasFotos' pesquisa_placeholder='Pesquisar por NIM, nome, posto, subunidade...' %}</div>
                             <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" id="limparPesquisaPessoasFotos"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
                             <span id="contadorVisiveisPessoasFotos" class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status">{{ pessoas|length }} registos</span>
+                            {% include 'gestao/comum/pessoas/edicao/_indicacao_sentido_foto.html' %}
                         </div>
 
                         <div class="table-responsive container-tabela-scroll">
@@ -198,8 +175,8 @@
         </div>
     </div>
 
-    <div class="modal fade" id="modalEditarFotosPessoa" tabindex="-1" aria-hidden="true" data-modelo-modal-formulario>
-        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal fade" id="modalEditarFotosPessoa" tabindex="-1" aria-hidden="true" aria-labelledby="foto-editor-titulo" data-modelo-modal-formulario>
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content"></div>
         </div>
     </div>
@@ -208,9 +185,13 @@
         <img src="" alt="Preview da foto">
     </div>
 
+    <script src="{% static 'gestao/js/editor_fotos_pessoal.js' %}?v=8"></script>
     <script>
+        let pedidoEditarFotos;
+
         function abrirModalEditarFotos(pessoaId) {
             const url = "{% url 'comando_gac_multimedia_pessoas_fotos_modal' 0 %}".replace("/0/", "/" + pessoaId + "/");
+            pedidoEditarFotos?.abort();
 
             $("#modalEditarFotosPessoa .modal-content").html(
                 '<div class="modal-body text-center text-muted py-4 small"><span class="spinner-border spinner-border-sm me-1"></span>A carregar…</div>'
@@ -218,13 +199,15 @@
 
             bootstrap.Modal.getOrCreateInstance(document.getElementById("modalEditarFotosPessoa")).show();
 
-            $.ajax({
+            pedidoEditarFotos = $.ajax({
                 url: url,
                 type: "GET",
                 success: function (response) {
                     $("#modalEditarFotosPessoa .modal-content").html(response.html);
+                    editorFotosPessoal.iniciar(document.getElementById("formEditarFotosPessoa"));
                 },
-                error: function () {
+                error: function (xhr, estado) {
+                    if (estado === "abort") return;
                     $("#modalEditarFotosPessoa .modal-content").html(
                         '<div class="modal-body"><div class="alert alert-danger">Ocorreu um erro ao carregar o formulário.</div></div>'
                     );
@@ -314,13 +297,31 @@
             $("#previewFotoGlobal img").attr("src", "");
         });
 
-        $(document).on("submit", "#formEditarFotosPessoa", function (e) {
+        $(document).on("submit", "#formEditarFotosPessoa", async function (e) {
             e.preventDefault();
 
             const form = $(this);
             const url = form.attr("action");
             const pessoaId = form.data("pessoa-id");
-            const formData = new FormData(this);
+            const botao = this.querySelector("[type=submit]");
+            const corpo = this.querySelector(".modal-body");
+            const mensagem = this.querySelector("[data-foto-erro-form]");
+            if (botao.disabled) return;
+            this.dataset.fotoAGuardar = "";
+            botao.disabled = true;
+            corpo.inert = true;
+            mensagem.textContent = "";
+            this.querySelectorAll("[data-foto-erro]").forEach(erro => { erro.textContent = ""; });
+            let formData;
+            try {
+                formData = await editorFotosPessoal.preparar(this);
+            } catch {
+                mensagem.textContent = "Não foi possível gerar o enquadramento.";
+                delete this.dataset.fotoAGuardar;
+                botao.disabled = false;
+                corpo.inert = false;
+                return;
+            }
 
             $.ajax({
                 url: url,
@@ -344,22 +345,39 @@
                             .attr("src", fotoLateralUrl)
                             .attr("data-preview-src", fotoLateralUrl);
 
+                        $("[data-foto-utilizador]").filter(function () {
+                            return this.dataset.utilizadorId === form[0].dataset.utilizadorId;
+                        }).attr("src", fotoUrl);
+
+                        botao.disabled = false;
+                        delete form[0].dataset.fotoAGuardar;
                         bootstrap.Modal.getOrCreateInstance(document.getElementById("modalEditarFotosPessoa")).hide();
                     }
                 },
                 error: function (xhr) {
-                    if (xhr.responseJSON && xhr.responseJSON.html) {
-                        $("#modalEditarFotosPessoa .modal-content").html(xhr.responseJSON.html);
-                    } else {
-                        $("#modalEditarFotosPessoa .modal-content").html(
-                            '<div class="modal-body"><div class="alert alert-danger">Ocorreu um erro ao guardar as fotos.</div></div>'
-                        );
+                    const erros = xhr.responseJSON?.erros;
+                    if (!erros) {
+                        mensagem.textContent = "Ocorreu um erro ao guardar as fotos.";
+                        return;
                     }
+                    for (const painel of this.querySelectorAll("[data-foto-editor]")) {
+                        painel.querySelector("[data-foto-erro]").textContent = (erros[painel.dataset.campo] || []).join(" ");
+                    }
+                    mensagem.textContent = (erros.__all__ || []).join(" ");
+                }.bind(this),
+                complete: function () {
+                    delete form[0].dataset.fotoAGuardar;
+                    botao.disabled = false;
+                    corpo.inert = false;
                 }
             });
         });
 
         $(document).ready(function () {
+            document.getElementById("modalEditarFotosPessoa").addEventListener("hide.bs.modal", event => {
+                if (document.querySelector("#formEditarFotosPessoa[data-foto-a-guardar]")) event.preventDefault();
+                else pedidoEditarFotos?.abort();
+            });
             $("#pesquisaRapidaPessoasFotos").on("input", function () {
                 aplicarPesquisaRapidaPessoasFotos();
             });

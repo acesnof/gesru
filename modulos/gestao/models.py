@@ -8,6 +8,37 @@ from modulos.pessoas.vinculadas.models import PessoaVinculada
 from modulos.pessoas.vinculadas.models import *
 
 
+class LouvorImpressao(models.Model):
+    criado_por = models.ForeignKey(User, on_delete=models.CASCADE, related_name='louvores_impressao')
+    titulo = models.CharField('Título do rascunho', max_length=150, blank=True)
+    cabecalho_instituicao = models.CharField('Instituição', max_length=100, blank=True, default='Exército Português')
+    cabecalho_unidade = models.CharField('Unidade', max_length=100, blank=True, default='Regimento de Transmissões')
+    cabecalho_titulo = models.CharField('Título do diploma', max_length=100, blank=True, default='Diploma de Louvor')
+    texto = models.TextField('Texto do louvor')
+    data_louvor = models.DateField('Data do louvor', default=timezone.localdate)
+    nome_signatario = models.CharField('Nome de quem assina', max_length=150)
+    posto_signatario = models.CharField('Posto', max_length=80)
+    funcao_signatario = models.CharField('Função de quem assina', max_length=100, default='O Comandante', blank=True)
+    tamanho_assinatura = models.PositiveSmallIntegerField('Letra (pt)', default=15)
+    ordem_servico = models.CharField('Publicação em Ordem de Serviço', max_length=150, blank=True)
+    tamanho_ordem_servico = models.PositiveSmallIntegerField('Letra (pt)', default=15)
+    fonte = models.CharField('Tipo de letra', max_length=120, default='Monotype Corsiva')
+    italico = models.BooleanField('Itálico', default=True)
+    tamanho_letra = models.DecimalField('Letra (pt)', max_digits=4, decimal_places=1, default=12)
+    espacamento = models.DecimalField('Espaçamento', max_digits=3, decimal_places=2, default=1.5)
+    avanco = models.DecimalField('Avanço (cm)', max_digits=3, decimal_places=1, default=1.5)
+    paginas = models.PositiveSmallIntegerField('Páginas', default=1)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-atualizado_em', '-pk']
+
+    def __str__(self):
+        if self.titulo:
+            return self.titulo
+        return f'Louvor sem título #{self.pk}' if self.pk else 'Louvor sem título'
+
+
 class GACCategoriaEvento(models.Model):
     nome = models.CharField('Nome', max_length=80, unique=True)
     cor = models.CharField('Cor', max_length=7, default='#2eb395')

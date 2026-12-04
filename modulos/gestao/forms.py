@@ -10,6 +10,40 @@ from django.utils import timezone
 from .models import *
 
 
+class LouvorImpressaoForm(forms.ModelForm):
+    texto = forms.CharField(label='Texto do louvor', max_length=40000, widget=forms.Textarea(attrs={'rows': 12}))
+    italico = forms.BooleanField(label='Estilo', required=False, widget=forms.Select(
+        choices=[('False', 'Regular'), ('True', 'Itálico')],
+    ))
+    tamanho_letra = forms.DecimalField(label='Letra (pt)', min_value=8, max_value=28, decimal_places=1)
+    espacamento = forms.DecimalField(label='Espaçamento', min_value=1, max_value=3, decimal_places=2,
+                                    widget=forms.NumberInput(attrs={'step': '0.01'}))
+    avanco = forms.DecimalField(label='Avanço (cm)', min_value=0, max_value=4, decimal_places=1)
+    paginas = forms.IntegerField(label='Páginas', min_value=1, max_value=30)
+    tamanho_assinatura = forms.IntegerField(label='Letra (pt)', min_value=8, max_value=48)
+    tamanho_ordem_servico = forms.IntegerField(label='Letra (pt)', min_value=8, max_value=48)
+
+    class Meta:
+        model = LouvorImpressao
+        labels = {'funcao_signatario': 'Função'}
+        fields = (
+            'titulo', 'texto', 'data_louvor', 'nome_signatario', 'posto_signatario',
+            'funcao_signatario', 'ordem_servico', 'fonte', 'italico', 'tamanho_letra', 'espacamento', 'avanco', 'paginas',
+            'cabecalho_instituicao', 'cabecalho_unidade', 'cabecalho_titulo', 'tamanho_assinatura', 'tamanho_ordem_servico',
+        )
+        widgets = {
+            'data_louvor': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'fonte': forms.TextInput(attrs={'autocomplete': 'off'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo in self.fields.values():
+            campo.widget.attrs['class'] = (
+                'form-select form-select-sm' if isinstance(campo.widget, forms.Select) else 'form-control form-control-sm'
+            )
+
+
 class GACCategoriaEventoForm(forms.ModelForm):
     cor = forms.RegexField(regex=r'^#[0-9a-fA-F]{6}$', max_length=7,
                            error_messages={'invalid': 'Escolha uma cor válida.'})
@@ -358,6 +392,11 @@ class PessoaVinculadaFotoForm(forms.ModelForm):
         }
 
 
+class FotosPessoalMultimediaForm(PessoaVinculadaFotoForm):
+    foto = forms.ImageField(required=False)
+    foto_lateral = forms.ImageField(required=False)
+
+
 class PessoaVinculadaFiliacaoForm(forms.ModelForm):
     data_nascimento_pai = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Nascimento do Pai')
     data_nascimento_mae = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label='Data de Nascimento da Mãe')
@@ -455,6 +494,40 @@ class PessoaVinculadaContactosForm(forms.ModelForm):
         ]
 
 
+VERIFICACOES_ADMISSAO = (
+    ('chave_movel_digital_valida', 'Chave Móvel Digital'),
+    ('fav_assinada', 'Assinou FAV'),
+    ('compromisso_etica_assinado', 'Cód. Ética Conduta'),
+    ('notificacao_nota_apresentacao_assinada', 'Nota de Apresentação'),
+    ('registo_criminal_entregue', 'Registo Criminal'),
+    ('autorizacao_rgpd', 'RGPD (Ficha Assinada)'),
+)
+
+
+class VerificacoesAdmissaoForm(forms.ModelForm):
+    class Meta:
+        model = PessoaVinculadaOutrosDados
+        fields = tuple(campo for campo, _ in VERIFICACOES_ADMISSAO) + ('email_siammfa', 'numero_nota_apresentacao')
+        labels = {'chave_movel_digital_valida': 'Tem Assinatura/Chave Móvel Digital válida'}
+        help_texts = {'autorizacao_rgpd': 'Quando entregar a Ficha Individual assinada.'}
+
+
+class VerificacoesAdmissaoLoteForm(forms.Form):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo, titulo in VERIFICACOES_ADMISSAO:
+            self.fields[campo] = forms.ChoiceField(
+                label=titulo, required=False, choices=(('', 'Manter'), ('sim', 'Sim'), ('nao', 'Não')),
+                widget=forms.Select(attrs={'class': 'form-select form-select-sm'}),
+            )
+
+    def clean(self):
+        dados = super().clean()
+        if not self.errors and not any(dados.values()):
+            raise forms.ValidationError('Escolhe pelo menos uma verificação para alterar.')
+        return dados
+
+
 class PessoaVinculadaOutrosDadosForm(forms.ModelForm):
     data_validade_cartao_cidadao = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label=False)
     data_validade_bim = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'data-gesrud-data-portugues': ''}), label=False)
@@ -490,7 +563,16 @@ class PessoaVinculadaOutrosDadosForm(forms.ModelForm):
             'data_validade_carta_conducao_militar',
             'numero_identificacao_bancaria',
             'chave_movel_digital_valida',
+            'fav_assinada',
+            'email_siammfa',
+            'compromisso_etica_assinado',
+            'notificacao_nota_apresentacao_assinada',
+            'numero_nota_apresentacao',
+            'registo_criminal_entregue',
+            'autorizacao_rgpd',
         ]
+        labels = {'chave_movel_digital_valida': 'Tem Assinatura/Chave Móvel Digital válida'}
+        help_texts = {'autorizacao_rgpd': 'Quando entregar a Ficha Individual assinada.'}
 
 
 class PessoaVinculadaFormacaoAcademicaForm(forms.ModelForm):

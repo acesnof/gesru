@@ -616,6 +616,25 @@ class PessoaVinculadaFoto(models.Model):
     foto = models.FileField(upload_to='img_fotos_pessoas/', blank=True, null=True, verbose_name='Foto')
     foto_lateral = models.FileField(upload_to='img_fotos_pessoas/', blank=True, null=True, verbose_name='Foto Lateral')
 
+    @staticmethod
+    def _url_atual(foto):
+        if not foto:
+            return ''
+        url = foto.url
+        try:
+            versao = foto.storage.get_modified_time(foto.name).timestamp()
+        except (OSError, NotImplementedError):
+            return url
+        return f'{url}{"&" if "?" in url else "?"}v={versao:.6f}'
+
+    @property
+    def url_frontal(self):
+        return self._url_atual(self.foto)
+
+    @property
+    def url_lateral(self):
+        return self._url_atual(self.foto_lateral)
+
     def __str__(self):
         return '{}'.format(self.user)
 
@@ -890,6 +909,19 @@ class PessoaVinculadaOutrosDados(models.Model):
     data_validade_carta_conducao_militar = models.DateField(null=True, blank=True, verbose_name='Data de Validade')
     numero_identificacao_bancaria = models.CharField(max_length=21, null=True, blank=True, verbose_name='NIB (21 dígitos)')
     chave_movel_digital_valida = models.BooleanField(default=False, verbose_name='Assinatura/Chave Móvel Digital válida')
+    fav_assinada = models.BooleanField(default=False, verbose_name='Já assinou pelo menos uma vez uma FAV.')
+    email_siammfa = models.EmailField(blank=True, verbose_name='E-mail SIAMMFA')
+    compromisso_etica_assinado = models.BooleanField(
+        default=False,
+        verbose_name='Assinou a declaração de compromisso de tomada de conhecimento do Código de Ética e Conduta do Exército',
+    )
+    notificacao_nota_apresentacao_assinada = models.BooleanField(
+        default=False,
+        verbose_name='Assinou a Notificação de tomada de conhecimento do teor da Nota de Apresentação',
+    )
+    numero_nota_apresentacao = models.CharField(max_length=100, blank=True, verbose_name='N.º Nota')
+    registo_criminal_entregue = models.BooleanField(default=False, verbose_name='Já entregou o Registo Criminal')
+    autorizacao_rgpd = models.BooleanField(default=False, verbose_name='Autorização RGPD')
 
     def __str__(self):
         return 'CC: {}'.format(self.numero_cartao_cidadao)

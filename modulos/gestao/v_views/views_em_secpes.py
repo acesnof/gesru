@@ -5,6 +5,7 @@ from modulos.gestao.detalhe_pessoa import contexto_detalhe_pessoa, render_justic
 from modulos.administracao.views.views_ficha_individual import resposta_ficha_individual
 from django.views.decorators.http import require_GET
 from django.contrib import messages
+from django.shortcuts import redirect
 from modulos.gestao.listas_utilizadores import pesquisar_utilizadores, resposta_lista_ajax
 from modulos.pessoas.vinculadas.ordenacao import ordenar_pessoas_por_situacao
 from django.http import HttpResponseRedirect
@@ -47,6 +48,131 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError
 from django.db.models.deletion import Collector, ProtectedError
 from modulos.administracao.catalogos import CATALOGOS, obter_catalogo, criar_formulario_catalogo, valor_catalogo
+
+
+def _pessoas_em_admissoes():
+    return PessoaVinculada.objects.filter(
+        conta_administrativa=False,
+        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual='Ativo',
+        user__pessoa_vinculada_colocacao__subunidade__isnull=False,
+    )
+
+
+def _pode_consultar_admissoes(user):
+    return admin_em_secpes_pessoal(user) or admin_em_secpes_pessoal_sarg_pessoal(user)
+
+
+def _estados_admissao(dados):
+    return {campo: getattr(dados, campo, False) for campo, _ in VERIFICACOES_ADMISSAO}
+
+
+@login_required(login_url="/login/")
+@user_passes_test(_pode_consultar_admissoes, login_url='/acesso_negado/')
+@require_GET
+def em_secpes_controlo_admissoes(request):
+    pessoas = _pessoas_em_admissoes()
+    estado = request.GET.get('estado', 'incompletos')
+    if estado not in {'incompletos', 'completos', 'todos'}:
+        estado = 'incompletos'
+    completos = Q(**{f'user__pessoa_vinculada_outros_dados__{campo}': True for campo, _ in VERIFICACOES_ADMISSAO})
+    if estado == 'completos':
+        pessoas = pessoas.filter(completos)
+    elif estado == 'incompletos':
+        pessoas = pessoas.exclude(completos)
+    pessoas = pessoas.select_related(
+        'user__pessoa_vinculada_identificacao__posto_categoria_civil',
+        'user__pessoa_vinculada_identificacao__forma_prestacao_servico',
+        'user__pessoa_vinculada_identificacao__situacao_geral',
+        'user__pessoa_vinculada_carreira_qualificacao__arma_servico',
+        'user__pessoa_vinculada_colocacao__subunidade',
+        'user__pessoa_vinculada_foto',
+        'user__pessoa_vinculada_outros_dados',
+    ).order_by(F('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa').asc(nulls_last=True), 'pk')
+    linhas = [{
+        'pessoa': pessoa,
+        'verificacoes': _estados_admissao(getattr(pessoa.user, 'pessoa_vinculada_outros_dados', None)),
+    } for pessoa in pessoas]
+    return render(request, 'gestao/em/secpes/pessoal/controlo/admissoes/index.html', {
+        'linhas': linhas, 'estado': estado,
+        'verificacoes': VERIFICACOES_ADMISSAO,
+        'pode_editar': bool(admin_em_secpes_pessoal_sarg_pessoal(request.user)),
+        'form_lote': VerificacoesAdmissaoLoteForm(),
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@require_http_methods(['GET', 'POST'])
+@transaction.atomic
+def em_secpes_controlo_admissoes_editar(request, pk):
+    pessoa = get_object_or_404(_pessoas_em_admissoes().select_related('user'), pk=pk)
+    existentes = PessoaVinculadaOutrosDados.objects.filter(user_id=pessoa.user_id)
+    if request.method == 'POST':
+        dados = existentes.select_for_update().first()
+        form = VerificacoesAdmissaoForm(request.POST, instance=dados)
+        if not form.is_valid():
+            return JsonResponse({'erros': dict(form.errors)}, status=400)
+        alterados = form.changed_data
+        if alterados:
+            if dados is None:
+                dados, _ = existentes.select_for_update().get_or_create(user_id=pessoa.user_id)
+            for campo in alterados:
+                setattr(dados, campo, form.cleaned_data[campo])
+            dados.save(update_fields=alterados)
+        return JsonResponse({'estados': {pessoa.pk: _estados_admissao(dados)}})
+    return render(request, 'gestao/em/secpes/pessoal/controlo/admissoes/_editar.html', {
+        'pessoa': pessoa,
+        'form': VerificacoesAdmissaoForm(instance=existentes.first()),
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@require_POST
+@transaction.atomic
+def em_secpes_controlo_admissoes_lote(request):
+    form = VerificacoesAdmissaoLoteForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({'erros': dict(form.errors)}, status=400)
+    valores = request.POST.getlist('pessoas')
+    if not valores or any(not v.isascii() or not v.isdecimal() or len(v) > 18 for v in valores):
+        return JsonResponse({'erros': {'__all__': ['Seleciona as pessoas a editar.']}}, status=400)
+    ids = {int(v) for v in valores}
+    pessoas = list(_pessoas_em_admissoes().filter(pk__in=ids).values_list('pk', 'user_id').order_by('user_id'))
+    if len(pessoas) != len(ids):
+        return JsonResponse({'erros': {'__all__': ['A seleção mudou. Atualiza a lista e tenta novamente.']}}, status=400)
+    alteracoes = {campo: valor == 'sim' for campo, valor in form.cleaned_data.items() if valor}
+    estados = {}
+    for pk, user_id in pessoas:
+        dados, _ = PessoaVinculadaOutrosDados.objects.select_for_update().get_or_create(user_id=user_id)
+        campos = [campo for campo, valor in alteracoes.items() if getattr(dados, campo) != valor]
+        for campo in campos:
+            setattr(dados, campo, alteracoes[campo])
+        if campos:
+            dados.save(update_fields=campos)
+        estados[pk] = _estados_admissao(dados)
+    return JsonResponse({'estados': estados})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+@require_http_methods(['GET', 'POST'])
+def em_secpes_impressao_louvores(request, pk=None):
+    rascunhos = LouvorImpressao.objects.filter(criado_por=request.user)
+    louvor = get_object_or_404(rascunhos, pk=pk) if pk else LouvorImpressao(criado_por=request.user)
+    if request.method == 'POST' and request.POST.get('acao') == 'apagar':
+        if louvor.pk:
+            louvor.delete()
+        return redirect('em_secpes_impressao_louvores')
+    form = LouvorImpressaoForm(request.POST if request.method == 'POST' else None, instance=louvor)
+    if request.method == 'POST' and form.is_valid():
+        louvor = form.save()
+        return redirect('em_secpes_impressao_louvor_editar', pk=louvor.pk)
+    return render(request, 'gestao/em/secpes/impressao_louvores.html', {
+        'form': form,
+        'louvor': louvor,
+        'rascunhos': rascunhos,
+    })
 
 
 @login_required(login_url="/login/")
@@ -1321,26 +1447,9 @@ def em_secpes_dados_biograficos_identificacao_editar(request, pk=None):
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
 def em_secpes_dados_biograficos_foto_editar(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, user_id=pk)
-    pessoa_vinculada_foto = get_object_or_404(PessoaVinculadaFoto, user_id=pk)
-    form = PessoaVinculadaFotoForm(request.POST or None, request.FILES or None, instance=pessoa_vinculada_foto)
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Foto editada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={'pk': pk}))
-    context = {
-        "user": user,
-        "pessoa_vinculada": pessoa_vinculada,
-        "form": form,
-        "feriados_anuais": feriados_anuais,
-    }
+    from modulos.gestao.services.fotos_pessoal import editar_fotos_perfil
 
-    return render_secretaria(request,
-                             'gestao/comum/pessoas/edicao/dados_biograficos_foto_editar.html',
-                             context, area="em_secpes")
+    return editar_fotos_perfil(request, pk, area='em_secpes')
 
 
 # Pessoas Vinculadas - Dados Biográficos - Filiação - Editar

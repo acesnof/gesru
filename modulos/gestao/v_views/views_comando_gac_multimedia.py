@@ -4,19 +4,18 @@ from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
+from django.views.decorators.http import require_POST
 
-from modulos.gestao.forms import PessoaVinculadaFotoForm
+from modulos.gestao.services.fotos_pessoal import contexto_editor_fotos, guardar_fotos_pessoal, resposta_remover_fundo
 from modulos.permissoes import admin_comando_gac
-from modulos.pessoas.vinculadas.models import PessoaVinculada, PessoaVinculadaFoto
+from modulos.pessoas.vinculadas.models import PessoaVinculada
 
 
-def _get_foto_url(foto_field):
-    if foto_field:
-        try:
-            return foto_field.url
-        except Exception:
-            return None
-    return None
+@login_required(login_url="/login/")
+@user_passes_test(admin_comando_gac, login_url='/acesso_negado/')
+@require_POST
+def comando_gac_multimedia_fotos_remover_fundo(request):
+    return resposta_remover_fundo(request)
 
 
 @login_required(login_url="/login/")
@@ -53,8 +52,8 @@ def comando_gac_multimedia_pessoas_fotos(request):
         pessoas_lista.append({
             'id': pessoa.id,
             'pessoa': pessoa,
-            'foto_url': _get_foto_url(foto_obj.foto) if foto_obj else None,
-            'foto_lateral_url': _get_foto_url(foto_obj.foto_lateral) if foto_obj else None,
+            'foto_url': foto_obj.url_frontal if foto_obj else None,
+            'foto_lateral_url': foto_obj.url_lateral if foto_obj else None,
             'subunidade_abreviatura_interna': (
                 pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna
                 if getattr(pessoa.user, 'pessoa_vinculada_colocacao', None)
@@ -85,18 +84,9 @@ def comando_gac_multimedia_pessoas_fotos_modal(request, pessoa_id):
         pk=pessoa_id
     )
 
-    foto_obj, _ = PessoaVinculadaFoto.objects.get_or_create(user=pessoa.user)
-
-    form = PessoaVinculadaFotoForm(instance=foto_obj)
-
     html = render_to_string(
         'gestao/comando/gabinete_apoio_comandante/multimedia/modal_editar_fotos.html',
-        {
-            'pessoa': pessoa,
-            'foto_obj': foto_obj,
-            'form': form,
-        },
-        request=request
+        contexto_editor_fotos(pessoa), request=request,
     )
 
     return JsonResponse({'html': html})
@@ -109,34 +99,13 @@ def comando_gac_multimedia_pessoas_fotos_guardar(request, pessoa_id):
         return JsonResponse({'success': False, 'erro': 'Método inválido.'}, status=405)
 
     pessoa = get_object_or_404(PessoaVinculada, pk=pessoa_id)
-    foto_obj, _ = PessoaVinculadaFoto.objects.get_or_create(user=pessoa.user)
-
-    form = PessoaVinculadaFotoForm(request.POST, request.FILES, instance=foto_obj)
-
-    if form.is_valid():
-        form.save()
-
-        foto_url = _get_foto_url(foto_obj.foto)
-        foto_lateral_url = _get_foto_url(foto_obj.foto_lateral)
-
-        return JsonResponse({
-            'success': True,
-            'message': 'Fotos atualizadas com sucesso.',
-            'foto_url': foto_url,
-            'foto_lateral_url': foto_lateral_url,
-        })
-
-    html = render_to_string(
-        'gestao/comando/gabinete_apoio_comandante/multimedia/modal_editar_fotos.html',
-        {
-            'pessoa': pessoa,
-            'foto_obj': foto_obj,
-            'form': form,
-        },
-        request=request
-    )
+    form = guardar_fotos_pessoal(request, pessoa)
+    if form.errors:
+        return JsonResponse({'success': False, 'erros': dict(form.errors)}, status=400)
 
     return JsonResponse({
-        'success': False,
-        'html': html,
-    }, status=400)
+        'success': True,
+        'message': 'Fotos atualizadas com sucesso.',
+        'foto_url': form.instance.url_frontal,
+        'foto_lateral_url': form.instance.url_lateral,
+    })

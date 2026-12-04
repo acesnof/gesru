@@ -14,6 +14,7 @@ from modulos.gestao.templates_secretarias import render_secretaria
 from modulos.pessoas.vinculadas.models import (
     PessoaVinculadaCarreiraJDCondecoracoes,
     PessoaVinculadaCarreiraJDLouvores,
+    PessoaVinculadaOutrosDados,
 )
 
 
@@ -148,7 +149,9 @@ def _bloco_incompleto(pessoa, titulo):
     objeto = pessoa if relacao is None else getattr(user, relacao, None)
     if objeto is None:
         return True
-    if titulo == 'Documentos e outros dados' and not objeto.chave_movel_digital_valida:
+    if titulo == 'Documentos e outros dados' and any(
+        not item['confirmada'] for item in _verificacoes_documentos(user)
+    ):
         return True
     if titulo == 'Identificação':
         militar = getattr(getattr(objeto, 'situacao_geral', None), 'situacao_geral', '') == 'Militar'
@@ -158,6 +161,24 @@ def _bloco_incompleto(pessoa, titulo):
         # Os campos variam com a forma de prestação de serviço: basta haver algum preenchido
         return not any(getattr(objeto, c, None) for c in campos + QUALIFICACOES)
     return any(getattr(objeto, campo, None) in (None, '') for campo in campos)
+
+
+def _verificacoes_documentos(user):
+    dados = getattr(user, 'pessoa_vinculada_outros_dados', None)
+    campos = (
+        ('Assinatura/Chave Móvel Digital válida', 'chave_movel_digital_valida', ''),
+        (PessoaVinculadaOutrosDados._meta.get_field('fav_assinada').verbose_name, 'fav_assinada', 'email_siammfa'),
+        ('Declaração do Código de Ética e Conduta assinada', 'compromisso_etica_assinado', ''),
+        ('Notificação da Nota de Apresentação assinada', 'notificacao_nota_apresentacao_assinada', 'numero_nota_apresentacao'),
+        ('Registo Criminal entregue', 'registo_criminal_entregue', ''),
+        ('Autorização RGPD', 'autorizacao_rgpd', ''),
+    )
+    return [
+        {'titulo': titulo, 'confirmada': getattr(dados, campo, False),
+         'referencia': getattr(dados, referencia, '') if referencia else '',
+         'rotulo_referencia': {'email_siammfa': 'E-mail SIAMMFA', 'numero_nota_apresentacao': 'N.º Nota'}.get(referencia, '')}
+        for titulo, campo, referencia in campos
+    ]
 
 
 def contexto_detalhe_pessoa(pessoa, utilizador, ficha_url_name, *, mostrar_resumo_justica=True):
@@ -170,7 +191,7 @@ def contexto_detalhe_pessoa(pessoa, utilizador, ficha_url_name, *, mostrar_resum
     fotos = list(contexto['fotos'])
     fotografia = getattr(pessoa.user, 'pessoa_vinculada_foto', None)
     if fotografia and fotografia.foto_lateral:
-        fotos.append({'titulo': 'Fotografia lateral', 'url': fotografia.foto_lateral.url})
+        fotos.append({'titulo': 'Fotografia lateral', 'url': fotografia.url_lateral})
     secoes = []
     for secao in contexto['secoes']:
         blocos = []
@@ -189,6 +210,8 @@ def contexto_detalhe_pessoa(pessoa, utilizador, ficha_url_name, *, mostrar_resum
             )
         for bloco in blocos:
             titulo = bloco['titulo']
+            if titulo == 'Documentos e outros dados':
+                bloco['verificacoes'] = _verificacoes_documentos(pessoa.user)
             bloco['incompleto'] = _bloco_incompleto(pessoa, titulo)
             if titulo not in EDICOES or (titulo == 'Formação académica' and area != 'em_secpes'):
                 continue

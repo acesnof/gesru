@@ -22,9 +22,6 @@ def render_secretaria(request, template, context, *, area):
                 form[nome] for campo in ("cmd_seccmd", "pel1", "pel2", "pel3")
                 if (nome := f"{prefixo}_{campo}") in form.fields
             ]
-        if template.endswith("dados_biograficos_foto_editar.html"):
-            for campo in contexto["form"].fields.values():
-                campo.widget.template_name = "gestao/comum/pessoas/edicao/_widget_foto.html"
         contexto["fragmento_edicao"] = template
         template = (
             "gestao/comum/pessoas/edicao/_fragmento.html"

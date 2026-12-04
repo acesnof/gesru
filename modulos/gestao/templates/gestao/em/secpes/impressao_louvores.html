@@ -1,0 +1,122 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-PT">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Impressão Louvores</title>
+    <link rel="icon" href="{% static 'img/icones/favicon.ico' %}">
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/vendors.min.css' %}">
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/app.min.css' %}">
+    <link rel="stylesheet" href="{% static 'gestao/css/impressao_louvores.css' %}?v=18">
+    <script defer src="{% static 'gestao/js/impressao_louvores.js' %}?v=14"></script>
+</head>
+<body>
+    <header class="louvor-barra">
+        <div class="louvor-acoes mb-2">
+            <h1 class="h5 mb-0 me-2">Impressão Louvores</h1>
+            <a class="btn btn-light btn-sm" href="{% url 'em_secpes_impressao_louvores' %}">Novo rascunho</a>
+            <label class="visually-hidden" for="louvor-rascunhos">Louvores guardados</label>
+            <select id="louvor-rascunhos" class="form-select form-select-sm">
+                <option value="">Louvores guardados</option>
+                {% for rascunho in rascunhos %}
+                    <option value="{% url 'em_secpes_impressao_louvor_editar' rascunho.pk %}" {% if louvor.pk == rascunho.pk %}selected{% endif %}>{{ rascunho }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" form="louvor-form" class="btn btn-primary btn-sm">Guardar rascunho</button>
+            <button type="submit" form="louvor-apagar" class="btn {% if louvor.pk %}btn-soft-danger{% else %}btn-light{% endif %} btn-sm" {% if not louvor.pk %}disabled{% endif %}>Apagar rascunho</button>
+            <button id="louvor-repor-vista" type="button" class="btn btn-light btn-sm ms-auto" disabled>Repor vista</button>
+            <button id="louvor-imprimir" type="button" class="btn btn-light btn-sm" disabled><i class="ti ti-printer me-1" aria-hidden="true"></i>Imprimir/PDF</button>
+        </div>
+        {% if louvor.pk %}
+            <form id="louvor-apagar" method="post" hidden>
+                {% csrf_token %}
+                <input type="hidden" name="acao" value="apagar">
+            </form>
+        {% endif %}
+        <form id="louvor-form" method="post">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            <div class="louvor-controlos">
+                <fieldset class="louvor-grupo">
+                    <legend>Louvor e publicação</legend>
+                    <div class="louvor-campos louvor-campos-publicacao">
+                        {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.titulo only %}
+                        {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.data_louvor only %}
+                        <div class="louvor-linha-completa louvor-campos louvor-campos-ordem-servico">
+                            {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.ordem_servico only %}
+                            {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.tamanho_ordem_servico only %}
+                        </div>
+                    </div>
+                </fieldset>
+                <fieldset class="louvor-grupo">
+                    <legend>Assinatura</legend>
+                    <div class="louvor-campos louvor-campos-assinatura">
+                        <div class="louvor-linha-completa">
+                            {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.nome_signatario only %}
+                        </div>
+                        {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.posto_signatario only %}
+                        {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.funcao_signatario only %}
+                        {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.tamanho_assinatura only %}
+                    </div>
+                </fieldset>
+                <fieldset class="louvor-grupo">
+                    <legend>Formatação e páginas</legend>
+                    <div class="louvor-campos louvor-campos-formato">
+                        <div class="louvor-campo-fonte">
+                            <label class="form-label mb-1" for="louvor-fontes">Tipo de letra</label>
+                            <select class="form-select form-select-sm" id="louvor-fontes">
+                                <option>Monotype Corsiva</option>
+                                <option>Arial</option>
+                                <option>Times New Roman</option>
+                                <option>Calibri</option>
+                                <option>Cambria</option>
+                                <option>Georgia</option>
+                                <option value="">Outra fonte…</option>
+                            </select>
+                            <div id="louvor-fonte-personalizada" class="mt-2">
+                                {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.fonte only %}
+                            </div>
+                            <button type="button" class="btn btn-link btn-sm p-0" id="louvor-carregar-fontes">Carregar fontes do Windows</button>
+                            <small id="louvor-estado-fontes" class="d-block" role="status"></small>
+                        </div>
+                        <div class="louvor-estilo">
+                            {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.italico only %}
+                        </div>
+                        {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.tamanho_letra only %}
+                        {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.espacamento only %}
+                        {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.avanco only %}
+                        {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.paginas only %}
+                    </div>
+                </fieldset>
+            </div>
+            <details class="mt-2" {% if form.cabecalho_instituicao.errors or form.cabecalho_unidade.errors or form.cabecalho_titulo.errors %}open{% endif %}>
+                <summary>Cabeçalho do diploma</summary>
+                <div class="louvor-campos louvor-campos-cabecalho mt-2">
+                    {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.cabecalho_instituicao only %}
+                    {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.cabecalho_unidade only %}
+                    {% include 'gestao/em/secpes/_campo_louvor.html' with campo=form.cabecalho_titulo only %}
+                </div>
+            </details>
+            <details class="mt-2" {% if not louvor.pk or form.texto.errors %}open{% endif %}>
+                <summary>{{ form.texto.label }}</summary>
+                <div class="d-flex align-items-center gap-2 my-2">
+                    <button id="louvor-negrito" class="btn btn-light btn-sm fw-bold" type="button" aria-controls="{{ form.texto.id_for_label }}">Negrito</button>
+                    <small>Seleciona o texto e aplica negrito. A formatação aparece na pré-visualização.</small>
+                </div>
+                <div>{{ form.texto }}{{ form.texto.errors }}</div>
+            </details>
+        </form>
+        <div id="louvor-estado" class="mt-2" role="status" aria-live="polite"></div>
+    </header>
+    <main id="louvor-visor" tabindex="0" aria-label="Pré-visualização do louvor. Usa a roda do rato para o zoom e arrasta para mover a folha.">
+        <div id="louvor-paginas"></div>
+    </main>
+    <template id="louvor-folha">
+        <article class="louvor-folha">
+            <img class="louvor-fundo" src="{% static 'img/secpes/bg_louvor.png.png' %}" alt="">
+            <div class="louvor-corpo"></div>
+        </article>
+    </template>
+</body>
+</html>

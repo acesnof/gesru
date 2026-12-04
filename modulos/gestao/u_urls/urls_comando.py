@@ -13,6 +13,7 @@ urlpatterns = [
     path('comando/gac/eventos/', views_comando_gac.comando_gac_eventos, name='comando_gac_eventos'),
     path('comando/gac/eventos/<int:pk>/', views_comando_gac.comando_gac_evento, name='comando_gac_evento'),
     path('comando/gac/multimedia/pessoas_fotos/', views_comando_gac_multimedia.comando_gac_multimedia_pessoas_fotos, name='comando_gac_multimedia_pessoas_fotos'),
+    path('comando/gac/multimedia/pessoas_fotos/remover_fundo/', views_comando_gac_multimedia.comando_gac_multimedia_fotos_remover_fundo, name='comando_gac_multimedia_fotos_remover_fundo'),
     path('comando/gac/multimedia/pessoas_fotos/<int:pessoa_id>/guardar/', views_comando_gac_multimedia.comando_gac_multimedia_pessoas_fotos_guardar, name='comando_gac_multimedia_pessoas_fotos_guardar'),
     path('comando/gac/multimedia/pessoas_fotos/<int:pessoa_id>/modal/', views_comando_gac_multimedia.comando_gac_multimedia_pessoas_fotos_modal, name='comando_gac_multimedia_pessoas_fotos_modal'),
     path('comando/secr_cmd/consultas/ultimo_contrato/', views_comando_seccmd.comando_secr_cmd_consultas_ultimo_contrato, name='comando_secr_cmd_consultas_ultimo_contrato'),
