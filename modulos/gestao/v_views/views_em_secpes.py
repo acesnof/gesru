@@ -158,11 +158,14 @@ def em_secpes_controlo_admissoes_lote(request):
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 @require_http_methods(['GET', 'POST'])
 def em_secpes_impressao_louvores(request, pk=None):
-    rascunhos = LouvorImpressao.objects.filter(criado_por=request.user)
+    rascunhos = LouvorImpressao.objects.all()
     louvor = get_object_or_404(rascunhos, pk=pk) if pk else LouvorImpressao(criado_por=request.user)
+    pode_apagar = bool(louvor.pk and louvor.criado_por_id == request.user.pk)
     if request.method == 'POST' and request.POST.get('acao') == 'apagar':
-        if louvor.pk:
-            louvor.delete()
+        if not pode_apagar:
+            from django.core.exceptions import PermissionDenied
+            raise PermissionDenied
+        louvor.delete()
         return redirect('em_secpes_impressao_louvores')
     form = LouvorImpressaoForm(request.POST if request.method == 'POST' else None, instance=louvor)
     if request.method == 'POST' and form.is_valid():
@@ -172,6 +175,7 @@ def em_secpes_impressao_louvores(request, pk=None):
         'form': form,
         'louvor': louvor,
         'rascunhos': rascunhos,
+        'pode_apagar': pode_apagar,
     })
 
 
@@ -6839,14 +6843,10 @@ def _foto_urls(pessoa: PessoaVinculada) -> dict:
       pessoa.user.pessoa_vinculada_foto.foto
     """
     foto_obj = getattr(pessoa.user, "pessoa_vinculada_foto", None)
-    foto_url = ""
-    foto_lateral_url = ""
-    if foto_obj:
-        if foto_obj.foto:
-            foto_url = foto_obj.foto.url
-        if foto_obj.foto_lateral:
-            foto_lateral_url = foto_obj.foto_lateral.url
-    return {"foto_url": foto_url, "foto_lateral_url": foto_lateral_url}
+    return {
+        "foto_url": foto_obj.url_frontal if foto_obj else "",
+        "foto_lateral_url": foto_obj.url_lateral if foto_obj else "",
+    }
 
 
 def _infracoes_qs(pessoa: PessoaVinculada, incluir_arquivadas: bool):
