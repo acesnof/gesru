@@ -17,6 +17,7 @@ urlpatterns = [
     path('em/seclog/logistica/', views_em_seclog_logistica.em_seclog_logistica_dashboard, name='em_seclog_logistica_dashboard'),
     path('em/seclog/reabastecimento/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_dashboard, name='em_seclog_reabastecimento_dashboard'),
     path('em/seclog/reabastecimento/deposito/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_deposito, name='em_seclog_reabastecimento_deposito'),
+    path('em/seclog/reabastecimento/deposito/estatistica/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_deposito_estatistica, name='em_seclog_reabastecimento_deposito_estatistica'),
     path('em/seclog/reabastecimento/deposito/entradas/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_deposito_entradas, name='em_seclog_reabastecimento_deposito_entradas'),
     path('em/seclog/reabastecimento/deposito/entradas/<int:pk>/apagar/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_deposito_entradas_apagar, name='em_seclog_reabastecimento_deposito_entradas_apagar'),
     path('em/seclog/reabastecimento/deposito/entradas/<int:pk>/editar/', views_em_seclog_reabastecimento.em_seclog_reabastecimento_deposito_entradas_editar, name='em_seclog_reabastecimento_deposito_entradas_editar'),

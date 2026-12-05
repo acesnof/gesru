@@ -1,0 +1,548 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+{% block content %}
+    <style>
+        #estatistica-grafico .apexcharts-tooltip {
+            background-color: #243447 !important;
+            border-color: #3d5065 !important;
+            color: #fff;
+        }
+        #estatistica-grafico .apexcharts-tooltip .apexcharts-tooltip-title {
+            background-color: #304255 !important;
+            border-bottom-color: #3d5065 !important;
+            color: inherit;
+        }
+        #estatistica-entidades-lista {
+            width: max-content;
+            min-width: 20%;
+            max-width: 100%;
+        }
+        .estatistica-filtros {
+            --estatistica-altura-controlo: 2rem;
+        }
+        .estatistica-filtros :is(.form-control, .form-select, .input-group-text, .btn),
+        .estatistica-filtros .select2-container--default .select2-selection--single {
+            min-height: var(--estatistica-altura-controlo);
+            font-size: .8125rem;
+        }
+        .estatistica-filtros :is(.btn, .input-group-text) {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .estatistica-filtros .select2-container--default .select2-selection--single {
+            display: flex;
+            align-items: center;
+            background-color: var(--ins-body-bg);
+            border-color: var(--ins-border-color);
+            border-radius: var(--ins-border-radius-sm);
+        }
+        .estatistica-filtros .select2-container--default .select2-selection__rendered {
+            color: var(--ins-body-color);
+            line-height: normal;
+        }
+        .estatistica-filtros .select2-container--default .select2-selection__arrow {
+            height: calc(var(--estatistica-altura-controlo) - 2px);
+        }
+        .estatistica-filtros .select2-container--default.select2-container--disabled .select2-selection--single {
+            background-color: var(--ins-secondary-bg);
+        }
+        .estatistica-filtros .select2-container--default:is(.select2-container--focus, .select2-container--open) .select2-selection--single {
+            border-color: var(--ins-primary);
+        }
+        .estatistica-filtros .estatistica-periodo .form-control {
+            min-width: 0;
+        }
+        .estatistica-top-nome {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            overflow: hidden;
+            overflow-wrap: anywhere;
+        }
+        .estatistica-top-item.btn {
+            color: var(--ins-body-color);
+            font-size: .75rem;
+            line-height: 1.3;
+        }
+        .estatistica-ranking {
+            --estatistica-ranking-rgb: var(--ins-primary-rgb);
+            background-color: rgba(var(--estatistica-ranking-rgb), .045);
+        }
+        .estatistica-ranking-entidade_top {
+            --estatistica-ranking-rgb: var(--ins-info-rgb);
+        }
+        .estatistica-ranking .list-group-item {
+            background-color: transparent;
+        }
+        .estatistica-top-item.btn:is(:hover, :focus-visible, [aria-current]) {
+            background-color: rgba(var(--estatistica-ranking-rgb), .14);
+            color: var(--ins-body-color);
+        }
+        .estatistica-grafico-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 1rem;
+        }
+        .estatistica-resumo-integrado {
+            border-top: 1px solid var(--ins-border-color);
+            padding-top: .75rem;
+            font-size: .75rem;
+        }
+        .estatistica-titulo-lateral {
+            font-size: .8125rem;
+        }
+        .estatistica-indicador-valor {
+            font-size: .875rem;
+        }
+        @media (min-width: 576px) and (max-width: 1199.98px) {
+            .estatistica-indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (min-width: 1200px) {
+            .estatistica-top-coluna { flex: 0 0 12.5rem; }
+            .estatistica-grafico-layout { grid-template-columns: minmax(0, 1fr) 10.5rem; }
+            .estatistica-resumo-integrado {
+                border-top: 0;
+                border-inline-start: 1px solid var(--ins-border-color);
+                padding: 0 0 0 .75rem;
+            }
+        }
+        @media (min-width: 576px) {
+            .estatistica-filtros .estatistica-periodo .form-control {
+                width: 7rem;
+            }
+        }
+    </style>
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
+        {% include 'gestao/em/seclog/reabastecimento/deposito/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">REABASTECIMENTO</h4>
+                <nav aria-label="Percurso da página">
+                    <ol class="breadcrumb m-0 py-0">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        {% if pode_gerir_reabastecimento %}
+                            <li class="breadcrumb-item">Estado Maior</li>
+                            <li class="breadcrumb-item">Secção Logística</li>
+                            <li class="breadcrumb-item"><a href="{% url 'em_seclog_reabastecimento_deposito' %}">Depósito</a></li>
+                        {% elif dashboard_comando %}
+                            <li class="breadcrumb-item">Comando</li>
+                            <li class="breadcrumb-item"><a href="{% url dashboard_comando %}">Dashboard</a></li>
+                        {% endif %}
+                        <li class="breadcrumb-item active" aria-current="page">Estatística</li>
+                    </ol>
+                </nav>
+            </div>
+            <div class="container-fluid">
+                {% if pode_gerir_reabastecimento %}
+                    {% include 'gestao/em/seclog/reabastecimento/_navegacao.html' with pagina='estatistica' %}
+                {% endif %}
+                <section class="card" aria-labelledby="estatistica-titulo">
+                    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <h2 id="estatistica-titulo" class="card-title h5 mb-0">Estatística de saídas do depósito</h2>
+                        <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                            {% if pontos %}
+                                <button type="button" class="btn btn-light btn-sm" id="estatistica-imprimir" disabled>
+                                    <i class="ti ti-printer me-1" aria-hidden="true"></i>Imprimir / Exportar
+                                </button>
+                            {% endif %}
+                            {% if not erro_periodo %}
+                                <button type="button" class="btn btn-light btn-sm" data-bs-toggle="collapse" data-bs-target="#estatistica-top-painel" aria-controls="estatistica-top-painel" aria-expanded="{% if mostrar_top %}true{% else %}false{% endif %}">
+                                    <i class="ti ti-trophy me-1" aria-hidden="true"></i>Top 5
+                                </button>
+                            {% endif %}
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Tipo de gráfico">
+                                <input type="radio" class="btn-check" form="estatistica-filtros" name="tipo_grafico" id="estatistica-linhas" value="line"{% if not grafico_barras %} checked{% endif %}>
+                                <label class="btn btn-outline-primary" for="estatistica-linhas"><i class="ti ti-chart-line me-1" aria-hidden="true"></i>Linhas</label>
+                                <input type="radio" class="btn-check" form="estatistica-filtros" name="tipo_grafico" id="estatistica-barras" value="bar"{% if grafico_barras %} checked{% endif %}>
+                                <label class="btn btn-outline-primary" for="estatistica-barras"><i class="ti ti-chart-bar me-1" aria-hidden="true"></i>Barras</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p id="estatistica-imprimir-erro" class="alert alert-danger py-2" role="alert" hidden></p>
+                        <form method="get" id="estatistica-filtros" class="estatistica-filtros row g-2 align-items-end mb-3">
+                            <div class="col-12 col-sm-6 col-xl-3">
+                                <label for="estatistica-requisicao" class="form-label">Material (Requisição)</label>
+                                <select id="estatistica-requisicao" name="material_requisicao" class="form-select form-select-sm">
+                                    <option value="">Todos os materiais</option>
+                                    {% for material in materiais_requisicao %}
+                                        <option value="{{ material.pk }}"{% if material.pk|stringformat:'s' == requisicao_id %} selected{% endif %}>{{ material }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-6 col-xl-3">
+                                <label for="estatistica-deposito" class="form-label">Material (Depósito)</label>
+                                <select id="estatistica-deposito" name="material_deposito" class="form-select form-select-sm"{% if not opcoes_deposito %} disabled{% endif %}>
+                                    <option value="">Todos os materiais associados</option>
+                                    {% for opcao in opcoes_deposito %}
+                                        <option value="{{ opcao.id }}"{% if opcao.id == deposito_id %} selected{% endif %}>{{ opcao.nome }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-auto">
+                                <div class="form-label">Período</div>
+                                <div class="estatistica-periodo input-group input-group-sm">
+                                    <label for="estatistica-inicio" class="input-group-text">De</label>
+                                    <input type="date" id="estatistica-inicio" name="data_inicial" class="form-control" value="{{ data_inicial|date:'Y-m-d' }}" required>
+                                    <label for="estatistica-fim" class="input-group-text">a</label>
+                                    <input type="date" id="estatistica-fim" name="data_final" class="form-control" value="{{ data_final|date:'Y-m-d' }}" required>
+                                </div>
+                            </div>
+                            <div class="col-auto d-flex flex-wrap gap-2">
+                                <button type="submit" class="btn btn-soft-primary btn-sm"><i class="ti ti-filter me-1" aria-hidden="true"></i>Filtrar</button>
+                                <a href="{% url 'em_seclog_reabastecimento_deposito_estatistica' %}" class="btn btn-light btn-sm"><i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar filtros</a>
+                                <button type="button" class="btn btn-light btn-sm gap-1" data-bs-toggle="collapse" data-bs-target="#estatistica-filtros-entidades" aria-controls="estatistica-filtros-entidades" aria-expanded="false">
+                                    <i class="ti ti-users" aria-hidden="true"></i>Entidades{% if entidades_selecionadas %} <span class="badge bg-primary-subtle text-primary">{{ entidades_selecionadas|length }}</span>{% endif %}
+                                </button>
+                            </div>
+                            <div id="estatistica-filtros-entidades" class="col-12 collapse">
+                                <div class="border rounded p-3">
+                                    <label for="estatistica-filtro-entidade" class="form-label">Entidades requisitantes</label>
+                                    <div class="d-flex flex-wrap align-items-start gap-2">
+                                        <div class="flex-grow-1">
+                                            <select id="estatistica-filtro-entidade" class="form-select form-select-sm" name="entidade" multiple>
+                                                {% for pk, nome in entidades_disponiveis.items %}
+                                                    <option value="{{ pk }}"{% if pk in entidades_selecionadas %} selected{% endif %}>{{ nome }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        {% if entidades_selecionadas %}
+                                            <button type="submit" name="limpar_entidade" value="1" class="btn btn-light btn-sm">Limpar entidades</button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+
+                        <div class="row g-3">
+                            <div class="col-12 col-xl" style="min-width: 0;">
+                                {% if pontos %}
+                                    <div class="estatistica-grafico-layout border rounded p-3">
+                                        <div class="estatistica-grafico-conteudo">
+                                            <h3 class="h6 mb-2">{% if entidades_selecionadas %}Saídas por dia e entidade{% else %}Total de saídas por dia{% endif %}</h3>
+                                            <div id="estatistica-grafico" class="apex-charts" data-inicio="{{ data_inicial|date:'Y-m-d' }}" data-fim="{{ data_final|date:'Y-m-d' }}"></div>
+                                            <div aria-live="polite">
+                                                <p id="estatistica-entidades-ajuda" class="small text-muted mb-0">Clique num ponto ou numa barra para ver as saídas por entidade.</p>
+                                                <section id="estatistica-entidades" class="border-top mt-2 pt-3" aria-labelledby="estatistica-entidades-titulo" hidden>
+                                                    <h4 id="estatistica-entidades-titulo" class="h6 mb-2"></h4>
+                                                    <ul id="estatistica-entidades-lista" class="list-group"></ul>
+                                                </section>
+                                            </div>
+                                        </div>
+                                        <section class="estatistica-resumo-integrado" aria-labelledby="estatistica-resumo">
+                                            <h3 id="estatistica-resumo" class="estatistica-titulo-lateral mb-1"><i class="ti ti-list-details text-primary me-1" aria-hidden="true"></i>Resumo do período</h3>
+                                            <p class="text-body-secondary mb-2">{{ data_inicial|date:'d/m/Y' }} a {{ data_final|date:'d/m/Y' }}</p>
+                                            <dl class="estatistica-indicadores d-grid gap-2 mb-0">
+                                                <div class="bg-light border rounded p-2">
+                                                    <dt class="text-body-secondary">Total de saídas</dt>
+                                                    <dd class="estatistica-indicador-valor fw-semibold mb-0">{{ resumo.total|floatformat:'0g' }}</dd>
+                                                    {% if resumo.valor_total != None %}
+                                                        <dd class="text-body-secondary mb-0">{{ resumo.valor_total|floatformat:'2g' }} € com IVA</dd>
+                                                    {% endif %}
+                                                    {% if resumo.quantidade_sem_preco %}
+                                                        <dd class="text-body-secondary mb-0">{{ resumo.quantidade_sem_preco|floatformat:'0g' }} sem preço</dd>
+                                                    {% endif %}
+                                                </div>
+                                                <div class="bg-light border rounded p-2">
+                                                    <dt class="text-body-secondary">Média por dia</dt>
+                                                    <dd class="estatistica-indicador-valor fw-semibold mb-0">{{ resumo.media_diaria|floatformat:'2g' }}</dd>
+                                                    <dd class="text-body-secondary mb-0">Inclui dias sem saídas</dd>
+                                                </div>
+                                                <div class="bg-light border rounded p-2">
+                                                    <dt class="text-body-secondary">Dias com saídas</dt>
+                                                    <dd class="estatistica-indicador-valor fw-semibold mb-0">{{ resumo.dias_com_saidas|floatformat:'0g' }}</dd>
+                                                </div>
+                                                <div class="bg-light border rounded p-2">
+                                                    <dt class="text-body-secondary">Pico diário</dt>
+                                                    <dd class="estatistica-indicador-valor fw-semibold mb-0">{{ resumo.pico|floatformat:'0g' }}</dd>
+                                                    <dd class="text-body-secondary mb-0">{{ resumo.data_pico|date:'d/m/Y' }}</dd>
+                                                </div>
+                                                <div class="bg-light border rounded p-2">
+                                                    <dt class="text-body-secondary">Entidade que mais recebeu</dt>
+                                                    {% if resumo.entidade_principal %}
+                                                        <dd class="estatistica-indicador-valor fw-semibold text-break mb-0">{{ resumo.entidade_principal }}</dd>
+                                                        <dd class="text-body-secondary mb-0">{{ resumo.quantidade_entidade_principal|floatformat:'0g' }}</dd>
+                                                    {% else %}
+                                                        <dd class="text-body-secondary mb-0">Sem entidade associada</dd>
+                                                    {% endif %}
+                                                </div>
+                                            </dl>
+                                        </section>
+                                    </div>
+                                    {{ pontos|json_script:'estatistica-pontos' }}
+                                    {{ entidades_selecionadas|json_script:'estatistica-entidades-selecionadas' }}
+                                {% else %}
+                                    <div class="border rounded p-3">
+                                        {% if erro_periodo %}
+                                            <p class="text-danger mb-0" role="alert">{{ erro_periodo }}</p>
+                                        {% else %}
+                                            <p class="text-muted mb-0">Sem saídas para os filtros selecionados.</p>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            {% if not erro_periodo %}
+                                <aside id="estatistica-top-painel" class="col-12 estatistica-top-coluna collapse{% if mostrar_top %} show{% endif %}">
+                                    <div class="d-grid gap-2">
+                                        {% for ranking in rankings %}
+                                            <section class="estatistica-ranking estatistica-ranking-{{ ranking.campo }} border rounded overflow-hidden" aria-labelledby="estatistica-{{ ranking.campo }}">
+                                                <h3 id="estatistica-{{ ranking.campo }}" class="estatistica-titulo-lateral px-3 pt-2 mb-2"><i class="ti ti-trophy text-primary me-1" aria-hidden="true"></i>{{ ranking.titulo }}</h3>
+                                                {% if ranking.itens %}
+                                                    <ol class="list-group list-group-flush mb-0">
+                                                        {% for item in ranking.itens %}
+                                                            {% firstof item.nome item.nome_completo 'Sem designação' as nome_item %}
+                                                            <li class="list-group-item p-0">
+                                                                <button type="submit" form="estatistica-filtros" formnovalidate name="{{ ranking.campo }}" value="{{ item.item_id }}" title="{{ nome_item }}" class="estatistica-top-item btn rounded-0 border-0 w-100 px-3 py-2 d-flex align-items-center gap-2 text-start"{% if item.item_id|stringformat:'s' in ranking.selecionados %} aria-current="true"{% endif %}>
+                                                                    <span class="estatistica-top-nome me-auto">{{ nome_item }}</span>
+                                                                    <span class="fw-semibold text-nowrap">{{ item.quantidade|floatformat:'0g' }}</span>
+                                                                </button>
+                                                            </li>
+                                                        {% endfor %}
+                                                    </ol>
+                                                {% elif ranking.campo == 'entidade_top' and not requisicao_id %}
+                                                    <p class="small text-muted px-3 pb-3 mb-0">Selecione um material para ver as entidades.</p>
+                                                {% else %}
+                                                    <p class="small text-muted px-3 pb-3 mb-0">Sem saídas no período.</p>
+                                                {% endif %}
+                                            </section>
+                                        {% endfor %}
+                                    </div>
+                                </aside>
+                            {% endif %}
+                        </div>
+                    </div>
+                </section>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+    {% if pontos %}
+        {% include 'gestao/em/seclog/reabastecimento/deposito/_estatistica_impressao.html' %}
+    {% endif %}
+    {{ materiais_por_requisicao|json_script:'estatistica-materiais' }}
+    {% if pontos %}
+        <script src="{% static 'templates/inspinia_410/assets/plugins/apexcharts/apexcharts.min.js' %}" defer></script>
+    {% endif %}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const requisicao = document.getElementById('estatistica-requisicao');
+            const deposito = document.getElementById('estatistica-deposito');
+            const materiais = JSON.parse(document.getElementById('estatistica-materiais').textContent);
+            $(requisicao).select2({width: '100%'}).on('change', () => {
+                const opcoes = materiais[requisicao.value] || [];
+                deposito.replaceChildren(new Option('Todos os materiais associados', ''));
+                opcoes.forEach(({id, nome}) => deposito.add(new Option(nome, id)));
+                deposito.disabled = opcoes.length === 0;
+                $(deposito).trigger('change.select2');
+            });
+            $(deposito).select2({width: '100%'});
+            $('#estatistica-filtro-entidade').select2({width: '100%', placeholder: 'Todas as entidades'});
+
+            const inicio = document.getElementById('estatistica-inicio');
+            const fim = document.getElementById('estatistica-fim');
+            GesruCalendario.inicializar([inicio, fim], {disableMobile: true});
+            function atualizarPeriodo() {
+                inicio._flatpickr.set('maxDate', fim._flatpickr.selectedDates[0]);
+                fim._flatpickr.set('minDate', inicio._flatpickr.selectedDates[0]);
+            }
+            inicio.addEventListener('change', atualizarPeriodo);
+            fim.addEventListener('change', atualizarPeriodo);
+            atualizarPeriodo();
+
+            const grafico = document.getElementById('estatistica-grafico');
+            if (!grafico) return;
+            const pontos = JSON.parse(document.getElementById('estatistica-pontos').textContent);
+            const entidades = JSON.parse(document.getElementById('estatistica-entidades-selecionadas').textContent);
+            const valoresPorDia = pontos.map(ponto => ({
+                x: Date.parse(ponto.x + 'T12:00:00Z'),
+                total: ponto.y,
+                porEntidade: new Map(ponto.entidades.map(({id, quantidade}) => [id, quantidade]))
+            }));
+            const series = Object.entries(entidades).map(([id, nome]) => ({
+                name: nome,
+                data: valoresPorDia.map(({x, porEntidade}) => ({x, y: porEntidade.get(id) ?? 0}))
+            }));
+            if (!series.length) {
+                series.push({
+                    name: 'Quantidade de saída',
+                    data: valoresPorDia.map(({x, total}) => ({x, y: total}))
+                });
+            }
+            const quantidade = new Intl.NumberFormat('pt-PT');
+            const data = new Intl.DateTimeFormat('pt-PT', {timeZone: 'UTC'});
+            const dataEixo = new Intl.DateTimeFormat('pt-PT', {day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC'});
+            const estilos = getComputedStyle(grafico);
+
+            const detalheEntidades = document.getElementById('estatistica-entidades');
+            const tituloEntidades = document.getElementById('estatistica-entidades-titulo');
+            const listaEntidades = document.getElementById('estatistica-entidades-lista');
+            const ajudaEntidades = document.getElementById('estatistica-entidades-ajuda');
+            function mostrarEntidades(_evento, _grafico, selecao) {
+                const ponto = pontos[selecao.dataPointIndex];
+                if (!ponto) return;
+                tituloEntidades.textContent = 'Saídas por entidade em ' + data.format(Date.parse(ponto.x));
+                listaEntidades.replaceChildren(...ponto.entidades.map(entidade => {
+                    const item = document.createElement('li');
+                    item.className = 'list-group-item d-flex align-items-center justify-content-between gap-2';
+                    const nome = document.createElement('span');
+                    nome.className = 'text-break';
+                    nome.textContent = entidade.nome;
+                    const valor = document.createElement('strong');
+                    valor.className = 'text-nowrap';
+                    valor.textContent = quantidade.format(entidade.quantidade);
+                    item.append(nome, valor);
+                    return item;
+                }));
+                ajudaEntidades.hidden = true;
+                detalheEntidades.hidden = false;
+            }
+
+            const tiposGrafico = document.querySelectorAll('input[name="tipo_grafico"]');
+            const periodoCompleto = {
+                min: Date.parse(grafico.dataset.inicio + 'T00:00:00Z'),
+                max: Date.parse(grafico.dataset.fim + 'T23:59:59Z')
+            };
+            let periodoVisivel = periodoCompleto;
+            function guardarVista(_grafico, {xaxis}) {
+                if (Number.isFinite(xaxis?.min) && Number.isFinite(xaxis?.max)) {
+                    periodoVisivel = {min: xaxis.min, max: xaxis.max};
+                }
+            }
+            function opcoesTipoGrafico(tipo) {
+                const linhas = tipo === 'line';
+                return {
+                    chart: {type: linhas ? 'area' : 'bar'},
+                    stroke: {curve: 'smooth', width: linhas ? 2 : 0},
+                    fill: {type: 'solid', opacity: linhas ? 0.16 : 1},
+                    markers: {size: linhas ? 3 : 0, strokeWidth: 1.5}
+                };
+            }
+            const tipoSelecionado = () => document.querySelector('input[name="tipo_grafico"]:checked').value;
+            const tipoInicial = opcoesTipoGrafico(tipoSelecionado());
+            const opcoesGrafico = {
+                ...tipoInicial,
+                chart: {
+                    ...tipoInicial.chart, height: 380, fontFamily: estilos.fontFamily, foreColor: estilos.color,
+                    animations: {enabled: false},
+                    events: {
+                        dataPointSelection: mostrarEntidades,
+                        zoomed: guardarVista,
+                        scrolled: guardarVista,
+                        beforeResetZoom() {
+                            periodoVisivel = periodoCompleto;
+                            return {xaxis: periodoCompleto};
+                        }
+                    },
+                    zoom: {enabled: true, type: 'x', allowMouseWheelZoom: false},
+                    toolbar: {
+                        show: true,
+                        autoSelected: 'zoom',
+                        tools: {download: false, selection: false, zoom: true, zoomin: true, zoomout: true, pan: true, reset: true}
+                    }
+                },
+                series,
+                colors: [estilos.getPropertyValue('--ins-primary').trim() || '#1ab394',
+                    '#4478d1', '#dc8a28', '#8a60c0', '#dc5a76', '#5a8397', '#9d7539', '#547842'],
+                legend: {show: series.length > 1, position: 'top'},
+                dataLabels: {enabled: false},
+                plotOptions: {bar: {borderRadius: 3, columnWidth: '55%'}},
+                grid: {borderColor: estilos.getPropertyValue('--ins-border-color').trim()},
+                xaxis: {
+                    type: 'datetime',
+                    ...periodoCompleto,
+                    labels: {formatter: (_, timestamp) => dataEixo.format(timestamp)}
+                },
+                yaxis: {min: 0, decimalsInFloat: 0, labels: {formatter: valor => quantidade.format(valor)}},
+                tooltip: {
+                    theme: 'dark',
+                    shared: false,
+                    intersect: true,
+                    x: {formatter: valor => data.format(valor)},
+                    y: {formatter: valor => quantidade.format(valor)}
+                }
+            };
+            let instanciaGrafico = new ApexCharts(grafico, opcoesGrafico);
+            const botaoImprimir = document.getElementById('estatistica-imprimir');
+            const erroImpressao = document.getElementById('estatistica-imprimir-erro');
+            const graficoImpressao = document.getElementById('estatistica-impressao-grafico');
+            const vistaImpressao = document.getElementById('estatistica-impressao-vista');
+            const detalheImpressao = document.getElementById('estatistica-impressao-detalhe');
+            const folhaImpressao = graficoImpressao.closest('.estatistica-impressao');
+            botaoImprimir.addEventListener('click', async () => {
+                botaoImprimir.disabled = true;
+                erroImpressao.hidden = true;
+                const tipo = opcoesTipoGrafico(tipoSelecionado());
+                const tituloOriginal = document.title;
+                const relatorio = new ApexCharts(graficoImpressao, {
+                    ...opcoesGrafico,
+                    ...tipo,
+                    chart: {
+                        ...tipo.chart, height: 300, fontFamily: estilos.fontFamily, foreColor: '#475f6e',
+                        animations: {enabled: false}, toolbar: {show: false}, zoom: {enabled: false},
+                        redrawOnParentResize: false, redrawOnWindowResize: false
+                    },
+                    grid: {borderColor: '#d5e0e5'},
+                    xaxis: {...opcoesGrafico.xaxis, ...periodoVisivel},
+                    tooltip: {enabled: false}
+                });
+                function terminarImpressao() {
+                    window.removeEventListener('afterprint', terminarImpressao);
+                    document.body.classList.remove('estatistica-a-imprimir');
+                    folhaImpressao.setAttribute('aria-hidden', 'true');
+                    document.title = tituloOriginal;
+                    relatorio.destroy();
+                    botaoImprimir.disabled = false;
+                }
+                try {
+                    vistaImpressao.hidden = periodoVisivel === periodoCompleto;
+                    if (!vistaImpressao.hidden) {
+                        vistaImpressao.textContent = 'Vista do gráfico de ' + data.format(periodoVisivel.min)
+                            + ' a ' + data.format(periodoVisivel.max);
+                    }
+                    detalheImpressao.hidden = detalheEntidades.hidden;
+                    if (!detalheImpressao.hidden) {
+                        detalheImpressao.querySelector('h2').textContent = tituloEntidades.textContent;
+                        detalheImpressao.querySelector('ul').replaceChildren(...Array.from(listaEntidades.children, item => {
+                            const copia = item.cloneNode(true);
+                            copia.removeAttribute('class');
+                            return copia;
+                        }));
+                    }
+                    await document.fonts.ready;
+                    await relatorio.render();
+                    document.title = 'Estatística de saídas do depósito';
+                    folhaImpressao.removeAttribute('aria-hidden');
+                    document.body.classList.add('estatistica-a-imprimir');
+                    window.addEventListener('afterprint', terminarImpressao, {once: true});
+                    window.print();
+                } catch {
+                    terminarImpressao();
+                    erroImpressao.textContent = 'Não foi possível preparar a impressão. Tente novamente.';
+                    erroImpressao.hidden = false;
+                }
+            });
+            let renderizacao = instanciaGrafico.render().then(() => {
+                botaoImprimir.disabled = false;
+            });
+            let tipoVisivel = tipoSelecionado();
+            tiposGrafico.forEach(campo => campo.addEventListener('change', () => {
+                renderizacao = renderizacao.then(() => {
+                    const tipo = tipoSelecionado();
+                    if (tipo === tipoVisivel) return;
+                    const opcoesTipo = opcoesTipoGrafico(tipo);
+                    instanciaGrafico.destroy();
+                    instanciaGrafico = new ApexCharts(grafico, {
+                        ...opcoesGrafico,
+                        ...opcoesTipo,
+                        chart: {...opcoesGrafico.chart, ...opcoesTipo.chart},
+                        xaxis: {...opcoesGrafico.xaxis, ...periodoVisivel}
+                    });
+                    tipoVisivel = tipo;
+                    return instanciaGrafico.render();
+                });
+            }));
+        });
+    </script>
+{% endblock content %}

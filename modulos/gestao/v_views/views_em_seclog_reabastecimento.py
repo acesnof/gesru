@@ -7,6 +7,8 @@ from django.shortcuts import get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.forms import *
 from modulos.permissoes import (
+    acesso_estatistica_deposito,
+    admin_comando_cmdt,
     admin_em_seclog_reabastecimento,
     admin_requisicoes_administracao,
 )
@@ -15,7 +17,7 @@ from datetime import date
 from modulos.gestao.models import *
 from calendar import monthrange
 from collections import defaultdict
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.shortcuts import render
 from operator import itemgetter
 from django.http import JsonResponse
@@ -23,6 +25,8 @@ from modulos.gestao.v_views.views_em_seclog_financeira import _seclog_modal_form
 from modulos.gestao.models import EntidadeRequisitante
 from django.db.models import Count
 from django.utils import timezone
+from django.utils.dateparse import parse_date
+from django.db.models.functions import TruncDate
 
 
 def get_niveis_aprovacao(request):
@@ -66,30 +70,26 @@ def em_seclog_reabastecimento_deposito(request):
         if data_final < data_inicial:  # período invertido (ex.: URL manual): troca as datas
             data_inicial, data_final = data_final, data_inicial
 
-    depositos = Deposito.objects.all().order_by('material__material_requisicao__tipo', 'material__material_requisicao__designacao')
+    queryset_depositos = Deposito.objects.select_related('material__material_requisicao').order_by(
+        'material__material_requisicao__tipo', 'material__material_requisicao__designacao'
+    )
     if tipos_selecionados:
-        depositos = depositos.filter(material__material_requisicao__tipo__in=tipos_selecionados)
+        queryset_depositos = queryset_depositos.filter(material__material_requisicao__tipo__in=tipos_selecionados)
     entidades_requisitantes = EntidadeRequisitante.objects.filter(Q(ativa=True))
     nr_entidades_requisitantes = entidades_requisitantes.count()
 
+    saidas_periodo = Saidas.objects.filter(data_saida__date__range=(data_inicial, data_final))
     saidas_por_entidade = defaultdict(dict)
-
-    for deposito in depositos:
-        for entidade in entidades_requisitantes:
-            total_saidas_entidade = \
-                Saidas.objects.filter(material=deposito.material, requisicao__entidade_requisitante=entidade,
-                                      data_saida__range=[data_inicial, data_final]).aggregate(
-                    total_saidas=Sum('quantidade_saida'))['total_saidas'] or 0
-            saidas_por_entidade[deposito.material.id][entidade.id] = total_saidas_entidade
+    totais_por_entidade = saidas_periodo.filter(
+        material_id__in=queryset_depositos.order_by().values('material_id'),
+        requisicao__entidade_requisitante__in=entidades_requisitantes,
+    ).order_by().values('material_id', 'requisicao__entidade_requisitante_id').annotate(
+        total=Sum('quantidade_saida'),
+    )
+    for total in totais_por_entidade:
+        saidas_por_entidade[total['material_id']][total['requisicao__entidade_requisitante_id']] = total['total']
 
     depositos = []
-    queryset_depositos = Deposito.objects.all().order_by(
-        'material__material_requisicao__tipo', 'material__material_requisicao__designacao'
-    )
-
-    # Filtrar pelos tipos de material, se aplicável
-    if tipos_selecionados:
-        queryset_depositos = queryset_depositos.filter(material__material_requisicao__tipo__in=tipos_selecionados)
 
     for deposito in queryset_depositos:
         if (not deposito.material.data_adicao or deposito.material.data_adicao <= data_final) and (
@@ -99,9 +99,8 @@ def em_seclog_reabastecimento_deposito(request):
                 data_entrada__range=[data_inicial, data_final]
             ).aggregate(total_entradas=Sum('quantidade_entrada'))['total_entradas'] or 0
 
-            total_saidas = Saidas.objects.filter(
-                material=deposito.material,
-                data_saida__range=[data_inicial, data_final]
+            total_saidas = saidas_periodo.filter(
+                material_id=deposito.material_id,
             ).aggregate(total_saidas=Sum('quantidade_saida'))['total_saidas'] or 0
 
             total_entradas_ate_data_inicial = Entradas.objects.filter(
@@ -111,7 +110,7 @@ def em_seclog_reabastecimento_deposito(request):
 
             total_saidas_ate_data_inicial = Saidas.objects.filter(
                 material=deposito.material,
-                data_saida__lt=data_inicial
+                data_saida__date__lt=data_inicial
             ).aggregate(total_saidas=Sum('quantidade_saida'))['total_saidas'] or 0
 
             existencias_ate_data_inicial = total_entradas_ate_data_inicial - total_saidas_ate_data_inicial
@@ -135,6 +134,7 @@ def em_seclog_reabastecimento_deposito(request):
         existencias_finais = deposito.existencias_finais
         agrupado_por_tipo[tipo_designacao].append({
             'deposito': deposito,
+            'saidas_por_entidade': saidas_por_entidade.get(deposito.material_id, {}),
             'existencias_finais': existencias_finais,
             'valor_total_mercadoria': deposito.valor_total_mercadoria,
         })
@@ -158,12 +158,182 @@ def em_seclog_reabastecimento_deposito(request):
         'data_final': data_final,
         'entidades_requisitantes': entidades_requisitantes,
         'nr_entidades_requisitantes': nr_entidades_requisitantes,
-        'saidas_por_entidade': saidas_por_entidade,
         'tipos_selecionados': tipos_selecionados,
         'tipos_disponiveis': tipos_disponiveis,
     }
 
     return render(request, 'gestao/em/seclog/reabastecimento/deposito/index.html', context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(acesso_estatistica_deposito, login_url='/acesso_negado/')
+def em_seclog_reabastecimento_deposito_estatistica(request):
+    hoje = timezone.localdate()
+    inicio_ano = hoje.replace(month=1, day=1)
+    erro_periodo = ''
+    try:
+        data_inicial = parse_date(request.GET.get('data_inicial') or inicio_ano.isoformat())
+        data_final = parse_date(request.GET.get('data_final') or hoje.isoformat())
+    except ValueError:
+        data_inicial = data_final = None
+    if data_inicial is None or data_final is None:
+        erro_periodo = 'Introduza datas válidas para o período.'
+        data_inicial, data_final = inicio_ano, hoje
+    elif data_final < data_inicial:
+        erro_periodo = 'A data final deve ser igual ou posterior à data inicial.'
+        data_inicial, data_final = inicio_ano, hoje
+
+    materiais_por_requisicao = defaultdict(list)
+    requisicao_por_material = {}
+    materiais = Material.objects.filter(material_requisicao__isnull=False).order_by('designacao', 'pk')
+    for material in materiais:
+        material_id = str(material.pk)
+        material_requisicao_id = str(material.material_requisicao_id)
+        requisicao_por_material[material_id] = material_requisicao_id
+        materiais_por_requisicao[material_requisicao_id].append({
+            'id': material_id,
+            'nome': str(material),
+        })
+
+    materiais_requisicao = MaterialRequisicao.objects.filter(
+        pk__in=materiais.order_by().values('material_requisicao_id'),
+    ).order_by('tipo', 'designacao', 'pk')
+    requisicao_id = request.GET.get('material_requisicao', '')
+    deposito_id = request.GET.get('material_deposito', '')
+    material_top_id = request.GET.get('material_top', '')
+    entidade_top_id = request.GET.get('entidade_top', '')
+    entidades_disponiveis = {
+        str(entidade.pk): entidade.abreviatura or entidade.nome or f'Entidade {entidade.pk}'
+        for entidade in EntidadeRequisitante.objects.order_by('abreviatura', 'nome', 'pk')
+    }
+    entidades_pedidas = [entidade_top_id] if entidade_top_id else request.GET.getlist('entidade')
+    entidades_selecionadas = {
+        pk: entidades_disponiveis[pk] for pk in dict.fromkeys(entidades_pedidas)
+        if pk in entidades_disponiveis
+    }
+    if request.GET.get('limpar_entidade'):
+        entidades_selecionadas = {}
+
+    if material_top_id in requisicao_por_material:
+        requisicao_id = requisicao_por_material[material_top_id]
+        deposito_id = material_top_id
+
+    opcoes_deposito = materiais_por_requisicao.get(requisicao_id, [])
+    deposito_ids = [opcao['id'] for opcao in opcoes_deposito]
+    if deposito_id not in deposito_ids:
+        deposito_id = ''
+
+    pontos = []
+    resumo = None
+    top_materiais = []
+    top_entidades = []
+    saidas_periodo = Saidas.objects.annotate(dia=TruncDate('data_saida')).filter(
+        dia__range=(data_inicial, data_final),
+    )
+    if not erro_periodo:
+        top_materiais = list(saidas_periodo.filter(
+            material__material_requisicao__isnull=False,
+        ).values(item_id=F('material_id'), nome=F('material__designacao')).annotate(
+            quantidade=Sum('quantidade_saida'),
+        ).filter(quantidade__gt=0).order_by('-quantidade', 'nome', 'item_id')[:5])
+        saidas_material = saidas_periodo
+        if deposito_ids:
+            saidas_material = saidas_periodo.filter(
+                material_id__in=[deposito_id] if deposito_id else deposito_ids,
+            )
+            top_entidades = list(saidas_material.filter(
+                requisicao__entidade_requisitante__isnull=False,
+            ).values(
+                item_id=F('requisicao__entidade_requisitante_id'),
+                nome=F('requisicao__entidade_requisitante__abreviatura'),
+                nome_completo=F('requisicao__entidade_requisitante__nome'),
+            ).annotate(quantidade=Sum('quantidade_saida')).filter(
+                quantidade__gt=0,
+            ).order_by('-quantidade', 'nome', 'item_id')[:5])
+
+        saidas = saidas_material
+        if entidades_selecionadas:
+            saidas = saidas.filter(requisicao__entidade_requisitante_id__in=entidades_selecionadas)
+        saidas = saidas.values('dia', 'requisicao__entidade_requisitante_id').annotate(
+            quantidade=Sum('quantidade_saida'),
+            valor=Sum(F('quantidade_saida') * F('material__valor_com_iva')),
+            quantidade_sem_preco=Sum('quantidade_saida', filter=Q(material__valor_com_iva__isnull=True)),
+        ).order_by(
+            'dia', '-quantidade', 'requisicao__entidade_requisitante_id',
+        )
+        pontos_por_dia = {}
+        totais_por_entidade = defaultdict(int)
+        valor_total = None
+        quantidade_sem_preco = 0
+        for saida in saidas:
+            dia = saida['dia'].isoformat()
+            ponto = pontos_por_dia.setdefault(dia, {'x': dia, 'y': 0, 'entidades': []})
+            ponto['y'] += saida['quantidade']
+            if saida['valor'] is not None:
+                valor_total = (valor_total or 0) + saida['valor']
+            quantidade_sem_preco += saida['quantidade_sem_preco'] or 0
+            entidade_id = str(saida['requisicao__entidade_requisitante_id'] or '')
+            if entidade_id:
+                totais_por_entidade[entidade_id] += saida['quantidade']
+            ponto['entidades'].append({
+                'id': entidade_id,
+                'nome': entidades_disponiveis.get(entidade_id, 'Sem entidade associada'),
+                'quantidade': saida['quantidade'],
+            })
+        pontos = list(pontos_por_dia.values())
+        if pontos:
+            total_saidas = sum(ponto['y'] for ponto in pontos)
+            pico = max(pontos, key=itemgetter('y'))
+            entidade_principal = min(
+                totais_por_entidade,
+                key=lambda pk: (-totais_por_entidade[pk], entidades_disponiveis.get(pk, '').casefold(), pk),
+                default=None,
+            )
+            resumo = {
+                'total': total_saidas,
+                'valor_total': valor_total,
+                'quantidade_sem_preco': quantidade_sem_preco,
+                'media_diaria': total_saidas / ((data_final - data_inicial).days + 1),
+                'dias_com_saidas': sum(ponto['y'] > 0 for ponto in pontos),
+                'pico': pico['y'],
+                'data_pico': date.fromisoformat(pico['x']),
+                'entidade_principal': entidades_disponiveis.get(entidade_principal),
+                'quantidade_entidade_principal': totais_por_entidade.get(entidade_principal),
+            }
+
+    pode_gerir_reabastecimento = admin_em_seclog_reabastecimento(request.user).exists()
+    dashboard_comando = ''
+    if not pode_gerir_reabastecimento:
+        dashboard_comando = (
+            'comando_cmdt_dashboard' if admin_comando_cmdt(request.user).exists() else 'comando_2cmdt_dashboard'
+        )
+
+    return render(request, 'gestao/em/seclog/reabastecimento/deposito/estatistica.html', {
+        'pode_gerir_reabastecimento': pode_gerir_reabastecimento,
+        'dashboard_comando': dashboard_comando,
+        'data_inicial': data_inicial,
+        'data_final': data_final,
+        'erro_periodo': erro_periodo,
+        'materiais_requisicao': materiais_requisicao,
+        'requisicao_id': requisicao_id if deposito_ids else '',
+        'materiais_por_requisicao': dict(materiais_por_requisicao),
+        'opcoes_deposito': opcoes_deposito,
+        'deposito_id': deposito_id,
+        'grafico_barras': request.GET.get('tipo_grafico') == 'bar',
+        'entidades_disponiveis': entidades_disponiveis,
+        'entidades_selecionadas': entidades_selecionadas,
+        'rankings': [
+            {'titulo': 'Top 5 Saídas', 'campo': 'material_top', 'itens': top_materiais, 'selecionados': [deposito_id]},
+            {'titulo': 'Top 5 Entidades', 'campo': 'entidade_top', 'itens': top_entidades,
+             'selecionados': entidades_selecionadas},
+        ],
+        'mostrar_top': bool(
+            (material_top_id and material_top_id == deposito_id)
+            or entidade_top_id in entidades_selecionadas
+        ),
+        'pontos': pontos,
+        'resumo': resumo,
+    })
 
 
 @login_required(login_url="/login/")

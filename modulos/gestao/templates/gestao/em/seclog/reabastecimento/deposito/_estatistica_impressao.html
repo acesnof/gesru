@@ -1,0 +1,160 @@
+<style>
+    .estatistica-impressao {
+        position: fixed;
+        top: 0;
+        left: -300vw;
+        width: 273mm;
+        visibility: hidden;
+        box-sizing: border-box;
+        background: #fff;
+        color: #172b3a;
+        font: 10pt/1.35 var(--ins-font-sans-serif, Arial, sans-serif);
+    }
+    .estatistica-impressao-cabecalho {
+        padding: 3mm 0 4mm;
+        border-top: 1.4mm solid #13836e;
+        border-bottom: 1px solid #d5e0e5;
+    }
+    .estatistica-impressao-marca {
+        margin: 0 0 1.5mm;
+        color: #146b5d;
+        font-weight: 700;
+    }
+    .estatistica-impressao h1 {
+        margin: 0 0 1mm;
+        font-size: 22pt;
+        color: #172b3a;
+    }
+    .estatistica-impressao h2 {
+        margin: 0;
+        font-size: 11pt;
+        color: #172b3a;
+    }
+    .estatistica-impressao-cabecalho p:last-child,
+    .estatistica-impressao-filtros p {
+        margin: 0;
+        color: #475f6e;
+    }
+    .estatistica-impressao-filtros {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1mm 5mm;
+        padding: 3mm 0;
+        font-size: 9pt;
+    }
+    .estatistica-impressao-indicadores {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 3mm;
+        margin: 0 0 4mm;
+    }
+    .estatistica-impressao-indicadores div {
+        border: 1px solid #d5e0e5;
+        border-radius: 2mm;
+        padding: 2.5mm 3mm;
+        background: #f3f8f7;
+    }
+    .estatistica-impressao-indicadores dt { color: #475f6e; font-size: 9pt; }
+    .estatistica-impressao-indicadores dd { margin: 0; font-size: 14pt; font-weight: 700; }
+    .estatistica-impressao-indicadores small { color: #475f6e; font-size: 8pt; font-weight: 400; }
+    .estatistica-impressao-grafico {
+        border: 1px solid #d5e0e5;
+        border-radius: 2mm;
+        padding: 3mm;
+        break-inside: avoid;
+    }
+    #estatistica-impressao-grafico :is(.apexcharts-xaxis, .apexcharts-yaxis) text {
+        fill: #475f6e;
+    }
+    #estatistica-impressao-grafico .apexcharts-legend-text {
+        color: #334b5b !important;
+    }
+    #estatistica-impressao-vista {
+        margin: 0;
+        color: #475f6e;
+        font-size: 9pt;
+    }
+    .estatistica-impressao-detalhe { margin-top: 3mm; }
+    .estatistica-impressao-detalhe h2 { break-after: avoid; }
+    .estatistica-impressao-detalhe ul {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0 3mm;
+        margin: 1mm 0 0;
+        padding: 0;
+        list-style: none;
+        font-size: 9pt;
+    }
+    .estatistica-impressao-detalhe li {
+        display: flex;
+        justify-content: space-between;
+        gap: 3mm;
+        border-bottom: 1px solid #d5e0e5;
+        padding: 1mm 0;
+        break-inside: avoid;
+    }
+    @media print {
+        @page { size: A4 landscape; margin: 12mm; }
+        body.estatistica-a-imprimir > :not(.estatistica-impressao) { display: none !important; }
+        body.estatistica-a-imprimir { margin: 0; background: #fff; }
+        body.estatistica-a-imprimir > .estatistica-impressao {
+            position: static;
+            visibility: visible;
+            print-color-adjust: exact;
+            -webkit-print-color-adjust: exact;
+        }
+    }
+</style>
+
+<article class="estatistica-impressao" aria-labelledby="estatistica-impressao-titulo" aria-hidden="true">
+    <header class="estatistica-impressao-cabecalho">
+        <p class="estatistica-impressao-marca">GesRUD · Reabastecimento</p>
+        <h1 id="estatistica-impressao-titulo">Estatística de saídas do depósito</h1>
+        <p>Período de {{ data_inicial|date:'d/m/Y' }} a {{ data_final|date:'d/m/Y' }}</p>
+    </header>
+    <div class="estatistica-impressao-filtros">
+        <p>
+            <strong>Material (Requisição)</strong>
+            {% if requisicao_id %}
+                {% for material in materiais_requisicao %}
+                    {% if material.pk|stringformat:'s' == requisicao_id %}{{ material }}{% endif %}
+                {% endfor %}
+            {% else %}
+                Todos
+            {% endif %}
+        </p>
+        {% if deposito_id %}
+            <p>
+                <strong>Material (Depósito)</strong>
+                {% for opcao in opcoes_deposito %}
+                    {% if opcao.id == deposito_id %}{{ opcao.nome }}{% endif %}
+                {% endfor %}
+            </p>
+        {% endif %}
+        <p><strong>Entidades</strong> {% if entidades_selecionadas %}{{ entidades_selecionadas.values|join:', ' }}{% else %}Todas{% endif %}</p>
+    </div>
+    <dl class="estatistica-impressao-indicadores">
+        <div>
+            <dt>Total de saídas</dt>
+            <dd>{{ resumo.total|floatformat:'0g' }}</dd>
+            {% if resumo.valor_total != None %}
+                <dd><small>{{ resumo.valor_total|floatformat:'2g' }} € com IVA</small></dd>
+            {% endif %}
+            {% if resumo.quantidade_sem_preco %}
+                <dd><small>{{ resumo.quantidade_sem_preco|floatformat:'0g' }} sem preço</small></dd>
+            {% endif %}
+        </div>
+        <div><dt>Média por dia</dt><dd>{{ resumo.media_diaria|floatformat:'2g' }}</dd></div>
+        <div><dt>Dias com saídas</dt><dd>{{ resumo.dias_com_saidas|floatformat:'0g' }}</dd></div>
+        <div><dt>Pico diário</dt><dd>{{ resumo.pico|floatformat:'0g' }} <small>· {{ resumo.data_pico|date:'d/m/Y' }}</small></dd></div>
+    </dl>
+    <section class="estatistica-impressao-grafico">
+        <h2>Quantidades de saída por dia</h2>
+        <p id="estatistica-impressao-vista" hidden></p>
+        <div id="estatistica-impressao-grafico"></div>
+    </section>
+    <section id="estatistica-impressao-detalhe" class="estatistica-impressao-detalhe" hidden>
+        <h2></h2>
+        <ul></ul>
+    </section>
+</article>

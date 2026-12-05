@@ -93,7 +93,7 @@
                                 </thead>
                                 <tbody>
                                 {% for saida in saidas %}
-                                    <tr>
+                                    <tr data-data="{{ saida.data_saida|date:'Y-m-d' }}">
                                         <td>{{ saida.entidade_requisitante }}</td>
                                         <td>{{ saida.data_saida|date:'d/m/Y' }}</td>
                                         <td>{{ saida.material.material_requisicao.tipo }}</td>
@@ -132,14 +132,28 @@
                 allowClear: true // Permite limpar a seleção
             });
             // Inicializar o datetimepicker nos campos de data
-            GesruCalendario.inicializar('#filtro_data_inicial, #filtro_data_final', {dateFormat: 'd/m/Y'});
+            GesruCalendario.inicializar('#filtro_data_inicial, #filtro_data_final', {
+                dateFormat: 'd/m/Y',
+                disableMobile: true
+            });
+            const camposData = document.querySelectorAll('#filtro_data_inicial, #filtro_data_final');
+            const [calendarioInicio, calendarioFim] = Array.from(camposData, campo => campo._flatpickr);
+            function atualizarLimitesDatas() {
+                calendarioInicio.set('maxDate', calendarioFim.selectedDates[0]);
+                calendarioFim.set('minDate', calendarioInicio.selectedDates[0]);
+            }
+            function dataSelecionada(campo) {
+                const calendario = campo._flatpickr;
+                const data = calendario?.selectedDates[0];
+                return data ? calendario.formatDate(data, 'Y-m-d') : '';
+            }
             // Função para preencher as opções de filtro com valores únicos da tabela
             function preencherOpcoesFiltro() {
                 const entidadeSet = new Set();
                 const tipoSet = new Set();
                 const materialSet = new Set();
                 const designacaoSet = new Set();
-                document.querySelectorAll('#tabela_deposito_entidades tbody tr').forEach(function (row) {
+                document.querySelectorAll('#tabela_deposito_entidades tbody tr[data-data]').forEach(function (row) {
                     entidadeSet.add(row.querySelector('td:nth-child(1)').textContent.trim());
                     tipoSet.add(row.querySelector('td:nth-child(3)').textContent.trim());
                     materialSet.add(row.querySelector('td:nth-child(4)').textContent.trim());
@@ -168,14 +182,13 @@
             // Função para aplicar filtros com intervalo de datas
             function aplicarFiltros() {
                 const entidadeFiltro = $('#filtroEntidade').val();
-                const dataInicio = $('#filtro_data_inicial').val();
-                const dataFim = $('#filtro_data_final').val();
+                const [dataInicio, dataFim] = Array.from(camposData, dataSelecionada);
                 const tipoFiltro = $('#filtroTipo').val();
                 const materialFiltro = $('#filtroMaterial').val();
                 const designacaoFiltro = $('#filtroDesignacao').val();
-                document.querySelectorAll('#tabela_deposito_entidades tbody tr').forEach(function (row) {
+                document.querySelectorAll('#tabela_deposito_entidades tbody tr[data-data]').forEach(function (row) {
                     const entidade = row.querySelector('td:nth-child(1)').textContent.trim();
-                    const dataSaida = row.querySelector('td:nth-child(2)').textContent.trim();
+                    const data = row.dataset.data;
                     const tipo = row.querySelector('td:nth-child(3)').textContent.trim();
                     const material = row.querySelector('td:nth-child(4)').textContent.trim();
                     const designacao = row.querySelector('td:nth-child(5)').textContent.trim();
@@ -184,14 +197,8 @@
                     // Filtro por entidade
                     if (entidadeFiltro.length && !entidadeFiltro.includes(entidade)) exibir = false;
                     // Filtro por intervalo de datas
-                    if (dataInicio || dataFim) {
-                        const dataFormatada = moment(dataSaida, 'DD/MM/YYYY');
-                        const dataInicioFormatada = dataInicio ? moment(dataInicio, 'DD/MM/YYYY') : null;
-                        const dataFimFormatada = dataFim ? moment(dataFim, 'DD/MM/YYYY') : null;
-                        if ((dataInicioFormatada && dataFormatada.isBefore(dataInicioFormatada)) ||
-                            (dataFimFormatada && dataFormatada.isAfter(dataFimFormatada))) {
-                            exibir = false;
-                        }
+                    if ((dataInicio || dataFim) && (!data || (dataInicio && data < dataInicio) || (dataFim && data > dataFim))) {
+                        exibir = false;
                     }
                     // Filtros adicionais (tipo, material, designacao)
                     if (tipoFiltro.length && !tipoFiltro.includes(tipo)) exibir = false;
@@ -202,10 +209,15 @@
                 calcularTotais(); // Atualizar totais com base nos filtros aplicados
             }
             // Adicionar eventos de mudança nos filtros
-            $('.select2, #filtro_data_inicial, #filtro_data_final').on('change', aplicarFiltros);
+            $('.select2').on('change', aplicarFiltros);
+            camposData.forEach(campo => campo.addEventListener('change', () => {
+                atualizarLimitesDatas();
+                aplicarFiltros();
+            }));
             document.getElementById('sub-limpar').addEventListener('click', () => {
                 $('.select2').val(null).trigger('change.select2');
                 ['#filtro_data_inicial', '#filtro_data_final'].forEach(sel => { const c = document.querySelector(sel); if (c._flatpickr) c._flatpickr.clear(); else c.value = ''; });
+                atualizarLimitesDatas();
                 aplicarFiltros();
             });
             // Função de cálculo de totais (já existente, sem alteração)
@@ -216,7 +228,7 @@
             let totalQuantidade = 0;
             let totalValorMercadoria = 0;
             // Selecionar todas as linhas visíveis do corpo da tabela
-            const rows = document.querySelectorAll('#tabela_deposito_entidades tbody tr');
+            const rows = document.querySelectorAll('#tabela_deposito_entidades tbody tr[data-data]');
             rows.forEach(function (row) {
                 if (row.style.display !== 'none') { // Somente linhas visíveis
                     // Extrair e limpar o valor da coluna "Quantidade Saída" (7ª coluna)

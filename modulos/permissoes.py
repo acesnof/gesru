@@ -179,6 +179,14 @@ def admin_em_seclog_reabastecimento(user):
     return user.groups.filter(name__in=['ADMIN Administradores', 'EM SecLog Reabastecimento'])
 
 
+def acesso_estatistica_deposito(user):
+    return (
+        admin_em_seclog_reabastecimento(user).exists()
+        or admin_comando_cmdt(user).exists()
+        or admin_comando_2cmdt(user).exists()
+    )
+
+
 def admin_em_secform(user):
     return user.groups.filter(name__in=['ADMIN Administradores', 'EM Secção de Formação'])
 
