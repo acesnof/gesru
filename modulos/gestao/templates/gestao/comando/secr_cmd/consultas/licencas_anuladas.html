@@ -1,0 +1,90 @@
+{% extends 'gestao/comando/layout.html' %}
+
+{% block content %}
+    <style>
+        .licencas-pesquisa { flex: 1 1 38rem; min-width: 0; }
+        .licencas-pesquisa .unidade-campo-pesquisa { flex: 0 1 24rem; min-width: min(100%, 12rem); }
+        .licencas-pesquisa .licencas-estado { flex: 0 1 15rem; width: 15rem; max-width: 100%; }
+    </style>
+    <div class="wrapper comando-layout unidade-layout unidade-acoes-coerentes">
+        {% include 'gestao/comando/secr_cmd/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            {% include 'titulo_pagina.html' with titulo_pagina='Licenças Anuladas' %}
+            <div class="container-fluid">
+                {% for message in messages %}
+                    <div class="alert {% if message.tags == 'success' %}alert-success{% else %}alert-info{% endif %}" role="status">{{ message }}</div>
+                {% endfor %}
+                <p id="licencas-pesquisa-erro" class="alert alert-warning py-2" role="alert" hidden>Não foi possível atualizar a pesquisa. Tenta novamente.</p>
+                <div id="licencas-tabelas">
+                    {% include 'gestao/comando/secr_cmd/consultas/_tabelas_licencas_anuladas.html' %}
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+    <script>
+        (() => {
+            const tabelas = document.getElementById('licencas-tabelas');
+            const aviso = document.getElementById('licencas-pesquisa-erro');
+            let espera;
+            let pedido;
+
+            async function pesquisar(formulario) {
+                clearTimeout(espera);
+                pedido?.abort();
+                const controlador = new AbortController();
+                pedido = controlador;
+                const url = new URL(formulario.action);
+                url.search = new URLSearchParams(new FormData(formulario)).toString();
+                aviso.hidden = true;
+                tabelas.setAttribute('aria-busy', 'true');
+                try {
+                    const resposta = await fetch(url, {
+                        headers: {'X-Requested-With': 'XMLHttpRequest'},
+                        signal: controlador.signal
+                    });
+                    if (resposta.redirected) {
+                        window.location.assign(resposta.url);
+                        return;
+                    }
+                    if (!resposta.ok) throw new Error();
+                    const html = await resposta.text();
+                    if (controlador.signal.aborted) return;
+
+                    const foco = document.activeElement;
+                    const campo = formulario.contains(foco) ? foco.name : '';
+                    const selecao = campo && foco.type === 'text' ? [foco.selectionStart, foco.selectionEnd] : null;
+                    tabelas.innerHTML = html;
+                    history.replaceState(history.state, '', url);
+                    if (campo) {
+                        const atualizado = document.getElementById(url.hash.slice(1))
+                            ?.querySelector('[data-pesquisa-licencas]')?.elements.namedItem(campo);
+                        atualizado?.focus({preventScroll: true});
+                        if (selecao && atualizado) atualizado.setSelectionRange(...selecao);
+                    }
+                } catch (erro) {
+                    if (erro.name !== 'AbortError') aviso.hidden = false;
+                } finally {
+                    if (pedido === controlador) {
+                        tabelas.removeAttribute('aria-busy');
+                        pedido = null;
+                    }
+                }
+            }
+
+            tabelas.addEventListener('input', evento => {
+                const campo = evento.target;
+                if (!campo.matches('[data-pesquisa-licencas] input[type="text"]')) return;
+                clearTimeout(espera);
+                pedido?.abort();
+                espera = setTimeout(() => pesquisar(campo.form), 250);
+            });
+            tabelas.addEventListener('submit', evento => {
+                if (!evento.target.matches('[data-pesquisa-licencas]')) return;
+                evento.preventDefault();
+                pesquisar(evento.target);
+            });
+        })();
+    </script>
+{% endblock content %}

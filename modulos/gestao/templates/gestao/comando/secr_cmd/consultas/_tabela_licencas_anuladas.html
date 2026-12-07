@@ -1,0 +1,160 @@
+<section id="{{ tabela_id }}" class="card mb-3" aria-labelledby="{{ tabela_id }}-titulo" style="scroll-margin-top: 5rem;">
+    <div class="card-header">
+        <h2 class="card-title h5 mb-0" id="{{ tabela_id }}-titulo">{{ titulo }}{% if destaque_titulo %} <strong class="text-danger fw-bold">{{ destaque_titulo }}</strong> {{ complemento_titulo }}{% endif %}</h2>
+    </div>
+    <div class="card-body py-3">
+        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+            <form method="get" action="#{{ tabela_id }}" class="licencas-pesquisa d-flex flex-wrap align-items-center gap-2" data-pesquisa-licencas>
+                {% for nome, valor in tabela.preservar %}<input type="hidden" name="{{ nome }}" value="{{ valor }}">{% endfor %}
+                {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_nome=tabela.campo_pesquisa pesquisa_valor=tabela.pesquisa %}
+                {% if not reativacao %}
+                    <div class="input-group input-group-sm licencas-estado">
+                        <label class="input-group-text" for="estado-anuladas">Estado</label>
+                        <select class="form-select form-select-sm" id="estado-anuladas" name="estado_anuladas" onchange="this.form.requestSubmit()">
+                            <option value="nao_tratadas"{% if tabela.estado == 'nao_tratadas' %} selected{% endif %}>Não registadas</option>
+                            <option value="tratadas"{% if tabela.estado == 'tratadas' %} selected{% endif %}>Registadas</option>
+                            <option value="todas"{% if tabela.estado == 'todas' %} selected{% endif %}>Todas</option>
+                        </select>
+                    </div>
+                {% endif %}
+                <button type="submit" class="btn btn-soft-primary btn-sm">Pesquisar</button>
+                <a href="{{ tabela.limpar_url }}" class="btn btn-light btn-sm">
+                    <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
+                </a>
+                <output class="bg-light text-body rounded px-2 py-1" role="status">{{ tabela.pagina.paginator.count }} registo{{ tabela.pagina.paginator.count|pluralize }}</output>
+            </form>
+            {% if tabela.pendentes %}
+                <form method="post" class="ms-lg-auto"
+                      action="{% url 'comando_secr_cmd_licencas_anuladas_tratar_todas' %}{% if tabela.querystring %}?{{ tabela.querystring }}{% endif %}"
+                      data-confirmacao="Registar {{ tabela.pendentes }} anulaç{{ tabela.pendentes|pluralize:'ão,ões' }}{% if tabela.pesquisa %} nesta pesquisa{% endif %}, incluindo os das outras páginas?"
+                      onsubmit="return window.confirm(this.dataset.confirmacao)">
+                    {% csrf_token %}
+                    <button class="btn btn-soft-primary btn-sm" type="submit">
+                        <i class="ti ti-checks me-1" aria-hidden="true"></i>Registar todas ({{ tabela.pendentes }})
+                    </button>
+                </form>
+            {% endif %}
+            {% if tabela.registadas %}
+                <form method="post" class="{% if not tabela.pendentes %}ms-lg-auto{% endif %}"
+                      action="{% url 'comando_secr_cmd_licencas_anuladas_tratar_todas' %}{% if tabela.querystring %}?{{ tabela.querystring }}{% endif %}"
+                      data-confirmacao="Reativar {{ tabela.registadas }} alerta{{ tabela.registadas|pluralize }}{% if tabela.pesquisa %} nesta pesquisa{% endif %}, incluindo os das outras páginas?"
+                      onsubmit="return window.confirm(this.dataset.confirmacao)">
+                    {% csrf_token %}
+                    <button class="btn btn-soft-warning btn-sm" type="submit" name="acao" value="reativar_alertas">
+                        <i class="ti ti-bell me-1" aria-hidden="true"></i>Reativar alertas ({{ tabela.registadas }})
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0" aria-labelledby="{{ tabela_id }}-titulo">
+            <thead class="table-light">
+                <tr>
+                    <th scope="col">Identificação</th>
+                    <th scope="col">Licença</th>
+                    <th scope="col">Início</th>
+                    <th scope="col">Fim</th>
+                    <th scope="col" class="text-center">Dias</th>
+                    <th scope="col">Motivo da anulação</th>
+                    <th scope="col"{% if not reativacao %} aria-sort="descending"{% endif %}>Anulação</th>
+                    {% if reativacao %}
+                        <th scope="col">Registo da anulação</th>
+                        <th scope="col" aria-sort="descending">Reativada em</th>
+                    {% endif %}
+                    <th scope="col" class="text-end">Secretaria</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for registo in tabela.pagina %}
+                    {% with licenca=registo.licenca %}
+                        <tr data-registo>
+                            <td><strong>{{ licenca.user.pessoa_vinculada.nim_posto_forma_arma_nome_completo|default:licenca.user.username }}</strong></td>
+                            <td>
+                                <span class="fw-semibold">N.º {{ licenca.pk }}</span>
+                                {% if licenca.artigo %}
+                                    <div class="small text-body-secondary">{{ licenca.artigo.tipo }}{% if licenca.artigo.artigo %} · {{ licenca.artigo.artigo }}{% endif %}</div>
+                                {% endif %}
+                            </td>
+                            <td class="text-nowrap">
+                                {% include 'gestao/comando/secr_cmd/consultas/_data_hora_licenca.html' with data_hora=licenca.data_hora_inicio only %}
+                            </td>
+                            <td class="text-nowrap">
+                                {% include 'gestao/comando/secr_cmd/consultas/_data_hora_licenca.html' with data_hora=licenca.data_hora_fim only %}
+                            </td>
+                            <td class="text-center">{{ licenca.total_dias_licenca|default_if_none:'—' }}</td>
+                            <td class="text-break">{{ registo.motivo|default:'Sem motivo registado' }}</td>
+                            <td>
+                                {% if registo.anulada_por %}
+                                    <div>{{ registo.anulada_por.pessoa_vinculada.posto_forma_arma_primeiro_e_ultimo_nome|default:registo.anulada_por.username }}</div>
+                                {% else %}
+                                    <div class="text-body-secondary">Sem autor registado</div>
+                                {% endif %}
+                                {% if registo.anulada_em %}
+                                    <div class="text-nowrap">{{ registo.anulada_em|date:'d/m/Y' }} <span class="small text-body-secondary">{{ registo.anulada_em|date:'H:i' }}</span></div>
+                                {% else %}
+                                    <div class="text-body-secondary">Sem data registada</div>
+                                {% endif %}
+                            </td>
+                            {% if reativacao %}
+                                <td class="text-nowrap">
+                                    {% if registo.tratada_por %}<div>{{ registo.tratada_por.pessoa_vinculada.posto_forma_arma_primeiro_e_ultimo_nome|default:registo.tratada_por.username }}</div>{% endif %}
+                                    <div>{{ registo.tratada_em|date:'d/m/Y' }} <span class="small text-body-secondary">{{ registo.tratada_em|date:'H:i' }}</span></div>
+                                </td>
+                                <td class="text-nowrap">
+                                    {% include 'gestao/comando/secr_cmd/consultas/_data_hora_licenca.html' with data_hora=registo.reativada_em only %}
+                                </td>
+                            {% endif %}
+                            <td class="text-end text-nowrap">
+                                {% if reativacao and registo.reativacao_vista_em %}
+                                    <span class="badge bg-success-subtle text-success-emphasis">Registada</span>
+                                    {% if registo.reativacao_vista_por %}<div class="small text-body-secondary">{{ registo.reativacao_vista_por.pessoa_vinculada.posto_forma_arma_primeiro_e_ultimo_nome|default:registo.reativacao_vista_por.username }}</div>{% endif %}
+                                    {% include 'gestao/comando/secr_cmd/consultas/_data_hora_licenca.html' with data_hora=registo.reativacao_vista_em only %}
+                                {% elif not reativacao and registo.tratada_em %}
+                                    <span class="badge bg-success-subtle text-success-emphasis">Registada</span>
+                                    {% if registo.tratada_por %}<div class="small text-body-secondary">{{ registo.tratada_por.pessoa_vinculada.posto_forma_arma_primeiro_e_ultimo_nome|default:registo.tratada_por.username }}</div>{% endif %}
+                                    {% include 'gestao/comando/secr_cmd/consultas/_data_hora_licenca.html' with data_hora=registo.tratada_em only %}
+                                    <form method="post" class="mt-1" action="{% url 'comando_secr_cmd_licenca_anulada_visto' registo.pk %}{% if tabela.querystring %}?{{ tabela.querystring }}{% endif %}">
+                                        {% csrf_token %}
+                                        <button class="btn btn-soft-warning btn-sm" type="submit" name="acao" value="reativar_alerta">
+                                            <i class="ti ti-bell me-1" aria-hidden="true"></i>Reativar alerta
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    {% if registo.importada and not reativacao %}
+                                        <span class="badge bg-light text-body mb-1">Anterior à consulta</span>
+                                    {% endif %}
+                                    <form method="post" action="{% url 'comando_secr_cmd_licenca_anulada_visto' registo.pk %}{% if tabela.querystring %}?{{ tabela.querystring }}{% endif %}">
+                                        {% csrf_token %}
+                                        <button class="btn btn-soft-primary btn-sm" type="submit" name="acao" value="{% if reativacao %}reativacao{% else %}anulacao{% endif %}">
+                                            <i class="ti ti-check me-1" aria-hidden="true"></i>Registar
+                                        </button>
+                                    </form>
+                                {% endif %}
+                                {% if reativacao and not licenca.anulado %}
+                                    <form method="post" class="mt-1"
+                                          action="{% url 'comando_secr_cmd_licenca_anulada_reativar' registo.pk %}{% if tabela.querystring %}?{{ tabela.querystring }}{% endif %}"
+                                          onsubmit="return window.confirm('Reativar a licença e remover todos os seus registos de anulação desta consulta?')">
+                                        {% csrf_token %}
+                                        <button class="btn btn-soft-warning btn-sm" type="submit">
+                                            <i class="ti ti-restore me-1" aria-hidden="true"></i>Reativar
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endwith %}
+                {% empty %}
+                    <tr><td colspan="{% if reativacao %}10{% else %}8{% endif %}" class="text-center text-body-secondary py-3">{% if tabela.pesquisa %}Sem resultados para a pesquisa.{% else %}Sem registos.{% endif %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if tabela.pagina.has_other_pages %}
+        <nav class="card-footer d-flex flex-wrap justify-content-end align-items-center gap-2" aria-label="Paginação de {{ titulo }}">
+            <span class="text-body-secondary small">Página {{ tabela.pagina.number }} de {{ tabela.pagina.paginator.num_pages }}</span>
+            {% if tabela.anterior %}<a class="btn btn-light btn-sm" href="{{ tabela.anterior }}">Anterior</a>{% endif %}
+            {% if tabela.seguinte %}<a class="btn btn-light btn-sm" href="{{ tabela.seguinte }}">Seguinte</a>{% endif %}
+        </nav>
+    {% endif %}
+</section>

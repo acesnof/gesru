@@ -19,6 +19,8 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 from django.db.models import Q
 from django.db import router, transaction
+from django.dispatch import receiver
+from auditlog.signals import post_log
 from datetime import timedelta
 from dateutil.relativedelta import relativedelta
 from django.conf import settings
@@ -4451,6 +4453,45 @@ class PessoaVinculadaSituacaoDiariaIndividual(models.Model):
     secform = models.BooleanField(default=False, verbose_name='Sim')
     formacao_em_curso = models.ForeignKey(FormacaoEmCurso, null=True, blank=True, verbose_name='Formação em curso', on_delete=models.CASCADE)
     lancado_sig = models.BooleanField(default=False, verbose_name='Sim')
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get('update_fields')
+        if update_fields is not None and not {'anulado', 'anulado_motivo', 'situacao_diaria', 'situacao_diaria_id'}.intersection(update_fields):
+            return super().save(*args, **kwargs)
+
+        using = kwargs.get('using') or router.db_for_write(type(self), instance=self)
+        situacoes = type(self).objects.using(using)
+        with transaction.atomic(using=using):
+            anterior_anulada = self.pk and (
+                situacoes.select_for_update().filter(pk=self.pk).values_list('anulado', flat=True).first()
+            )
+            self._auditoria_anulacao = None
+            try:
+                super().save(*args, **kwargs)
+            finally:
+                auditoria = self.__dict__.pop('_auditoria_anulacao', None)
+            if not self.anulado and not anterior_anulada:
+                return
+
+            estado = situacoes.filter(pk=self.pk).values(
+                'anulado', 'anulado_motivo', 'situacao_diaria__codigo_situacao',
+            ).get()
+            acompanhamento = AnulacaoLicencaSecretaria.objects.using(using).filter(
+                licenca_id=self.pk, reativada_em__isnull=True,
+            )
+            if estado['anulado'] and estado['situacao_diaria__codigo_situacao'] == 'L001':
+                motivo = estado['anulado_motivo'] or ''
+                acompanhamento.update_or_create(
+                    licenca_id=self.pk,
+                    defaults={'motivo': motivo},
+                    create_defaults={
+                        'motivo': motivo,
+                        'anulada_em': auditoria.timestamp if auditoria else timezone.now(),
+                        'anulada_por_id': auditoria.actor_id if auditoria else None,
+                    },
+                )
+            elif anterior_anulada and not estado['anulado']:
+                acompanhamento.update(reativada_em=timezone.now())
 
     def __str__(self):
         return '{} - {} de {} a {}'.format(self.user, self.situacao_diaria.situacao, self.data_hora_inicio, self.data_hora_fim)
@@ -9638,6 +9679,22 @@ class PessoaVinculadaSituacaoDiariaIndividual(models.Model):
         return (inicio <= agora < fim) and presente
 
     @property
+    def total_dias_licenca(self):
+        if self.numero_dias is not None:
+            return self.numero_dias
+        if not (self.artigo and self.data_hora_inicio and self.data_hora_fim):
+            return None
+
+        regra = self.artigo.observacoes
+        if regra == 'Artigo referidos a toque de ordem do dia útil anterior':
+            return self.dias_uteis_comeca_proprio_dia if self.continuacao_licenca else self.dias_uteis_comeca_dia_anterior
+        if regra == 'Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)':
+            return self.dias_uteis_comeca_proprio_dia
+        if regra == 'Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)':
+            return self.dias_corridos_comeca_proprio_dia
+        return None
+
+    @property
     def dias_corridos_comeca_proprio_dia(self):
         oneday = timedelta(days=1)
         dt = self.data_hora_inicio.date()
@@ -11027,6 +11084,49 @@ class PessoaVinculadaSituacaoDiariaIndividual(models.Model):
 
 
 auditlog.register(PessoaVinculadaSituacaoDiariaIndividual)
+
+
+@receiver(post_log, sender=PessoaVinculadaSituacaoDiariaIndividual)
+def guardar_auditoria_anulacao(sender, instance, changes, log_entry, **kwargs):
+    alteracao = (changes or {}).get('anulado')
+    if log_entry and hasattr(instance, '_auditoria_anulacao') and alteracao and str(alteracao[1]).lower() == 'true':
+        instance._auditoria_anulacao = log_entry
+
+
+class AnulacaoLicencaSecretaria(models.Model):
+    licenca = models.ForeignKey(
+        PessoaVinculadaSituacaoDiariaIndividual, on_delete=models.CASCADE, related_name='anulacoes_secretaria',
+    )
+    anulada_em = models.DateTimeField(null=True, blank=True)
+    anulada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    importada = models.BooleanField(default=False)
+    alerta_reativado = models.BooleanField(default=False)
+    motivo = models.CharField(max_length=255, blank=True)
+    tratada_em = models.DateTimeField(null=True, blank=True)
+    tratada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    reativada_em = models.DateTimeField(null=True, blank=True)
+    reativacao_vista_em = models.DateTimeField(null=True, blank=True)
+    reativacao_vista_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['licenca'], condition=Q(reativada_em__isnull=True), name='vinculadas_licenca_anulacao_aberta',
+            ),
+        ]
+
+    @classmethod
+    def abrangidas(cls):
+        return cls.objects.filter(
+            licenca__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=('Ativo', 'Adido'),
+            licenca__user__pessoa_vinculada_colocacao__subunidade_id__isnull=False,
+        )
 
 
 # Gestão de Licença Para Férias

@@ -1,10 +1,14 @@
 from django.contrib import messages
-from django.http import HttpResponseRedirect
-from django.shortcuts import get_object_or_404
+from django.core.paginator import Paginator
+from django.http import HttpResponseBadRequest, HttpResponseRedirect
+from django.shortcuts import get_object_or_404, redirect
+from django.views.decorators.http import require_POST
+from django.views.decorators.vary import vary_on_headers
 from modulos.administracao.forms import *
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
 from modulos.permissoes import admin_comando_secr_cmd
+from modulos.pessoas.vinculadas.models import AnulacaoLicencaSecretaria, PessoaVinculadaSituacaoDiariaIndividual
 from django.db.models import Q
 from django.utils import timezone
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -1686,3 +1690,221 @@ def comando_secr_cmd_consultas_ultimo_contrato(request):
         'gestao/comando/secr_cmd/consultas/ultimo_contrato.html',
         _get_ultimo_contrato_context(),
     )
+
+
+ANULACOES_ATIVAS = Q(
+    reativada_em__isnull=True, licenca__anulado=True, licenca__situacao_diaria__codigo_situacao='L001',
+)
+
+
+def _pesquisar_licencas_anuladas(queryset, pesquisa):
+    for termo in pesquisa.split():
+        filtro = (
+            Q(licenca__user__username__icontains=termo)
+            | Q(licenca__user__pessoa_vinculada__nome__icontains=termo)
+            | Q(licenca__artigo__tipo__icontains=termo)
+            | Q(licenca__artigo__artigo__icontains=termo)
+            | Q(motivo__icontains=termo)
+            | Q(anulada_por__pessoa_vinculada__nome__icontains=termo)
+            | Q(anulada_por__username__icontains=termo)
+        )
+        if termo.isascii() and termo.isdecimal() and len(termo) <= 19:
+            filtro |= Q(licenca_id=int(termo))
+        queryset = queryset.filter(filtro)
+    return queryset
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_comando_secr_cmd, login_url='/acesso_negado/')
+@vary_on_headers('X-Requested-With')
+def comando_secr_cmd_consultas_licencas_anuladas(request):
+    dados_identificacao = (
+        'pessoa_vinculada',
+        'pessoa_vinculada_identificacao__posto_categoria_civil',
+        'pessoa_vinculada_identificacao__forma_prestacao_servico',
+        'pessoa_vinculada_identificacao__situacao_geral',
+        'pessoa_vinculada_carreira_qualificacao__arma_servico',
+    )
+    registos = AnulacaoLicencaSecretaria.abrangidas().select_related(
+        'licenca__artigo',
+        *(
+            f'{utilizador}__{dado}'
+            for utilizador in ('licenca__user', 'anulada_por', 'tratada_por', 'reativacao_vista_por')
+            for dado in dados_identificacao
+        ),
+    )
+    context = {}
+    parametros_consulta = request.GET.copy()
+    for chave in set(parametros_consulta).difference((
+        'q_anuladas', 'q_reativadas', 'p_anuladas', 'p_reativadas', 'estado_anuladas',
+    )):
+        parametros_consulta.pop(chave)
+    estado = parametros_consulta.get('estado_anuladas', 'nao_tratadas')
+    if estado not in ('nao_tratadas', 'tratadas', 'todas'):
+        estado = 'nao_tratadas'
+        parametros_consulta.pop('estado_anuladas', None)
+    tabelas = {
+        'anuladas': registos.filter(ANULACOES_ATIVAS).order_by(
+            F('anulada_em').desc(nulls_last=True), '-pk',
+        ),
+        'reativadas': registos.filter(reativada_em__isnull=False, tratada_em__isnull=False).order_by(
+            '-reativada_em', '-pk',
+        ),
+    }
+    for nome, queryset in tabelas.items():
+        campo_pesquisa = f'q_{nome}'
+        campo_pagina = f'p_{nome}'
+        pesquisa = request.GET.get(campo_pesquisa, '').strip()[:255]
+        queryset = _pesquisar_licencas_anuladas(queryset, pesquisa)
+        pendentes = 0
+        registadas = 0
+        if nome == 'anuladas':
+            if estado == 'todas':
+                registadas = queryset.filter(tratada_em__isnull=False).count()
+            else:
+                queryset = queryset.filter(tratada_em__isnull=estado == 'nao_tratadas')
+        pagina = Paginator(queryset, 50).get_page(request.GET.get(campo_pagina))
+        if nome == 'reativadas':
+            context['mostrar_reativadas'] = bool(
+                pagina.paginator.count or (pesquisa and tabelas[nome].exists())
+            )
+        if nome == 'anuladas' and estado == 'nao_tratadas':
+            pendentes = pagina.paginator.count
+        elif nome == 'anuladas' and estado == 'tratadas':
+            registadas = pagina.paginator.count
+        elif nome == 'anuladas':
+            pendentes = pagina.paginator.count - registadas
+        parametros = parametros_consulta.copy()
+        parametros.pop(campo_pagina, None)
+        parametros.pop(campo_pesquisa, None)
+        if nome == 'anuladas':
+            parametros.pop('estado_anuladas', None)
+        limpar_url = '?' + parametros.urlencode() + '#' + nome
+        if nome == 'anuladas' and estado != 'nao_tratadas':
+            parametros['estado_anuladas'] = estado
+        if pesquisa:
+            parametros[campo_pesquisa] = pesquisa
+        ligacoes = {}
+        for direcao, existe, obter_numero in (
+            ('anterior', pagina.has_previous(), pagina.previous_page_number),
+            ('seguinte', pagina.has_next(), pagina.next_page_number),
+        ):
+            if existe:
+                parametros[campo_pagina] = obter_numero()
+                ligacoes[direcao] = '?' + parametros.urlencode() + '#' + nome
+        context[nome] = {
+            'pagina': pagina,
+            'pesquisa': pesquisa,
+            'campo_pesquisa': campo_pesquisa,
+            'preservar': [(chave, valor) for chave, valor in parametros_consulta.items()
+                         if chave not in (campo_pesquisa, campo_pagina)
+                         and (nome != 'anuladas' or chave != 'estado_anuladas')],
+            'limpar_url': limpar_url,
+            'querystring': parametros_consulta.urlencode(),
+            'estado': estado,
+            'pendentes': pendentes,
+            'registadas': registadas,
+            **ligacoes,
+        }
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return render(request, 'gestao/comando/secr_cmd/consultas/_tabelas_licencas_anuladas.html', context)
+    return render(request, 'gestao/comando/secr_cmd/consultas/licencas_anuladas.html', context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_comando_secr_cmd, login_url='/acesso_negado/')
+@require_POST
+def comando_secr_cmd_licenca_anulada_visto(request, pk):
+    acao = request.POST.get('acao')
+    if acao not in ('anulacao', 'reativacao', 'reativar_alerta'):
+        return HttpResponseBadRequest('Ação inválida.')
+    registos = AnulacaoLicencaSecretaria.abrangidas()
+    registo = get_object_or_404(registos.only('licenca'), pk=pk)
+    reativacao = acao == 'reativacao'
+    with transaction.atomic():
+        get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual.objects.select_for_update(), pk=registo.licenca_id)
+        acompanhamento = registos.filter(pk=pk)
+        if reativacao:
+            acompanhamento.filter(
+                tratada_em__isnull=False, reativada_em__isnull=False, reativacao_vista_em__isnull=True,
+            ).update(reativacao_vista_em=timezone.now(), reativacao_vista_por=request.user)
+        elif acao == 'reativar_alerta':
+            acompanhamento.filter(ANULACOES_ATIVAS, tratada_em__isnull=False).update(
+                tratada_em=None, tratada_por=None, alerta_reativado=True,
+            )
+        else:
+            acompanhamento.filter(ANULACOES_ATIVAS, tratada_em__isnull=True).update(
+                tratada_em=timezone.now(), tratada_por=request.user,
+            )
+    ancora = '#reativadas' if reativacao else '#anuladas'
+    resposta = redirect('comando_secr_cmd_consultas_licencas_anuladas')
+    querystring = request.GET.urlencode()
+    resposta['Location'] += ('?' + querystring if querystring else '') + ancora
+    return resposta
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_comando_secr_cmd, login_url='/acesso_negado/')
+@require_POST
+def comando_secr_cmd_licenca_anulada_reativar(request, pk):
+    reativadas = AnulacaoLicencaSecretaria.abrangidas().filter(
+        reativada_em__isnull=False, tratada_em__isnull=False,
+    )
+    registo = get_object_or_404(reativadas.only('licenca'), pk=pk)
+    with transaction.atomic():
+        licenca = get_object_or_404(
+            PessoaVinculadaSituacaoDiariaIndividual.objects.select_for_update(), pk=registo.licenca_id,
+        )
+        if licenca.anulado:
+            messages.warning(request, 'A licença voltou a ser anulada entretanto.')
+        elif reativadas.filter(pk=pk).exists():
+            if licenca.anulado_motivo:
+                licenca.anulado_motivo = None
+                licenca.save(update_fields=['anulado_motivo'])
+            licenca.anulacoes_secretaria.all().delete()
+            messages.success(request, 'Licença reativada e registos de anulação removidos da consulta.')
+
+    resposta = redirect('comando_secr_cmd_consultas_licencas_anuladas')
+    querystring = request.GET.urlencode()
+    resposta['Location'] += ('?' + querystring if querystring else '') + '#reativadas'
+    return resposta
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_comando_secr_cmd, login_url='/acesso_negado/')
+@require_POST
+def comando_secr_cmd_licencas_anuladas_tratar_todas(request):
+    parametros = request.GET.copy()
+    pesquisa = parametros.get('q_anuladas', '').strip()[:255]
+    reativar_alertas = request.POST.get('acao') == 'reativar_alertas'
+    elegiveis = AnulacaoLicencaSecretaria.abrangidas().filter(ANULACOES_ATIVAS, tratada_em__isnull=not reativar_alertas)
+    registos = _pesquisar_licencas_anuladas(elegiveis, pesquisa)
+    with transaction.atomic():
+        candidatos = list(registos.values_list('pk', 'licenca_id'))
+        if candidatos:
+            # A anulação e o visto individual bloqueiam primeiro a mesma licença.
+            licencas = PessoaVinculadaSituacaoDiariaIndividual.objects.select_for_update().filter(
+                pk__in=[licenca_id for _, licenca_id in candidatos],
+            ).order_by('pk')
+            list(licencas.values_list('pk', flat=True))
+        alteracoes = (
+            {'tratada_em': None, 'tratada_por': None, 'alerta_reativado': True}
+            if reativar_alertas else {'tratada_em': timezone.now(), 'tratada_por': request.user}
+        )
+        total = elegiveis.filter(pk__in=[pk for pk, _ in candidatos]).update(**alteracoes)
+    if reativar_alertas:
+        if total:
+            messages.success(request, '1 alerta reativado.' if total == 1 else f'{total} alertas reativados.')
+        else:
+            messages.info(request, 'Não há alertas para reativar nesta pesquisa.')
+    elif total == 1:
+        messages.success(request, '1 anulação registada.')
+    elif total:
+        messages.success(request, f'{total} anulações registadas.')
+    else:
+        messages.info(request, 'Já não há anulações por registar nesta pesquisa.')
+    parametros.pop('p_anuladas', None)
+    resposta = redirect('comando_secr_cmd_consultas_licencas_anuladas')
+    querystring = parametros.urlencode()
+    resposta['Location'] += ('?' + querystring if querystring else '') + '#anuladas'
+    return resposta

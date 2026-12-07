@@ -1,7 +1,8 @@
 from django import template
 from django.contrib.auth.models import Group
+from django.db.models import Count, Q
 from modulos.administracao.models import FeriadosGlobal
-from modulos.pessoas.vinculadas.models import PessoaVinculadaPedidosAutorizacao
+from modulos.pessoas.vinculadas.models import AnulacaoLicencaSecretaria, PessoaVinculadaPedidosAutorizacao
 
 register = template.Library()
 
@@ -29,6 +30,22 @@ def has_group(user, group_name):
         except AttributeError:
             pass
     return group_name in nomes
+
+
+@register.simple_tag
+def alertas_licencas_anuladas():
+    contagens = AnulacaoLicencaSecretaria.abrangidas().aggregate(
+        anuladas=Count('pk', filter=Q(
+            Q(importada=False) | Q(alerta_reativado=True),
+            reativada_em__isnull=True, tratada_em__isnull=True,
+            licenca__anulado=True, licenca__situacao_diaria__codigo_situacao='L001',
+        )),
+        reativadas=Count('pk', filter=Q(
+            reativada_em__isnull=False, tratada_em__isnull=False, reativacao_vista_em__isnull=True,
+        )),
+    )
+    contagens['total'] = contagens['anuladas'] + contagens['reativadas']
+    return contagens
 
 
 @register.simple_tag
