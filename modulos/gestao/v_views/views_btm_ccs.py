@@ -2411,29 +2411,6 @@ def btm_ccs_situacoes_diarias_individual_curso_estagio_interno(request, pk=None)
     return render_situacao_acao(request, "curso_estagio/interno/adicionar_em_secpes.html", context, area="btm_ccs", individual=True)
 
 
-# Situações Diárias - Individual - FND - Adicionar
-def btm_ccs_situacoes_diarias_individual_fnd(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
-    user = get_object_or_404(User, id=pk)
-    form = SituacaoDiariaFNDForm(request.POST or None, request.FILES or None, initial={'user': pk})
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Situação adicionada com sucesso!')
-        return HttpResponseRedirect(reverse("btm_ccs_situacoes_diarias_individual_lista", kwargs={'pk': pk}))
-
-    context = {
-        "user": user,
-        "form": form,
-        "situacao": situacao,
-        "feriados_anuais": feriados_anuais,
-    }
-
-    return render_situacao_acao(request, "fnd/adicionar.html", context, area="btm_ccs", individual=True)
-
-
 # Situações Diárias - Individual - Convalescença - Domicílio - Adicionar
 def btm_ccs_situacoes_diarias_individual_convalescenca_domicilio(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
@@ -2486,29 +2463,6 @@ def btm_ccs_situacoes_diarias_individual_cit(request, pk=None):
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaCITForm(request.POST or None, request.FILES or None, initial={'user': pk})
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'CIT adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("btm_ccs_situacoes_diarias_individual_lista", kwargs={'pk': pk}))
-
-    context = {
-        "user": user,
-        "form": form,
-        "situacao": situacao,
-        "feriados_anuais": feriados_anuais,
-    }
-
-    return render_situacao_acao(request, "cit/adicionar.html", context, area="btm_ccs", individual=True)
-
-
-# Situações Diárias - Individual - CIT - Civis - Adicionar
-def btm_ccs_situacoes_diarias_individual_cit_civis(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
-    user = get_object_or_404(User, id=pk)
-    form = SituacaoDiariaCITCivisForm(request.POST or None, request.FILES or None, initial={'user': pk})
 
     if form.is_valid():
         instance = form.save(commit=False)

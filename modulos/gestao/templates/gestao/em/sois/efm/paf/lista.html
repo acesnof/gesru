@@ -179,9 +179,9 @@
                                     <th><select class="form-select form-select-sm paf-filtro-select2" data-col="subunidade" multiple></select></th>
                                     <th><select class="form-select form-select-sm paf-filtro-select2" data-col="situacao" multiple></select></th>
                                     <th></th>
-                                    <th><select class="form-select form-select-sm paf-filtro-select2" data-col="estado" data-unico="1" multiple></select></th>
+                                    <th><select class="form-select form-select-sm paf-filtro-select2" data-col="estado" data-unico="1" data-vazio="1" multiple></select></th>
                                     <th><select class="form-select form-select-sm paf-filtro-select2" data-col="data" multiple></select></th>
-                                    <th><select class="form-select form-select-sm paf-filtro-select2" data-col="classificacao" multiple></select></th>
+                                    <th><select class="form-select form-select-sm paf-filtro-select2" data-col="classificacao" data-vazio="1" multiple></select></th>
                                     <th></th>
                                     <th></th>
                                 </tr>
@@ -284,6 +284,9 @@
             // =========================
             // FILTROS
             // =========================
+            // valor da opção «(Sem valor)» nos filtros com data-vazio (Estado e Classificação)
+            const VAZIO = "__vazio__";
+
             function applyFilters() {
                 const $selects = $("#tabela_pafs thead .paf-filtro-select2");
                 const filtros = {};
@@ -309,9 +312,9 @@
                         (!filtros.subunidade?.length || filtros.subunidade.includes(d.subunidade)) &&
                         (!filtros.situacao?.length || filtros.situacao.includes(d.situacao)) &&
                         (!filtros.obs_su?.length || filtros.obs_su.includes(d.obs_su)) &&
-                        (!filtros.estado?.length || filtros.estado.includes(d.estado)) &&
+                        (!filtros.estado?.length || filtros.estado.includes(d.estado || VAZIO)) &&
                         (!filtros.data?.length || filtros.data.includes(d.data)) &&
-                        (!filtros.classificacao?.length || filtros.classificacao.includes(d.classificacao)) &&
+                        (!filtros.classificacao?.length || filtros.classificacao.includes(d.classificacao || VAZIO)) &&
                         (!termo || limparTexto($tr.text()).toLowerCase().includes(termo)) &&
                         (!perfilSel || $tr.attr("data-perfil") === perfilSel);
 
@@ -349,6 +352,7 @@
                     data: new Set(),
                     classificacao: new Set()
                 };
+                const temVazio = {estado: false, classificacao: false};
 
                 $("#tbodyPafs tr").each(function () {
                     const $tr = $(this);
@@ -361,9 +365,9 @@
                     if (d.subunidade) sets.subunidade.add(d.subunidade);
                     if (d.situacao) sets.situacao.add(d.situacao);
                     if (d.obs_su) sets.obs_su.add(d.obs_su);
-                    if (d.estado) sets.estado.add(d.estado);
+                    if (d.estado) sets.estado.add(d.estado); else temVazio.estado = true;
                     if (d.data) sets.data.add(d.data);
-                    if (d.classificacao) sets.classificacao.add(d.classificacao);
+                    if (d.classificacao) sets.classificacao.add(d.classificacao); else temVazio.classificacao = true;
                 });
 
                 // rebuild options
@@ -373,6 +377,12 @@
                     const old = selectedBefore[key] || [];
 
                     this.innerHTML = "";
+                    if (this.dataset.vazio && temVazio[key]) {
+                        const opt = document.createElement("option");
+                        opt.value = VAZIO;
+                        opt.textContent = "(Sem valor)";
+                        this.appendChild(opt);
+                    }
                     Array.from(sets[key]).sort().forEach(v => {
                         const opt = document.createElement("option");
                         opt.value = v;

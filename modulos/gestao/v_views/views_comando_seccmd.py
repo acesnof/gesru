@@ -600,7 +600,7 @@ def comando_secrcmd_gestao_escalas_servico_interno_pessoal_escalado_global(reque
     pessoas_com_dispensa = PessoaVinculadaDispensaServico.objects.filter(
         data_hora_inicio__date__lte=hoje,
         data_hora_fim__date__gte=hoje
-    ).values_list('user__user_id', flat=True)
+    ).values_list('user_id', flat=True)
     contagem_com_dispensa = pessoas_com_dispensa.count()
 
     # Aplicar filtros de escala
@@ -627,7 +627,7 @@ def comando_secrcmd_gestao_escalas_servico_interno_pessoal_escalado_global(reque
     # Consultar dispensas para cada pessoa vinculada no dia atual
     pessoas_com_dispensas = {
         pessoa.id: PessoaVinculadaDispensaServico.objects.filter(
-            user=pessoa.pessoa_vinculada,
+            user=pessoa,
             data_hora_inicio__date__lte=hoje,
             data_hora_fim__date__gte=hoje
         ).first()
@@ -637,7 +637,7 @@ def comando_secrcmd_gestao_escalas_servico_interno_pessoal_escalado_global(reque
     # Consultar dispensas para cada pessoa vinculada no dia atual
     pessoas_com_dispensas = {
         pessoa.id: PessoaVinculadaDispensaServico.objects.filter(
-            user=pessoa.pessoa_vinculada,
+            user=pessoa,
             data_hora_inicio__date__lte=hoje,
             data_hora_fim__date__gte=hoje
         ).first()

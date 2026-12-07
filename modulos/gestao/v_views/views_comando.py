@@ -39,10 +39,3 @@ from modulos.permissoes import (
 @user_passes_test(admin_comando, login_url='/acesso_negado/')
 def comando(request):
     return render(request, 'gestao/comando/index.html')
-
-
-# Comando - Comandante - Index
-@login_required(login_url="/login/")
-@user_passes_test(admin_comando_cmdt, login_url='/acesso_negado/')
-def comando_cmdt(request):
-    return render(request, 'gestao/comando/cmdt/index.html')

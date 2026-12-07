@@ -1,0 +1,86 @@
+<form method="post" enctype="multipart/form-data" data-ementa-form{% if previsualizacao %} data-ementa-previsualizacao{% endif %}>
+    {% csrf_token %}
+    <input type="hidden" name="ano" value="{{ ano }}">
+    {% if previsualizacao %}
+        <input type="hidden" name="etapa" value="gravar">
+        <input type="hidden" name="token" value="{{ token }}">
+    {% endif %}
+    <div class="modal-header">
+        <h4 class="modal-title" id="ementa-modal-titulo">Importar ementa</h4>
+        <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body ementa-importacao">
+        {% if erro %}
+            <div class="alert alert-danger" role="alert">{{ erro }}</div>
+        {% endif %}
+        {% if previsualizacao %}
+            <p tabindex="-1" data-ementa-foco>
+                {{ registos|length }} para importar · {{ existentes }} com ementa já registada
+            </p>
+            {% if registos %}
+                <p class="small text-body-secondary">
+                    Revê as refeições e ajusta os campos antes de gravar.
+                </p>
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="ementa-sobremesa" data-ementa-sobremesa checked>
+                    <label class="form-check-label" for="ementa-sobremesa">Sobremesa (Fruta ou doce)</label>
+                </div>
+                <div class="small d-flex flex-wrap align-items-center gap-3 mb-2">
+                    <span class="d-inline-flex align-items-center gap-2">
+                        <span class="infoboard-ementa-legenda-cor" aria-hidden="true"></span>Feriados ou fins de semana
+                    </span>
+                    <span class="d-inline-flex align-items-center gap-2">
+                        <span class="ementa-legenda-encurtado ementa-texto-encurtado" aria-hidden="true"></span>
+                        Texto encurtado por exceder o limite de caracteres{% if cortados %} ({{ cortados }}){% endif %}
+                    </span>
+                </div>
+                <div class="table-responsive" style="max-height: 55vh">
+                    <table class="table table-sm table-bordered tabela_ementa mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th rowspan="2" scope="col">Data</th>
+                                <th rowspan="2" scope="col">Pequeno-almoço</th>
+                                <th colspan="4" scope="colgroup">Almoço</th>
+                                <th colspan="4" scope="colgroup">Jantar</th>
+                            </tr>
+                            <tr>
+                                {% for refeicao in "12" %}
+                                    <th scope="col">Sopa</th><th scope="col">Prato</th>
+                                    <th scope="col">Vegetariano</th><th scope="col">Sobremesa</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for dia, destacado, campos in registos %}
+                                <tr{% if destacado %} class="row-feriado-fds"{% endif %}>
+                                    <th class="text-nowrap" scope="row">{{ dia|date:"d/m/Y" }}<br>{{ dia|date:"l" }}</th>
+                                    {% for valor, limite, rotulo, cortado, sobremesa in campos %}
+                                        <td><textarea class="form-control form-control-sm{% if cortado %} ementa-texto-encurtado{% endif %}" rows="2" maxlength="{{ limite }}" aria-label="{{ rotulo }} · {{ dia|date:'d/m/Y' }}"{% if cortado %} title="Texto encurtado na importação"{% endif %}{% if sobremesa %} data-ementa-campo-sobremesa{% endif %}>{{ valor }}</textarea></td>
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="mb-0">Todas as datas do ficheiro já têm ementa.</p>
+            {% endif %}
+        {% else %}
+            <label class="form-label" for="ementa-ficheiro">Ficheiro da ementa</label>
+            <input id="ementa-ficheiro" class="form-control" type="file" name="ficheiro" accept=".pdf,.xlsx" required data-ementa-foco aria-describedby="ementa-formatos">
+            <div id="ementa-formatos" class="form-text">
+                PDF ou Excel (.xlsx) até 10 MB. Para semanas sem ano indicado, será usado {{ ano }}.
+                O Excel também aceita uma linha por dia, com o cabeçalho Data e os campos das refeições.
+            </div>
+        {% endif %}
+        <div class="alert alert-danger mt-3 mb-0 d-none" role="alert" data-ementa-erro></div>
+    </div>
+    <div class="modal-footer justify-content-end">
+        <button class="btn btn-light btn-sm" type="button" data-bs-dismiss="modal">{% if previsualizacao and not registos %}Fechar{% else %}Cancelar{% endif %}</button>
+        {% if registos %}
+            <button class="btn btn-primary btn-sm" type="submit"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Gravar</button>
+        {% elif not previsualizacao %}
+            <button class="btn btn-primary btn-sm" type="submit">Pré-visualizar</button>
+        {% endif %}
+    </div>
+</form>

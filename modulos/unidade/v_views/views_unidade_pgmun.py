@@ -893,40 +893,6 @@ def unidade_pgmun_plano_duplicar(request, pk):
 # ADMINISTRAÇÃO - UTILIZADORES POR ATRIBUIÇÃO
 # =========================================================
 
-def _pgmun_pessoas_ativas_queryset():
-    """
-    Pessoas disponíveis para associar às atribuições do PGMUn.
-
-    Apenas:
-    - situação atual Ativo;
-    - não em formação;
-    - com subunidade;
-    - não conta administrativa.
-    """
-    return (
-        PessoaVinculada.objects
-        .filter(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
-            user__pessoa_vinculada_identificacao__em_formacao=False,
-            user__pessoa_vinculada_colocacao__subunidade__isnull=False,
-            conta_administrativa=False,
-        )
-        .select_related(
-            "user",
-            "user__pessoa_vinculada_identificacao",
-            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
-            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
-            "user__pessoa_vinculada_colocacao",
-            "user__pessoa_vinculada_colocacao__subunidade",
-            "user__pessoa_vinculada_carreira_qualificacao",
-            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
-        )
-        .distinct()
-        .order_by(
-            "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa"
-        )
-    )
-
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_unidade_pgmun_administracao, login_url='/acesso_negado/')
@@ -1172,39 +1138,6 @@ def _pgmun_user_pode_gerir_planeamento_item(user, planeamento):
     return planeamento.plano.atribuicao_id in atribuicoes_ids
 
 
-def _pgmun_user_planos_queryset(user):
-    """
-    Planos ativos que o utilizador pode usar no planeamento.
-    Admin vê todos.
-    Utilizador normal vê só os planos das suas atribuições.
-    """
-    planos = (
-        PlanoGeralManutencaoUnidade.objects
-        .filter(inativo=False)
-        .select_related(
-            'equipamento',
-            'periodicidade',
-            'atribuicao',
-        )
-        .order_by(
-            'designacao',
-            'atribuicao__nome',
-            'periodicidade__nome',
-        )
-    )
-
-    if _pgmun_user_is_admin_planeamento(user):
-        return planos
-
-    return (
-        planos
-        .filter(
-            atribuicao__pgmun_pessoas_atribuicao__pessoas__user=user
-        )
-        .distinct()
-    )
-
-
 def _pgmun_datas_planeamento_por_periodicidade(ano, repeticoes_por_ano):
     """
     Gera as datas de início conforme a periodicidade.
@@ -1293,30 +1226,6 @@ def _pgmun_execucao_bloqueia_planeamento_q():
     o respetivo planeamento deixa de poder ser editado ou apagado.
     """
     return Q(execucao_planeamento__iniciado=True) | Q(execucao_planeamento__executado=True)
-
-
-def _pgmun_planeamento_execucao_bloqueante(planeamento):
-    """
-    Devolve a execução que bloqueia o planeamento, se existir.
-    """
-    if not planeamento:
-        return None
-
-    execucoes = getattr(planeamento, 'execucao_planeamento', None)
-
-    if not execucoes:
-        return None
-
-    try:
-        lista_execucoes = list(execucoes.all())
-    except Exception:
-        lista_execucoes = []
-
-    for execucao in lista_execucoes:
-        if execucao.iniciado or execucao.executado:
-            return execucao
-
-    return None
 
 
 def _pgmun_preparar_planeamentos_bloqueios(planeamentos):

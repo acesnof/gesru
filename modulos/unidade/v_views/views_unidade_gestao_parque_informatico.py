@@ -24,20 +24,6 @@ def unidade_gestao_parque_informatico(request):
     return render(request, "unidade/gestao_parque_informatico/index.html", {})
 
 
-def _get_queryset_material(request):
-    """
-    Por defeito: só OP.
-    Se vier ?mostrar_todos=1 => mostra tudo.
-    """
-    mostrar_todos = request.GET.get("mostrar_todos") == "1"
-    qs = MaterialInformatico.objects.all().order_by("tipo", "marca", "modelo", "sn")
-
-    if not mostrar_todos:
-        qs = qs.filter(estado="OP")
-
-    return qs, mostrar_todos
-
-
 @login_required(login_url="/login/")
 @user_passes_test(admin_gestao_parque_informatico, login_url="/acesso_negado/")
 @require_GET
@@ -294,26 +280,6 @@ def _ident_material(m):
 @user_passes_test(admin_gestao_parque_informatico, login_url='/acesso_negado/')
 def unidade_gestao_parque_informatico_distribuicao(request):
     return render(request, "unidade/gestao_parque_informatico/distribuicao.html", {})
-
-
-def _materiais_com_ultima_atribuicao():
-    ult = DistribuicaoMaterialInformatico.objects.filter(
-        material=OuterRef("pk")
-    ).order_by("-data_atribuicao", "-pk")
-
-    qs = (
-        MaterialInformatico.objects.all()
-        .annotate(
-            ultima_dist_id=Subquery(ult.values("id")[:1]),  # ✅ IMPORTANTE
-            ultima_pessoa_nome=Subquery(ult.values("pessoa_atribuicao__nome")[:1]),
-            ultima_local_nome=Subquery(ult.values("local_atribuicao__local")[:1]),
-            ultima_data=Subquery(ult.values("data_atribuicao")[:1]),
-            ultima_guia=Subquery(ult.values("guia_entrega")[:1]),
-            ultima_obs=Subquery(ult.values("observacoes")[:1]),
-        )
-        .order_by("tipo", "marca", "modelo", "sn")
-    )
-    return qs
 
 
 @login_required(login_url="/login/")
@@ -1111,20 +1077,6 @@ def parque_informatico_guias_entrega_tabela(request):
         request=request
     )
     return JsonResponse({"html": html})
-
-
-def _material_label(dist):
-    m = dist.material
-    marca_modelo = ""
-    if m.marca and m.modelo:
-        marca_modelo = f"{m.marca} / {m.modelo}"
-    elif m.marca:
-        marca_modelo = m.marca
-    elif m.modelo:
-        marca_modelo = m.modelo
-    sn = m.sn or ""
-    tipo = m.tipo or ""
-    return f"{tipo} — {marca_modelo} — S/N: {sn}".strip(" —")
 
 
 @require_GET

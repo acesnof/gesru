@@ -9,6 +9,7 @@ urlpatterns = [
     path('administracao/ementa/<int:pk>/apagar/', administracao_views.administracao_ementa_apagar, name='administracao_ementa_apagar'),
     path('administracao/ementa/<int:pk>/editar/', administracao_views.administracao_ementa_editar, name='administracao_ementa_editar'),
     path('administracao/ementa/adicionar/', administracao_views.administracao_ementa_adicionar, name='administracao_ementa_adicionar'),
+    path('administracao/ementa/importar/', administracao_views.administracao_ementa_importar, name='administracao_ementa_importar'),
     path('administracao/fotos/', administracao_views.administracao_fotos, name='administracao_fotos'),
     path('administracao/fotos/adicionar/', administracao_views.administracao_fotos_adicionar_ajax, name='administracao_fotos_adicionar_ajax'),
     path('administracao/fotos/apagar/', administracao_views.administracao_fotos_apagar_ajax, name='administracao_fotos_apagar_ajax'),

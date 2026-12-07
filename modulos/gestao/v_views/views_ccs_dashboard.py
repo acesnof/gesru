@@ -30,52 +30,6 @@ def _filtro_subunidade_ccs(prefixo="user__"):
     return Q(**{f"{prefixo}pessoa_vinculada_colocacao__subunidade__abreviatura": SUBUNIDADE_CCS})
 
 
-def _get_dashboard_verificacoes_queryset():
-    """
-    Universo da tabela 'SITUAÇÕES A VERIFICAR':
-      - adidos_sem_formacao
-      - passagem_disponibilidade com último contrato terminado
-    """
-    hoje = date.today()
-
-    adidos_sem_formacao_qs = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada_colocacao__subunidade__isnull=False) &
-        _filtro_subunidade_ccs("user__") &
-        (
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=["Adido", "Adido Permanente"]) |
-                (
-                        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-                        Q(user__pessoa_vinculada_identificacao__em_formacao=True)
-                )
-        )
-    ).exclude(
-        user__formando_formacao_em_curso__formacao_em_curso__pfa__data_inicio__lte=hoje,
-        user__formando_formacao_em_curso__formacao_em_curso__pfa__data_fim__gte=hoje
-    )
-
-    passagem_disponibilidade_expirada_qs = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        _filtro_subunidade_ccs("user__") &
-        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-        Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura__in=["RV", "RC", "RCE"])
-    ).filter(user_id__in=GestaoContratualMilitar.user_ids_servico_terminado(hoje))
-
-    qs = (adidos_sem_formacao_qs | passagem_disponibilidade_expirada_qs).distinct().order_by(
-        'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem'
-    )
-
-    return qs
-
-
-def _get_queryset_por_origem(origem):
-    if origem == "formandos":
-        return _get_dashboard_formandos_queryset()
-    elif origem == "verificacoes":
-        return _get_dashboard_verificacoes_queryset()
-    return PessoaVinculada.objects.none()
-
-
 def _get_dashboard_formandos_queryset():
     """
     Devolve exatamente o universo de pessoas que aparece na tabela

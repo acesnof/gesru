@@ -478,23 +478,23 @@ def unidade_reuniao_comando_agenda_modal(request, reuniao_id):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_reuniao_comando_ata_administracao)
+@require_POST
 def unidade_reuniao_comando_agenda_guardar(request):
-    if request.method == "POST":
-        reuniao_id = request.POST.get("reuniao_id")
-        item = request.POST.get("item")
+    reuniao_id = request.POST.get("reuniao_id")
+    item = request.POST.get("item")
 
-        with transaction.atomic():
-            reuniao = get_object_or_404(ReuniaoComando.objects.select_for_update(), id=reuniao_id)
-            ultima_ordem = ReuniaoComandoAgenda.objects.filter(
-                reuniao_comando=reuniao
-            ).aggregate(ultima=Max("ordem"))["ultima"]
-            ReuniaoComandoAgenda.objects.create(
-                reuniao_comando=reuniao,
-                item=item,
-                ordem=(ultima_ordem or 0) + 1,
-            )
+    with transaction.atomic():
+        reuniao = get_object_or_404(ReuniaoComando.objects.select_for_update(), id=reuniao_id)
+        ultima_ordem = ReuniaoComandoAgenda.objects.filter(
+            reuniao_comando=reuniao
+        ).aggregate(ultima=Max("ordem"))["ultima"]
+        ReuniaoComandoAgenda.objects.create(
+            reuniao_comando=reuniao,
+            item=item,
+            ordem=(ultima_ordem or 0) + 1,
+        )
 
-        return JsonResponse({"success": True})
+    return JsonResponse({"success": True})
 
 
 @login_required(login_url="/login/")
@@ -536,17 +536,17 @@ def unidade_reuniao_comando_agenda_apagar(request, item_id):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_reuniao_comando_ata_administracao)
+@require_POST
 def unidade_reuniao_comando_agenda_editar(request):
-    if request.method == "POST":
-        item_id = request.POST.get("item_id")
-        item = request.POST.get("item")
+    item_id = request.POST.get("item_id")
+    item = request.POST.get("item")
 
-        agenda = get_object_or_404(ReuniaoComandoAgenda, id=item_id)
+    agenda = get_object_or_404(ReuniaoComandoAgenda, id=item_id)
 
-        agenda.item = item
-        agenda.save()
+    agenda.item = item
+    agenda.save()
 
-        return JsonResponse({"success": True})
+    return JsonResponse({"success": True})
 
 
 @login_required
@@ -1030,22 +1030,6 @@ def _set_row_cant_split(row):
         tr_pr.append(cant_split)
 
 
-def _set_run_shading(run, fill):
-    """
-    Aplica background ao próprio texto/run, tipo label.
-    fill: cor hex sem #
-    """
-    r_pr = run._r.get_or_add_rPr()
-    shd = r_pr.find(qn('w:shd'))
-    if shd is None:
-        shd = OxmlElement('w:shd')
-        r_pr.append(shd)
-
-    shd.set(qn('w:val'), 'clear')
-    shd.set(qn('w:color'), 'auto')
-    shd.set(qn('w:fill'), fill)
-
-
 def _set_run_font_color(run, color_hex):
     """
     Define a cor da fonte do run.
@@ -1460,33 +1444,6 @@ def _set_paragraph_format(
 
     if alignment is not None:
         paragraph.alignment = alignment
-
-
-def _add_field_run(paragraph, field_code: str):
-    run = paragraph.add_run()
-    r = run._r
-
-    fld_begin = OxmlElement('w:fldChar')
-    fld_begin.set(qn('w:fldCharType'), 'begin')
-
-    instr = OxmlElement('w:instrText')
-    instr.set(qn('xml:space'), 'preserve')
-    instr.text = field_code
-
-    fld_sep = OxmlElement('w:fldChar')
-    fld_sep.set(qn('w:fldCharType'), 'separate')
-
-    txt = OxmlElement('w:t')
-    txt.text = "1"
-
-    fld_end = OxmlElement('w:fldChar')
-    fld_end.set(qn('w:fldCharType'), 'end')
-
-    r.append(fld_begin)
-    r.append(instr)
-    r.append(fld_sep)
-    r.append(txt)
-    r.append(fld_end)
 
 
 def _configurar_footer_paginado(sec, numero_ata):

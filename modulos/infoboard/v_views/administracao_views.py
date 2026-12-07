@@ -18,6 +18,15 @@ from contextlib import closing
 from openpyxl import load_workbook
 import datetime as _dt  # módulo (as importações com * trazem a classe datetime com o mesmo nome)
 from modulos.anos import anos_aplicacao
+import json
+import logging
+
+from django.core import signing
+from django.db import transaction
+from django.middleware.csrf import get_token
+from django.views.decorators.http import require_http_methods
+
+from ..importacao_ementa import CAMPOS as CAMPOS_IMPORTACAO, ler_ementa
 
 
 def infoboard(request):
@@ -908,6 +917,93 @@ def administracao_ementa(request):
             "html": render_to_string("infoboard/administracao/ementa/_linhas.html", context, request=request),
         })
     return render(request, "infoboard/administracao/ementa/lista.html", context)
+
+
+def _modal_importacao_ementa(request, ano, *, erro="", linhas=None, existentes=0):
+    colunas = [
+        (nome, limite, Ementa._meta.get_field(nome).verbose_name)
+        for nome, limite in CAMPOS_IMPORTACAO.items()
+    ]
+    registos = []
+    cortados = 0
+    token = ""
+    if linhas is not None:
+        feriados = set(FeriadosGlobal.objects.filter(data__in=linhas).values_list("data", flat=True))
+        token = signing.dumps([dia.isoformat() for dia in linhas], salt="infoboard.ementa.importacao")
+        for dia, valores in linhas.items():
+            campos = []
+            for nome, limite, rotulo in colunas:
+                sobremesa = nome.startswith("sobremesa_")
+                valor = "Fruta ou doce" if sobremesa else valores[nome]
+                cortado = len(valor) > limite
+                cortados += cortado
+                campos.append((valor[:limite].rstrip(), limite, rotulo, cortado, sobremesa))
+            registos.append((dia, dia.weekday() >= 5 or dia in feriados, campos))
+    html = render_to_string(
+        "infoboard/administracao/ementa/_modal_importar.html",
+        dict(ano=ano, erro=erro, registos=registos, token=token, csrf_token=get_token(request),
+             existentes=existentes, cortados=cortados, previsualizacao=linhas is not None),
+    )
+    return JsonResponse({"html": html}, status=422 if erro else 200)
+
+
+@login_required()
+@user_passes_test(admin_infoboard_ementa, login_url='/acesso_negado/')
+@require_http_methods(["GET", "POST"])
+def administracao_ementa_importar(request):
+    ano_atual = date.today().year
+    try:
+        ano = int(request.POST.get("ano", request.GET.get("ano", ano_atual)))
+    except ValueError:
+        ano = ano_atual
+    if ano not in anos_aplicacao():
+        ano = ano_atual
+    if request.method == "GET":
+        return _modal_importacao_ementa(request, ano)
+
+    if request.POST.get("etapa") == "gravar":
+        try:
+            dias = signing.loads(request.POST.get("token", ""), salt="infoboard.ementa.importacao")
+            valores = json.loads(request.POST.get("linhas", ""))
+            if not isinstance(valores, list) or not dias or len(dias) != len(valores):
+                raise ValueError
+            novos = []
+            for dia, campos in zip(dias, valores):
+                if (not isinstance(campos, list) or len(campos) != len(CAMPOS_IMPORTACAO)
+                        or any(not isinstance(valor, str) for valor in campos)):
+                    raise ValueError
+                novos.append((_dt.date.fromisoformat(dia), {
+                    campo: valor.replace("\x00", "").strip()[:limite].rstrip()
+                    for (campo, limite), valor in zip(CAMPOS_IMPORTACAO.items(), campos)
+                }))
+        except (ValueError, signing.BadSignature):
+            return JsonResponse({"erro": "A pré-visualização é inválida. Volta a carregar o ficheiro."}, status=422)
+        criados = 0
+        with transaction.atomic():
+            for dia, campos in novos:
+                _, criado = Ementa.objects.get_or_create(data=dia, defaults=campos)
+                criados += criado
+        ignorados = len(novos) - criados
+        mensagem = f"Ementas importadas: {criados}."
+        if ignorados:
+            mensagem += f" Datas entretanto registadas e ignoradas: {ignorados}."
+        return JsonResponse({"mensagem": mensagem})
+
+    ficheiro = request.FILES.get("ficheiro")
+    if not ficheiro:
+        return _modal_importacao_ementa(request, ano, erro="Escolhe o ficheiro da ementa.")
+    try:
+        linhas = ler_ementa(ficheiro, ano)
+    except ValueError as exc:
+        return _modal_importacao_ementa(request, ano, erro=str(exc))
+    except Exception:
+        logging.getLogger(__name__).exception("Falha na leitura do ficheiro de ementa")
+        return _modal_importacao_ementa(request, ano, erro="Não foi possível ler o ficheiro da ementa.")
+    existentes = set(Ementa.objects.filter(data__in=linhas).values_list("data", flat=True))
+    return _modal_importacao_ementa(
+        request, ano, linhas={dia: valores for dia, valores in linhas.items() if dia not in existentes},
+        existentes=len(existentes),
+    )
 
 
 def _resposta_modal_ementa(request, titulo, mensagem, form=None, ementa=None):

@@ -380,10 +380,6 @@ def _data(valor):
         return ""
 
 
-def _sim_nao(valor):
-    return "Sim" if valor else ""
-
-
 def _validade(numero, validade):
     if not numero and not validade:
         return ""

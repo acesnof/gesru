@@ -2272,17 +2272,3 @@ def btm_situacoes_diarias_mapa_diario(request):
 
     return render(request,
                   'gestao/comum/situacoes_diarias/mapa_diario/mapa_diario.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
-def btm_situacoes_diarias_mapa_diario_manual(request):
-    return render(request,
-                  'gestao/comum/situacoes_diarias/mapa_diario/mapa_diario_manual.html')
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
-def btm_situacoes_diarias_mapa_diario_folha_extra(request):
-    return render(request,
-                  'gestao/comum/situacoes_diarias/mapa_diario/folha_extra.html')

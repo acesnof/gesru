@@ -434,60 +434,6 @@ def em_sois_credenciacoes_efetivo_global(request):
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
-def em_sois_credenciacoes_credenciados_funcoes_editar(request, pk=None):
-    return redirect(
-        reverse("em_sois_credenciacoes_credenciados")
-        + "?vista=funcoes"
-    )
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
-def em_sois_credenciacoes_gerir(request, pk=None):
-    return redirect(
-        reverse("em_sois_credenciacoes_credenciados")
-        + "?vista=efetivo"
-    )
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
-def em_sois_credenciacoes_editar(request, pk=None, pkk=None):
-    return redirect(
-        reverse("em_sois_credenciacoes_credenciados")
-        + "?vista=global"
-    )
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
-def em_sois_credenciacoes_apagar(request, pk=None, pkk=None):
-    credenciacao = get_object_or_404(
-        PessoaVinculadaCredenciacoes,
-        pk=pkk,
-        user_id=pk,
-    )
-    credenciacao.delete()
-    return redirect("em_sois_credenciacoes_credenciados")
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
-def em_sois_credenciacoes_apagar2(request, pk=None, pkk=None):
-    credenciacao = get_object_or_404(
-        PessoaVinculadaCredenciacoes,
-        pk=pkk,
-        user_id=pk,
-    )
-    credenciacao.delete()
-    return redirect(
-        reverse("em_sois_credenciacoes_credenciados")
-        + "?vista=global"
-    )
-
-
-@login_required(login_url="/login/")
 @user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
 def em_sois_credenciacoes_credenciados_imprimir(request):
     credenciados = 1
@@ -3639,28 +3585,6 @@ from django.utils import timezone
 from django.db.models import Q
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render
-
-
-def _get_ano_semestre(request):
-    ano_raw = (request.GET.get("ano") or "").strip()
-    semestre_raw = (request.GET.get("semestre") or "").strip()
-
-    ano_atual = timezone.now().year
-    ano_default = ano_atual
-    semestre_default = "1"
-
-    try:
-        ano = int(ano_raw) if ano_raw.isdigit() else ano_default
-    except Exception:
-        ano = ano_default
-
-    if semestre_raw not in ("1", "2"):
-        semestre = semestre_default
-    else:
-        semestre = semestre_raw
-
-    # guardamos como string no filtro porque o model é CharField
-    return str(ano), semestre
 
 
 def _map_situacao_diaria_atual(user_ids, ref_dt=None):

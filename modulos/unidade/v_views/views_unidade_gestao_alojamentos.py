@@ -1155,32 +1155,6 @@ def _atribuicao_ativa_hoje(atribs, hoje):
     return None
 
 
-def _dependencia_status_hoje(dep, hoje):
-    """
-    Pela regra de ouro, se houver ocupação na dependência, o género é único (M ou F).
-    Retorna dict com genero + lista ocupantes.
-    """
-    ocupantes = []
-    genero = ""
-    for rec in dep.gestaoalojamentorecursos_set.all():
-        a = _atribuicao_ativa_hoje(getattr(rec, "_atribs_prefetched", rec.atribuicoes.all()), hoje)
-        if a:
-            if not genero:
-                genero = (a.genero or "").strip()
-            if a.pessoa_identificacao:
-                ocupantes.append(a.pessoa_identificacao)
-
-    # compactar texto
-    if not ocupantes:
-        ocupante_txt = ""
-    elif len(ocupantes) == 1:
-        ocupante_txt = ocupantes[0]
-    else:
-        ocupante_txt = f"{ocupantes[0]} (+{len(ocupantes) - 1})"
-
-    return {"genero": genero, "ocupante": ocupante_txt, "ocupantes": ocupantes}
-
-
 @login_required(login_url="/login/")
 @user_passes_test(admin_gestao_alojamento, login_url="/acesso_negado/")
 def unidade_gestao_alojamento_planta_piso_consulta(request, piso_id):

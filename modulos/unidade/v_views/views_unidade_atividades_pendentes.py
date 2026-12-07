@@ -228,15 +228,6 @@ def _get_cor_prioridade_hex(prioridade):
     return mapa.get(prioridade, "1AB394")
 
 
-def _get_cor_prioridade_css(prioridade):
-    mapa = {
-        1: "#ed5565",
-        2: "#f8ac59",
-        3: "#1ab394",
-    }
-    return mapa.get(prioridade, "#1ab394")
-
-
 def _get_nome_pessoa_atualizacao(atualizacao):
     if not atualizacao or not atualizacao.efetuado_por_user:
         return ""

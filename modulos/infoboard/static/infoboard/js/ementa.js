@@ -20,6 +20,7 @@
         }
         const dados = await resposta.json();
         if (!resposta.ok && !(resposta.status === 422 && dados.html)) {
+            if (dados.erro) throw new Error(dados.erro);
             throw new Error('Não foi possível completar a operação.');
         }
         return dados;
@@ -53,6 +54,14 @@
         if (ocupado) evento.preventDefault();
     });
 
+    modal.addEventListener('change', evento => {
+        if (!evento.target.matches('[data-ementa-sobremesa]')) return;
+        const valor = evento.target.checked ? 'Fruta ou doce' : '';
+        for (const campo of content.querySelectorAll('[data-ementa-campo-sobremesa]')) {
+            campo.value = valor;
+        }
+    });
+
     modal.addEventListener('submit', async evento => {
         const form = evento.target.closest('[data-ementa-form]');
         if (!form) return;
@@ -62,6 +71,12 @@
         const botao = form.querySelector('[type="submit"]');
         const erroForm = form.querySelector('[data-ementa-erro]');
         const dadosForm = new FormData(form);
+        if (form.hasAttribute('data-ementa-previsualizacao')) {
+            const linhas = Array.from(form.querySelectorAll('tbody tr'), linha =>
+                Array.from(linha.querySelectorAll('textarea'), campo => campo.value)
+            );
+            dadosForm.set('linhas', JSON.stringify(linhas));
+        }
         ocupado = true;
         botao.disabled = true;
         erroForm.classList.add('d-none');
@@ -69,6 +84,7 @@
             const dados = await pedir(acao, {method: 'POST', body: dadosForm});
             if (dados.html) {
                 content.innerHTML = dados.html;
+                content.querySelector('[data-ementa-foco]')?.focus();
                 return;
             }
             ocupado = false;

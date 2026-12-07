@@ -219,32 +219,6 @@ def administracao_catalogo_eliminar(request, slug, pk):
     })
 
 
-def _ordenar_pessoas_vinculadas_por_antiguidade(queryset):
-    """
-    Ordena por código de antiguidade relativa e envia para o fim
-    quem não tem código.
-
-    O campo codigo_antiguidade_relativa é decimal, por isso NÃO pode
-    ser comparado com string vazia (""). A falta de código é tratada
-    apenas com isnull=True.
-    """
-    return queryset.annotate(
-        codigo_antiguidade_em_falta=Case(
-            When(
-                user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa__isnull=True,
-                then=Value(1),
-            ),
-            default=Value(0),
-            output_field=IntegerField(),
-        )
-    ).order_by(
-        "codigo_antiguidade_em_falta",
-        "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
-        "apelido_em_uso",
-        "nome",
-    )
-
-
 # Administração - Pessoas - Lista
 @login_required(login_url="/login/")
 @user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
