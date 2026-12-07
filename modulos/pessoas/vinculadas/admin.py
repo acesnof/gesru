@@ -32,7 +32,6 @@ admin.site.register(PessoaVinculadaGestaoDiasMerito)
 
 admin.site.register(PessoaVinculadaGestaoPAF)
 
-admin.site.register(PessoaVinculadaGestaoContratual)
 
 
 

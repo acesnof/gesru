@@ -25,6 +25,7 @@ from modulos.unidade.models import (
     GestaoEventosTarefasGruposPessoas,
     PessoaVinculada,
 )
+from modulos.anos import anos_aplicacao
 
 
 # =========================================================
@@ -700,7 +701,7 @@ def unidade_gestao_eventos_tarefas(request):
     except (TypeError, ValueError):
         ano = ano_atual
 
-    anos = list(range(2020, ano_atual + 11))
+    anos = anos_aplicacao()
 
     eventos = GestaoEventosTarefas.objects.select_related(
         "grupo",

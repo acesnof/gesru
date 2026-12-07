@@ -21,7 +21,7 @@ def dados_verificacao_licenca(registo, utilizador_id, tipo):
     ).select_related("artigo", "situacao_diaria")
     periodos = []
     for licenca in licencas:
-        dias = licenca.numero_dias
+        dias = None
         regra = licenca.artigo.observacoes if licenca.artigo else None
         if not dias and licenca.data_hora_inicio and licenca.data_hora_fim:
             if regra == "Artigo referidos a toque de ordem do dia útil anterior":

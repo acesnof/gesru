@@ -12,6 +12,7 @@ from modulos.administracao.models import TiposAlteracaoIndividual, FormasPrestac
 from modulos.pessoas.vinculadas.models import PessoaVinculada, PessoaVinculadaAlteracoesIndividuais
 from django.urls import reverse
 from django.utils import timezone
+from modulos.anos import anos_aplicacao
 
 
 # ============================================================
@@ -25,7 +26,7 @@ def views_em_secpes_pessoal_gestao_efetivos_alteracoes_individuais(request):
     tipo_default_id = tipos.first().id if tipos.exists() else ""
 
     ano_atual = timezone.now().year
-    anos = list(range(2025, ano_atual + 11))  # 2025..(ano_atual+10)
+    anos = anos_aplicacao()
 
     return render(
         request,

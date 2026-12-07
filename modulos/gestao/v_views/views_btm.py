@@ -21,6 +21,7 @@ from django.db.models.functions import Concat
 from django.utils.html import strip_tags
 from django.db.models import Prefetch
 from modulos.gestao.utils import *
+from modulos.anos import anos_aplicacao
 
 
 # SECRETARIA
@@ -1201,10 +1202,7 @@ def btm_situacoes_diarias_lista(request):
 
     for s in situacoes:
         # Cálculo de dias
-        if s.numero_dias is not None:
-            s.total_dias = s.numero_dias
-            s.total_dias_info = None
-        elif s.artigo and s.artigo.observacoes:
+        if s.artigo and s.artigo.observacoes:
             obs = s.artigo.observacoes
             if obs == "Artigo referidos a toque de ordem do dia útil anterior":
                 s.total_dias = s.dias_uteis_comeca_proprio_dia if s.continuacao_licenca else s.dias_uteis_comeca_dia_anterior
@@ -2888,245 +2886,6 @@ def btm_situacoes_diarias_lancamento_os_apresentacao_autorizar_verificar(request
 
 # INDIVIDUAL - GESTÃO DE LICENÇA PARA FÉRIAS
 
-# Secretaria  - Situações Diárias - Individual - Gestão - Licenças Para Férias
-@login_required(login_url="/login/")
-@user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
-def btm_situacoes_diarias_individual_gestao_licenca_para_ferias(request, pk=None):
-    estado_marcacao_ferias = get_object_or_404(ControloMarcacaoFerias, id=1)
-
-    ano = request.GET.get('ano')
-
-    if ano != '' and ano is not None:
-        ano_escolhido = ano
-    else:
-        ano_escolhido = timezone.now().year
-
-    user = get_object_or_404(User, id=pk)
-
-    dias_de_ferias = PessoaVinculadaGestaoLicencaParaFeriasDiasAnuais.objects.filter(user_id=pk).filter(ano=ano_escolhido)
-
-    vista_faam = PessoaVinculadaGestaoLicencaParaFeriasDiasAnuais.objects.filter(user_id=pk).filter(
-        Q(ano=ano_escolhido) &
-        Q(dias_ferias_ano_anterior__gt=0)
-    )
-
-    vista_facm = PessoaVinculadaGestaoLicencaParaFeriasDiasAnuais.objects.filter(user_id=pk).filter(
-        Q(ano=ano_escolhido) &
-        Q(dias_ferias_ano_corrente__gt=0)
-    )
-
-    vista_ftsm = PessoaVinculadaGestaoLicencaParaFeriasDiasAnuais.objects.filter(user_id=pk).filter(
-        Q(ano=ano_escolhido) &
-        Q(dias_ferias_tempo_servico__gt=0)
-    )
-
-    vista_fout = PessoaVinculadaGestaoLicencaParaFeriasDiasAnuais.objects.filter(user_id=pk).filter(
-        Q(ano=ano_escolhido) &
-        Q(dias_ferias_outros__gt=0)
-    )
-
-    faam = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user_id=pk)
-        &
-        (Q(artigo__codigo_artigo="FAAM") | Q(artigo__codigo_artigo="FAAC"))
-        &
-        Q(data_hora_inicio__year=ano_escolhido)
-        &
-        Q(autorizacao=True)
-        &
-        Q(anulado=False)
-    )
-
-    faam_gozadas = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user_id=pk)
-        &
-        (Q(artigo__codigo_artigo="FAAM") | Q(artigo__codigo_artigo="FAAC"))
-        &
-        Q(data_hora_inicio__year=ano_escolhido)
-        &
-        Q(data_hora_fim__lte=timezone.now())
-        &
-        Q(autorizacao=True)
-        &
-        Q(verificacao=True)
-        &
-        Q(anulado=False)
-    )
-
-    facm = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user_id=pk)
-        &
-        (Q(artigo__codigo_artigo="FACM") | Q(artigo__codigo_artigo="FACC"))
-        &
-        Q(data_hora_inicio__year=ano_escolhido)
-        &
-        Q(autorizacao=True)
-        &
-        Q(anulado=False)
-    )
-
-    facm_gozadas = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user_id=pk)
-        &
-        (Q(artigo__codigo_artigo="FACM") | Q(artigo__codigo_artigo="FACC"))
-        &
-        Q(data_hora_inicio__year=ano_escolhido)
-        &
-        Q(data_hora_fim__lte=timezone.now())
-        &
-        Q(autorizacao=True)
-        &
-        Q(verificacao=True)
-        &
-        Q(anulado=False)
-    )
-
-    ftsm = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user_id=pk)
-        &
-        (Q(artigo__codigo_artigo="FTSM") | Q(artigo__codigo_artigo="FTSC"))
-        &
-        Q(data_hora_inicio__year=ano_escolhido)
-        &
-        Q(autorizacao=True)
-        &
-        Q(anulado=False)
-    )
-
-    ftsm_gozadas = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user_id=pk)
-        &
-        (Q(artigo__codigo_artigo="FTSM") | Q(artigo__codigo_artigo="FTSC"))
-        &
-        Q(data_hora_inicio__year=ano_escolhido)
-        &
-        Q(data_hora_fim__lte=timezone.now())
-        &
-        Q(autorizacao=True)
-        &
-        Q(verificacao=True)
-        &
-        Q(anulado=False)
-    )
-
-    fout = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user_id=pk)
-        &
-        (Q(artigo__codigo_artigo="FRVM") | Q(artigo__codigo_artigo="ACTM"))
-        &
-        Q(data_hora_inicio__year=ano_escolhido)
-        &
-        Q(autorizacao=True)
-        &
-        Q(anulado=False)
-    )
-
-    fout_gozadas = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user_id=pk)
-        &
-        (Q(artigo__codigo_artigo="FRVM") | Q(artigo__codigo_artigo="ACTM"))
-        &
-        Q(data_hora_inicio__year=ano_escolhido)
-        &
-        Q(data_hora_fim__lte=timezone.now())
-        &
-        Q(autorizacao=True)
-        &
-        Q(verificacao=True)
-        &
-        Q(anulado=False)
-    )
-
-    licencas_ferias = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user_id=pk)
-        &
-        (Q(artigo__codigo_artigo="FAAM") |
-         Q(artigo__codigo_artigo="FACM") |
-         Q(artigo__codigo_artigo="FTSM") |
-         Q(artigo__codigo_artigo="FAAC") |
-         Q(artigo__codigo_artigo="FACC") |
-         Q(artigo__codigo_artigo="FTSC") |
-         Q(artigo__codigo_artigo="FRVM") |
-         Q(artigo__codigo_artigo="ACTM"))
-        &
-        Q(data_hora_inicio__year=ano_escolhido)
-        &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
-        &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp"))
-        & (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")))
-
-    dias_uteis_comeca_dia_anterior = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(artigo__observacoes="Artigo referidos a toque de ordem do dia útil anterior")
-        &
-        Q(user_id=pk)
-    )
-
-    dias_uteis_comeca_proprio_dia = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(
-            artigo__observacoes="Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)")
-        &
-        Q(user_id=pk)
-    )
-
-    dias_corridos_comeca_proprio_dia = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(artigo__observacoes="Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)")
-        &
-        Q(user_id=pk)
-    )
-
-    context = {
-        'estado_marcacao_ferias': estado_marcacao_ferias,
-
-        'vista_faam': vista_faam,
-        'vista_facm': vista_facm,
-        'vista_ftsm': vista_ftsm,
-        'vista_fout': vista_fout,
-
-        'ano_escolhido': ano_escolhido,
-        'user': user,
-        'dias_de_ferias': dias_de_ferias,
-        'licencas_ferias': licencas_ferias,
-
-        'dias_uteis_comeca_dia_anterior': dias_uteis_comeca_dia_anterior,
-        'dias_uteis_comeca_proprio_dia': dias_uteis_comeca_proprio_dia,
-        'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
-
-        "faam": faam,
-        "faam_gozadas": faam_gozadas,
-        "facm": facm,
-        "facm_gozadas": facm_gozadas,
-        "ftsm": ftsm,
-        "ftsm_gozadas": ftsm_gozadas,
-        "fout": fout,
-        "fout_gozadas": fout_gozadas,
-
-    }
-
-    return render(request,
-                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/index_compge.html',
-                  context)
 
 
 # INDIVIDUAL - GESTÃO DE LICENÇA PARA FÉRIAS
@@ -3139,7 +2898,7 @@ from django.utils import timezone
 from datetime import datetime
 from django.db.models import Q
 
-from modulos.gestao.utils import (ferias_base_qs, build_stats_ferias, _build_leave_map, _build_year_calendar, CODIGOS_TODOS, C_FAAM, C_FACM, C_FTSM, C_FOUT)
+from modulos.gestao.utils import (ferias_base_qs, build_stats_ferias, pode_alterar_ferias, _build_leave_map, _build_year_calendar, CODIGOS_TODOS, C_FAAM, C_FACM, C_FTSM, C_FOUT)
 
 
 def _ferias_urls_btm(licenca):
@@ -3160,7 +2919,7 @@ def btm_situacoes_diarias_individual_gestao_licenca_para_ferias(request, pk=None
 
     agora = timezone.now()
     ano_atual = agora.year
-    lista_anos = list(range(2019, ano_atual + 11))
+    lista_anos = anos_aplicacao()
 
     ano_param = request.GET.get("ano")
     try:
@@ -3224,12 +2983,14 @@ def btm_situacoes_diarias_individual_gestao_licenca_para_ferias(request, pk=None
         "feriados_anuais": feriados_anuais,
         "calendario_ano": calendario_ano,
         "stats": stats,
+        "pode_alterar_ferias": pode_alterar_ferias("btm", estado_marcacao_ferias, user),
     }
 
-    return render(
+    return render_secretaria(
         request,
-        "gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/index_compge.html",
-        context
+        "gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/index_secretaria.html",
+        context,
+        area="btm",
     )
 
 
@@ -3352,7 +3113,7 @@ def btm_situacoes_diarias_individual_gestao_licenca_para_ferias_adicionar(reques
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Situação editada com sucesso!')
-        return HttpResponseRedirect(reverse("btm_situacoes_diarias_lista", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("btm_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
     context = {
         "user": user,
@@ -3361,9 +3122,8 @@ def btm_situacoes_diarias_individual_gestao_licenca_para_ferias_adicionar(reques
         "feriados_anuais": feriados_anuais,
     }
 
-    return render_secretaria(request,
-                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/gestao_licenca_ferias_adicionar.html',
-                  context, area="btm")
+    return render_situacao_acao(request, "licenca/para_ferias/adicionar.html", context, area="btm", individual=True,
+                                voltar_url=reverse("btm_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
 
 # Situações Diárias - Individual - Gestão - Licenças Para Férias - Civis - Adicionar
@@ -3389,9 +3149,8 @@ def btm_situacoes_diarias_individual_gestao_licenca_para_ferias_civis_adicionar(
         "feriados_anuais": feriados_anuais,
     }
 
-    return render_secretaria(request,
-                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/gestao_licenca_ferias_adicionar.html',
-                  context, area="btm")
+    return render_situacao_acao(request, "licenca/para_ferias/adicionar.html", context, area="btm", individual=True,
+                                voltar_url=reverse("btm_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
 
 # Situações Diárias - Individual - Gestão - Licenças Para Férias - Autorização/Verificação
@@ -3444,9 +3203,9 @@ def btm_situacoes_diarias_individual_gestao_licenca_para_ferias_autorizar_verifi
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render_secretaria(request,
-                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/autorizar_verificar.html',
-                  context, area="btm")
+    context["user"] = get_object_or_404(User, id=pk)
+    return render_situacao_acao(request, "autorizar_verificar_em_secpes.html", context, area="btm",
+                                voltar_url=reverse("btm_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
 
 # Situações Diárias - Individual - Gestão - Licenças Para Férias - Editar
@@ -3468,7 +3227,7 @@ def btm_situacoes_diarias_individual_gestao_licenca_para_ferias_editar(request, 
 
     situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pkk)
 
-    form = PessoaVinculadaSituacaoDiariaIndividualForm(request.POST or None, request.FILES or None, instance=situacao)
+    form = PessoaVinculadaSituacaoDiariaIndividualLicencaParaFeriasForm(request.POST or None, request.FILES or None, instance=situacao)
 
     ferias = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(Q(id=pk) & Q(user__id=pk) & Q(situacao_diaria__codigo_situacao="L001"))
 
@@ -3490,7 +3249,7 @@ def btm_situacoes_diarias_individual_gestao_licenca_para_ferias_editar(request, 
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Situação editada com sucesso!')
-        return HttpResponseRedirect(reverse("btm_situacoes_diarias_lista", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("btm_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
     context = {
         "user": user,
@@ -3499,9 +3258,9 @@ def btm_situacoes_diarias_individual_gestao_licenca_para_ferias_editar(request, 
         "feriados_anuais": feriados_anuais,
     }
 
-    return render_secretaria(request,
-                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/editar.html',
-                  context, area="btm")
+    context["user"] = get_object_or_404(User, id=pk)
+    return render_situacao_acao(request, "editar.html", context, area="btm",
+                                voltar_url=reverse("btm_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
 
 # Situações Diárias - Individual - Gestão - Licenças Para Férias - Apagar
@@ -3551,7 +3310,7 @@ def btm_situacoes_diarias_individual_gestao_licenca_para_ferias_apagar(request, 
     elif estado_marcacao_ferias.estado is True and not ferias and request.method == 'POST':
         situacao.delete()
         messages.success(request, 'Situação apagada com sucesso!')
-        return HttpResponseRedirect(reverse("btm_situacoes_diarias_lista"))
+        return HttpResponseRedirect(reverse("btm_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
     else:
         context = {
@@ -3562,9 +3321,8 @@ def btm_situacoes_diarias_individual_gestao_licenca_para_ferias_apagar(request, 
             'dias_uteis_comeca_proprio_dia': dias_uteis_comeca_proprio_dia,
             'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
         }
-    return render_secretaria(request,
-                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/apagar.html',
-                  context, area="btm")
+    return render_situacao_acao(request, "apagar.html", context, area="btm",
+                                voltar_url=reverse("btm_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
 
 from modulos.gestao import impedimentos  # noqa: E402

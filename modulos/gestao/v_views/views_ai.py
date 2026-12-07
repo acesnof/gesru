@@ -9,6 +9,7 @@ from modulos.gestao.filters import *
 from django.contrib.auth import password_validation, update_session_auth_hash
 from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.decorators import user_passes_test, login_required
+from modulos.anos import anos_aplicacao
 
 
 # Área Individual
@@ -145,9 +146,6 @@ def _build_year_calendar(ano: int, feriados_qs, leave_map=None):
 
 
 def _dias_efetivos_licenca(l):
-    if getattr(l, "numero_dias", None):
-        return int(l.numero_dias)
-
     obs = getattr(getattr(l, "artigo", None), "observacoes", "") or ""
     cont = bool(getattr(l, "continuacao_licenca", False))
 
@@ -303,7 +301,7 @@ def _calendario_com_licencas(user_id: int, ano: int, feriados_qs):
 def _ferias_contexto(request):
     # ✅ anos: 2019 até ano atual + 10
     ano_atual = timezone.now().year
-    lista_anos = list(range(2019, ano_atual + 11))
+    lista_anos = anos_aplicacao()
 
     agora = timezone.now()
 

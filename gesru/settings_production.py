@@ -83,7 +83,9 @@ TEMPLATES = [
                 'gesru.identidade_aplicacao.identidade_aplicacao',
 
                 'modulos.gestao.context_processors.pessoas_nao_vinculadas',
-                'modulos.gestao.context_processors.pessoas_vinculadas',
+                'modulos.gestao.context_processors.notificacoes',
+                'modulos.gestao.context_processors.notificacoes_context_processor',
+                'modulos.gestao.context_processors.alertas_gac',
             ],
         },
     },

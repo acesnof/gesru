@@ -21,6 +21,7 @@ from modulos.pessoas.vinculadas.models import (
     PessoaVinculada,
     PessoaVinculadaOferecimentoCursosFormacoes,
 )
+from modulos.anos import anos_aplicacao
 
 TEMPLATES = 'gestao/comum/gestao_efetivos/cursos_formacoes/secretarias'
 UNIDADE = 'Regimento de Transmissões'
@@ -81,8 +82,8 @@ def configuracao(area):
 # ---------------------------------------------------------------------------
 
 def anos_filtro():
-    """De 2020 até ao ano atual + 10, do mais baixo para o mais alto."""
-    return list(range(2020, timezone.localdate().year + 11))
+    """De 2019 até ao ano atual + 10, do mais baixo para o mais alto."""
+    return anos_aplicacao()
 
 
 def ano_pedido(request, predefinido=None):

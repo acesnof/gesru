@@ -12,13 +12,14 @@ from modulos.gestao.utils import obter_ultimo_numero_sinopse
 from itertools import chain
 
 from itertools import chain
+from modulos.anos import anos_aplicacao
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_comando_secr_cmd, login_url='/acesso_negado/')
 def comando_secr_cmd_gestao_sinopses(request):
     ano_atual = int(datetime.now().year)
-    anos = list(range(2021, ano_atual + 11))
+    anos = anos_aplicacao()
 
     get_ano = request.GET.get('get_ano')
 
@@ -80,7 +81,7 @@ def comando_secr_cmd_gestao_sinopses(request):
 @user_passes_test(admin_comando_secr_cmd, login_url='/acesso_negado/')
 def comando_secr_cmd_gestao_sinopses_guias_marcha_externas(request):
     ano_atual = timezone.now().year
-    anos = list(range(2023, ano_atual + 11))
+    anos = anos_aplicacao()
 
     get_ano = request.GET.get('get_ano')
     if get_ano != '' and get_ano is not None:
@@ -284,7 +285,7 @@ def filtrar_guias_marcha_externas_global(request):
 @user_passes_test(admin_comando_secr_cmd, login_url='/acesso_negado/')
 def comando_secr_cmd_gestao_sinopses_guias_marcha_internas(request):
     ano_atual = timezone.now().year
-    anos = list(range(2023, ano_atual + 11))
+    anos = anos_aplicacao()
 
     get_ano = request.GET.get('get_ano')
     if get_ano != '' and get_ano is not None:
@@ -492,7 +493,7 @@ def filtrar_guias_marcha_internas_global(request):
 @user_passes_test(admin_comando_secr_cmd, login_url='/acesso_negado/')
 def comando_secr_cmd_gestao_sinopses_manuais(request):
     ano_atual = timezone.now().year
-    anos = list(range(2023, ano_atual + 11))
+    anos = anos_aplicacao()
 
     get_ano = request.GET.get('get_ano')
     if get_ano != '' and get_ano is not None:

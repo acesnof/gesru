@@ -327,7 +327,6 @@ def em_secpes_pessoas_vinculadas_gestao_merito_individual_verificacao_adicionar(
 
     form = SituacaoDiariaGestaoDiaMeritoForm(request.POST or None, request.FILES or None,
                                              initial={'user': pk, 'gestao_dia_merito': pkk})
-    form.fields.pop("numero_dias", None)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
@@ -399,7 +398,6 @@ def em_secpes_pessoas_vinculadas_gestao_merito_individual_verificacao_editar(req
 
     form = PessoaVinculadaSituacaoDiariaIndividualForm(request.POST or None, request.FILES or None, instance=situacao)
 
-    form.fields.pop("numero_dias", None)
 
     if form.is_valid():
         instance = form.save(commit=False)
@@ -517,7 +515,6 @@ def em_secpes_pessoas_vinculadas_gestao_merito_fnd_individual_verificacao_adicio
 
     form = SituacaoDiariaGestaoDiaMeritoFNDForm(request.POST or None, request.FILES or None,
                                              initial={'user': pk, 'gestao_dia_merito': pkk})
-    form.fields.pop("numero_dias", None)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
@@ -589,7 +586,6 @@ def em_secpes_pessoas_vinculadas_gestao_merito_fnd_individual_verificacao_editar
 
     form = SituacaoDiariaGestaoDiaMeritoFNDForm(request.POST or None, request.FILES or None, instance=situacao)
 
-    form.fields.pop("numero_dias", None)
 
     if form.is_valid():
         instance = form.save(commit=False)
@@ -715,7 +711,6 @@ def em_secpes_pessoas_vinculadas_gestao_dispensa_individual_verificacao_adiciona
 
     form = SituacaoDiariaGestaoDiaDispensaForm(request.POST or None, request.FILES or None,
                                                initial={'user': pk, 'gestao_dia_merito': pkk})
-    form.fields.pop("numero_dias", None)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
@@ -788,7 +783,6 @@ def em_secpes_pessoas_vinculadas_gestao_dispensa_individual_verificacao_editar(r
 
     form = PessoaVinculadaSituacaoDiariaIndividualForm(request.POST or None, request.FILES or None, instance=situacao)
 
-    form.fields.pop("numero_dias", None)
 
     if form.is_valid():
         instance = form.save(commit=False)

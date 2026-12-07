@@ -27,6 +27,7 @@ from django.db.models import Count
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.db.models.functions import TruncDate
+from modulos.anos import anos_aplicacao
 
 
 def get_niveis_aprovacao(request):
@@ -254,6 +255,19 @@ def em_seclog_reabastecimento_deposito_estatistica(request):
         saidas = saidas_material
         if entidades_selecionadas:
             saidas = saidas.filter(requisicao__entidade_requisitante_id__in=entidades_selecionadas)
+        # artigos do depósito que saíram, por dia e entidade (detalhe ao clicar no valor)
+        materiais_por_dia_entidade = defaultdict(list)
+        for linha in saidas.values(
+            'dia', 'requisicao__entidade_requisitante_id', 'material_id', 'material__designacao',
+        ).annotate(quantidade=Sum('quantidade_saida')).filter(quantidade__gt=0).order_by(
+            'dia', 'requisicao__entidade_requisitante_id', '-quantidade', 'material__designacao',
+        ):
+            chave = (linha['dia'].isoformat(), str(linha['requisicao__entidade_requisitante_id'] or ''))
+            materiais_por_dia_entidade[chave].append({
+                'nome': linha['material__designacao'] or f"Material {linha['material_id']}",
+                'quantidade': linha['quantidade'],
+            })
+
         saidas = saidas.values('dia', 'requisicao__entidade_requisitante_id').annotate(
             quantidade=Sum('quantidade_saida'),
             valor=Sum(F('quantidade_saida') * F('material__valor_com_iva')),
@@ -267,11 +281,13 @@ def em_seclog_reabastecimento_deposito_estatistica(request):
         quantidade_sem_preco = 0
         for saida in saidas:
             dia = saida['dia'].isoformat()
-            ponto = pontos_por_dia.setdefault(dia, {'x': dia, 'y': 0, 'entidades': []})
+            ponto = pontos_por_dia.setdefault(dia, {'x': dia, 'y': 0, 'valor': None, 'sem_preco': 0, 'entidades': []})
             ponto['y'] += saida['quantidade']
             if saida['valor'] is not None:
                 valor_total = (valor_total or 0) + saida['valor']
+                ponto['valor'] = (ponto['valor'] or 0) + float(saida['valor'])
             quantidade_sem_preco += saida['quantidade_sem_preco'] or 0
+            ponto['sem_preco'] += saida['quantidade_sem_preco'] or 0
             entidade_id = str(saida['requisicao__entidade_requisitante_id'] or '')
             if entidade_id:
                 totais_por_entidade[entidade_id] += saida['quantidade']
@@ -279,6 +295,7 @@ def em_seclog_reabastecimento_deposito_estatistica(request):
                 'id': entidade_id,
                 'nome': entidades_disponiveis.get(entidade_id, 'Sem entidade associada'),
                 'quantidade': saida['quantidade'],
+                'materiais': materiais_por_dia_entidade.get((dia, entidade_id), []),
             })
         pontos = list(pontos_por_dia.values())
         if pontos:
@@ -342,7 +359,7 @@ def em_seclog_reabastecimento_deposito_entradas(request):
     feriados_anuais = FeriadosGlobal.objects.all()
 
     ano_atual = int(datetime.now().year)
-    anos = list(range(2020, ano_atual + 11))
+    anos = anos_aplicacao()
 
     ano_atual = timezone.now().year
     get_ano = request.GET.get('get_ano')
@@ -471,7 +488,7 @@ def em_seclog_reabastecimento_deposito_entradas_apagar(request, pk=None):
 @user_passes_test(admin_em_seclog_reabastecimento, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_requisicoes(request):
     ano_atual = int(datetime.now().year)
-    anos = list(range(2020, ano_atual + 11))
+    anos = anos_aplicacao()
 
     get_ano = request.GET.get('get_ano')
 
@@ -847,7 +864,7 @@ def em_seclog_reabastecimento_deposito_subdepositos_entradas(request):
     feriados_anuais = FeriadosGlobal.objects.all()
 
     ano_atual = int(datetime.now().year)
-    anos = list(range(2020, ano_atual + 11))
+    anos = anos_aplicacao()
 
     ano_atual = timezone.now().year
     get_ano = request.GET.get('get_ano')
@@ -895,7 +912,7 @@ def em_seclog_reabastecimento_deposito_subdepositos_saidas(request):
     feriados_anuais = FeriadosGlobal.objects.all()
 
     ano_atual = int(datetime.now().year)
-    anos = list(range(2020, ano_atual + 11))
+    anos = anos_aplicacao()
 
     ano_atual = timezone.now().year
     get_ano = request.GET.get('get_ano')

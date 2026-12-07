@@ -40,6 +40,7 @@ from django.http import JsonResponse
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
+from modulos.anos import anos_aplicacao
 
 
 # INÍCIO
@@ -3249,7 +3250,7 @@ def _sois_correspondencia_contexto(request):
 def em_sois_registo_correspondencia(request):
     contexto = _sois_correspondencia_contexto(request)
     ano_atual = date.today().year
-    contexto["anos"] = range(ano_atual + 10, 2020, -1)
+    contexto["anos"] = anos_aplicacao()
 
     return render(
         request,
@@ -3716,7 +3717,7 @@ def em_sois_efm_paf(request):
     semestre = request.GET.get("semestre")
 
     ano_atual = timezone.now().year
-    anos = list(range(2020, ano_atual + 10 + 1))
+    anos = anos_aplicacao()
 
     if not ano or not str(ano).isdigit():
         ano = ano_atual
@@ -4022,7 +4023,7 @@ def em_sois_efm_paf_imprimir(request):
         'semestre': semestre,
         'pessoas_vinculadas': pessoas_vinculadas,
         # barra de impressão (modelo da casa)
-        'anos_impressao': list(range(2021, 2051)),
+        'anos_impressao': anos_aplicacao(),
         'subtitulo_impressao': f'PAF {ano}/{semestre}.º semestre',
     }
 
@@ -4146,7 +4147,7 @@ def em_sois_requerimentos(request):
     ano_atual = timezone.localdate().year
 
     contexto.update({
-        "anos": range(ano_atual + 10, 2020, -1),
+        "anos": anos_aplicacao(),
     })
 
     return render(
@@ -4830,7 +4831,7 @@ def _cm_contexto(request):
 def em_sois_controlo_material(request):
     contexto = _cm_contexto(request)
     ano_atual = timezone.localdate().year
-    contexto["anos"] = range(2020, ano_atual + 11)
+    contexto["anos"] = anos_aplicacao()
     return render(
         request,
         f"{CONTROLO_MATERIAL_TEMPLATE_BASE}/index.html",
@@ -6600,11 +6601,7 @@ def em_sois_datas_relevantes(request):
 
     ano_atual = timezone.localdate().year
 
-    contexto["anos"] = range(
-        ano_atual + 10,
-        2020,
-        -1,
-    )
+    contexto["anos"] = anos_aplicacao()
 
     return render(
         request,

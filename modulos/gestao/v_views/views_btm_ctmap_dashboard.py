@@ -46,16 +46,7 @@ def _get_dashboard_verificacoes_queryset():
         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
         Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura__in=["RV", "RC", "RCE"])
-    ).filter(
-        (
-                Q(user__pessoa_vinculada_gestao_contratual__regime_inicial="RV") &
-                Q(user__pessoa_vinculada_gestao_contratual__inicio_rv_fim_quinto_contrato__lt=hoje)
-        ) |
-        (
-                Q(user__pessoa_vinculada_gestao_contratual__regime_inicial="RC") &
-                Q(user__pessoa_vinculada_gestao_contratual__inicio_rc_fim_quinto_contrato__lt=hoje)
-        )
-    )
+    ).filter(user_id__in=GestaoContratualMilitar.user_ids_servico_terminado(hoje))
 
     qs = (adidos_sem_formacao_qs | passagem_disponibilidade_expirada_qs).distinct().order_by(
         'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem'
@@ -483,27 +474,6 @@ def btm_ctmap_secretaria_dashboard(request):
         Q(data_nascimento__month=timezone.now().month) & Q(data_nascimento__day=timezone.now().day)
     )
 
-    gestao_contratual = PessoaVinculadaGestaoContratual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
-        ) &
-        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-        (Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura="RV") |
-         Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura="RC")))
-
-    sem_gestao_contratual_check = PessoaVinculadaGestaoContratual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
-        ) &
-        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-        (Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura="RV") |
-         Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura="RC")) &
-        Q(data_incorporacao__isnull=True)).count()
-
     pessoas_vinculadas = PessoaVinculada.objects.filter(
         Q(user__pessoa_vinculada__conta_administrativa=False) &
         Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
@@ -918,8 +888,6 @@ def btm_ctmap_secretaria_dashboard(request):
         'data_convertida': data_convertida,
         'hoje': hoje,
         'aniversariantes': aniversariantes,
-        'gestao_contratual': gestao_contratual,
-        'sem_gestao_contratual_check': sem_gestao_contratual_check,
 
         'tabela_com_dias': [
             {

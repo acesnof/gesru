@@ -9,6 +9,7 @@ from django.db.models import Q
 from django.db.models import Prefetch
 from django.utils import timezone
 import datetime as _dt  # módulo datetime (o nome datetime vem como classe pelas importações com *)
+from modulos.anos import anos_aplicacao
 
 
 # GESTÃO
@@ -182,9 +183,6 @@ def em_secpes_situacoes_diarias_gestao_ferias_resumo(request):
     )
 
     def _valor_dias(situacao):
-        if situacao.numero_dias:
-            return situacao.numero_dias
-
         codigo = situacao.artigo.codigo_artigo if situacao.artigo else ""
 
         if situacao.continuacao_licenca or codigo.endswith("C"):
@@ -311,7 +309,7 @@ def em_secpes_situacoes_diarias_gestao_ferias_resumo(request):
         "ano_escolhido": ano_escolhido,
         "ano_atual": ano_atual,
         "agora": agora,
-        "anos": range(2020, 2051),
+        "anos": anos_aplicacao(),
         "pessoas_ferias": pessoas_ferias,
         "subunidade": subunidade_get,
         "subunidades_opcoes": subunidades_opcoes,
@@ -689,6 +687,7 @@ def em_secpes_situacoes_diarias_gestao_ferias_resumo_imprimir(request):
         'ano_agora': ano_agora,
         'agora': agora,
         'ano_escolhido_limpo': ano_escolhido_limpo,
+        'anos': anos_aplicacao(),
     }
 
     return render(request, 'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/resumo_imprimir.html', context)

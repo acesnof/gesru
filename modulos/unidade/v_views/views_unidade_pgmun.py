@@ -12,6 +12,7 @@ from modulos.unidade.models import *
 from datetime import date, timedelta
 from django.db import transaction
 from django.utils import timezone
+from modulos.anos import anos_aplicacao
 
 
 @login_required(login_url="/login/")
@@ -1106,13 +1107,7 @@ def unidade_pgmun_utilizadores_remover_pessoa(request, atribuicao_id, pessoa_id)
 # =========================================================
 
 def _pgmun_anos_planeamento():
-    ano_atual = timezone.now().year
-    ano_final = ano_atual + 10
-
-    if ano_final < 2036:
-        ano_final = 2036
-
-    return list(range(2026, ano_final + 1))
+    return anos_aplicacao()
 
 
 def _pgmun_user_is_admin_planeamento(user):

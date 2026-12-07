@@ -150,9 +150,6 @@ def _build_year_calendar(ano: int, feriados_qs, leave_map=None):
 
 
 def _dias_efetivos_licenca(l):
-    if getattr(l, "numero_dias", None):
-        return int(l.numero_dias)
-
     obs = getattr(getattr(l, "artigo", None), "observacoes", "") or ""
     cont = bool(getattr(l, "continuacao_licenca", False))
 
@@ -320,6 +317,23 @@ def ferias_base_qs(user_id: int, ano: int):
         )
         .select_related("artigo")
     )
+
+
+def pode_alterar_ferias(area, estado_marcacao_ferias, user):
+    """
+    Mostra os botões Adicionar/Editar/Apagar das licenças para férias.
+
+    SecPes: sempre. Restantes secretarias: nunca com a marcação de férias
+    fechada (estado True); caso contrário, se for praça ou com a marcação aberta.
+    """
+    if area == "em_secpes":
+        return True
+    estado = getattr(estado_marcacao_ferias, "estado", None)
+    if estado is True:
+        return False
+    identificacao = getattr(user, "pessoa_vinculada_identificacao", None)
+    categoria = getattr(getattr(identificacao, "categoria_militar", None), "extenso", None)
+    return categoria == "Praça" or estado is False
 
 
 def build_stats_ferias(dias_de_ferias_qs, base_qs, agora):

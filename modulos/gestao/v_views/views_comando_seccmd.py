@@ -1595,7 +1595,6 @@ def comando_secrcmd_gestao_efetivos_condutores(request):
         "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
         "user__pessoa_vinculada_identificacao__situacao_geral",
         "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
-        "user__pessoa_vinculada_gestao_contratual",
     ).distinct().order_by(
         "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa"
     )

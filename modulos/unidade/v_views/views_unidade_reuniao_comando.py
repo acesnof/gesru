@@ -18,6 +18,7 @@ from django.views.decorators.http import require_POST
 from django.db.models import Prefetch
 from django.http import JsonResponse
 from datetime import datetime, date, timedelta
+from modulos.anos import anos_aplicacao
 
 
 def _data_hora_local(valor):
@@ -203,7 +204,7 @@ def unidade_reuniao_comando(request):
     else:
         ano = int(ano)
 
-    anos = list(range(2026, timezone.localdate().year + 11))
+    anos = anos_aplicacao()
 
     reunioes = ReuniaoComando.objects.filter(
         data_hora_inicio__year=ano
@@ -776,7 +777,7 @@ def unidade_reuniao_comando_atividades_pendentes_modal(request, reuniao_id):
     reuniao = get_object_or_404(ReuniaoComando, id=reuniao_id)
 
     ano_atual = timezone.localdate().year
-    anos = list(range(2026, ano_atual + 11))
+    anos = anos_aplicacao()
 
     mostrar = request.GET.get("mostrar", "abertas")
     mostrar_planos = request.GET.get("mostrar_planos", "abertos")

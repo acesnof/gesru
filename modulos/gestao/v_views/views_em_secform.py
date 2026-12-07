@@ -28,6 +28,7 @@ from datetime import datetime, timedelta
 from modulos.gestao.services.relatorio_semanal import preparar_contagens, preparar_ferias
 from django.db import transaction, IntegrityError
 from django.core.exceptions import ValidationError
+from modulos.anos import anos_aplicacao
 
 
 DIAS_PREVISAO = 60
@@ -600,7 +601,7 @@ def em_secform_formacao_formacao_em_curso_global(request):
         "formadores": formadores,
         "formacao_em_curso_global": formacao_em_curso_global,
         "ano": ano,
-        "anos_lista": range(2020, ano_atual + 11),
+        "anos_lista": anos_aplicacao(),
     }
     return render(request, 'gestao/em/secform/formacao/formacao_em_curso/index.html', context)
 
@@ -745,7 +746,7 @@ def em_secform_formacao_formacao_em_curso_apagar(request, pk=None):
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_formacao_em_curso_relatorios_finais_lista(request):
     ano_atual = int(datetime.now().year)
-    anos = list(range(2020, ano_atual + 11))
+    anos = anos_aplicacao()
     hoje = timezone.now().date
     ano_atual = timezone.now().year
     get_ano = request.GET.get('get_ano')
@@ -776,7 +777,7 @@ def em_secform_formacao_formacao_em_curso_relatorios_finais_lista(request):
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_formacao_em_curso_mapas_ci_1_lista(request):
     ano_atual = int(datetime.now().year)
-    anos = list(range(2020, ano_atual + 11))
+    anos = anos_aplicacao()
     hoje = timezone.now().date
     ano_atual = timezone.now().year
     get_ano = request.GET.get('get_ano')
@@ -824,7 +825,7 @@ def em_secform_formacao_formacao_em_curso_mapas_ci_1_lista_global(request):
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_horas_de_formacao(request):
     ano_atual = int(datetime.now().year)
-    anos = list(range(2020, ano_atual + 11))
+    anos = anos_aplicacao()
 
     ano_atual = timezone.now().year
     get_ano = request.GET.get('ano')
@@ -853,7 +854,7 @@ def em_secform_formacao_horas_de_formacao(request):
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_horas_de_formacao_formadores_com_horas(request):
     ano_atual = int(datetime.now().year)
-    anos = list(range(2020, ano_atual + 11))
+    anos = anos_aplicacao()
 
     com_horas = 1
     ano_atual = timezone.now().year

@@ -10,6 +10,7 @@ from modulos.gestao.templates_secretarias import render_secretaria
 from django.shortcuts import render
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from modulos.anos import anos_aplicacao
 
 
 @login_required(login_url="/login/")
@@ -17,7 +18,7 @@ from django.urls import reverse
 def btm_ctmap_secretaria_gestao_guia_marcha(request):
     subun_btm_ctmap = 1
     get_ano = request.GET.get('get_ano')
-    anos = list(range(2023, ano_atual + 11))
+    anos = anos_aplicacao()
     get_ano = request.GET.get('get_ano')
 
     if get_ano != '' and get_ano is not None:

@@ -265,6 +265,11 @@ def pessoas_nao_vinculadas(request):
     return {'pessoas_nao_vinculadas': context}
 
 
+def tema_aplicacao(request):
+    # Compatibilidade com configurações de templates anteriores à remoção do tema.
+    return {}
+
+
 def notificacoes_context_processor(request):
     context = {
         'total_notificacoes_para_aprovacao': 0,

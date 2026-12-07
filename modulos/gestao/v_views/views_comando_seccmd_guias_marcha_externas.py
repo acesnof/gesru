@@ -9,13 +9,14 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.db.models import Q
 from django.contrib.auth.decorators import login_required, user_passes_test
+from modulos.anos import anos_aplicacao
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_comando_secr_cmd, login_url='/acesso_negado/')
 def comando_secr_cmd_gestao_guias_marcha_externas(request):
     ano_atual = int(datetime.now().year)
-    anos = list(range(2023, ano_atual + 11))
+    anos = anos_aplicacao()
 
     get_ano = request.GET.get('get_ano')
 

@@ -17,6 +17,7 @@ from django.conf import settings
 from contextlib import closing
 from openpyxl import load_workbook
 import datetime as _dt  # módulo (as importações com * trazem a classe datetime com o mesmo nome)
+from modulos.anos import anos_aplicacao
 
 
 def infoboard(request):
@@ -854,9 +855,9 @@ def administracao_ementa(request):
     ano_atual = date.today().year
 
     # -------------------------
-    # 2️⃣ LISTA DE ANOS (2020 → atual+10)
+    # 2️⃣ LISTA DE ANOS (2019 → atual+10)
     # -------------------------
-    anos = list(range(2021, ano_atual + 11))
+    anos = anos_aplicacao()
 
     # -------------------------
     # 3️⃣ ANO SELECIONADO (GET)

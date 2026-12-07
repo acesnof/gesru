@@ -8,6 +8,7 @@ from gesru import settings
 from django.core.exceptions import NON_FIELD_ERRORS
 from django.utils import timezone
 from .models import *
+from modulos.anos import anos_aplicacao_choices
 
 
 class LouvorImpressaoForm(forms.ModelForm):
@@ -761,7 +762,6 @@ class SituacaoDiariaServicoExternoForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -802,7 +802,6 @@ class SituacaoDiariaServicoInternoForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -846,7 +845,6 @@ class SituacaoDiariaLicencaParaFeriasForm(forms.ModelForm):
             'artigo',
             'data_hora_inicio',
             'data_hora_fim',
-            'numero_dias',
             'continuacao_licenca',
             'observacoes',
             'alteracao',
@@ -877,7 +875,6 @@ class SituacaoDiariaLicencaParaFeriasAnoAnteriorForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -914,7 +911,6 @@ class SituacaoDiariaLicencaParaFeriasAnoCorrenteForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -951,7 +947,6 @@ class SituacaoDiariaLicencaParaFeriasTempoDeServicoForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -988,7 +983,6 @@ class SituacaoDiariaLicencaParaFeriasOutrosForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1025,7 +1019,6 @@ class SituacaoDiariaLicencaParaFeriasAnoAnteriorCivisForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1062,7 +1055,6 @@ class SituacaoDiariaLicencaParaFeriasAnoCorrenteCivisForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1099,7 +1091,6 @@ class SituacaoDiariaLicencaParaFeriasTempoDeServicoCivisForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1136,7 +1127,6 @@ class SituacaoDiariaLicencaParaFeriasCivisForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1173,7 +1163,6 @@ class SituacaoDiariaLicencaPorMeritoComDispensaServicosForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1210,7 +1199,6 @@ class SituacaoDiariaLicencaPorMeritoSemDispensaServicosForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1248,7 +1236,6 @@ class SituacaoDiariaLicencaPorJuntaMedicaForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1287,7 +1274,6 @@ class SituacaoDiariaLicencaFalecimentoFamiliarForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1325,7 +1311,6 @@ class SituacaoDiariaLicencaCasamentoForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1363,7 +1348,6 @@ class SituacaoDiariaLicencaRegistadaForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1401,7 +1385,6 @@ class SituacaoDiariaLicencaProtecaoParentalidadeForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1439,7 +1422,6 @@ class SituacaoDiariaLicencaMotivoTransferenciaForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1477,7 +1459,6 @@ class SituacaoDiariaLicencaParaEstudosForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1515,7 +1496,6 @@ class SituacaoDiariaLicencaEspecialForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1553,7 +1533,6 @@ class SituacaoDiariaLicencaIlimitadaForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1591,7 +1570,6 @@ class SituacaoDiariaLicencaOutrasForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1631,7 +1609,6 @@ class SituacaoDiariaDispensaComDispensaServicosForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1669,7 +1646,6 @@ class SituacaoDiariaDispensaSemDispensaServicosForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1708,7 +1684,6 @@ class SituacaoDiariaGuiaDeMarchaForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1747,7 +1722,6 @@ class SituacaoDiariaDiligenciaOutrasForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1784,7 +1758,6 @@ class SituacaoDiariaDiligenciaFNDForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1821,7 +1794,6 @@ class SituacaoDiariaDiligenciaCursoEstagioForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1860,7 +1832,6 @@ class SituacaoDiariaCursoEstagioExternoForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1902,7 +1873,6 @@ class SituacaoDiariaCursoEstagioInternoForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1941,7 +1911,6 @@ class SituacaoDiariaFNDForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -1981,7 +1950,6 @@ class SituacaoDiariaConvalescencaDomicilioForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -2020,7 +1988,6 @@ class SituacaoDiariaConvalescencaUnidadeForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -2060,7 +2027,6 @@ class SituacaoDiariaCITForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -2100,7 +2066,6 @@ class SituacaoDiariaCITCivisForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -2139,7 +2104,6 @@ class SituacaoDiariaConsultaExternaForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -2179,7 +2143,6 @@ class SituacaoDiariaBaixaHospitalarForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -2218,7 +2181,6 @@ class SituacaoDiariaAusenteSemLicencaForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -2257,7 +2219,6 @@ class SituacaoDiariaPresoDetidoForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -2316,7 +2277,6 @@ class SituacaoDiariaGestaoDiaMeritoForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -2353,7 +2313,6 @@ class SituacaoDiariaGestaoDiaMeritoFNDForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -2390,7 +2349,6 @@ class SituacaoDiariaGestaoDiaDispensaForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -2428,7 +2386,6 @@ class PessoaVinculadaSituacaoDiariaIndividualForm(forms.ModelForm):
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -2509,7 +2466,6 @@ class PessoaVinculadaSituacaoDiariaIndividualLicencaParaFeriasForm(forms.ModelFo
             'data_hora_inicio',
             'data_hora_fim',
             'artigo',
-            'numero_dias',
             'observacoes',
             'autorizacao',
             'verificacao',
@@ -2623,9 +2579,9 @@ class PessoaVinculadaGestaoPAFForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        # ✅ anos dinâmicos: 2020 -> ano atual + 10
+        # anos dinâmicos: 2019 -> ano atual + 10
         ano_atual = timezone.now().year
-        anos = [(str(y), str(y)) for y in range(2020, ano_atual + 10 + 1)]
+        anos = anos_aplicacao_choices()
         self.fields["ano"].widget = forms.Select(choices=anos)
 
         # ✅ APENAS militares válidos para o dropdown
@@ -2730,66 +2686,6 @@ class IndicacoesParaMarcarFeriasBTmCTmApForm(forms.ModelForm):
         ]
 
 
-class PessoaVinculadaGestaoContratualForm(forms.ModelForm):
-    data_incorporacao = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Incorporação')
-
-    data_fim_instrucao_complementar = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de Fim da IC')
-    data = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data da indicação')
-
-    class Meta:
-        model = PessoaVinculadaGestaoContratual
-        fields = [
-            'user',
-            'data_incorporacao',
-            'data_fim_instrucao_complementar',
-            'regime_inicial',
-            'total_dias_licenca_registada_primeiro_contrato',
-            'total_dias_licenca_registada_segundo_contrato',
-            'total_dias_licenca_registada_terceiro_contrato',
-            'total_dias_licenca_registada_quarto_contrato',
-            'total_dias_licenca_registada_quinto_contrato',
-            'check_primeiro_contrato',
-            'check_segundo_contrato',
-            'check_terceiro_contrato',
-            'check_quarto_contrato',
-            'check_quinto_contrato',
-            'check_fav_primeiro_contrato',
-            'check_fav_segundo_contrato',
-            'check_fav_terceiro_contrato',
-            'check_fav_quarto_contrato',
-            'check_fav_quinto_contrato',
-            'check_os_primeiro_contrato',
-            'check_os_segundo_contrato',
-            'check_os_terceiro_contrato',
-            'check_os_quarto_contrato',
-            'check_os_quinto_contrato',
-            'os_primeiro_contrato',
-            'os_segundo_contrato',
-            'os_terceiro_contrato',
-            'os_quarto_contrato',
-            'os_quinto_contrato',
-            'nao_vai_renovar',
-            'data',
-            'observacoes',
-            'ultimo_contrato_nota',
-        ]
-        widgets = {
-            'os_primeiro_contrato': forms.TextInput(
-                attrs={'class': 'form-control', 'style': 'padding-left:5px; background-color: transparent;'}),
-            'os_segundo_contrato': forms.TextInput(
-                attrs={'class': 'form-control', 'style': 'padding-left:5px; background-color: transparent;'}),
-            'os_terceiro_contrato': forms.TextInput(
-                attrs={'class': 'form-control', 'style': 'padding-left:5px; background-color: transparent;'}),
-            'os_quarto_contrato': forms.TextInput(
-                attrs={'class': 'form-control', 'style': 'padding-left:5px; background-color: transparent;'}),
-            'os_quinto_contrato': forms.TextInput(
-                attrs={'class': 'form-control', 'style': 'padding-left:5px; background-color: transparent;'}),
-        }
-
-
-# IMPEDIMENTO / FUNÇÃO NÃO ORGÂNICA
-
-
 class PessoaVinculadaImpedimentoFuncaoCargoForm(forms.ModelForm):
     """Atribuição de um Impedimento/Função/Cargo a uma pessoa (a pessoa vem do URL)."""
     funcao = forms.ModelChoiceField(
@@ -2856,8 +2752,8 @@ ano_atual = timezone.now().year
 
 
 def anos_formulario():
-    """Anos para as listas dos formulários: de 2020 até ao ano atual + 10, por ordem crescente."""
-    return [(str(a), str(a)) for a in range(2020, timezone.now().year + 11)]
+    """Anos para as listas dos formulários: de 2019 até ao ano atual + 10, por ordem crescente."""
+    return anos_aplicacao_choices()
 
 
 
@@ -3029,50 +2925,6 @@ ATIVIDADE_PA = (
     ("A044/Veterinária", "A044/Veterinária"),
 )
 
-ANO = (
-    ("2021", "2021"),
-    ("2022", "2022"),
-    ("2023", "2023"),
-    ("2024", "2024"),
-    ("2025", "2025"),
-    ("2026", "2026"),
-    ("2027", "2027"),
-    ("2028", "2028"),
-    ("2029", "2029"),
-    ("2030", "2030"),
-    ("2031", "2031"),
-    ("2032", "2032"),
-    ("2033", "2033"),
-    ("2034", "2034"),
-    ("2035", "2035"),
-    ("2036", "2036"),
-    ("2037", "2037"),
-    ("2038", "2038"),
-    ("2039", "2039"),
-    ("2040", "2040"),
-    ("2041", "2041"),
-    ("2042", "2042"),
-    ("2043", "2043"),
-    ("2044", "2044"),
-    ("2045", "2045"),
-    ("2046", "2046"),
-    ("2047", "2047"),
-    ("2048", "2048"),
-    ("2049", "2049"),
-    ("2050", "2050"),
-    ("2051", "2051"),
-    ("2052", "2052"),
-    ("2053", "2053"),
-    ("2054", "2054"),
-    ("2055", "2055"),
-    ("2056", "2056"),
-    ("2057", "2057"),
-    ("2058", "2058"),
-    ("2059", "2059"),
-    ("2060", "2060"),
-)
-
-
 # GUIA DE MARCHA
 
 class GuiasMarchaForm(forms.ModelForm):
@@ -3094,7 +2946,7 @@ class GuiasMarchaForm(forms.ModelForm):
     ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')]
     tipo = forms.ChoiceField(choices=TIPO_GUIA_MARCHA, initial='Coletiva', required=True, widget=forms.Select(attrs={'autocomplete': 'off'}), label=False)
     numero = forms.CharField(required=True, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'style': 'text-align: center'}), label=False)
-    ano = forms.ChoiceField(choices=ANO, initial=ano_atual, required=True, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'escolha_ano_guia_marcha', 'style': 'font-weight: normal;'}), label=False)
+    ano = forms.ChoiceField(choices=anos_aplicacao_choices, initial=ano_atual, required=True, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'escolha_ano_guia_marcha', 'style': 'font-weight: normal;'}), label=False)
     numero_aut = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'style': 'text-align: center'}), label=False)
     unidade_superior = forms.ChoiceField(choices=UNIDADE_SUPERIOR, required=False, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'escolha_unidade_superior_guia_marcha'}), label=False)
     unidade = forms.ChoiceField(choices=UNIDADE, required=False, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'escolha_unidade_guia_marcha'}), label=False)

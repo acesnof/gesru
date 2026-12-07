@@ -25,6 +25,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from modulos.administracao.models import FormandosUEOOrigem
+from modulos.anos import anos_aplicacao_choices
 
 
 class PessoaVinculadaChoiceField(ModelChoiceField):
@@ -1007,6 +1008,17 @@ class PessoaVinculadaGestaoDiasMerito(models.Model):
         return '{} - {} - {} - {}'.format(self.user, self.tipo, self.numero_dias, self.observacoes)
 
     @property
+    def dias_gozados(self):
+        """
+        Dias já gozados desta concessão: licenças ligadas que já terminaram,
+        com passaporte pronto e não anuladas (mesma regra das férias gozadas).
+        """
+        licencas = self.pessoavinculadasituacaodiariaindividual_set.filter(
+            anulado=False, verificacao=True, data_hora_fim__lte=timezone.now(),
+        ).select_related('artigo')
+        return sum(licenca.total_dias_licenca or 0 for licenca in licencas)
+
+    @property
     def limite_merito(self):
         date_format = "%Y-%m-%d"
         a = datetime.strptime(str(timezone.now().date()), date_format)
@@ -1670,40 +1682,6 @@ auditlog.register(FormacaoEmCurso)
 
 
 class FormacaoEmCursoFormadores(models.Model):
-    ANO = (
-        ("2020", "2020"),
-        ("2021", "2021"),
-        ("2022", "2022"),
-        ("2023", "2023"),
-        ("2024", "2024"),
-        ("2025", "2025"),
-        ("2026", "2026"),
-        ("2027", "2027"),
-        ("2028", "2028"),
-        ("2029", "2029"),
-        ("2030", "2030"),
-        ("2031", "2031"),
-        ("2032", "2032"),
-        ("2033", "2033"),
-        ("2034", "2034"),
-        ("2035", "2035"),
-        ("2036", "2036"),
-        ("2037", "2037"),
-        ("2038", "2038"),
-        ("2039", "2039"),
-        ("2040", "2040"),
-        ("2041", "2041"),
-        ("2042", "2042"),
-        ("2043", "2043"),
-        ("2044", "2044"),
-        ("2045", "2045"),
-        ("2046", "2046"),
-        ("2047", "2047"),
-        ("2048", "2048"),
-        ("2049", "2049"),
-        ("2050", "2050"),
-    )
-
     class Meta:
         ordering = ['id']
         verbose_name = 'Secção de Formação - Formação em Curso - Formador'
@@ -1713,7 +1691,7 @@ class FormacaoEmCursoFormadores(models.Model):
     formador_interno = models.ForeignKey(FormadoresInternos, null=True, blank=True, related_name="formacao_em_curso_formador_interno", verbose_name="Formador Interno", on_delete=models.CASCADE)
     formador_externo = models.ForeignKey(FormadoresExternos, null=True, blank=True, related_name="formacao_em_curso_formador_externo", verbose_name="Formador Externo", on_delete=models.CASCADE)
     modulos = models.ManyToManyField(Modulos, blank=False, verbose_name='Módulos')
-    ano = models.CharField(choices=ANO, max_length=4, null=True, blank=False, verbose_name='Ano')
+    ano = models.CharField(choices=anos_aplicacao_choices, max_length=4, null=True, blank=False, verbose_name='Ano')
     data = models.DateField(null=True, blank=True, verbose_name='Data da OS')
     ordem_servico = models.CharField(max_length=20, null=True, blank=True, verbose_name='Nº da OS')
 
@@ -2108,7 +2086,6 @@ class PessoaVinculadaSituacaoDiariaIndividual(models.Model):
     situacao_diaria = models.ForeignKey(SituacoesDiarias, null=True, blank=False, verbose_name='Situação', on_delete=models.CASCADE)
     data_hora_inicio = models.DateTimeField(null=True, blank=False, verbose_name='Data/Hora de início')
     data_hora_fim = models.DateTimeField(null=True, blank=False, verbose_name='Data/Hora de fim')
-    numero_dias = models.IntegerField(null=True, blank=True, verbose_name='Nº de Dias')
     artigo = models.ForeignKey(ArtigosPassaportes, null=True, blank=True, verbose_name='Artigo', on_delete=models.CASCADE)
     observacoes = models.CharField(max_length=255, null=True, blank=True, verbose_name='Observações')
     autorizacao = models.BooleanField(default=False, verbose_name='Autorizado')
@@ -2216,8 +2193,6 @@ class PessoaVinculadaSituacaoDiariaIndividual(models.Model):
 
     @property
     def total_dias_licenca(self):
-        if self.numero_dias is not None:
-            return self.numero_dias
         if not (self.artigo and self.data_hora_inicio and self.data_hora_fim):
             return None
 
@@ -2408,9 +2383,6 @@ class PessoaVinculadaSituacaoDiariaIndividual(models.Model):
     def dias_uteis_comeca_proprio_dia_extenso(self):
         return DIAS_POR_EXTENSO.get(self.dias_uteis_comeca_proprio_dia)
 
-    def numero_dias_extenso(self):
-        return DIAS_POR_EXTENSO.get(self.numero_dias)
-
 
 auditlog.register(PessoaVinculadaSituacaoDiariaIndividual)
 
@@ -2462,54 +2434,10 @@ class AnulacaoLicencaSecretaria(models.Model):
 
 def anos_controlo_ferias():
     """Anos do controlo anual de férias: de 2019 até ao ano atual + 10."""
-    return [(str(a), str(a)) for a in range(2019, timezone.localdate().year + 11)]
+    return anos_aplicacao_choices()
 
 
 class PessoaVinculadaGestaoLicencaParaFeriasDiasAnuais(models.Model):
-    ANO = (
-        ('2020', '2020'),
-        ('2021', '2021'),
-        ('2022', '2022'),
-        ('2023', '2023'),
-        ('2024', '2024'),
-        ('2025', '2025'),
-        ('2026', '2026'),
-        ('2027', '2027'),
-        ('2028', '2028'),
-        ('2029', '2029'),
-        ('2030', '2030'),
-        ('2031', '2031'),
-        ('2032', '2032'),
-        ('2033', '2033'),
-        ('2034', '2034'),
-        ('2035', '2035'),
-        ('2036', '2036'),
-        ('2037', '2037'),
-        ('2038', '2038'),
-        ('2039', '2039'),
-        ('2040', '2040'),
-        ('2041', '2041'),
-        ('2042', '2042'),
-        ('2043', '2043'),
-        ('2044', '2044'),
-        ('2045', '2045'),
-        ('2046', '2046'),
-        ('2047', '2047'),
-        ('2048', '2048'),
-        ('2049', '2049'),
-        ('2050', '2050'),
-        ('2051', '2051'),
-        ('2052', '2052'),
-        ('2053', '2053'),
-        ('2054', '2054'),
-        ('2055', '2055'),
-        ('2056', '2056'),
-        ('2057', '2057'),
-        ('2058', '2058'),
-        ('2059', '2059'),
-        ('2060', '2060'),
-    )
-
     class Meta:
         unique_together = ['user', 'ano']
         ordering = ['ano']
@@ -2724,709 +2652,6 @@ class PessoaVinculadaGestaoPAF(models.Model):
 
 
 auditlog.register(PessoaVinculadaGestaoPAF)
-
-
-class PessoaVinculadaGestaoContratual(models.Model):
-    REGIME_INICIAL = (
-        ("RV", "RV"),
-        ("RC", "RC"),
-    )
-
-    class Meta:
-        ordering = ['user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa']
-        verbose_name = 'Pessoa Vinculada - Gestão Contratual'
-        verbose_name_plural = 'Pessoas Vinculadas - Gestão Contratual'
-
-    user = models.OneToOneField(User, unique=True, related_name='pessoa_vinculada_gestao_contratual', on_delete=models.CASCADE)
-    data_incorporacao = models.DateField(null=True, blank=True, verbose_name='Data de Incorporação')
-    data_fim_instrucao_complementar = models.DateField(null=True, blank=True, verbose_name='Data de Fim - Instrução Complementar')
-    regime_inicial = models.CharField(choices=REGIME_INICIAL, max_length=5, null=True, blank=True, verbose_name="Regime Inicial")
-    total_dias_licenca_registada_primeiro_contrato = models.PositiveIntegerField(null=True, blank=False, default=0, verbose_name='Total de dias não contabilizados')
-    total_dias_licenca_registada_segundo_contrato = models.PositiveIntegerField(null=True, blank=False, default=0, verbose_name='Total de dias não contabilizados')
-    total_dias_licenca_registada_terceiro_contrato = models.PositiveIntegerField(null=True, blank=False, default=0, verbose_name='Total de dias não contabilizados')
-    total_dias_licenca_registada_quarto_contrato = models.PositiveIntegerField(null=True, blank=False, default=0, verbose_name='Total de dias não contabilizados')
-    total_dias_licenca_registada_quinto_contrato = models.PositiveIntegerField(null=True, blank=False, default=0, verbose_name='Total de dias não contabilizados')
-    check_primeiro_contrato = models.BooleanField(default=False, null=False, verbose_name='Declaração')
-    check_segundo_contrato = models.BooleanField(default=False, null=False, verbose_name='Declaração')
-    check_terceiro_contrato = models.BooleanField(default=False, null=False, verbose_name='Declaração')
-    check_quarto_contrato = models.BooleanField(default=False, null=False, verbose_name='Declaração')
-    check_quinto_contrato = models.BooleanField(default=False, null=False, verbose_name='Declaração')
-    check_fav_primeiro_contrato = models.BooleanField(default=False, null=False, verbose_name='FAv')
-    check_fav_segundo_contrato = models.BooleanField(default=False, null=False, verbose_name='FAv')
-    check_fav_terceiro_contrato = models.BooleanField(default=False, null=False, verbose_name='FAv')
-    check_fav_quarto_contrato = models.BooleanField(default=False, null=False, verbose_name='FAv')
-    check_fav_quinto_contrato = models.BooleanField(default=False, null=False, verbose_name='FAv')
-    check_os_primeiro_contrato = models.BooleanField(default=False, null=False, verbose_name='Saiu em OS')
-    os_primeiro_contrato = models.CharField(max_length=255, null=True, blank=True, verbose_name="Nr.º OS")
-    check_os_segundo_contrato = models.BooleanField(default=False, null=False, verbose_name='Saiu em OS')
-    os_segundo_contrato = models.CharField(max_length=255, null=True, blank=True, verbose_name="Nr.º OS")
-    check_os_terceiro_contrato = models.BooleanField(default=False, null=False, verbose_name='Saiu em OS')
-    os_terceiro_contrato = models.CharField(max_length=255, null=True, blank=True, verbose_name="Nr.º OS")
-    check_os_quarto_contrato = models.BooleanField(default=False, null=False, verbose_name='Saiu em OS')
-    os_quarto_contrato = models.CharField(max_length=255, null=True, blank=True, verbose_name="Nr.º OS")
-    check_os_quinto_contrato = models.BooleanField(default=False, null=False, verbose_name='Saiu em OS')
-    os_quinto_contrato = models.CharField(max_length=255, null=True, blank=True, verbose_name="Nr.º OS")
-    nao_vai_renovar = models.BooleanField(default=False, null=False, verbose_name='Não vai renovar contrato')
-    data = models.DateField(null=True, blank=True, verbose_name='Data da indicação')
-    observacoes = models.CharField(max_length=255, null=True, blank=True, verbose_name="Observações")
-    ultimo_contrato_nota = models.CharField(max_length=255, null=True, blank=True, verbose_name="Nota (Último contrato)")
-
-    def __str__(self):
-        return '{}'.format(self.user)
-
-    @property
-    def um_ano_servico(self):
-        data = self.data_incorporacao + relativedelta(years=1, days=-1)
-        return data
-
-    @property
-    def inicio_rv_alimentacao(self):
-        hoje = timezone.now().date()
-        inicio = self.data_incorporacao
-        fim = self.um_ano_servico
-        return inicio <= hoje <= fim
-
-    @property
-    def inicio_rv_inicio_rv(self):
-        data = self.data_incorporacao
-        return data
-
-    @property
-    def inicio_rv_fim_rv(self):
-        data = self.data_incorporacao + relativedelta(years=1, days=-1)
-        return data
-
-    @property
-    def inicio_rv_dias_para_fim_rv(self):
-        inicio_contrato = self.inicio_rv_inicio_rv
-        fim_contrato = self.inicio_rv_fim_rv
-        hoje = timezone.now().date()
-        total_dias_rv = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            dias_para_fim = total_dias_rv
-        elif fim_contrato <= hoje:
-            dias_para_fim = fim_contrato - fim_contrato
-        else:
-            dias_para_fim = fim_contrato - hoje
-
-        return dias_para_fim.days
-
-    @property
-    def inicio_rv_percentagem_concluida_rv(self):
-        inicio_contrato = self.inicio_rv_inicio_rv
-        fim_contrato = self.inicio_rv_fim_rv
-        hoje = timezone.now().date()
-        total_dias_rv = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            percentagem_concluida = 0
-        elif fim_contrato <= hoje:
-            percentagem_concluida = 100
-        else:
-            dias_para_fim = fim_contrato - hoje
-            percentagem_concluida = 100 - ((dias_para_fim / total_dias_rv) * 100)
-
-        return percentagem_concluida
-
-    @property
-    def inicio_rv_inicio_primeiro_contrato(self):
-        data = self.inicio_rv_fim_rv + relativedelta(days=1)
-        return data
-
-    @property
-    def inicio_rv_alerta_inicio_primeiro_contrato(self):
-        hoje = timezone.now().date()
-        data_alerta = self.inicio_rv_inicio_primeiro_contrato + relativedelta(days=-90)
-        return hoje >= data_alerta and (
-                self.check_primeiro_contrato == False or self.check_fav_primeiro_contrato == False or self.check_os_primeiro_contrato == False)
-
-    @property
-    def inicio_rv_fim_primeiro_contrato(self):
-        data_normal = self.inicio_rv_inicio_primeiro_contrato + relativedelta(years=2, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_primeiro_contrato)
-        return data
-
-    @property
-    def inicio_rv_dias_para_fim_primeiro_contrato(self):
-        inicio_contrato = self.inicio_rv_inicio_primeiro_contrato
-        fim_contrato = self.inicio_rv_fim_primeiro_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            dias_para_fim = total_dias_contrato
-        elif fim_contrato <= hoje:
-            dias_para_fim = fim_contrato - fim_contrato
-        else:
-            dias_para_fim = fim_contrato - hoje
-
-        return dias_para_fim.days
-
-    @property
-    def inicio_rv_percentagem_concluida_primeiro_contrato(self):
-        inicio_contrato = self.inicio_rv_inicio_primeiro_contrato
-        fim_contrato = self.inicio_rv_fim_primeiro_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            percentagem_concluida = 0
-        elif fim_contrato <= hoje:
-            percentagem_concluida = 100
-        else:
-            dias_para_fim = fim_contrato - hoje
-            percentagem_concluida = 100 - ((dias_para_fim / total_dias_contrato) * 100)
-
-        return percentagem_concluida
-
-    @property
-    def inicio_rv_inicio_segundo_contrato(self):
-        data = self.inicio_rv_fim_primeiro_contrato + relativedelta(days=1)
-        return data
-
-    @property
-    def inicio_rv_alerta_inicio_segundo_contrato(self):
-        hoje = timezone.now().date()
-        data_alerta = self.inicio_rv_inicio_segundo_contrato + relativedelta(days=-90)
-        return hoje >= data_alerta and (
-                self.check_segundo_contrato == False or self.check_fav_segundo_contrato == False or self.check_os_segundo_contrato == False)
-
-    @property
-    def inicio_rv_fim_segundo_contrato(self):
-        data_normal = self.inicio_rv_inicio_segundo_contrato + relativedelta(years=1, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_segundo_contrato)
-        return data
-
-    @property
-    def inicio_rv_dias_para_fim_segundo_contrato(self):
-        inicio_contrato = self.inicio_rv_inicio_segundo_contrato
-        fim_contrato = self.inicio_rv_fim_segundo_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            dias_para_fim = total_dias_contrato
-        elif fim_contrato <= hoje:
-            dias_para_fim = fim_contrato - fim_contrato
-        else:
-            dias_para_fim = fim_contrato - hoje
-
-        return dias_para_fim.days
-
-    @property
-    def inicio_rv_percentagem_concluida_segundo_contrato(self):
-        inicio_contrato = self.inicio_rv_inicio_segundo_contrato
-        fim_contrato = self.inicio_rv_fim_segundo_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            percentagem_concluida = 0
-        elif fim_contrato <= hoje:
-            percentagem_concluida = 100
-        else:
-            dias_para_fim = fim_contrato - hoje
-            percentagem_concluida = 100 - ((dias_para_fim / total_dias_contrato) * 100)
-
-        return percentagem_concluida
-
-    @property
-    def inicio_rv_inicio_terceiro_contrato(self):
-        data = self.inicio_rv_fim_segundo_contrato + relativedelta(days=1)
-        return data
-
-    @property
-    def inicio_rv_alerta_inicio_terceiro_contrato(self):
-        hoje = timezone.now().date()
-        data_alerta = self.inicio_rv_inicio_terceiro_contrato + relativedelta(days=-90)
-        return hoje >= data_alerta and (
-                self.check_terceiro_contrato == False or self.check_fav_terceiro_contrato == False or self.check_os_terceiro_contrato == False)
-
-    @property
-    def inicio_rv_fim_terceiro_contrato(self):
-        data_normal = self.inicio_rv_inicio_terceiro_contrato + relativedelta(years=1, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_terceiro_contrato)
-        return data
-
-    @property
-    def inicio_rv_dias_para_fim_terceiro_contrato(self):
-        inicio_contrato = self.inicio_rv_inicio_terceiro_contrato
-        fim_contrato = self.inicio_rv_fim_terceiro_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            dias_para_fim = total_dias_contrato
-        elif fim_contrato <= hoje:
-            dias_para_fim = fim_contrato - fim_contrato
-        else:
-            dias_para_fim = fim_contrato - hoje
-
-        return dias_para_fim.days
-
-    @property
-    def inicio_rv_percentagem_concluida_terceiro_contrato(self):
-        inicio_contrato = self.inicio_rv_inicio_terceiro_contrato
-        fim_contrato = self.inicio_rv_fim_terceiro_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            percentagem_concluida = 0
-        elif fim_contrato <= hoje:
-            percentagem_concluida = 100
-        else:
-            dias_para_fim = fim_contrato - hoje
-            percentagem_concluida = 100 - ((dias_para_fim / total_dias_contrato) * 100)
-
-        return percentagem_concluida
-
-    @property
-    def inicio_rv_inicio_quarto_contrato(self):
-        data = self.inicio_rv_fim_terceiro_contrato + relativedelta(days=1)
-        return data
-
-    @property
-    def inicio_rv_alerta_inicio_quarto_contrato(self):
-        hoje = timezone.now().date()
-        data_alerta = self.inicio_rv_inicio_quarto_contrato + relativedelta(days=-90)
-        return hoje >= data_alerta and (
-                self.check_quarto_contrato == False or self.check_fav_quarto_contrato == False or self.check_os_quarto_contrato == False)
-
-    @property
-    def inicio_rv_fim_quarto_contrato(self):
-        data_normal = self.inicio_rv_inicio_quarto_contrato + relativedelta(years=1, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_quarto_contrato)
-        return data
-
-    @property
-    def inicio_rv_dias_para_fim_quarto_contrato(self):
-        inicio_contrato = self.inicio_rv_inicio_quarto_contrato
-        fim_contrato = self.inicio_rv_fim_quarto_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            dias_para_fim = total_dias_contrato
-        elif fim_contrato <= hoje:
-            dias_para_fim = fim_contrato - fim_contrato
-        else:
-            dias_para_fim = fim_contrato - hoje
-
-        return dias_para_fim.days
-
-    @property
-    def inicio_rv_percentagem_concluida_quarto_contrato(self):
-        inicio_contrato = self.inicio_rv_inicio_quarto_contrato
-        fim_contrato = self.inicio_rv_fim_quarto_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            percentagem_concluida = 0
-        elif fim_contrato <= hoje:
-            percentagem_concluida = 100
-        else:
-            dias_para_fim = fim_contrato - hoje
-            percentagem_concluida = 100 - ((dias_para_fim / total_dias_contrato) * 100)
-
-        return percentagem_concluida
-
-    @property
-    def inicio_rv_inicio_quinto_contrato(self):
-        data = self.inicio_rv_fim_quarto_contrato + relativedelta(days=1)
-        return data
-
-    @property
-    def inicio_rv_alerta_inicio_quinto_contrato(self):
-        hoje = timezone.now().date()
-        data_alerta = self.inicio_rv_inicio_quinto_contrato + relativedelta(days=-90)
-        return hoje >= data_alerta and (
-                self.check_quinto_contrato == False or self.check_fav_quinto_contrato == False or self.check_os_quinto_contrato == False)
-
-    @property
-    def inicio_rv_fim_quinto_contrato(self):
-        data_normal = self.inicio_rv_inicio_quinto_contrato + relativedelta(years=1, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_quinto_contrato)
-        return data
-
-    @property
-    def inicio_rv_dias_para_fim_quinto_contrato(self):
-        inicio_contrato = self.inicio_rv_inicio_quinto_contrato
-        fim_contrato = self.inicio_rv_fim_quinto_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            dias_para_fim = total_dias_contrato
-        elif fim_contrato <= hoje:
-            dias_para_fim = fim_contrato - fim_contrato
-        else:
-            dias_para_fim = fim_contrato - hoje
-
-        return dias_para_fim.days
-
-    @property
-    def inicio_rv_percentagem_concluida_quinto_contrato(self):
-        inicio_contrato = self.inicio_rv_inicio_quinto_contrato
-        fim_contrato = self.inicio_rv_fim_quinto_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            percentagem_concluida = 0
-        elif fim_contrato <= hoje:
-            percentagem_concluida = 100
-        else:
-            dias_para_fim = fim_contrato - hoje
-            percentagem_concluida = 100 - ((dias_para_fim / total_dias_contrato) * 100)
-
-        return percentagem_concluida
-
-    @property
-    def inicio_rv_disponibilidade(self):
-        data_normal = self.inicio_rv_inicio_quinto_contrato + relativedelta(years=1, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_quinto_contrato)
-        hoje = timezone.now().date()
-        total_tempo = data - hoje
-        return total_tempo.days
-
-    @property
-    def inicio_rv_disponibilidade_anos(self):
-        data_normal = self.inicio_rv_inicio_quinto_contrato + relativedelta(years=1, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_quinto_contrato)
-        hoje = timezone.now().date()
-        total_tempo = relativedelta(data, hoje)
-        anos = total_tempo.years
-        return anos
-
-    @property
-    def inicio_rv_disponibilidade_meses(self):
-        data_normal = self.inicio_rv_inicio_quinto_contrato + relativedelta(years=1, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_quinto_contrato)
-        hoje = timezone.now().date()
-        total_tempo = relativedelta(data, hoje)
-        meses = total_tempo.months
-        return meses
-
-    @property
-    def inicio_rv_disponibilidade_dias(self):
-        data_normal = self.inicio_rv_inicio_quinto_contrato + relativedelta(years=1, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_quinto_contrato)
-        hoje = timezone.now().date()
-        total_tempo = relativedelta(data, hoje)
-        dias = total_tempo.days
-        return dias
-
-    @property
-    def inicio_rc_inicio_primeiro_contrato(self):
-        data = self.data_fim_instrucao_complementar + relativedelta(days=1)
-        return data
-
-    @property
-    def inicio_rc_alimentacao(self):
-        hoje = timezone.now().date()
-        inicio = self.data_incorporacao
-        fim = self.um_ano_servico
-        return inicio <= hoje <= fim
-
-    @property
-    def inicio_rc_alerta_inicio_primeiro_contrato(self):
-        hoje = timezone.now().date()
-        data_alerta = self.inicio_rc_inicio_primeiro_contrato + relativedelta(days=-90)
-        return hoje >= data_alerta and (
-                self.check_primeiro_contrato == False or self.check_fav_primeiro_contrato == False or self.check_os_primeiro_contrato == False)
-
-    @property
-    def inicio_rc_fim_primeiro_contrato(self):
-        data_normal = self.inicio_rc_inicio_primeiro_contrato + relativedelta(years=2, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_primeiro_contrato)
-        return data
-
-    @property
-    def inicio_rc_dias_para_fim_primeiro_contrato(self):
-        inicio_contrato = self.inicio_rc_inicio_primeiro_contrato
-        fim_contrato = self.inicio_rc_fim_primeiro_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            dias_para_fim = total_dias_contrato
-        elif fim_contrato <= hoje:
-            dias_para_fim = fim_contrato - fim_contrato
-        else:
-            dias_para_fim = fim_contrato - hoje
-
-        return dias_para_fim.days
-
-    @property
-    def inicio_rc_percentagem_concluida_primeiro_contrato(self):
-        inicio_contrato = self.inicio_rc_inicio_primeiro_contrato
-        fim_contrato = self.inicio_rc_fim_primeiro_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            percentagem_concluida = 0
-        elif fim_contrato <= hoje:
-            percentagem_concluida = 100
-        else:
-            dias_para_fim = fim_contrato - hoje
-            percentagem_concluida = 100 - ((dias_para_fim / total_dias_contrato) * 100)
-
-        return percentagem_concluida
-
-    @property
-    def inicio_rc_inicio_segundo_contrato(self):
-        data = self.inicio_rc_fim_primeiro_contrato + relativedelta(days=1)
-        return data
-
-    @property
-    def inicio_rc_alerta_inicio_segundo_contrato(self):
-        hoje = timezone.now().date()
-        data_alerta = self.inicio_rc_inicio_segundo_contrato + relativedelta(days=-90)
-        return hoje >= data_alerta and (
-                self.check_segundo_contrato == False or self.check_fav_segundo_contrato == False or self.check_os_segundo_contrato == False)
-
-    @property
-    def inicio_rc_fim_segundo_contrato(self):
-        data_normal = self.inicio_rc_inicio_segundo_contrato + relativedelta(years=1, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_segundo_contrato)
-        return data
-
-    @property
-    def inicio_rc_dias_para_fim_segundo_contrato(self):
-        inicio_contrato = self.inicio_rc_inicio_segundo_contrato
-        fim_contrato = self.inicio_rc_fim_segundo_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            dias_para_fim = total_dias_contrato
-        elif fim_contrato <= hoje:
-            dias_para_fim = fim_contrato - fim_contrato
-        else:
-            dias_para_fim = fim_contrato - hoje
-
-        return dias_para_fim.days
-
-    @property
-    def inicio_rc_percentagem_concluida_segundo_contrato(self):
-        inicio_contrato = self.inicio_rc_inicio_segundo_contrato
-        fim_contrato = self.inicio_rc_fim_segundo_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            percentagem_concluida = 0
-        elif fim_contrato <= hoje:
-            percentagem_concluida = 100
-        else:
-            dias_para_fim = fim_contrato - hoje
-            percentagem_concluida = 100 - ((dias_para_fim / total_dias_contrato) * 100)
-
-        return percentagem_concluida
-
-    @property
-    def inicio_rc_inicio_terceiro_contrato(self):
-        data = self.inicio_rc_fim_segundo_contrato + relativedelta(days=1)
-        return data
-
-    @property
-    def inicio_rc_alerta_inicio_terceiro_contrato(self):
-        hoje = timezone.now().date()
-        data_alerta = self.inicio_rc_inicio_terceiro_contrato + relativedelta(days=-90)
-        return hoje >= data_alerta and (
-                self.check_terceiro_contrato == False or self.check_fav_terceiro_contrato == False or self.check_os_terceiro_contrato == False)
-
-    @property
-    def inicio_rc_fim_terceiro_contrato(self):
-        data_normal = self.inicio_rc_inicio_terceiro_contrato + relativedelta(years=1, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_terceiro_contrato)
-        return data
-
-    @property
-    def inicio_rc_dias_para_fim_terceiro_contrato(self):
-        inicio_contrato = self.inicio_rc_inicio_terceiro_contrato
-        fim_contrato = self.inicio_rc_fim_terceiro_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            dias_para_fim = total_dias_contrato
-        elif fim_contrato <= hoje:
-            dias_para_fim = fim_contrato - fim_contrato
-        else:
-            dias_para_fim = fim_contrato - hoje
-
-        return dias_para_fim.days
-
-    @property
-    def inicio_rc_percentagem_concluida_terceiro_contrato(self):
-        inicio_contrato = self.inicio_rc_inicio_terceiro_contrato
-        fim_contrato = self.inicio_rc_fim_terceiro_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            percentagem_concluida = 0
-        elif fim_contrato <= hoje:
-            percentagem_concluida = 100
-        else:
-            dias_para_fim = fim_contrato - hoje
-            percentagem_concluida = 100 - ((dias_para_fim / total_dias_contrato) * 100)
-
-        return percentagem_concluida
-
-    @property
-    def inicio_rc_inicio_quarto_contrato(self):
-        data = self.inicio_rc_fim_terceiro_contrato + relativedelta(days=1)
-        return data
-
-    @property
-    def inicio_rc_alerta_inicio_quarto_contrato(self):
-        hoje = timezone.now().date()
-        data_alerta = self.inicio_rc_inicio_quarto_contrato + relativedelta(days=-90)
-        return hoje >= data_alerta and (
-                self.check_quarto_contrato == False or self.check_fav_quarto_contrato == False or self.check_os_quarto_contrato == False)
-
-    @property
-    def inicio_rc_fim_quarto_contrato(self):
-        data_normal = self.inicio_rc_inicio_quarto_contrato + relativedelta(years=1, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_quarto_contrato)
-        return data
-
-    @property
-    def inicio_rc_dias_para_fim_quarto_contrato(self):
-        inicio_contrato = self.inicio_rc_inicio_quarto_contrato
-        fim_contrato = self.inicio_rc_fim_quarto_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            dias_para_fim = total_dias_contrato
-        elif fim_contrato <= hoje:
-            dias_para_fim = fim_contrato - fim_contrato
-        else:
-            dias_para_fim = fim_contrato - hoje
-
-        return dias_para_fim.days
-
-    @property
-    def inicio_rc_percentagem_concluida_quarto_contrato(self):
-        inicio_contrato = self.inicio_rc_inicio_quarto_contrato
-        fim_contrato = self.inicio_rc_fim_quarto_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            percentagem_concluida = 0
-        elif fim_contrato <= hoje:
-            percentagem_concluida = 100
-        else:
-            dias_para_fim = fim_contrato - hoje
-            percentagem_concluida = 100 - ((dias_para_fim / total_dias_contrato) * 100)
-
-        return percentagem_concluida
-
-    @property
-    def inicio_rc_inicio_quinto_contrato(self):
-        data = self.inicio_rc_fim_quarto_contrato + relativedelta(days=1)
-        return data
-
-    @property
-    def inicio_rc_alerta_inicio_quinto_contrato(self):
-        hoje = timezone.now().date()
-        data_alerta = self.inicio_rc_inicio_quinto_contrato + relativedelta(days=-90)
-        return hoje >= data_alerta and (
-                self.check_quinto_contrato == False or self.check_fav_quinto_contrato == False or self.check_os_quinto_contrato == False)
-
-    @property
-    def inicio_rc_fim_quinto_contrato(self):
-        data_normal = self.inicio_rc_inicio_quinto_contrato + relativedelta(years=1, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_quinto_contrato)
-        return data
-
-    @property
-    def inicio_rc_dias_para_fim_quinto_contrato(self):
-        inicio_contrato = self.inicio_rc_inicio_quinto_contrato
-        fim_contrato = self.inicio_rc_fim_quinto_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            dias_para_fim = total_dias_contrato
-        elif fim_contrato <= hoje:
-            dias_para_fim = fim_contrato - fim_contrato
-        else:
-            dias_para_fim = fim_contrato - hoje
-
-        return dias_para_fim.days
-
-    @property
-    def inicio_rc_percentagem_concluida_quinto_contrato(self):
-        inicio_contrato = self.inicio_rc_inicio_quinto_contrato
-        fim_contrato = self.inicio_rc_fim_quinto_contrato
-        hoje = timezone.now().date()
-        total_dias_contrato = fim_contrato - inicio_contrato
-
-        if inicio_contrato >= hoje:
-            percentagem_concluida = 0
-        elif fim_contrato <= hoje:
-            percentagem_concluida = 100
-        else:
-            dias_para_fim = fim_contrato - hoje
-            percentagem_concluida = 100 - ((dias_para_fim / total_dias_contrato) * 100)
-
-        return percentagem_concluida
-
-    @property
-    def inicio_rc_disponibilidade(self):
-        data_normal = self.inicio_rc_inicio_quinto_contrato + relativedelta(years=1, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_quinto_contrato)
-        hoje = timezone.now().date()
-        total_tempo = data - hoje
-        return total_tempo.days
-
-    @property
-    def inicio_rc_disponibilidade_anos(self):
-        data_normal = self.inicio_rc_inicio_quinto_contrato + relativedelta(years=1, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_quinto_contrato)
-        hoje = timezone.now().date()
-        total_tempo = relativedelta(data, hoje)
-        anos = total_tempo.years
-        return anos
-
-    @property
-    def inicio_rc_disponibilidade_meses(self):
-        data_normal = self.inicio_rc_inicio_quinto_contrato + relativedelta(years=1, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_quinto_contrato)
-        hoje = timezone.now().date()
-        total_tempo = relativedelta(data, hoje)
-        meses = total_tempo.months
-        return meses
-
-    @property
-    def inicio_rc_disponibilidade_dias(self):
-        data_normal = self.inicio_rc_inicio_quinto_contrato + relativedelta(years=1, days=-1)
-        data = data_normal + relativedelta(days=self.total_dias_licenca_registada_quinto_contrato)
-        hoje = timezone.now().date()
-        total_tempo = relativedelta(data, hoje)
-        dias = total_tempo.days
-        return dias
-
-    @receiver(post_save, sender=User)
-    def user_is_created(sender, instance, created, **kwargs):
-        if created:
-            PessoaVinculadaGestaoContratual.objects.create(user=instance)
-        else:
-            instance.pessoa_vinculada_gestao_contratual.save()
-
-
-auditlog.register(PessoaVinculadaGestaoContratual)
-
-
 
 
 class PessoaVinculadaAlimentacaoDinheiro(models.Model):
@@ -5923,6 +5148,61 @@ class GestaoContratualMilitar(models.Model):
     def fim_ultimo_contrato(self):
         ultimo = self.ultimo_contrato
         return ultimo.fim_visual if ultimo else None
+
+    @property
+    def fim_servico_previsto(self):
+        """
+        Último dia de serviço previsto (o dia seguinte é a passagem à disponibilidade).
+
+        Com «Não vai renovar», é o fim do contrato atual (ou do último, se nenhum
+        estiver a decorrer), ou a data de interrupção, se existir. Caso contrário,
+        é o fim do último contrato. Usa contratos.all() para aproveitar prefetch.
+        """
+        contratos = list(self.contratos.all())
+        if not contratos:
+            return None
+        ultimo = contratos[-1]
+        if not self.nao_vai_renovar:
+            return ultimo.fim_visual
+        hoje = timezone.localdate()
+        atual = next(
+            (c for c in contratos if c.data_inicio and c.fim_visual and c.data_inicio <= hoje <= c.fim_visual),
+            None,
+        )
+        referencia = atual or ultimo
+        return referencia.data_interrupcao or referencia.fim_visual
+
+    @classmethod
+    def user_ids_servico_terminado(cls, data=None):
+        """Utilizadores cujo fim de serviço previsto já passou (antes de `data`, por omissão hoje)."""
+        data = data or timezone.localdate()
+        return [
+            gestao.user_id
+            for gestao in cls.objects.prefetch_related('contratos')
+            if gestao.fim_servico_previsto and gestao.fim_servico_previsto < data
+        ]
+
+    @property
+    def tempo_ate_fim_servico_texto(self):
+        """
+        Tempo desde hoje até ao fim do serviço previsto, ex.: '1 ano, 3 meses e 2 dias'.
+        Vazio se não houver data ou se já tiver passado.
+        """
+        fim = self.fim_servico_previsto
+        hoje = timezone.localdate()
+        if not fim or fim < hoje:
+            return ''
+        rd = relativedelta(fim, hoje)
+        partes = []
+        if rd.years:
+            partes.append(f'{rd.years} ano{"s" if rd.years != 1 else ""}')
+        if rd.months:
+            partes.append(f'{rd.months} {"mês" if rd.months == 1 else "meses"}')
+        if rd.days:
+            partes.append(f'{rd.days} dia{"s" if rd.days != 1 else ""}')
+        if not partes:
+            return '0 dias'
+        return partes[0] if len(partes) == 1 else ', '.join(partes[:-1]) + ' e ' + partes[-1]
 
     @property
     def tempo_restante_global(self):

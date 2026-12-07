@@ -233,40 +233,33 @@
                                         </div>
                                         <section class="estatistica-resumo-integrado" aria-labelledby="estatistica-resumo">
                                             <h3 id="estatistica-resumo" class="estatistica-titulo-lateral mb-1"><i class="ti ti-list-details text-primary me-1" aria-hidden="true"></i>Resumo do período</h3>
-                                            <p class="text-body-secondary mb-2">{{ data_inicial|date:'d/m/Y' }} a {{ data_final|date:'d/m/Y' }}</p>
+                                            <p class="text-body-secondary mb-2" data-resumo="periodo">{{ data_inicial|date:'d/m/Y' }} a {{ data_final|date:'d/m/Y' }}</p>
                                             <dl class="estatistica-indicadores d-grid gap-2 mb-0">
                                                 <div class="bg-light border rounded p-2">
                                                     <dt class="text-body-secondary">Total de saídas</dt>
-                                                    <dd class="estatistica-indicador-valor fw-semibold mb-0">{{ resumo.total|floatformat:'0g' }}</dd>
-                                                    {% if resumo.valor_total != None %}
-                                                        <dd class="text-body-secondary mb-0">{{ resumo.valor_total|floatformat:'2g' }} € com IVA</dd>
-                                                    {% endif %}
-                                                    {% if resumo.quantidade_sem_preco %}
-                                                        <dd class="text-body-secondary mb-0">{{ resumo.quantidade_sem_preco|floatformat:'0g' }} sem preço</dd>
-                                                    {% endif %}
+                                                    <dd class="estatistica-indicador-valor fw-semibold mb-0" data-resumo="total">{{ resumo.total|floatformat:'0g' }}</dd>
+                                                    <dd class="text-body-secondary mb-0" data-resumo="valor"{% if resumo.valor_total == None %} hidden{% endif %}>{% if resumo.valor_total != None %}{{ resumo.valor_total|floatformat:'2g' }} € com IVA{% endif %}</dd>
+                                                    <dd class="text-body-secondary mb-0" data-resumo="sem-preco"{% if not resumo.quantidade_sem_preco %} hidden{% endif %}>{% if resumo.quantidade_sem_preco %}{{ resumo.quantidade_sem_preco|floatformat:'0g' }} sem preço{% endif %}</dd>
                                                 </div>
                                                 <div class="bg-light border rounded p-2">
                                                     <dt class="text-body-secondary">Média por dia</dt>
-                                                    <dd class="estatistica-indicador-valor fw-semibold mb-0">{{ resumo.media_diaria|floatformat:'2g' }}</dd>
+                                                    <dd class="estatistica-indicador-valor fw-semibold mb-0" data-resumo="media">{{ resumo.media_diaria|floatformat:'2g' }}</dd>
                                                     <dd class="text-body-secondary mb-0">Inclui dias sem saídas</dd>
                                                 </div>
                                                 <div class="bg-light border rounded p-2">
                                                     <dt class="text-body-secondary">Dias com saídas</dt>
-                                                    <dd class="estatistica-indicador-valor fw-semibold mb-0">{{ resumo.dias_com_saidas|floatformat:'0g' }}</dd>
+                                                    <dd class="estatistica-indicador-valor fw-semibold mb-0" data-resumo="dias">{{ resumo.dias_com_saidas|floatformat:'0g' }}</dd>
                                                 </div>
                                                 <div class="bg-light border rounded p-2">
                                                     <dt class="text-body-secondary">Pico diário</dt>
-                                                    <dd class="estatistica-indicador-valor fw-semibold mb-0">{{ resumo.pico|floatformat:'0g' }}</dd>
-                                                    <dd class="text-body-secondary mb-0">{{ resumo.data_pico|date:'d/m/Y' }}</dd>
+                                                    <dd class="estatistica-indicador-valor fw-semibold mb-0" data-resumo="pico">{{ resumo.pico|floatformat:'0g' }}</dd>
+                                                    <dd class="text-body-secondary mb-0" data-resumo="data-pico">{{ resumo.data_pico|date:'d/m/Y' }}</dd>
                                                 </div>
                                                 <div class="bg-light border rounded p-2">
                                                     <dt class="text-body-secondary">Entidade que mais recebeu</dt>
-                                                    {% if resumo.entidade_principal %}
-                                                        <dd class="estatistica-indicador-valor fw-semibold text-break mb-0">{{ resumo.entidade_principal }}</dd>
-                                                        <dd class="text-body-secondary mb-0">{{ resumo.quantidade_entidade_principal|floatformat:'0g' }}</dd>
-                                                    {% else %}
-                                                        <dd class="text-body-secondary mb-0">Sem entidade associada</dd>
-                                                    {% endif %}
+                                                    <dd class="estatistica-indicador-valor fw-semibold text-break mb-0" data-resumo="entidade"{% if not resumo.entidade_principal %} hidden{% endif %}>{{ resumo.entidade_principal|default:'' }}</dd>
+                                                    <dd class="text-body-secondary mb-0" data-resumo="entidade-quantidade"{% if not resumo.entidade_principal %} hidden{% endif %}>{% if resumo.entidade_principal %}{{ resumo.quantidade_entidade_principal|floatformat:'0g' }}{% endif %}</dd>
+                                                    <dd class="text-body-secondary mb-0" data-resumo="sem-entidade"{% if resumo.entidade_principal %} hidden{% endif %}>Sem entidade associada</dd>
                                                 </div>
                                             </dl>
                                         </section>
@@ -372,7 +365,6 @@
             }
             const quantidade = new Intl.NumberFormat('pt-PT');
             const data = new Intl.DateTimeFormat('pt-PT', {timeZone: 'UTC'});
-            const dataEixo = new Intl.DateTimeFormat('pt-PT', {day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC'});
             const estilos = getComputedStyle(grafico);
 
             const detalheEntidades = document.getElementById('estatistica-entidades');
@@ -385,14 +377,59 @@
                 tituloEntidades.textContent = 'Saídas por entidade em ' + data.format(Date.parse(ponto.x));
                 listaEntidades.replaceChildren(...ponto.entidades.map(entidade => {
                     const item = document.createElement('li');
-                    item.className = 'list-group-item d-flex align-items-center justify-content-between gap-2';
+                    item.className = 'list-group-item';
+                    const linha = document.createElement('div');
+                    linha.className = 'd-flex align-items-center justify-content-between gap-2';
                     const nome = document.createElement('span');
                     nome.className = 'text-break';
                     nome.textContent = entidade.nome;
-                    const valor = document.createElement('strong');
-                    valor.className = 'text-nowrap';
-                    valor.textContent = quantidade.format(entidade.quantidade);
-                    item.append(nome, valor);
+                    const materiais = entidade.materiais || [];
+                    if (!materiais.length) {
+                        const valor = document.createElement('strong');
+                        valor.className = 'text-nowrap';
+                        valor.textContent = quantidade.format(entidade.quantidade);
+                        linha.append(nome, valor);
+                        item.append(linha);
+                        return item;
+                    }
+                    // valor clicável: expande os artigos (depósito) que saíram para esta entidade
+                    const valor = document.createElement('button');
+                    valor.type = 'button';
+                    valor.className = 'btn btn-link btn-sm p-0 fw-bold text-nowrap text-decoration-none estatistica-entidade-valor';
+                    valor.title = 'Ver artigos que saíram';
+                    valor.setAttribute('aria-expanded', 'false');
+                    const seta = document.createElement('i');
+                    seta.className = 'ti ti-chevron-down ms-1';
+                    seta.setAttribute('aria-hidden', 'true');
+                    valor.append(quantidade.format(entidade.quantidade), seta);
+                    const detalhe = document.createElement('table');
+                    detalhe.className = 'table table-sm small mb-0 mt-2 estatistica-entidade-artigos';
+                    detalhe.hidden = true;
+                    const cabecalho = detalhe.createTHead().insertRow();
+                    cabecalho.parentElement.className = 'table-light';
+                    for (const [texto, classe] of [['Artigo (depósito)', ''], ['Quantidade', 'text-end']]) {
+                        const th = document.createElement('th');
+                        th.scope = 'col';
+                        th.className = classe;
+                        th.textContent = texto;
+                        cabecalho.append(th);
+                    }
+                    const corpo = detalhe.createTBody();
+                    for (const material of materiais) {
+                        const tr = corpo.insertRow();
+                        tr.insertCell().textContent = material.nome;
+                        const qtd = tr.insertCell();
+                        qtd.className = 'text-end text-nowrap';
+                        qtd.textContent = quantidade.format(material.quantidade);
+                    }
+                    valor.addEventListener('click', () => {
+                        const abrir = detalhe.hidden;
+                        detalhe.hidden = !abrir;
+                        valor.setAttribute('aria-expanded', String(abrir));
+                        seta.className = (abrir ? 'ti ti-chevron-up' : 'ti ti-chevron-down') + ' ms-1';
+                    });
+                    linha.append(nome, valor);
+                    item.append(linha, detalhe);
                     return item;
                 }));
                 ajudaEntidades.hidden = true;
@@ -405,9 +442,67 @@
                 max: Date.parse(grafico.dataset.fim + 'T23:59:59Z')
             };
             let periodoVisivel = periodoCompleto;
+            // acerta as datas «De» e «a» do filtro com a área visível do gráfico
+            const diaISO = ms => new Date(ms).toISOString().slice(0, 10);
+            // resumo do período recalculado para os dias visíveis (mesmas regras do servidor)
+            const campoResumo = nome => document.querySelector(`[data-resumo="${nome}"]`);
+            const numeroResumo = (valor, casas = 0) => new Intl.NumberFormat('de-DE', {minimumFractionDigits: casas, maximumFractionDigits: casas}).format(valor);
+            const dataResumo = iso => iso.split('-').reverse().join('/');
+            function escreverResumo(nome, texto, mostrar = true) {
+                const campo = campoResumo(nome);
+                if (!campo) return;
+                campo.textContent = texto;
+                campo.hidden = !mostrar;
+            }
+            function atualizarResumo(de, ate) {
+                const dias = pontos.filter(ponto => ponto.x >= de && ponto.x <= ate);
+                const total = dias.reduce((soma, ponto) => soma + ponto.y, 0);
+                const comValor = dias.filter(ponto => ponto.valor !== null && ponto.valor !== undefined);
+                const valor = comValor.reduce((soma, ponto) => soma + ponto.valor, 0);
+                const semPreco = dias.reduce((soma, ponto) => soma + (ponto.sem_preco || 0), 0);
+                const nDias = Math.round((Date.parse(ate) - Date.parse(de)) / 86400000) + 1;
+                let pico = null;
+                const porEntidade = new Map();
+                for (const ponto of dias) {
+                    if (!pico || ponto.y > pico.y) pico = ponto;
+                    for (const entidade of ponto.entidades) {
+                        if (!entidade.id) continue;
+                        const atual = porEntidade.get(entidade.id) || {nome: entidade.nome, quantidade: 0};
+                        atual.quantidade += entidade.quantidade;
+                        porEntidade.set(entidade.id, atual);
+                    }
+                }
+                const principal = [...porEntidade.entries()].sort(([idA, a], [idB, b]) =>
+                    b.quantidade - a.quantidade || a.nome.toLocaleLowerCase('pt').localeCompare(b.nome.toLocaleLowerCase('pt')) || idA.localeCompare(idB)
+                )[0];
+                escreverResumo('periodo', `${dataResumo(de)} a ${dataResumo(ate)}`);
+                escreverResumo('total', numeroResumo(total));
+                escreverResumo('valor', `${numeroResumo(valor, 2)} € com IVA`, comValor.length > 0);
+                escreverResumo('sem-preco', `${numeroResumo(semPreco)} sem preço`, semPreco > 0);
+                escreverResumo('media', numeroResumo(nDias > 0 ? total / nDias : 0, 2));
+                escreverResumo('dias', numeroResumo(dias.filter(ponto => ponto.y > 0).length));
+                escreverResumo('pico', numeroResumo(pico ? pico.y : 0));
+                escreverResumo('data-pico', pico ? dataResumo(pico.x) : '—');
+                escreverResumo('entidade', principal ? principal[1].nome : '', Boolean(principal));
+                escreverResumo('entidade-quantidade', principal ? numeroResumo(principal[1].quantidade) : '', Boolean(principal));
+                escreverResumo('sem-entidade', 'Sem entidade associada', !principal);
+            }
+            function acertarPeriodo({min, max}) {
+                const de = diaISO(Math.max(min, periodoCompleto.min));
+                const ate = diaISO(Math.min(max, periodoCompleto.max));
+                if (de > ate) return;
+                atualizarResumo(de, ate);
+                if (!inicio._flatpickr || !fim._flatpickr) return;
+                fim._flatpickr.set('minDate', null);
+                inicio._flatpickr.set('maxDate', null);
+                inicio._flatpickr.setDate(de, false);
+                fim._flatpickr.setDate(ate, false);
+                atualizarPeriodo();
+            }
             function guardarVista(_grafico, {xaxis}) {
                 if (Number.isFinite(xaxis?.min) && Number.isFinite(xaxis?.max)) {
                     periodoVisivel = {min: xaxis.min, max: xaxis.max};
+                    acertarPeriodo(periodoVisivel);
                 }
             }
             function opcoesTipoGrafico(tipo) {
@@ -432,6 +527,7 @@
                         scrolled: guardarVista,
                         beforeResetZoom() {
                             periodoVisivel = periodoCompleto;
+                            acertarPeriodo(periodoCompleto);
                             return {xaxis: periodoCompleto};
                         }
                     },
@@ -452,7 +548,8 @@
                 xaxis: {
                     type: 'datetime',
                     ...periodoCompleto,
-                    labels: {formatter: (_, timestamp) => dataEixo.format(timestamp)}
+                    // marcas no 1.º dia de cada mês (ou de cada dia, com zoom), no formato dd/mm/aaaa
+                    labels: {datetimeUTC: true, datetimeFormatter: {year: 'dd/MM/yyyy', month: 'dd/MM/yyyy', day: 'dd/MM/yyyy', hour: 'dd/MM HH:mm'}}
                 },
                 yaxis: {min: 0, decimalsInFloat: 0, labels: {formatter: valor => quantidade.format(valor)}},
                 tooltip: {

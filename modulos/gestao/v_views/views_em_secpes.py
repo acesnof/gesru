@@ -48,6 +48,7 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError
 from django.db.models.deletion import Collector, ProtectedError
 from modulos.administracao.catalogos import CATALOGOS, obter_catalogo, criar_formulario_catalogo, valor_catalogo
+from modulos.anos import anos_aplicacao
 
 
 def _pessoas_em_admissoes():
@@ -2770,10 +2771,7 @@ def em_secpes_situacoes_diarias_lista(request):
 
     for s in situacoes:
         # Cálculo de dias
-        if s.numero_dias is not None:
-            s.total_dias = s.numero_dias
-            s.total_dias_info = None
-        elif s.artigo and s.artigo.observacoes:
+        if s.artigo and s.artigo.observacoes:
             obs = s.artigo.observacoes
             if obs == "Artigo referidos a toque de ordem do dia útil anterior":
                 s.total_dias = s.dias_uteis_comeca_proprio_dia if s.continuacao_licenca else s.dias_uteis_comeca_dia_anterior
@@ -4379,7 +4377,7 @@ from django.utils import timezone
 from datetime import datetime
 from django.db.models import Q
 
-from modulos.gestao.utils import (ferias_base_qs, build_stats_ferias, _build_leave_map, _build_year_calendar, CODIGOS_TODOS, C_FAAM, C_FACM, C_FTSM, C_FOUT)
+from modulos.gestao.utils import (ferias_base_qs, build_stats_ferias, pode_alterar_ferias, _build_leave_map, _build_year_calendar, CODIGOS_TODOS, C_FAAM, C_FACM, C_FTSM, C_FOUT)
 
 
 def _ferias_urls_em_secpes_pessoal(licenca):
@@ -4400,7 +4398,7 @@ def em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias(request, p
 
     agora = timezone.now()
     ano_atual = agora.year
-    lista_anos = list(range(2019, ano_atual + 11))
+    lista_anos = anos_aplicacao()
 
     ano_param = request.GET.get("ano")
     try:
@@ -4458,12 +4456,14 @@ def em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias(request, p
         "feriados_anuais": feriados_anuais,
         "calendario_ano": calendario_ano,
         "stats": stats,
+        "pode_alterar_ferias": pode_alterar_ferias("em_secpes", estado_marcacao_ferias, user),
     }
 
-    return render(
+    return render_secretaria(
         request,
-        "gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/index_em_secpes.html",
-        context
+        "gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/index_secretaria.html",
+        context,
+        area="em_secpes",
     )
 
 
@@ -5181,8 +5181,8 @@ CURSOS_SITUACOES = ["Ativo", "Adido", "Adido Permanente", "Soldado Recruta"]
 
 
 def _cursos_anos():
-    """Anos dos filtros: de 2020 até ao ano atual + 10, do mais baixo para o mais alto."""
-    return list(range(2020, timezone.localdate().year + 11))
+    """Anos dos filtros: de 2019 até ao ano atual + 10, do mais baixo para o mais alto."""
+    return anos_aplicacao()
 
 
 def _cursos_ano_pedido(request, predefinido=None):
@@ -5524,7 +5524,6 @@ def em_secpes_pessoal_gestao_efetivos_condutores(request):
         "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
         "user__pessoa_vinculada_identificacao__situacao_geral",
         "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
-        "user__pessoa_vinculada_gestao_contratual",
     ).distinct().order_by(
         "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa"
     )
@@ -5715,9 +5714,6 @@ def _query_base_licencas_sig(ano_escolhido, artigos_ids=()):
 
 
 def _total_dias_licenca_sig(licenca):
-    if licenca.numero_dias:
-        return licenca.numero_dias
-
     artigo_obs = ""
     if licenca.artigo and licenca.artigo.observacoes:
         artigo_obs = licenca.artigo.observacoes
@@ -5880,7 +5876,7 @@ def _contexto_licencas_sig(request, apenas_por_lancar=False):
     nr_licencas_lancadas = nr_licencas_ferias - nr_licencas_ferias_por_lancar
 
     ano_atual = int(timezone.now().year)
-    anos = list(range(2019, ano_atual + 11))
+    anos = anos_aplicacao()
 
     return {
         "separadores_sig": separadores,

@@ -21,6 +21,7 @@ from django.db.models import Sum, F, DecimalField, Case, When, Value
 from calendar import monthrange
 from collections import defaultdict
 from modulos.administracao.forms import *
+from modulos.anos import anos_aplicacao
 
 
 @login_required(login_url="/login/")
@@ -154,7 +155,7 @@ def em_seclog_financeira_vap(request):
 
     context = {
         'ano_escolhido': ano_escolhido,
-        'anos': list(range(2020, ano_atual + 11)),
+        'anos': anos_aplicacao(),
         'vap': vap.select_related('guia_marcha__para_pedido__distancia_vap'),
         'nr_vap_aguarda_gm': nr_vap_aguarda_gm,
         'nr_vap_em_processamento': nr_vap_em_processamento,

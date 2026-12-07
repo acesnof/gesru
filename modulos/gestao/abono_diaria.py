@@ -10,6 +10,7 @@ from django.shortcuts import render
 from django.utils import timezone
 
 from modulos.pessoas.vinculadas.models import PessoaVinculadaSituacaoDiariaIndividual
+from modulos.anos import anos_aplicacao
 
 UNIDADE = 'Regimento de Transmissões'
 MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto',
@@ -102,7 +103,7 @@ def abono_diaria(request, area):
         'ano': ano,
         'nome_mes': MESES[mes - 1],
         'meses': list(enumerate(MESES, start=1)),
-        'anos': list(range(2020, timezone.localdate().year + 11)),
+        'anos': anos_aplicacao(),
         'nome_subunidade': nome_subunidade,
         'seccoes': seccoes,
     })

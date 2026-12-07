@@ -10,6 +10,7 @@ from django.db.models import Q
 from django.db.models import Prefetch
 from django.utils import timezone
 import datetime as _dt  # módulo datetime (o nome datetime vem como classe pelas importações com *)
+from modulos.anos import anos_aplicacao
 
 
 # GESTÃO
@@ -120,9 +121,6 @@ def btm_ctmap_situacoes_diarias_gestao_ferias_resumo(request):
     )
 
     def _valor_dias(situacao):
-        if situacao.numero_dias:
-            return situacao.numero_dias
-
         codigo = situacao.artigo.codigo_artigo if situacao.artigo else ""
 
         if situacao.continuacao_licenca or codigo.endswith("C"):
@@ -245,7 +243,7 @@ def btm_ctmap_situacoes_diarias_gestao_ferias_resumo(request):
         "ano_escolhido": ano_escolhido,
         "ano_atual": ano_atual,
         "agora": agora,
-        "anos": range(2020, 2051),
+        "anos": anos_aplicacao(),
 
         "pessoas_ferias": pessoas_ferias,
         "subunidade": subunidade_get,

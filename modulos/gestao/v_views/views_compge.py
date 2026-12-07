@@ -21,6 +21,7 @@ from django.db.models.functions import Concat
 from django.utils.html import strip_tags
 from django.db.models import Prefetch
 from modulos.gestao.utils import *
+from modulos.anos import anos_aplicacao
 
 
 # SECRETARIA
@@ -1216,10 +1217,7 @@ def compge_situacoes_diarias_lista(request):
 
     for s in situacoes:
         # Cálculo de dias
-        if s.numero_dias is not None:
-            s.total_dias = s.numero_dias
-            s.total_dias_info = None
-        elif s.artigo and s.artigo.observacoes:
+        if s.artigo and s.artigo.observacoes:
             obs = s.artigo.observacoes
             if obs == "Artigo referidos a toque de ordem do dia útil anterior":
                 s.total_dias = s.dias_uteis_comeca_proprio_dia if s.continuacao_licenca else s.dias_uteis_comeca_dia_anterior
@@ -2912,7 +2910,7 @@ from django.utils import timezone
 from datetime import datetime
 from django.db.models import Q
 
-from modulos.gestao.utils import (ferias_base_qs, build_stats_ferias, _build_leave_map, _build_year_calendar, CODIGOS_TODOS, C_FAAM, C_FACM, C_FTSM, C_FOUT)
+from modulos.gestao.utils import (ferias_base_qs, build_stats_ferias, pode_alterar_ferias, _build_leave_map, _build_year_calendar, CODIGOS_TODOS, C_FAAM, C_FACM, C_FTSM, C_FOUT)
 
 
 def _ferias_urls_compge(licenca):
@@ -2933,7 +2931,7 @@ def compge_situacoes_diarias_individual_gestao_licenca_para_ferias(request, pk=N
 
     agora = timezone.now()
     ano_atual = agora.year
-    lista_anos = list(range(2019, ano_atual + 11))
+    lista_anos = anos_aplicacao()
 
     ano_param = request.GET.get("ano")
     try:
@@ -2997,12 +2995,14 @@ def compge_situacoes_diarias_individual_gestao_licenca_para_ferias(request, pk=N
         "feriados_anuais": feriados_anuais,
         "calendario_ano": calendario_ano,
         "stats": stats,
+        "pode_alterar_ferias": pode_alterar_ferias("compge", estado_marcacao_ferias, user),
     }
 
-    return render(
+    return render_secretaria(
         request,
-        "gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/index_compge.html",
-        context
+        "gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/index_secretaria.html",
+        context,
+        area="compge",
     )
 
 
@@ -3125,7 +3125,7 @@ def compge_situacoes_diarias_individual_gestao_licenca_para_ferias_adicionar(req
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Situação editada com sucesso!')
-        return HttpResponseRedirect(reverse("compge_situacoes_diarias_lista", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("compge_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
     context = {
         "user": user,
@@ -3134,9 +3134,8 @@ def compge_situacoes_diarias_individual_gestao_licenca_para_ferias_adicionar(req
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/gestao_licenca_ferias_adicionar_compge.html',
-                  context)
+    return render_situacao_acao(request, "licenca/para_ferias/adicionar_compge.html", context, area="compge", individual=True,
+                                voltar_url=reverse("compge_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
 
 # Situações Diárias - Individual - Gestão - Licenças Para Férias - Civis - Adicionar
@@ -3162,9 +3161,8 @@ def compge_situacoes_diarias_individual_gestao_licenca_para_ferias_civis_adicion
         "feriados_anuais": feriados_anuais,
     }
 
-    return render(request,
-                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/gestao_licenca_ferias_adicionar_compge.html',
-                  context)
+    return render_situacao_acao(request, "licenca/para_ferias/adicionar_compge.html", context, area="compge", individual=True,
+                                voltar_url=reverse("compge_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
 
 # Situações Diárias - Individual - Gestão - Licenças Para Férias - Autorização/Verificação
@@ -3217,9 +3215,9 @@ def compge_situacoes_diarias_individual_gestao_licenca_para_ferias_autorizar_ver
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render_secretaria(request,
-                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/autorizar_verificar.html',
-                  context, area="compge")
+    context["user"] = get_object_or_404(User, id=pk)
+    return render_situacao_acao(request, "autorizar_verificar.html", context, area="compge",
+                                voltar_url=reverse("compge_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
 
 # Situações Diárias - Individual - Gestão - Licenças Para Férias - Editar
@@ -3241,7 +3239,7 @@ def compge_situacoes_diarias_individual_gestao_licenca_para_ferias_editar(reques
 
     situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pkk)
 
-    form = PessoaVinculadaSituacaoDiariaIndividualForm(request.POST or None, request.FILES or None, instance=situacao)
+    form = PessoaVinculadaSituacaoDiariaIndividualLicencaParaFeriasForm(request.POST or None, request.FILES or None, instance=situacao)
 
     ferias = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(Q(id=pk) & Q(user__id=pk) & Q(situacao_diaria__codigo_situacao="L001"))
 
@@ -3263,7 +3261,7 @@ def compge_situacoes_diarias_individual_gestao_licenca_para_ferias_editar(reques
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Situação editada com sucesso!')
-        return HttpResponseRedirect(reverse("compge_situacoes_diarias_lista", kwargs={'pk': pk}))
+        return HttpResponseRedirect(reverse("compge_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
     context = {
         "user": user,
@@ -3272,9 +3270,9 @@ def compge_situacoes_diarias_individual_gestao_licenca_para_ferias_editar(reques
         "feriados_anuais": feriados_anuais,
     }
 
-    return render_secretaria(request,
-                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/editar.html',
-                  context, area="compge")
+    context["user"] = get_object_or_404(User, id=pk)
+    return render_situacao_acao(request, "editar.html", context, area="compge",
+                                voltar_url=reverse("compge_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
 
 # Situações Diárias - Individual - Gestão - Licenças Para Férias - Apagar
@@ -3324,7 +3322,7 @@ def compge_situacoes_diarias_individual_gestao_licenca_para_ferias_apagar(reques
     elif estado_marcacao_ferias.estado is True and not ferias and request.method == 'POST':
         situacao.delete()
         messages.success(request, 'Situação apagada com sucesso!')
-        return HttpResponseRedirect(reverse("compge_situacoes_diarias_lista"))
+        return HttpResponseRedirect(reverse("compge_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
     else:
         context = {
@@ -3335,9 +3333,8 @@ def compge_situacoes_diarias_individual_gestao_licenca_para_ferias_apagar(reques
             'dias_uteis_comeca_proprio_dia': dias_uteis_comeca_proprio_dia,
             'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
         }
-    return render_secretaria(request,
-                  'gestao/comum/situacoes_diarias/gestao/individual/situacao/licenca/para_ferias/apagar.html',
-                  context, area="compge")
+    return render_situacao_acao(request, "apagar.html", context, area="compge",
+                                voltar_url=reverse("compge_situacoes_diarias_individual_gestao_licenca_para_ferias", kwargs={'pk': pk}))
 
 
 from modulos.gestao import impedimentos  # noqa: E402

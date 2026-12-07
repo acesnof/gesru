@@ -523,8 +523,9 @@ def planeamento_ferias_anual_geral_imprimir(request):
                 "pessoa_vinculada_identificacao__forma_prestacao_servico",
                 "pessoa_vinculada_colocacao",
                 "pessoa_vinculada_colocacao__subunidade",
-                "pessoa_vinculada_gestao_contratual",
+                "gestao_contratual_militar",
             )
+            .prefetch_related("gestao_contratual_militar__contratos")
             .order_by("pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
         )
 
@@ -640,13 +641,10 @@ def planeamento_ferias_anual_geral_imprimir(request):
             forma_servico = identificacao.forma_prestacao_servico.abreviatura
 
             if forma_servico in ["RV", "RC", "RCE"]:
-                gestao_contratual = getattr(pessoa, "pessoa_vinculada_gestao_contratual", None)
+                gestao = getattr(pessoa, "gestao_contratual_militar", None)
 
-                if gestao_contratual:
-                    if gestao_contratual.regime_inicial == "RV" and forma_servico == "RV":
-                        contrato_fim[pessoa.id] = gestao_contratual.inicio_rv_fim_quinto_contrato
-                    elif gestao_contratual.regime_inicial == "RC" and forma_servico == "RC":
-                        contrato_fim[pessoa.id] = gestao_contratual.inicio_rc_fim_quinto_contrato
+                if gestao:
+                    contrato_fim[pessoa.id] = gestao.fim_servico_previsto
 
     context = {
         "int_minimo_graduados": int_minimo_graduados,
@@ -1022,8 +1020,9 @@ def planeamento_ferias_anual_impedimentos_imprimir(request):
                 "pessoa_vinculada_identificacao__forma_prestacao_servico",
                 "pessoa_vinculada_colocacao",
                 "pessoa_vinculada_colocacao__subunidade",
-                "pessoa_vinculada_gestao_contratual",
+                "gestao_contratual_militar",
             )
+            .prefetch_related("gestao_contratual_militar__contratos")
             .distinct()
             .order_by("pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
         )
@@ -1140,13 +1139,9 @@ def planeamento_ferias_anual_impedimentos_imprimir(request):
         if hasattr(pessoa, "pessoa_vinculada_identificacao") and pessoa.pessoa_vinculada_identificacao.forma_prestacao_servico:
             forma_servico = pessoa.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura
 
-            if forma_servico in ["RV", "RC", "RCE"] and hasattr(pessoa, "pessoa_vinculada_gestao_contratual"):
-                gestao_contratual = pessoa.pessoa_vinculada_gestao_contratual
-
-                if gestao_contratual.regime_inicial == "RV" and forma_servico == "RV":
-                    contrato_fim[pessoa.id] = gestao_contratual.inicio_rv_fim_quinto_contrato
-                elif gestao_contratual.regime_inicial == "RC" and forma_servico == "RC":
-                    contrato_fim[pessoa.id] = gestao_contratual.inicio_rc_fim_quinto_contrato
+            gestao = getattr(pessoa, "gestao_contratual_militar", None)
+            if forma_servico in ["RV", "RC", "RCE"] and gestao:
+                contrato_fim[pessoa.id] = gestao.fim_servico_previsto
 
     context = {
         "hoje": hoje,
@@ -1422,8 +1417,9 @@ def planeamento_ferias_anual_servico_interno_imprimir(request):
                 "pessoa_vinculada__user__pessoa_vinculada_identificacao__forma_prestacao_servico",
                 "pessoa_vinculada__user__pessoa_vinculada_colocacao",
                 "pessoa_vinculada__user__pessoa_vinculada_colocacao__subunidade",
-                "pessoa_vinculada__user__pessoa_vinculada_gestao_contratual",
+                "pessoa_vinculada__user__gestao_contratual_militar",
             )
+            .prefetch_related("pessoa_vinculada__user__gestao_contratual_militar__contratos")
         )
 
         for vinculo in vinculacoes:
@@ -1574,13 +1570,9 @@ def planeamento_ferias_anual_servico_interno_imprimir(request):
         if hasattr(pessoa, "pessoa_vinculada_identificacao") and pessoa.pessoa_vinculada_identificacao.forma_prestacao_servico:
             forma_servico = pessoa.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura
 
-            if forma_servico in ["RV", "RC", "RCE"] and hasattr(pessoa, "pessoa_vinculada_gestao_contratual"):
-                gestao_contratual = pessoa.pessoa_vinculada_gestao_contratual
-
-                if gestao_contratual.regime_inicial == "RV" and forma_servico == "RV":
-                    contrato_fim[pessoa.id] = gestao_contratual.inicio_rv_fim_quinto_contrato
-                elif gestao_contratual.regime_inicial == "RC" and forma_servico == "RC":
-                    contrato_fim[pessoa.id] = gestao_contratual.inicio_rc_fim_quinto_contrato
+            gestao = getattr(pessoa, "gestao_contratual_militar", None)
+            if forma_servico in ["RV", "RC", "RCE"] and gestao:
+                contrato_fim[pessoa.id] = gestao.fim_servico_previsto
 
     # ============================================================
     # Dispensas de escala
@@ -1855,8 +1847,9 @@ def planeamento_ferias_anual_servico_externo_imprimir(request):
                 "pessoa_vinculada__user__pessoa_vinculada_identificacao__forma_prestacao_servico",
                 "pessoa_vinculada__user__pessoa_vinculada_colocacao",
                 "pessoa_vinculada__user__pessoa_vinculada_colocacao__subunidade",
-                "pessoa_vinculada__user__pessoa_vinculada_gestao_contratual",
+                "pessoa_vinculada__user__gestao_contratual_militar",
             )
+            .prefetch_related("pessoa_vinculada__user__gestao_contratual_militar__contratos")
         )
 
         for vinculo in vinculacoes:
@@ -2007,13 +2000,9 @@ def planeamento_ferias_anual_servico_externo_imprimir(request):
         if hasattr(pessoa, "pessoa_vinculada_identificacao") and pessoa.pessoa_vinculada_identificacao.forma_prestacao_servico:
             forma_servico = pessoa.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura
 
-            if forma_servico in ["RV", "RC", "RCE"] and hasattr(pessoa, "pessoa_vinculada_gestao_contratual"):
-                gestao_contratual = pessoa.pessoa_vinculada_gestao_contratual
-
-                if gestao_contratual.regime_inicial == "RV" and forma_servico == "RV":
-                    contrato_fim[pessoa.id] = gestao_contratual.inicio_rv_fim_quinto_contrato
-                elif gestao_contratual.regime_inicial == "RC" and forma_servico == "RC":
-                    contrato_fim[pessoa.id] = gestao_contratual.inicio_rc_fim_quinto_contrato
+            gestao = getattr(pessoa, "gestao_contratual_militar", None)
+            if forma_servico in ["RV", "RC", "RCE"] and gestao:
+                contrato_fim[pessoa.id] = gestao.fim_servico_previsto
 
     # ============================================================
     # Dispensas de escala

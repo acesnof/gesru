@@ -15,6 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from modulos.pessoas.vinculadas.models import PessoaVinculada, PessoaVinculadaGestaoPAF
+from modulos.anos import anos_aplicacao
 
 # área -> (subunidades que vê, prefixo dos nomes dos URLs)
 AREAS = {
@@ -155,7 +156,7 @@ def lista(request, area):
     linhas = [{'pessoa': p, 'paf': pafs.get(p.user_id), 'situacao': situacoes.get(p.user_id)} for p in pessoas]
     contexto = {
         'linhas': linhas, 'ano': ano, 'semestre': semestre,
-        'anos': list(range(2020, timezone.localdate().year + 2)),
+        'anos': anos_aplicacao(),
         'subunidades': subunidades if len(subunidades) > 1 else [],
         'url_adicionar': nome_url + '_individual_adicionar', 'url_editar': nome_url + '_individual_editar',
         'total_com_perfil': len(pafs), 'total': len(linhas),

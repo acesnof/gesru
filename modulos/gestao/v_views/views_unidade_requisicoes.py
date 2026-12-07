@@ -17,12 +17,13 @@ from django.urls import reverse
 # Administração
 
 from django.contrib.auth.models import Group
+from modulos.anos import anos_aplicacao
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_requisicoes, login_url='/acesso_negado/')
 def unidade_requisicoes(request):
     ano_atual = int(datetime.now().year)
-    anos = list(range(2023, ano_atual + 11))
+    anos = anos_aplicacao()
 
     pessoa = request.user.id  # ID do utilizador conectado
 
@@ -502,7 +503,7 @@ def unidade_requisicoes_depositos_saidas(request):
     feriados_anuais = FeriadosGlobal.objects.all()
 
     ano_atual = int(datetime.now().year)
-    anos = list(range(2023, ano_atual + 11))
+    anos = anos_aplicacao()
 
     ano_atual = timezone.now().year
     get_ano = request.GET.get('get_ano')
@@ -626,7 +627,7 @@ def unidade_requisicoes_depositos_entradas(request):
     feriados_anuais = FeriadosGlobal.objects.all()
 
     ano_atual = int(datetime.now().year)
-    anos = list(range(2023, ano_atual + 11))
+    anos = anos_aplicacao()
 
     ano_atual = timezone.now().year
     get_ano = request.GET.get('get_ano')
