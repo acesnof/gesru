@@ -4,7 +4,6 @@ from modulos.gestao.v_views import views_ai
 urlpatterns = [
 
     path('area_individual/', views_ai.area_individual, name='area_individual'),
-    path('area_individual/<int:pk>/aplicacao/tema/editar/', views_ai.area_individual_tema_aplicacao_editar, name='area_individual_tema_aplicacao_editar'),
     path('area_individual/gestao/<int:pkk>/dispensa/', views_ai.area_individual_gestao_dispensa_individual_verificacao, name='area_individual_gestao_dispensa_individual_verificacao'),
     path('area_individual/gestao/<int:pkk>/merito/', views_ai.area_individual_gestao_merito_individual_verificacao, name='area_individual_gestao_merito_individual_verificacao'),
     path('area_individual/gestao/<int:pkk>/merito_fnd/', views_ai.area_individual_gestao_merito_fnd_individual_verificacao, name='area_individual_gestao_merito_fnd_individual_verificacao'),

@@ -884,7 +884,6 @@ LEGENDA_BASE_PAUTA = [
     {"abreviatura": "AUS", "situacao": "Ausente"},
     {"abreviatura": "BH", "situacao": "Baixa Hospitalar"},
     {"abreviatura": "P/D", "situacao": "Preso/Detido"},
-    {"abreviatura": "FAL", "situacao": "Falta (Civis)"},
 ]
 
 

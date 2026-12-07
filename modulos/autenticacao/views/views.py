@@ -5,7 +5,7 @@ from django.http import HttpResponseRedirect
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import Group
-from modulos.pessoas.vinculadas.models import PessoaVinculadaTemaAplicacao, SOISEstadoPameex, SOISEstadoAlerta, CadeiaComando, CadeiaComandoGestaoAusencias, PessoaVinculadaNaturalidade
+from modulos.pessoas.vinculadas.models import SOISEstadoPameex, SOISEstadoAlerta, CadeiaComando, CadeiaComandoGestaoAusencias, PessoaVinculadaNaturalidade
 from django.db.models import Q, Count, F, Max
 from modulos.infoboard.models import *
 from django.utils import timezone

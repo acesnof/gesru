@@ -136,17 +136,6 @@ class GACEventoForm(forms.ModelForm):
         return super().save(commit=commit)
 
 
-# TEMA DA APLICAÇÃO
-
-class PessoaVinculadaTemaAplicacaoForm(forms.ModelForm):
-    class Meta:
-        model = PessoaVinculadaTemaAplicacao
-        fields = [
-            'user',
-            'tema',
-        ]
-
-
 # PESSOAS
 
 class UserForm(forms.ModelForm):
@@ -781,7 +770,7 @@ class SituacaoDiariaServicoExternoForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local'
         ]
 
@@ -822,7 +811,7 @@ class SituacaoDiariaServicoInternoForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -853,7 +842,7 @@ class SituacaoDiariaLicencaParaFeriasForm(forms.ModelForm):
             'lancamento_os_inicio_nr_os',
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
-            'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo', 'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
+            'gestao_dia_merito', 'pameex_tipo', 'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
             'artigo',
             'data_hora_inicio',
             'data_hora_fim',
@@ -897,7 +886,7 @@ class SituacaoDiariaLicencaParaFeriasAnoAnteriorForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -934,7 +923,7 @@ class SituacaoDiariaLicencaParaFeriasAnoCorrenteForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -971,7 +960,7 @@ class SituacaoDiariaLicencaParaFeriasTempoDeServicoForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1008,7 +997,7 @@ class SituacaoDiariaLicencaParaFeriasOutrosForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1045,7 +1034,7 @@ class SituacaoDiariaLicencaParaFeriasAnoAnteriorCivisForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1082,7 +1071,7 @@ class SituacaoDiariaLicencaParaFeriasAnoCorrenteCivisForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1119,7 +1108,7 @@ class SituacaoDiariaLicencaParaFeriasTempoDeServicoCivisForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1156,7 +1145,7 @@ class SituacaoDiariaLicencaParaFeriasCivisForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1193,7 +1182,7 @@ class SituacaoDiariaLicencaPorMeritoComDispensaServicosForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1230,7 +1219,7 @@ class SituacaoDiariaLicencaPorMeritoSemDispensaServicosForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1269,7 +1258,7 @@ class SituacaoDiariaLicencaPorJuntaMedicaForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1307,7 +1296,7 @@ class SituacaoDiariaLicencaFalecimentoFamiliarForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1345,7 +1334,7 @@ class SituacaoDiariaLicencaCasamentoForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1383,7 +1372,7 @@ class SituacaoDiariaLicencaRegistadaForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1421,7 +1410,7 @@ class SituacaoDiariaLicencaProtecaoParentalidadeForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1459,7 +1448,7 @@ class SituacaoDiariaLicencaMotivoTransferenciaForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1497,7 +1486,7 @@ class SituacaoDiariaLicencaParaEstudosForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1535,7 +1524,7 @@ class SituacaoDiariaLicencaEspecialForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1573,7 +1562,7 @@ class SituacaoDiariaLicencaIlimitadaForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1611,7 +1600,7 @@ class SituacaoDiariaLicencaOutrasForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1651,7 +1640,7 @@ class SituacaoDiariaDispensaComDispensaServicosForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1689,7 +1678,7 @@ class SituacaoDiariaDispensaSemDispensaServicosForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1728,7 +1717,7 @@ class SituacaoDiariaGuiaDeMarchaForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1767,7 +1756,7 @@ class SituacaoDiariaDiligenciaOutrasForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1804,7 +1793,7 @@ class SituacaoDiariaDiligenciaFNDForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1841,7 +1830,7 @@ class SituacaoDiariaDiligenciaCursoEstagioForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1880,7 +1869,7 @@ class SituacaoDiariaCursoEstagioExternoForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1922,7 +1911,7 @@ class SituacaoDiariaCursoEstagioInternoForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -1961,7 +1950,7 @@ class SituacaoDiariaFNDForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -2001,7 +1990,7 @@ class SituacaoDiariaConvalescencaDomicilioForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -2040,7 +2029,7 @@ class SituacaoDiariaConvalescencaUnidadeForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -2080,7 +2069,7 @@ class SituacaoDiariaCITForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -2120,7 +2109,7 @@ class SituacaoDiariaCITCivisForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -2159,7 +2148,7 @@ class SituacaoDiariaConsultaExternaForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -2199,7 +2188,7 @@ class SituacaoDiariaBaixaHospitalarForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -2238,7 +2227,7 @@ class SituacaoDiariaAusenteSemLicencaForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -2277,46 +2266,7 @@ class SituacaoDiariaPresoDetidoForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
-            'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
-        ]
-
-        widgets = {
-            'data_hora_inicio': forms.DateTimeInput(attrs={'autocomplete': 'off'}),
-            'data_hora_fim': forms.DateTimeInput(attrs={'autocomplete': 'off'}),
-        }
-
-
-# FALTAS CIVIS
-
-class SituacaoDiariaFaltasCivisForm(forms.ModelForm):
-    situacao_diaria = forms.ModelChoiceField(queryset=SituacoesDiarias.objects.filter(id=41), initial={'id': '41'})
-    autorizacao = forms.CharField(initial=True)
-    observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label='Observações')
-    alteracao_referencias = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label='Refêrencia(s)')
-    lancamento_os_inicio_nr_os = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label=False)
-    lancamento_os_apresentacao_nr_os = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label=False)
-    data_hora_inicio = forms.DateTimeField(input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={'autocomplete': 'off'}), label='Data/Hora Início')
-    data_hora_fim = forms.DateTimeField(input_formats=settings.DATETIME_INPUT_FORMATS, widget=forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={'autocomplete': 'off'}), label='Data/Hora Fim')
-
-    class Meta:
-        model = PessoaVinculadaSituacaoDiariaIndividual
-        fields = [
-            'user',
-            'situacao_diaria',
-            'data_hora_inicio',
-            'data_hora_fim',
-            'artigo',
-            'numero_dias',
-            'observacoes',
-            'autorizacao',
-            'verificacao',
-            'lancamento_os_inicio',
-            'lancamento_os_inicio_nr_os',
-            'lancamento_os_apresentacao',
-            'lancamento_os_apresentacao_nr_os',
-            'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -2375,7 +2325,7 @@ class SituacaoDiariaGestaoDiaMeritoForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -2412,7 +2362,7 @@ class SituacaoDiariaGestaoDiaMeritoFNDForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -2449,7 +2399,7 @@ class SituacaoDiariaGestaoDiaDispensaForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -2487,7 +2437,7 @@ class PessoaVinculadaSituacaoDiariaIndividualForm(forms.ModelForm):
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 
@@ -2568,7 +2518,7 @@ class PessoaVinculadaSituacaoDiariaIndividualLicencaParaFeriasForm(forms.ModelFo
             'lancamento_os_apresentacao',
             'lancamento_os_apresentacao_nr_os',
             'alteracao',
-            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'artigo_faltas_civis', 'pameex_tipo',
+            'alteracao_referencias', 'continuacao_licenca', 'gestao_dia_merito', 'pameex_tipo',
             'pameex_local', 'anulado', 'lancado_sig', 'anulado_motivo', 'transitar', 'transitar_motivo', 'secform', 'formacao_em_curso',
         ]
 

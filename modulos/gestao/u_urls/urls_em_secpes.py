@@ -2,7 +2,7 @@ from django.urls import path
 from modulos.gestao.detalhe_pessoa import perfil_em_modal
 from modulos.gestao.v_views import views_em_secpes_catalogos
 from modulos.gestao.v_views.views_em_secpes_ficha import em_secpes_pessoal_ficha_individual
-from modulos.gestao.v_views import views_em_secpes, views_em_secpes_gestao_ferias, views_em_secpes_dashboard, views_em_secpes_gestao_dias_merito_dispensa, views_em_secpes_gestao_paf, views_em_secpes_gestao_contratual, views_em_secpes_mdu, views_em_secpes_mapa_diario, views_em_secpes_gestao_efetivos, views_em_secpes_controlo_faltas_civis, views_em_secpes_controlo, views_em_secpes_matricula, views_em_secpes_alteracoes_individuais
+from modulos.gestao.v_views import views_em_secpes, views_em_secpes_gestao_ferias, views_em_secpes_dashboard, views_em_secpes_gestao_dias_merito_dispensa, views_em_secpes_gestao_paf, views_em_secpes_gestao_contratual, views_em_secpes_mdu, views_em_secpes_mapa_diario, views_em_secpes_gestao_efetivos, views_em_secpes_controlo, views_em_secpes_matricula, views_em_secpes_alteracoes_individuais
 
 urlpatterns = [
 
@@ -58,7 +58,6 @@ urlpatterns = [
     path('em/secpes/pessoal/<int:pk>/situacoes_diarias/individual/diligencia/outras/adicionar/', views_em_secpes.em_secpes_situacoes_diarias_individual_diligencia_outras, name='em_secpes_situacoes_diarias_individual_diligencia_outras'),
     path('em/secpes/pessoal/<int:pk>/situacoes_diarias/individual/dispensa/com_dispensa_servicos/adicionar/', views_em_secpes.em_secpes_situacoes_diarias_individual_dispensa_com, name='em_secpes_situacoes_diarias_individual_dispensa_com'),
     path('em/secpes/pessoal/<int:pk>/situacoes_diarias/individual/dispensa/sem_dispensa_servicos/adicionar/', views_em_secpes.em_secpes_situacoes_diarias_individual_dispensa_sem, name='em_secpes_situacoes_diarias_individual_dispensa_sem'),
-    path('em/secpes/pessoal/<int:pk>/situacoes_diarias/individual/faltas_civis/adicionar/', views_em_secpes.em_secpes_situacoes_diarias_individual_faltas_civis, name='em_secpes_situacoes_diarias_individual_faltas_civis'),
     path('em/secpes/pessoal/<int:pk>/situacoes_diarias/individual/gestao/<int:pkk>/dispensa/', views_em_secpes_gestao_dias_merito_dispensa.em_secpes_pessoas_vinculadas_gestao_dispensa_individual_verificacao, name='em_secpes_pessoas_vinculadas_gestao_dispensa_individual_verificacao'),
     path('em/secpes/pessoal/<int:pk>/situacoes_diarias/individual/gestao/<int:pkk>/dispensa/<int:pkkk>/apagar/', views_em_secpes_gestao_dias_merito_dispensa.em_secpes_pessoas_vinculadas_gestao_dispensa_individual_verificacao_apagar, name='em_secpes_pessoas_vinculadas_gestao_dispensa_individual_verificacao_autorizar_apagar'),
     path('em/secpes/pessoal/<int:pk>/situacoes_diarias/individual/gestao/<int:pkk>/dispensa/<int:pkkk>/autorizar_verificar/', views_em_secpes_gestao_dias_merito_dispensa.em_secpes_pessoas_vinculadas_gestao_dispensa_individual_verificacao_autorizar_verificar, name='em_secpes_pessoas_vinculadas_gestao_dispensa_individual_verificacao_autorizar_verificar'),
@@ -278,7 +277,6 @@ urlpatterns = [
     path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/ficha_individual/', views_em_secpes.em_secpes_pessoa_ficha_individual, name='em_secpes_pessoa_ficha_individual'),
     path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/mod16/', views_em_secpes.em_secpes_pessoal_pessoas_vinculadas_mod16, name='em_secpes_pessoal_pessoas_vinculadas_mod16'),
     path('em/secpes/pessoal/pessoas_vinculadas/lista/', views_em_secpes.em_secpes_pessoas_vinculadas_ativas, name='em_secpes_pessoas_vinculadas_ativas'),
-    path('em/secpes/pessoal/situacoes_diarias/faltas_civis/', views_em_secpes_controlo_faltas_civis.em_secpes_controlo_faltas_civis, name='em_secpes_controlo_faltas_civis'),
     path('em/secpes/pessoal/situacoes_diarias/gestao/<int:pk>/merito_dispensa/apagar/', views_em_secpes_gestao_dias_merito_dispensa.em_secpes_pessoas_vinculadas_gestao_merito_dispensa_apagar, name='em_secpes_pessoas_vinculadas_gestao_merito_dispensa_apagar'),
     path('em/secpes/pessoal/situacoes_diarias/gestao/<int:pk>/merito_dispensa/editar/', views_em_secpes_gestao_dias_merito_dispensa.em_secpes_pessoas_vinculadas_gestao_merito_dispensa_editar, name='em_secpes_pessoas_vinculadas_gestao_merito_dispensa_editar'),
     path('em/secpes/pessoal/situacoes_diarias/gestao/merito_dispensa/', views_em_secpes_gestao_dias_merito_dispensa.em_secpes_pessoas_vinculadas_gestao_merito_dispensa_lista, name='em_secpes_pessoas_vinculadas_gestao_merito_dispensa_lista'),

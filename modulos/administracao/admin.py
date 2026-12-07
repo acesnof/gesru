@@ -17,7 +17,6 @@ admin.site.register(PronomesTratamento)
 admin.site.register(SituacoesGerais)
 admin.site.register(SituacoesAtuais)
 admin.site.register(ArtigosPassaportes)
-admin.site.register(ArtigosFaltasCivis)
 admin.site.register(SituacoesDiarias)
 admin.site.register(TiposPedidosAutorizacao)
 

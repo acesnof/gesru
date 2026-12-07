@@ -1,6 +1,6 @@
 from django.urls import path
 from modulos.gestao.detalhe_pessoa import perfil_em_modal
-from modulos.gestao.v_views import views_ccs, views_ccs_abono_diaria, views_ccs_controlo, views_ccs_controlo_faltas_civis, views_ccs_dashboard, views_ccs_gestao_contratual, views_ccs_gestao_dias_merito_dispensa, views_ccs_gestao_efetivos, views_ccs_gestao_ferias, views_ccs_gestao_paf, views_ccs_guias_marcha, views_ccs_mapa_diario, views_ccs_mdu, views_ccs_pauta_chamada, views_ccs_pesquisas, views_ccs_prs
+from modulos.gestao.v_views import views_ccs, views_ccs_abono_diaria, views_ccs_controlo, views_ccs_dashboard, views_ccs_gestao_contratual, views_ccs_gestao_dias_merito_dispensa, views_ccs_gestao_efetivos, views_ccs_gestao_ferias, views_ccs_gestao_paf, views_ccs_guias_marcha, views_ccs_mapa_diario, views_ccs_mdu, views_ccs_pauta_chamada, views_ccs_pesquisas, views_ccs_prs
 
 urlpatterns = [
 
@@ -31,7 +31,6 @@ urlpatterns = [
     path('ccs/secretaria/<int:pk>/situacoes_diarias/individual/diligencia/outras/adicionar/', views_ccs.ccs_situacoes_diarias_individual_diligencia_outras, name='ccs_situacoes_diarias_individual_diligencia_outras'),
     path('ccs/secretaria/<int:pk>/situacoes_diarias/individual/dispensa/com_dispensa_servicos/adicionar/', views_ccs.ccs_situacoes_diarias_individual_dispensa_com, name='ccs_situacoes_diarias_individual_dispensa_com'),
     path('ccs/secretaria/<int:pk>/situacoes_diarias/individual/dispensa/sem_dispensa_servicos/adicionar/', views_ccs.ccs_situacoes_diarias_individual_dispensa_sem, name='ccs_situacoes_diarias_individual_dispensa_sem'),
-    path('ccs/secretaria/<int:pk>/situacoes_diarias/individual/faltas_civis/adicionar/', views_ccs.ccs_situacoes_diarias_individual_faltas_civis, name='ccs_situacoes_diarias_individual_faltas_civis'),
     path('ccs/secretaria/<int:pk>/situacoes_diarias/individual/gestao/<int:pkk>/dispensa/', views_ccs_gestao_dias_merito_dispensa.ccs_pessoas_vinculadas_gestao_dispensa_individual_verificacao, name='ccs_pessoas_vinculadas_gestao_dispensa_individual_verificacao'),
     path('ccs/secretaria/<int:pk>/situacoes_diarias/individual/gestao/<int:pkk>/dispensa/<int:pkkk>/apagar/', views_ccs_gestao_dias_merito_dispensa.ccs_pessoas_vinculadas_gestao_dispensa_individual_verificacao_apagar, name='ccs_pessoas_vinculadas_gestao_dispensa_individual_verificacao_autorizar_apagar'),
     path('ccs/secretaria/<int:pk>/situacoes_diarias/individual/gestao/<int:pkk>/dispensa/<int:pkkk>/autorizar_verificar/', views_ccs_gestao_dias_merito_dispensa.ccs_pessoas_vinculadas_gestao_dispensa_individual_verificacao_autorizar_verificar, name='ccs_pessoas_vinculadas_gestao_dispensa_individual_verificacao_autorizar_verificar'),
@@ -170,7 +169,6 @@ urlpatterns = [
     path('ccs/secretaria/pessoas_vinculadas/<int:pk>/mod16/', views_ccs.ccs_pessoas_vinculadas_mod16, name='ccs_pessoas_vinculadas_mod16'),
     path('ccs/secretaria/pessoas_vinculadas/lista/', views_ccs.ccs_pessoas_vinculadas_ativas, name='ccs_pessoas_vinculadas_ativas'),
     path('ccs/secretaria/situacoes_diarias/abono_diaria/', views_ccs_abono_diaria.ccs_abono_diaria, name='ccs_abono_diaria'),
-    path('ccs/secretaria/situacoes_diarias/faltas_civis/', views_ccs_controlo_faltas_civis.ccs_controlo_faltas_civis, name='ccs_controlo_faltas_civis'),
     path('ccs/secretaria/situacoes_diarias/gestao/<int:pk>/merito_dispensa/apagar/', views_ccs_gestao_dias_merito_dispensa.ccs_pessoas_vinculadas_gestao_merito_dispensa_apagar, name='ccs_pessoas_vinculadas_gestao_merito_dispensa_apagar'),
     path('ccs/secretaria/situacoes_diarias/gestao/<int:pk>/merito_dispensa/editar/', views_ccs_gestao_dias_merito_dispensa.ccs_pessoas_vinculadas_gestao_merito_dispensa_editar, name='ccs_pessoas_vinculadas_gestao_merito_dispensa_editar'),
     path('ccs/secretaria/situacoes_diarias/gestao/merito_dispensa/', views_ccs_gestao_dias_merito_dispensa.ccs_pessoas_vinculadas_gestao_merito_dispensa_lista, name='ccs_pessoas_vinculadas_gestao_merito_dispensa_lista'),

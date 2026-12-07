@@ -224,11 +224,6 @@ def admin_btm_ctmap_mdu(user):
         name__in=['ADMIN Administradores', 'BTm CTmAp Secretaria', 'BTm CTmAp Adjunto do Comandante', 'BTm CTmAp MDU Mapa Diário da Unidade'])
 
 
-def admin_ccs_adj_cmdt_faltas_civis(user):
-    return user.groups.filter(
-        name__in=['ADMIN Administradores', 'CCS Adjunto do Comandante', 'FALTAS CIVIS Visualização'])
-
-
 def admin_secr_comando_sarg_pessoal(user):
     return user.groups.filter(name__in=['ADMIN Administradores', 'EM SecPes Pessoal Sargento de Pessoal'])
 

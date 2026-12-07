@@ -34,9 +34,7 @@ admin.site.register(PessoaVinculadaGestaoPAF)
 
 admin.site.register(PessoaVinculadaGestaoContratual)
 
-admin.site.register(PessoaVinculadaLembretes)
 
-admin.site.register(PessoaVinculadaTemaAplicacao)
 
 admin.site.register(PessoaVinculadaAlimentacaoDinheiro)
 

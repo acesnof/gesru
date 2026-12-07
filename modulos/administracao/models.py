@@ -567,32 +567,6 @@ class ArtigosPassaportes(models.Model):
         return primeira_palavra
 
 
-class ArtigosFaltasCivis(models.Model):
-    AMBITO = (
-        ("No Ambito do RCTFP", "No Ambito do RCTFP"),
-        ("No Ambito da Parentalidade", "No Ambito da Parentalidade"),
-        ("Regime de protecção social convergente", "Regime de protecção social convergente"),
-    )
-
-    class Meta:
-        ordering = ['ordem']
-        verbose_name = 'Militar - Artigo Faltas Civil'
-        verbose_name_plural = 'Militar - Artigo Faltas Civis'
-
-    ordem = models.PositiveIntegerField(null=True, blank=True, verbose_name='Ordenação')
-    ambito = models.CharField(max_length=255, choices=AMBITO, null=True, blank=True, verbose_name='Ambito:')
-    situacao = models.CharField(max_length=255, null=True, blank=True, verbose_name='Situação:')
-    codigo_artigo = models.CharField(max_length=10, null=True, blank=True, verbose_name='Código Artigo')
-    artigo = models.CharField(max_length=255, null=True, blank=True, verbose_name='Artigo')
-    suspensao_remuneracao = models.CharField(max_length=255, null=True, blank=True,
-                                             verbose_name='Suspensão do direito à remuneração')
-    desconto_antiguidade = models.CharField(max_length=255, null=True, blank=True,
-                                            verbose_name='Desconto na Antiguidade')
-
-    def __str__(self):
-        return '{}'.format(self.situacao)
-
-
 class SituacoesDiarias(models.Model):
     class Meta:
         ordering = ['situacao']

@@ -205,7 +205,6 @@ class PessoaVinculadaSituacaoDiariaIndividualFilter(django_filters.FilterSet):
         ("Baixa Hospitalar", "Baixa Hospitalar"),
         ("Ausente", "Ausente"),
         ("Preso/Detido", "Preso/Detido"),
-        ("Falta (Civis)", "Falta (Civis)"),
     )
     SITUACOES_DIARIAS_PRESENTES = (
         ("Serviço", "Serviço"),

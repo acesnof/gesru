@@ -3,6 +3,7 @@ from django.http import HttpResponseRedirect
 from modulos.gestao.templates_secretarias import render_secretaria
 from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.decorators import login_required, user_passes_test
+from modulos.gestao.forms import IndicacoesParaMarcarFeriasBTmCTmApForm
 from modulos.gestao.filters import *
 from modulos.permissoes import admin_btm_secretaria
 from django.db.models import Q
@@ -436,7 +437,7 @@ def btm_situacoes_diarias_gestao_ferias_indicacoes(request):
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def btm_situacoes_diarias_gestao_ferias_indicacoes_adicionar(request):
-    form = IndicacoesParaMarcarFeriasBTmCTmApApForm(request.POST or None, request.FILES or None)
+    form = IndicacoesParaMarcarFeriasBTmCTmApForm(request.POST or None, request.FILES or None)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
@@ -457,7 +458,7 @@ def btm_situacoes_diarias_gestao_ferias_indicacoes_adicionar(request):
 @user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def btm_situacoes_diarias_gestao_ferias_indicacoes_editar(request, pk=None):
     indicacao = get_object_or_404(IndicacoesParaMarcarFerias, id=pk)
-    form = IndicacoesParaMarcarFeriasBTmCTmApApForm(request.POST or None, request.FILES or None, instance=indicacao)
+    form = IndicacoesParaMarcarFeriasBTmCTmApForm(request.POST or None, request.FILES or None, instance=indicacao)
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()

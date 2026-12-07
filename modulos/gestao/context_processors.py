@@ -265,21 +265,6 @@ def pessoas_nao_vinculadas(request):
     return {'pessoas_nao_vinculadas': context}
 
 
-def tema_aplicacao(request):
-    azul = PessoaVinculadaTemaAplicacao.objects.filter(Q(tema="Azul") & Q(user_id=request.user.id))
-    verde = PessoaVinculadaTemaAplicacao.objects.filter(Q(tema="Verde") & Q(user_id=request.user.id))
-    amarelo = PessoaVinculadaTemaAplicacao.objects.filter(Q(tema="Amarelo") & Q(user_id=request.user.id))
-    nulo = PessoaVinculadaTemaAplicacao.objects.filter(Q(tema=None) & Q(user_id=request.user.id))
-    context = {
-        'azul': azul,
-        'verde': verde,
-        'amarelo': amarelo,
-        'nulo': nulo,
-
-    }
-    return {'tema_aplicacao': context}
-
-
 def notificacoes_context_processor(request):
     context = {
         'total_notificacoes_para_aprovacao': 0,

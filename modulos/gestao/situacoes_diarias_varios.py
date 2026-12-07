@@ -34,7 +34,7 @@ TIPOS = (
 
 def _formulario(codigo, classe, campos_extra, mostrar_formacao, dados=None):
     form = classe(data=dados, prefix=codigo)
-    campos = ("data_hora_inicio", "data_hora_fim", "observacoes", "artigo_faltas_civis", *campos_extra)
+    campos = ("data_hora_inicio", "data_hora_fim", "observacoes", *campos_extra)
     if not mostrar_formacao:
         campos = tuple(campo for campo in campos if campo != "formacao_em_curso")
     form.fields = {campo: form.fields[campo] for campo in campos}
@@ -109,15 +109,12 @@ def atribuicao_varios(request, subunidades, situacoes_atuais, *, mostrar_formaca
         return _erro("Esta situação ainda não está configurada para atribuição.")
 
     dados = form.cleaned_data.copy()
-    artigo_civil = dados.pop("artigo_faltas_civis")
     if not dados.get("secform"):
         dados.pop("formacao_em_curso", None)
 
     with transaction.atomic():
         selecionadas = list(
-            pessoas.filter(user_id__in=ids).select_related(
-                "user__pessoa_vinculada_identificacao__situacao_geral",
-            ).order_by("pk").select_for_update(of=("self",))
+            pessoas.filter(user_id__in=ids).select_related("user").order_by("pk").select_for_update(of=("self",))
         )
         if len(selecionadas) != len(ids):
             return _erro("A seleção inclui pessoal fora da sua área ou indisponível para atribuição.", status=403)
@@ -134,12 +131,10 @@ def atribuicao_varios(request, subunidades, situacoes_atuais, *, mostrar_formaca
             return _erro(f"Já existe uma situação sobreposta para {nomes}. Nenhuma situação foi atribuída.")
 
         for pessoa in selecionadas:
-            geral = pessoa.user.pessoa_vinculada_identificacao.situacao_geral
             PessoaVinculadaSituacaoDiariaIndividual.objects.create(
                 user_id=pessoa.user_id,
                 situacao_diaria=situacao,
                 autorizacao=True,
-                artigo_faltas_civis=artigo_civil if geral and geral.situacao_geral == "Civil" else None,
                 **dados,
             )
 

@@ -1324,7 +1324,6 @@ def btm_situacoes_diarias_editar(request, pk=None, pkk=None):
         Q(user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça")
     )
 
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     user = get_object_or_404(User, id=pk)
     situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pkk)
     form = EditarSituacaoDiariaForm(request.POST or None, request.FILES or None, instance=situacao)
@@ -1352,7 +1351,6 @@ def btm_situacoes_diarias_editar(request, pk=None, pkk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -1661,7 +1659,6 @@ def btm_situacoes_diarias_individual_editar(request, pk=None, pkk=None):
         Q(user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça")
     )
 
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     user = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
         Q(user__pessoa_vinculada__conta_administrativa=False)
         &
@@ -1695,7 +1692,6 @@ def btm_situacoes_diarias_individual_editar(request, pk=None, pkk=None):
         "user": user,
         "situacao": situacao,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "feriados_anuais": feriados_anuais,
     }
 
@@ -1823,7 +1819,6 @@ def btm_situacoes_diarias_individual_licenca_para_ferias_adicionar(request, pk=N
         Q(user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça")
     )
 
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaLicencaParaFeriasForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -1851,7 +1846,6 @@ def btm_situacoes_diarias_individual_licenca_para_ferias_adicionar(request, pk=N
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -1871,7 +1865,6 @@ def btm_situacoes_diarias_individual_licenca_para_ferias_civis_adicionar(request
         Q(user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça")
     )
 
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaLicencaParaFeriasCivisForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -1899,7 +1892,6 @@ def btm_situacoes_diarias_individual_licenca_para_ferias_civis_adicionar(request
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -1912,7 +1904,6 @@ def btm_situacoes_diarias_individual_licenca_para_ferias_civis_adicionar(request
 @user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def btm_situacoes_diarias_licenca_por_merito_com_dispensa_adicionar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaLicencaPorMeritoComDispensaServicosForm(request.POST or None, request.FILES or None,
@@ -1926,7 +1917,6 @@ def btm_situacoes_diarias_licenca_por_merito_com_dispensa_adicionar(request, pk=
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -1939,7 +1929,6 @@ def btm_situacoes_diarias_licenca_por_merito_com_dispensa_adicionar(request, pk=
 @user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def btm_situacoes_diarias_licenca_por_merito_sem_dispensa_adicionar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaLicencaPorMeritoSemDispensaServicosForm(request.POST or None, request.FILES or None,
@@ -1953,7 +1942,6 @@ def btm_situacoes_diarias_licenca_por_merito_sem_dispensa_adicionar(request, pk=
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -1966,7 +1954,6 @@ def btm_situacoes_diarias_licenca_por_merito_sem_dispensa_adicionar(request, pk=
 @user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def btm_situacoes_diarias_licenca_junta_medica_jhi(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaLicencaPorJuntaMedicaForm(request.POST or None, request.FILES or None,
@@ -1980,7 +1967,6 @@ def btm_situacoes_diarias_licenca_junta_medica_jhi(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -1993,7 +1979,6 @@ def btm_situacoes_diarias_licenca_junta_medica_jhi(request, pk=None):
 @user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def btm_situacoes_diarias_licenca_falecimento_familiar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaLicencaFalecimentoFamiliarForm(request.POST or None, request.FILES or None,
@@ -2007,7 +1992,6 @@ def btm_situacoes_diarias_licenca_falecimento_familiar(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2020,7 +2004,6 @@ def btm_situacoes_diarias_licenca_falecimento_familiar(request, pk=None):
 @user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def btm_situacoes_diarias_licenca_casamento(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaLicencaCasamentoForm(request.POST or None, request.FILES or None,
@@ -2034,7 +2017,6 @@ def btm_situacoes_diarias_licenca_casamento(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2047,7 +2029,6 @@ def btm_situacoes_diarias_licenca_casamento(request, pk=None):
 @user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def btm_situacoes_diarias_licenca_registada(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaLicencaRegistadaForm(request.POST or None, request.FILES or None,
@@ -2061,7 +2042,6 @@ def btm_situacoes_diarias_licenca_registada(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2074,7 +2054,6 @@ def btm_situacoes_diarias_licenca_registada(request, pk=None):
 @user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def btm_situacoes_diarias_licenca_protecao_parentalidade(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaLicencaProtecaoParentalidadeForm(request.POST or None, request.FILES or None,
@@ -2088,7 +2067,6 @@ def btm_situacoes_diarias_licenca_protecao_parentalidade(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2101,7 +2079,6 @@ def btm_situacoes_diarias_licenca_protecao_parentalidade(request, pk=None):
 @user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def btm_situacoes_diarias_licenca_motivo_transferencia(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaLicencaMotivoTransferenciaForm(request.POST or None, request.FILES or None,
@@ -2115,7 +2092,6 @@ def btm_situacoes_diarias_licenca_motivo_transferencia(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2128,7 +2104,6 @@ def btm_situacoes_diarias_licenca_motivo_transferencia(request, pk=None):
 @user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def btm_situacoes_diarias_licenca_para_estudos(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaLicencaParaEstudosForm(request.POST or None, request.FILES or None,
@@ -2142,7 +2117,6 @@ def btm_situacoes_diarias_licenca_para_estudos(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2155,7 +2129,6 @@ def btm_situacoes_diarias_licenca_para_estudos(request, pk=None):
 @user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def btm_situacoes_diarias_licenca_especial(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaLicencaEspecialForm(request.POST or None, request.FILES or None,
@@ -2169,7 +2142,6 @@ def btm_situacoes_diarias_licenca_especial(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2182,7 +2154,6 @@ def btm_situacoes_diarias_licenca_especial(request, pk=None):
 @user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def btm_situacoes_diarias_licenca_ilimitada(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaLicencaIlimitadaForm(request.POST or None, request.FILES or None,
@@ -2196,7 +2167,6 @@ def btm_situacoes_diarias_licenca_ilimitada(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2209,7 +2179,6 @@ def btm_situacoes_diarias_licenca_ilimitada(request, pk=None):
 @user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def btm_situacoes_diarias_licenca_outras(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaLicencaOutrasForm(request.POST or None, request.FILES or None,
@@ -2223,7 +2192,6 @@ def btm_situacoes_diarias_licenca_outras(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2258,7 +2226,6 @@ def btm_situacoes_diarias_individual_licenca_passaporte(request, pk=None, pkk=No
 # Situações Diárias - Individual - Dispensa - Com Dispensa de Serviços - Adicionar
 def btm_situacoes_diarias_individual_dispensa_com(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaDispensaComDispensaServicosForm(request.POST or None, request.FILES or None,
@@ -2273,7 +2240,6 @@ def btm_situacoes_diarias_individual_dispensa_com(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2284,7 +2250,6 @@ def btm_situacoes_diarias_individual_dispensa_com(request, pk=None):
 # Situações Diárias - Individual - Dispensa - Com Dispensa de Serviços - Adicionar
 def btm_situacoes_diarias_individual_dispensa_sem(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaDispensaSemDispensaServicosForm(request.POST or None, request.FILES or None,
@@ -2299,7 +2264,6 @@ def btm_situacoes_diarias_individual_dispensa_sem(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2310,7 +2274,6 @@ def btm_situacoes_diarias_individual_dispensa_sem(request, pk=None):
 # Situações Diárias - Individual - Guia de Marcha - Adicionar
 def btm_situacoes_diarias_individual_guia_marcha(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaGuiaDeMarchaForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -2324,7 +2287,6 @@ def btm_situacoes_diarias_individual_guia_marcha(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2335,7 +2297,6 @@ def btm_situacoes_diarias_individual_guia_marcha(request, pk=None):
 # Situações Diárias - Individual - Diligência - Adicionar
 def btm_situacoes_diarias_individual_diligencia_outras(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaDiligenciaOutrasForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -2349,7 +2310,6 @@ def btm_situacoes_diarias_individual_diligencia_outras(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2360,7 +2320,6 @@ def btm_situacoes_diarias_individual_diligencia_outras(request, pk=None):
 # Situações Diárias - Individual - Diligência - FND - Adicionar
 def btm_situacoes_diarias_individual_diligencia_fnd(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaDiligenciaFNDForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -2374,7 +2333,6 @@ def btm_situacoes_diarias_individual_diligencia_fnd(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2385,7 +2343,6 @@ def btm_situacoes_diarias_individual_diligencia_fnd(request, pk=None):
 # Situações Diárias - Individual - Diligência - Curso/Estágio - Adicionar
 def btm_situacoes_diarias_individual_diligencia_curso_estagio(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaDiligenciaCursoEstagioForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -2399,7 +2356,6 @@ def btm_situacoes_diarias_individual_diligencia_curso_estagio(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2410,7 +2366,6 @@ def btm_situacoes_diarias_individual_diligencia_curso_estagio(request, pk=None):
 # Situações Diárias - Individual - Curso/Estágio Externo - Adicionar
 def btm_situacoes_diarias_individual_curso_estagio_externo(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaCursoEstagioExternoForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -2424,7 +2379,6 @@ def btm_situacoes_diarias_individual_curso_estagio_externo(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2435,7 +2389,6 @@ def btm_situacoes_diarias_individual_curso_estagio_externo(request, pk=None):
 # Situações Diárias - Individual - Curso/Estágio Interno - Adicionar
 def btm_situacoes_diarias_individual_curso_estagio_interno(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaCursoEstagioInternoForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -2449,7 +2402,6 @@ def btm_situacoes_diarias_individual_curso_estagio_interno(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2460,7 +2412,6 @@ def btm_situacoes_diarias_individual_curso_estagio_interno(request, pk=None):
 # Situações Diárias - Individual - FND - Adicionar
 def btm_situacoes_diarias_individual_fnd(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaFNDForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -2474,7 +2425,6 @@ def btm_situacoes_diarias_individual_fnd(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2485,7 +2435,6 @@ def btm_situacoes_diarias_individual_fnd(request, pk=None):
 # Situações Diárias - Individual - Convalescença - Domicílio - Adicionar
 def btm_situacoes_diarias_individual_convalescenca_domicilio(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaConvalescencaDomicilioForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -2499,7 +2448,6 @@ def btm_situacoes_diarias_individual_convalescenca_domicilio(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2510,7 +2458,6 @@ def btm_situacoes_diarias_individual_convalescenca_domicilio(request, pk=None):
 # Situações Diárias - Individual - Convalescença - Unidade - Adicionar
 def btm_situacoes_diarias_individual_convalescenca_unidade(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaConvalescencaUnidadeForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -2524,7 +2471,6 @@ def btm_situacoes_diarias_individual_convalescenca_unidade(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2535,7 +2481,6 @@ def btm_situacoes_diarias_individual_convalescenca_unidade(request, pk=None):
 # Situações Diárias - Individual - CIT - Adicionar
 def btm_situacoes_diarias_individual_cit(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaCITForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -2548,7 +2493,6 @@ def btm_situacoes_diarias_individual_cit(request, pk=None):
 
     context = {
         "user": user,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "form": form,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
@@ -2560,7 +2504,6 @@ def btm_situacoes_diarias_individual_cit(request, pk=None):
 # Situações Diárias - Individual - CIT - Civis - Adicionar
 def btm_situacoes_diarias_individual_cit_civis(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaCITCivisForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -2573,7 +2516,6 @@ def btm_situacoes_diarias_individual_cit_civis(request, pk=None):
 
     context = {
         "user": user,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "form": form,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
@@ -2585,7 +2527,6 @@ def btm_situacoes_diarias_individual_cit_civis(request, pk=None):
 # Situações Diárias - Individual - Consulta - Externa - Adicionar
 def btm_situacoes_diarias_individual_consulta_externa(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaConsultaExternaForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -2599,7 +2540,6 @@ def btm_situacoes_diarias_individual_consulta_externa(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2611,7 +2551,6 @@ def btm_situacoes_diarias_individual_consulta_externa(request, pk=None):
 
 def btm_situacoes_diarias_individual_baixa_hospitalar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaBaixaHospitalarForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -2625,7 +2564,6 @@ def btm_situacoes_diarias_individual_baixa_hospitalar(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2636,7 +2574,6 @@ def btm_situacoes_diarias_individual_baixa_hospitalar(request, pk=None):
 # Situações Diárias - Individual - Ausente - Sem Licença - Adicionar
 def btm_situacoes_diarias_individual_ausente_sem_licenca(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaAusenteSemLicencaForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -2650,7 +2587,6 @@ def btm_situacoes_diarias_individual_ausente_sem_licenca(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
         "feriados_anuais": feriados_anuais,
     }
@@ -2661,7 +2597,6 @@ def btm_situacoes_diarias_individual_ausente_sem_licenca(request, pk=None):
 # Situações Diárias - Individual - Presente - Preso/Detido - Adicionar
 def btm_situacoes_diarias_individual_preso_detido(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
     situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
     user = get_object_or_404(User, id=pk)
     form = SituacaoDiariaPresoDetidoForm(request.POST or None, request.FILES or None, initial={'user': pk})
@@ -2675,36 +2610,10 @@ def btm_situacoes_diarias_individual_preso_detido(request, pk=None):
     context = {
         "user": user,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "situacao": situacao,
     }
 
     return render_situacao_acao(request, "preso_detido/adicionar.html", context, area="btm", individual=True)
-
-
-# Situações Diárias - Individual - Ausente - Faltas (Civis) - Adicionar
-def btm_situacoes_diarias_individual_faltas_civis(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
-    situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
-    user = get_object_or_404(User, id=pk)
-    form = SituacaoDiariaFaltasCivisForm(request.POST or None, request.FILES or None, initial={'user': pk})
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Falta adicionada com sucesso!')
-        return HttpResponseRedirect(reverse("btm_situacoes_diarias_individual_lista", kwargs={'pk': pk}))
-
-    context = {
-        "user": user,
-        "form": form,
-        "situacao": situacao,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
-        "feriados_anuais": feriados_anuais,
-    }
-
-    return render_situacao_acao(request, "faltas_civis/adicionar.html", context, area="btm", individual=True)
 
 
 # LICENÇAS QUE COMEÇAM DENTRO DE 10 DIAS
@@ -3552,7 +3461,6 @@ def btm_situacoes_diarias_individual_gestao_licenca_para_ferias_editar(request, 
         Q(user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça")
     )
 
-    situacoes_faltas_civis = ArtigosFaltasCivis.objects.all()
 
     user = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
         Q(user__pessoa_vinculada__conta_administrativa=False)
@@ -3588,7 +3496,6 @@ def btm_situacoes_diarias_individual_gestao_licenca_para_ferias_editar(request, 
         "user": user,
         "situacao": situacao,
         "form": form,
-        "situacoes_faltas_civis": situacoes_faltas_civis,
         "feriados_anuais": feriados_anuais,
     }
 

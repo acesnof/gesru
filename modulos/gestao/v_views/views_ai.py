@@ -11,31 +11,6 @@ from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.decorators import user_passes_test, login_required
 
 
-# Tema da Aplicaçãor - Editar
-
-@login_required(login_url="/login/")
-def area_individual_tema_aplicacao_editar(request, pk=None):
-    user = request.user.id
-    tema = get_object_or_404(PessoaVinculadaTemaAplicacao, user_id=pk)
-    form = PessoaVinculadaTemaAplicacaoForm(request.POST or None, request.FILES or None, instance=tema)
-
-    if request.user.id == tema.user_id and form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Tema editado com sucesso!')
-        return HttpResponseRedirect(
-            reverse("area_individual"))
-
-    context = {
-        "user": user,
-        "form": form,
-        "tema": tema,
-    }
-
-    return render(request,
-                  'gestao/ai/gestao/aplicacao/editar_tema.html', context)
-
-
 # Área Individual
 
 @login_required(login_url="/login/")
