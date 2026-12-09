@@ -76,6 +76,34 @@ def _inicio_adicionar_contexto_base(context):
 
 
 
+def _inicio_aniversarios_hoje():
+    """
+    Aniversariantes do dia: só militares Ativos, colocados numa subunidade do RTm,
+    ordenados pelo código de antiguidade relativa.
+    """
+    hoje = timezone.localdate()
+    return (
+        PessoaVinculadaNaturalidade.objects.filter(
+            data_nascimento__day=hoje.day,
+            data_nascimento__month=hoje.month,
+            user__pessoa_vinculada__conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
+            user__pessoa_vinculada_colocacao__subunidade__isnull=False,
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
+        )
+        .select_related(
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "user__pessoa_vinculada_colocacao__subunidade",
+        )
+        .order_by(
+            "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
+        )
+    )
+
+
 def _inicio_user_admin_administradores(user):
     return user.groups.filter(name="ADMIN Administradores").exists()
 
@@ -109,16 +137,7 @@ def autenticacao_inicio(request):
     estado_alerta = get_object_or_404(SOISEstadoAlerta, id=1)
     pameex = get_object_or_404(SOISEstadoPameex, id=1)
 
-    aniversarios = PessoaVinculadaNaturalidade.objects.filter(
-        Q(data_nascimento__day=timezone.now().day) &
-        Q(data_nascimento__month=timezone.now().month) &
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+    aniversarios = _inicio_aniversarios_hoje()
 
     nr_aniversarios = aniversarios.count()
     ementa_diaria = Ementa.objects.filter(data=hoje)
@@ -200,16 +219,7 @@ def autenticacao_inicio_gestao_ausencias_lista(request):
     estado_alerta = get_object_or_404(SOISEstadoAlerta, id=1)
     pameex = get_object_or_404(SOISEstadoPameex, id=1)
 
-    aniversarios = PessoaVinculadaNaturalidade.objects.filter(
-        Q(data_nascimento__day=timezone.now().day) &
-        Q(data_nascimento__month=timezone.now().month) &
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+    aniversarios = _inicio_aniversarios_hoje()
 
     entidades_manual = CadeiaComando.objects.all()
 
@@ -272,16 +282,7 @@ def autenticacao_inicio_gestao_ausencias_lista_global(request):
     estado_alerta = get_object_or_404(SOISEstadoAlerta, id=1)
     pameex = get_object_or_404(SOISEstadoPameex, id=1)
 
-    aniversarios = PessoaVinculadaNaturalidade.objects.filter(
-        Q(data_nascimento__day=timezone.now().day) &
-        Q(data_nascimento__month=timezone.now().month) &
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+    aniversarios = _inicio_aniversarios_hoje()
 
     entidades_manual = CadeiaComando.objects.all()
 
@@ -338,16 +339,7 @@ def autenticacao_inicio_gestao_ausencias_adicionar(request):
     user = request.user
     estado_alerta = get_object_or_404(SOISEstadoAlerta, id=1)
 
-    aniversarios = PessoaVinculadaNaturalidade.objects.filter(
-        Q(data_nascimento__day=timezone.now().day) &
-        Q(data_nascimento__month=timezone.now().month) &
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+    aniversarios = _inicio_aniversarios_hoje()
 
     hoje = timezone.now().date()
     ementa = Ementa.objects.filter(data__gte=hoje).order_by("data")
@@ -416,16 +408,7 @@ def autenticacao_inicio_gestao_ausencias_editar(request, pk=None):
     user = request.user
     estado_alerta = get_object_or_404(SOISEstadoAlerta, id=1)
 
-    aniversarios = PessoaVinculadaNaturalidade.objects.filter(
-        Q(data_nascimento__day=timezone.now().day) &
-        Q(data_nascimento__month=timezone.now().month) &
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+    aniversarios = _inicio_aniversarios_hoje()
 
     hoje = timezone.now().date()
     ementa = Ementa.objects.filter(data__gte=hoje).order_by("data")
@@ -505,32 +488,14 @@ def autenticacao_inicio_cadeia_comando_editar(request, pk=None):
     user = request.user
     estado_alerta = get_object_or_404(SOISEstadoAlerta, id=1)
 
-    aniversarios = PessoaVinculadaNaturalidade.objects.filter(
-        Q(data_nascimento__day=timezone.now().day) &
-        Q(data_nascimento__month=timezone.now().month) &
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+    aniversarios = _inicio_aniversarios_hoje()
 
     hoje = timezone.now().date()
     ementa = Ementa.objects.filter(data__gte=hoje).order_by("data")
 
     ementa_diaria = Ementa.objects.filter(data=hoje)
 
-    aniversarios = PessoaVinculadaNaturalidade.objects.filter(
-        Q(data_nascimento__day=timezone.now().day) &
-        Q(data_nascimento__month=timezone.now().month) &
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+    aniversarios = _inicio_aniversarios_hoje()
 
     entidades_manual = CadeiaComando.objects.all()
 
@@ -600,16 +565,7 @@ def autenticacao_inicio_estado_alerta_editar(request, pk=None):
 
     ementa_diaria = Ementa.objects.filter(data=hoje)
 
-    aniversarios = PessoaVinculadaNaturalidade.objects.filter(
-        Q(data_nascimento__day=timezone.now().day) &
-        Q(data_nascimento__month=timezone.now().month) &
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+    aniversarios = _inicio_aniversarios_hoje()
 
     entidade_cmdt = CadeiaComando.objects.filter(abreviatura="Cmdt")
     entidades = CadeiaComando.objects.filter(militar__isnull=False)
@@ -673,16 +629,7 @@ def autenticacao_inicio_pameex_editar(request, pk=None):
 
     ementa_diaria = Ementa.objects.filter(data=hoje)
 
-    aniversarios = PessoaVinculadaNaturalidade.objects.filter(
-        Q(data_nascimento__day=timezone.now().day) &
-        Q(data_nascimento__month=timezone.now().month) &
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+    aniversarios = _inicio_aniversarios_hoje()
 
     entidades_manual = CadeiaComando.objects.all()
 
