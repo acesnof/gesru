@@ -116,7 +116,7 @@ class QOPCargoPostoPessoalForm(forms.ModelForm):
             "desativado": forms.CheckboxInput(attrs={"class": "form-check-input"}),
             "descricao_completa": forms.TextInput(attrs={"class": "form-control"}),
             "descricao_abreviada": forms.TextInput(attrs={"class": "form-control"}),
-            "competencia": forms.TextInput(attrs={"class": "form-control"}),
+            "competencia": forms.Select(attrs={"class": "form-select"}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -224,9 +224,9 @@ class QOPCompetenciaForm(forms.ModelForm):
         ]
 
         widgets = {
-            "competencia": forms.TextInput(
+            "competencia": forms.Select(
                 attrs={
-                    "class": "form-control",
+                    "class": "form-select",
                     "autocomplete": "off",
                 }
             ),

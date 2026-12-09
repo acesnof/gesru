@@ -152,7 +152,13 @@
                                     <i class="ti ti-trophy me-1" aria-hidden="true"></i>Top 5
                                 </button>
                             {% endif %}
-                            <div class="btn-group btn-group-sm" role="group" aria-label="Tipo de gráfico">
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Modo de consulta">
+                                <input type="radio" class="btn-check" form="estatistica-filtros" name="modo" id="estatistica-modo-agregada" value="agregada"{% if modo != 'discriminada' %} checked{% endif %}>
+                                <label class="btn btn-outline-primary" for="estatistica-modo-agregada"><i class="ti ti-chart-histogram me-1" aria-hidden="true"></i>Consulta agregada</label>
+                                <input type="radio" class="btn-check" form="estatistica-filtros" name="modo" id="estatistica-modo-discriminada" value="discriminada"{% if modo == 'discriminada' %} checked{% endif %}>
+                                <label class="btn btn-outline-primary" for="estatistica-modo-discriminada"><i class="ti ti-list-details me-1" aria-hidden="true"></i>Consulta discriminada</label>
+                            </div>
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Tipo de gráfico" id="estatistica-tipo-grafico"{% if modo != 'discriminada' %} hidden{% endif %}>
                                 <input type="radio" class="btn-check" form="estatistica-filtros" name="tipo_grafico" id="estatistica-linhas" value="line"{% if not grafico_barras %} checked{% endif %}>
                                 <label class="btn btn-outline-primary" for="estatistica-linhas"><i class="ti ti-chart-line me-1" aria-hidden="true"></i>Linhas</label>
                                 <input type="radio" class="btn-check" form="estatistica-filtros" name="tipo_grafico" id="estatistica-barras" value="bar"{% if grafico_barras %} checked{% endif %}>
@@ -190,6 +196,14 @@
                                     <input type="date" id="estatistica-fim" name="data_final" class="form-control" value="{{ data_final|date:'Y-m-d' }}" required>
                                 </div>
                             </div>
+                            <div class="col-12 col-sm-auto" id="estatistica-agregacao-campo"{% if modo == 'discriminada' %} hidden{% endif %}>
+                                <label for="estatistica-agregacao" class="form-label">Agregação</label>
+                                <select id="estatistica-agregacao" name="agregacao" class="form-select form-select-sm">
+                                    {% for valor, nome in agregacoes.items %}
+                                        <option value="{{ valor }}"{% if valor == agregacao %} selected{% endif %}>{{ nome }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
                             <div class="col-auto d-flex flex-wrap gap-2">
                                 <button type="submit" class="btn btn-soft-primary btn-sm"><i class="ti ti-filter me-1" aria-hidden="true"></i>Filtrar</button>
                                 <a href="{% url 'em_seclog_reabastecimento_deposito_estatistica' %}" class="btn btn-light btn-sm"><i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar filtros</a>
@@ -221,10 +235,10 @@
                                 {% if pontos %}
                                     <div class="estatistica-grafico-layout border rounded p-3">
                                         <div class="estatistica-grafico-conteudo">
-                                            <h3 class="h6 mb-2">{% if entidades_selecionadas %}Saídas por dia e entidade{% else %}Total de saídas por dia{% endif %}</h3>
+                                            <h3 id="estatistica-grafico-titulo" class="h6 mb-2">{% if modo == 'agregada' %}Saídas por período e entidade{% elif entidades_selecionadas %}Saídas por dia e entidade{% else %}Total de saídas por dia{% endif %}</h3>
                                             <div id="estatistica-grafico" class="apex-charts" data-inicio="{{ data_inicial|date:'Y-m-d' }}" data-fim="{{ data_final|date:'Y-m-d' }}"></div>
                                             <div aria-live="polite">
-                                                <p id="estatistica-entidades-ajuda" class="small text-muted mb-0">Clique num ponto ou numa barra para ver as saídas por entidade.</p>
+                                                <p id="estatistica-entidades-ajuda" class="small text-muted mb-0">{% if modo == 'agregada' %}Clique numa barra para ver as saídas por entidade.{% else %}Clique num ponto ou numa barra para ver as saídas por entidade.{% endif %}</p>
                                                 <section id="estatistica-entidades" class="border-top mt-2 pt-3" aria-labelledby="estatistica-entidades-titulo" hidden>
                                                     <h4 id="estatistica-entidades-titulo" class="h6 mb-2"></h4>
                                                     <ul id="estatistica-entidades-lista" class="list-group"></ul>
@@ -344,6 +358,19 @@
             fim.addEventListener('change', atualizarPeriodo);
             atualizarPeriodo();
 
+            // consulta agregada (barras empilhadas por período) ou discriminada (por dia)
+            const camposModo = document.querySelectorAll('input[name="modo"]');
+            const modoSelecionado = () => document.querySelector('input[name="modo"]:checked')?.value || 'agregada';
+            const grupoTipoGrafico = document.getElementById('estatistica-tipo-grafico');
+            const campoAgregacao = document.getElementById('estatistica-agregacao');
+            const blocoAgregacao = document.getElementById('estatistica-agregacao-campo');
+            function mostrarControlosModo() {
+                const agregada = modoSelecionado() === 'agregada';
+                grupoTipoGrafico.hidden = agregada;
+                blocoAgregacao.hidden = !agregada;
+            }
+            camposModo.forEach(campo => campo.addEventListener('change', mostrarControlosModo));
+
             const grafico = document.getElementById('estatistica-grafico');
             if (!grafico) return;
             const pontos = JSON.parse(document.getElementById('estatistica-pontos').textContent);
@@ -371,10 +398,17 @@
             const tituloEntidades = document.getElementById('estatistica-entidades-titulo');
             const listaEntidades = document.getElementById('estatistica-entidades-lista');
             const ajudaEntidades = document.getElementById('estatistica-entidades-ajuda');
+            // pontos do gráfico visível (dias na discriminada, períodos na agregada)
+            let pontosGrafico = pontos;
+            const rotuloPonto = ponto => ponto.rotulo || data.format(Date.parse(ponto.x));
+            function esconderEntidades() {
+                detalheEntidades.hidden = true;
+                ajudaEntidades.hidden = false;
+            }
             function mostrarEntidades(_evento, _grafico, selecao) {
-                const ponto = pontos[selecao.dataPointIndex];
+                const ponto = pontosGrafico[selecao.dataPointIndex];
                 if (!ponto) return;
-                tituloEntidades.textContent = 'Saídas por entidade em ' + data.format(Date.parse(ponto.x));
+                tituloEntidades.textContent = 'Saídas por entidade em ' + rotuloPonto(ponto);
                 listaEntidades.replaceChildren(...ponto.entidades.map(entidade => {
                     const item = document.createElement('li');
                     item.className = 'list-group-item';
@@ -514,7 +548,7 @@
                     markers: {size: linhas ? 3 : 0, strokeWidth: 1.5}
                 };
             }
-            const tipoSelecionado = () => document.querySelector('input[name="tipo_grafico"]:checked').value;
+            const tipoSelecionado = () => document.querySelector('input[name="tipo_grafico"]:checked')?.value || 'bar';
             const tipoInicial = opcoesTipoGrafico(tipoSelecionado());
             const opcoesGrafico = {
                 ...tipoInicial,
@@ -540,7 +574,8 @@
                 },
                 series,
                 colors: [estilos.getPropertyValue('--ins-primary').trim() || '#1ab394',
-                    '#4478d1', '#dc8a28', '#8a60c0', '#dc5a76', '#5a8397', '#9d7539', '#547842'],
+                    '#4478d1', '#dc8a28', '#8a60c0', '#dc5a76', '#5a8397', '#9d7539', '#547842',
+                    '#2aa8b8', '#c0504d', '#7f8c3a', '#b565a7'],
                 legend: {show: series.length > 1, position: 'top'},
                 dataLabels: {enabled: false},
                 plotOptions: {bar: {borderRadius: 3, columnWidth: '55%'}},
@@ -560,7 +595,142 @@
                     y: {formatter: valor => quantidade.format(valor)}
                 }
             };
-            let instanciaGrafico = new ApexCharts(grafico, opcoesGrafico);
+            // --- consulta agregada: saídas somadas por mês, trimestre, semestre ou ano, empilhadas por entidade ---
+            const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+            const AGREGACOES = {
+                mensal: {meses: 1, nome: 'mês'},
+                trimestral: {meses: 3, nome: 'trimestre'},
+                semestral: {meses: 6, nome: 'semestre'},
+                anual: {meses: 12, nome: 'ano'}
+            };
+            const agregacaoSelecionada = () => AGREGACOES[campoAgregacao.value] ? campoAgregacao.value : 'mensal';
+            // ex.: Mar/26 · Jan/Fev/Mar/26 · 1.º Sem/26 · 2026
+            function rotuloPeriodo(ano, mes, meses) {
+                const ano2 = String(ano).slice(-2);
+                if (meses === 1) return `${MESES[mes]}/${ano2}`;
+                if (meses === 3) return `${MESES.slice(mes, mes + 3).join('/')}/${ano2}`;
+                if (meses === 6) return `${mes < 6 ? '1.º' : '2.º'} Sem/${ano2}`;
+                return String(ano);
+            }
+            const indiceMes = iso => {
+                const [ano, mes] = iso.split('-').map(Number);
+                return ano * 12 + mes - 1;
+            };
+            const porQuantidade = (a, b) => b.quantidade - a.quantidade || a.nome.localeCompare(b.nome, 'pt');
+            function agruparPontos(agregacao) {
+                const meses = AGREGACOES[agregacao].meses;
+                const inicioGrupo = indice => indice - (indice % 12) % meses;
+                // todos os períodos tocados pelo filtro de datas, mesmo sem saídas
+                const grupos = new Map();
+                const ultimo = inicioGrupo(indiceMes(grafico.dataset.fim));
+                for (let indice = inicioGrupo(indiceMes(grafico.dataset.inicio)); indice <= ultimo; indice += meses) {
+                    grupos.set(indice, {
+                        rotulo: rotuloPeriodo(Math.floor(indice / 12), indice % 12, meses),
+                        y: 0,
+                        entidades: new Map()
+                    });
+                }
+                for (const ponto of pontos) {
+                    const grupo = grupos.get(inicioGrupo(indiceMes(ponto.x)));
+                    if (!grupo) continue;
+                    grupo.y += ponto.y;
+                    for (const entidade of ponto.entidades) {
+                        const atual = grupo.entidades.get(entidade.id)
+                            || {id: entidade.id, nome: entidade.nome, quantidade: 0, materiais: new Map()};
+                        atual.quantidade += entidade.quantidade;
+                        for (const material of entidade.materiais || []) {
+                            atual.materiais.set(material.nome, (atual.materiais.get(material.nome) || 0) + material.quantidade);
+                        }
+                        grupo.entidades.set(entidade.id, atual);
+                    }
+                }
+                return Array.from(grupos.values(), grupo => ({
+                    rotulo: grupo.rotulo,
+                    y: grupo.y,
+                    entidades: Array.from(grupo.entidades.values(), entidade => ({
+                        id: entidade.id,
+                        nome: entidade.nome,
+                        quantidade: entidade.quantidade,
+                        materiais: Array.from(entidade.materiais, ([nome, qtd]) => ({nome, quantidade: qtd})).sort(porQuantidade)
+                    })).sort(porQuantidade)
+                }));
+            }
+            // cores empilhadas: as entidades filtradas ou, sem filtro, todas as que receberam (maior total primeiro)
+            const entidadesAgregadas = (() => {
+                if (Object.keys(entidades).length) return Object.entries(entidades);
+                const totais = new Map();
+                for (const ponto of pontos) {
+                    for (const entidade of ponto.entidades) {
+                        const atual = totais.get(entidade.id) || {nome: entidade.nome, quantidade: 0};
+                        atual.quantidade += entidade.quantidade;
+                        totais.set(entidade.id, atual);
+                    }
+                }
+                return Array.from(totais).sort(([, a], [, b]) => porQuantidade(a, b)).map(([id, {nome}]) => [id, nome]);
+            })();
+            function opcoesAgregada(grupos) {
+                return {
+                    ...opcoesGrafico,
+                    chart: {
+                        ...opcoesGrafico.chart, type: 'bar', stacked: true,
+                        events: {dataPointSelection: mostrarEntidades},
+                        zoom: {enabled: false}, toolbar: {show: false}
+                    },
+                    series: entidadesAgregadas.map(([id, nome]) => ({
+                        name: nome,
+                        data: grupos.map(grupo => grupo.entidades.find(entidade => entidade.id === id)?.quantidade ?? 0)
+                    })),
+                    stroke: {width: 0},
+                    fill: {type: 'solid', opacity: 1},
+                    markers: {size: 0},
+                    legend: {show: true, position: 'bottom'},
+                    dataLabels: {
+                        enabled: true,
+                        formatter: valor => valor ? quantidade.format(valor) : '',
+                        style: {colors: ['#fff']}
+                    },
+                    plotOptions: {
+                        bar: {
+                            borderRadius: 3, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last', columnWidth: '55%',
+                            dataLabels: {
+                                total: {
+                                    enabled: true,
+                                    formatter: valor => quantidade.format(valor),
+                                    style: {color: estilos.color, fontWeight: 600}
+                                }
+                            }
+                        }
+                    },
+                    xaxis: {type: 'category', categories: grupos.map(grupo => grupo.rotulo)},
+                    tooltip: {...opcoesGrafico.tooltip, x: {formatter: valor => valor}}
+                };
+            }
+            function opcoesAtuais() {
+                if (modoSelecionado() === 'agregada') {
+                    pontosGrafico = agruparPontos(agregacaoSelecionada());
+                    return opcoesAgregada(pontosGrafico);
+                }
+                pontosGrafico = pontos;
+                const opcoesTipo = opcoesTipoGrafico(tipoSelecionado());
+                return {
+                    ...opcoesGrafico,
+                    ...opcoesTipo,
+                    chart: {...opcoesGrafico.chart, ...opcoesTipo.chart},
+                    xaxis: {...opcoesGrafico.xaxis, ...periodoVisivel}
+                };
+            }
+            const tituloGrafico = document.getElementById('estatistica-grafico-titulo');
+            function atualizarTextos() {
+                if (modoSelecionado() === 'agregada') {
+                    tituloGrafico.textContent = `Saídas por ${AGREGACOES[agregacaoSelecionada()].nome} e entidade`;
+                    ajudaEntidades.textContent = 'Clique numa barra para ver as saídas por entidade.';
+                } else {
+                    tituloGrafico.textContent = Object.keys(entidades).length ? 'Saídas por dia e entidade' : 'Total de saídas por dia';
+                    ajudaEntidades.textContent = 'Clique num ponto ou numa barra para ver as saídas por entidade.';
+                }
+            }
+            atualizarTextos();
+            let instanciaGrafico = new ApexCharts(grafico, opcoesAtuais());
             const botaoImprimir = document.getElementById('estatistica-imprimir');
             const erroImpressao = document.getElementById('estatistica-imprimir-erro');
             const graficoImpressao = document.getElementById('estatistica-impressao-grafico');
@@ -570,18 +740,20 @@
             botaoImprimir.addEventListener('click', async () => {
                 botaoImprimir.disabled = true;
                 erroImpressao.hidden = true;
-                const tipo = opcoesTipoGrafico(tipoSelecionado());
+                const agregada = modoSelecionado() === 'agregada';
+                const opcoesRelatorio = opcoesAtuais();
+                if (agregada) opcoesRelatorio.plotOptions.bar.dataLabels.total.style.color = '#172b3a';
                 const tituloOriginal = document.title;
                 const relatorio = new ApexCharts(graficoImpressao, {
-                    ...opcoesGrafico,
-                    ...tipo,
+                    ...opcoesRelatorio,
                     chart: {
-                        ...tipo.chart, height: 300, fontFamily: estilos.fontFamily, foreColor: '#475f6e',
+                        type: opcoesRelatorio.chart.type, stacked: Boolean(opcoesRelatorio.chart.stacked),
+                        // com detalhe por entidade o gráfico encolhe para tudo caber numa página A4
+                        height: detalheEntidades.hidden ? 300 : 240, fontFamily: estilos.fontFamily, foreColor: '#475f6e',
                         animations: {enabled: false}, toolbar: {show: false}, zoom: {enabled: false},
                         redrawOnParentResize: false, redrawOnWindowResize: false
                     },
                     grid: {borderColor: '#d5e0e5'},
-                    xaxis: {...opcoesGrafico.xaxis, ...periodoVisivel},
                     tooltip: {enabled: false}
                 });
                 function terminarImpressao() {
@@ -593,7 +765,10 @@
                     botaoImprimir.disabled = false;
                 }
                 try {
-                    vistaImpressao.hidden = periodoVisivel === periodoCompleto;
+                    document.getElementById('estatistica-impressao-titulo-grafico').textContent = agregada
+                        ? `Quantidades de saída por ${AGREGACOES[agregacaoSelecionada()].nome} e entidade`
+                        : 'Quantidades de saída por dia';
+                    vistaImpressao.hidden = agregada || periodoVisivel === periodoCompleto;
                     if (!vistaImpressao.hidden) {
                         vistaImpressao.textContent = 'Vista do gráfico de ' + data.format(periodoVisivel.min)
                             + ' a ' + data.format(periodoVisivel.max);
@@ -601,10 +776,17 @@
                     detalheImpressao.hidden = detalheEntidades.hidden;
                     if (!detalheImpressao.hidden) {
                         detalheImpressao.querySelector('h2').textContent = tituloEntidades.textContent;
+                        // só nome e quantidade (sem botões, setas nem tabelas de artigos)
                         detalheImpressao.querySelector('ul').replaceChildren(...Array.from(listaEntidades.children, item => {
-                            const copia = item.cloneNode(true);
-                            copia.removeAttribute('class');
-                            return copia;
+                            const [nome, valor] = item.querySelector('.d-flex').children;
+                            const linha = document.createElement('li');
+                            const textoNome = document.createElement('span');
+                            textoNome.textContent = nome.textContent;
+                            const textoValor = document.createElement('strong');
+                            textoValor.className = 'text-nowrap';
+                            textoValor.textContent = valor.textContent.trim();
+                            linha.append(textoNome, textoValor);
+                            return linha;
                         }));
                     }
                     await document.fonts.ready;
@@ -623,23 +805,29 @@
             let renderizacao = instanciaGrafico.render().then(() => {
                 botaoImprimir.disabled = false;
             });
-            let tipoVisivel = tipoSelecionado();
-            tiposGrafico.forEach(campo => campo.addEventListener('change', () => {
+            const vistaSelecionada = () => modoSelecionado() === 'agregada'
+                ? {modo: 'agregada', variante: agregacaoSelecionada()}
+                : {modo: 'discriminada', variante: tipoSelecionado()};
+            let vistaAtual = vistaSelecionada();
+            function redesenhar() {
                 renderizacao = renderizacao.then(() => {
-                    const tipo = tipoSelecionado();
-                    if (tipo === tipoVisivel) return;
-                    const opcoesTipo = opcoesTipoGrafico(tipo);
+                    const vista = vistaSelecionada();
+                    if (vista.modo === vistaAtual.modo && vista.variante === vistaAtual.variante) return;
+                    if (vista.modo !== vistaAtual.modo) {
+                        // ao mudar de consulta volta ao período completo do filtro
+                        periodoVisivel = periodoCompleto;
+                        acertarPeriodo(periodoCompleto);
+                    }
+                    // o detalhe aberto refere-se a um dia/período que deixou de estar no gráfico
+                    if (vista.modo !== vistaAtual.modo || vista.modo === 'agregada') esconderEntidades();
                     instanciaGrafico.destroy();
-                    instanciaGrafico = new ApexCharts(grafico, {
-                        ...opcoesGrafico,
-                        ...opcoesTipo,
-                        chart: {...opcoesGrafico.chart, ...opcoesTipo.chart},
-                        xaxis: {...opcoesGrafico.xaxis, ...periodoVisivel}
-                    });
-                    tipoVisivel = tipo;
+                    instanciaGrafico = new ApexCharts(grafico, opcoesAtuais());
+                    vistaAtual = vista;
+                    atualizarTextos();
                     return instanciaGrafico.render();
                 });
-            }));
+            }
+            [...tiposGrafico, ...camposModo, campoAgregacao].forEach(campo => campo.addEventListener('change', redesenhar));
         });
     </script>
 {% endblock content %}

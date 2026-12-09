@@ -1,0 +1,33 @@
+<tr class="vg-linha" data-estado="{{ linha.estado }}" data-nome="{{ linha.dif_nome }}" data-antiguidade="{{ linha.antiguidade|default:'' }}">
+    <td class="text-nowrap"><span class="badge badge-soft-{{ linha.info.cor }}"><i class="ti {{ linha.info.icone }} me-1" aria-hidden="true"></i>{{ linha.info.rotulo }}</span></td>
+    <td class="text-nowrap fw-semibold">{{ linha.nim|default:"—" }}</td>
+    <td class="text-nowrap{% if linha.dif_posto %} vg-dif{% endif %}">{{ linha.sig_posto }}{% if linha.sig_posto_gesru and linha.sig_posto_gesru|upper != linha.sig_posto|upper %} <span class="text-muted fw-normal">({{ linha.sig_posto_gesru }})</span>{% endif %}</td>
+    <td class="text-nowrap{% if linha.dif_posto %} vg-dif{% endif %}">{{ linha.gesru.posto }}</td>
+    <td class="text-nowrap text-end{% if linha.antiguidade %} vg-dif{% endif %}">{% if linha.gesru %}{% if linha.gesru.codigo is not None %}{{ linha.gesru.codigo|floatformat:3 }}{% else %}—{% endif %}{% endif %}</td>
+    <td class="{% if linha.dif_nome == 'diferente' %}vg-dif{% elif linha.dif_nome == 'acentos' %}vg-acento{% endif %}">
+        {{ linha.sig_nome }}
+        {% if linha.sig_situacao %}<div class="text-muted fw-normal vg-nota">{{ linha.sig_situacao }}{% if linha.sig_posicao %} · {{ linha.sig_posicao }}{% endif %}</div>{% endif %}
+    </td>
+    <td class="{% if linha.dif_nome == 'diferente' %}vg-dif{% elif linha.dif_nome == 'acentos' %}vg-acento{% endif %}">
+        <div class="d-flex align-items-center gap-2">
+            <span class="me-auto">{{ linha.gesru.nome }}{% if linha.nome_atualizado %} <i class="ti ti-check text-success" title="Nome atualizado a partir do SIG" aria-label="Nome atualizado a partir do SIG"></i>{% endif %}</span>
+            {% if linha.gesru.user_id and linha.estado != 'falta' and linha.dif_nome and linha.dif_nome != 'igual' and linha.sig_nome %}
+                <button type="button" class="btn btn-soft-warning btn-icon btn-sm vg-sem-impressao js-copiar-nome" data-user="{{ linha.gesru.user_id }}"
+                        title="Pôr o nome do GesRUD igual ao do SIG, em maiúsculas: {{ linha.sig_nome|upper }}" aria-label="Copiar nome do SIG para o GesRUD ({{ linha.nim }})"><i class="ti ti-arrow-big-right-lines" aria-hidden="true"></i></button>
+            {% endif %}
+        </div>
+        {% if linha.gesru and linha.estado == 'falta' %}<div class="text-danger fw-normal vg-nota">{{ linha.gesru.situacao|default:"Sem situação" }}</div>{% endif %}
+    </td>
+    <td class="text-nowrap">{% if linha.gesru.subunidade %}<span class="badge badge-soft-primary">{{ linha.gesru.subunidade }}</span>{% endif %}</td>
+    <td class="vg-nota">{% for nota in linha.notas %}<div>{{ nota }}</div>{% endfor %}</td>
+    <td class="text-end text-nowrap vg-sem-impressao">
+        {% if linha.gesru.user_id and linha.estado != 'falta' %}
+            <button type="button" data-nim="{{ linha.nim }}"
+               class="btn {% if linha.antiguidade %}btn-soft-danger{% else %}btn-soft-secondary{% endif %} btn-icon btn-sm js-antiguidade" title="Ver e arrastar na lista de antiguidades (Comparação)" aria-label="Ajustar antiguidade de {{ linha.nim }}"><i class="ti ti-table" aria-hidden="true"></i></button>
+        {% endif %}
+        {% if linha.gesru.user_id %}
+            <a href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ linha.gesru.user_id }}/edicao/dados_biograficos/identificacao/editar/" target="_blank" rel="noopener"
+               class="btn btn-soft-primary btn-icon btn-sm" title="Abrir identificação (separador novo)" aria-label="Abrir identificação de {{ linha.nim }}"><i class="ti ti-external-link" aria-hidden="true"></i></a>
+        {% endif %}
+    </td>
+</tr>

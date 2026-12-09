@@ -135,6 +135,12 @@ class QOPCargoPostoPessoal(models.Model):
         ("Primária", "Primária"),
         ("Em Acumulação", "Em Acumulação"),
     )
+    COMPETENCIAS = (
+        ("CM", "CM"),
+        ("DC", "DC"),
+        ("EM", "EM"),
+        ("EX", "EX"),
+    )
 
     class Meta:
         # ordering = ['numero_ordem']
@@ -185,7 +191,7 @@ class QOPCargoPostoPessoal(models.Model):
                                             verbose_name='Tipo')
     descricao_completa = models.CharField(max_length=255, null=True, blank=True, verbose_name='Descrição Completa')
     descricao_abreviada = models.CharField(max_length=255, null=True, blank=True, verbose_name='Descrição Abreviada')
-    competencia = models.CharField(max_length=255, null=True, blank=True, verbose_name='Competência')
+    competencia = models.CharField(max_length=255, choices=COMPETENCIAS, null=True, blank=True, verbose_name='Competência')
 
     def __str__(self):
         return 'Nº Ordem: {} / SubUn/Orgão: {} / Função: {}'.format(self.numero_ordem, self.referencia, self.cargo)

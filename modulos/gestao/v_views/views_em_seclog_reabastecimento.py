@@ -166,6 +166,14 @@ def em_seclog_reabastecimento_deposito(request):
     return render(request, 'gestao/em/seclog/reabastecimento/deposito/index.html', context)
 
 
+AGREGACOES_ESTATISTICA = {
+    'mensal': 'Mensal',
+    'trimestral': 'Trimestral',
+    'semestral': 'Semestral',
+    'anual': 'Anual',
+}
+
+
 @login_required(login_url="/login/")
 @user_passes_test(acesso_estatistica_deposito, login_url='/acesso_negado/')
 def em_seclog_reabastecimento_deposito_estatistica(request):
@@ -336,7 +344,12 @@ def em_seclog_reabastecimento_deposito_estatistica(request):
         'materiais_por_requisicao': dict(materiais_por_requisicao),
         'opcoes_deposito': opcoes_deposito,
         'deposito_id': deposito_id,
-        'grafico_barras': request.GET.get('tipo_grafico') == 'bar',
+        # por omissão: consulta agregada (mensal) e, na discriminada, gráfico de barras
+        'modo': request.GET.get('modo') if request.GET.get('modo') in ('agregada', 'discriminada') else 'agregada',
+        'agregacao': (request.GET.get('agregacao') if request.GET.get('agregacao') in AGREGACOES_ESTATISTICA
+                      else 'mensal'),
+        'agregacoes': AGREGACOES_ESTATISTICA,
+        'grafico_barras': request.GET.get('tipo_grafico') != 'line',
         'entidades_disponiveis': entidades_disponiveis,
         'entidades_selecionadas': entidades_selecionadas,
         'rankings': [

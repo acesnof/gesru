@@ -148,6 +148,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const estado = modal.querySelector('[data-perfil-estado]');
     const guardar = modal.querySelector('[data-perfil-guardar]');
     const cancelar = modal.querySelector('[data-perfil-cancelar]');
+    // Painel de apoio a abrir logo que o formulário carregue (ex.: ?apoio=antiguidade vindo da Verificação Geral)
+    let apoioPendente = null;
     const textoCancelar = cancelar.querySelector('span');
     const cabecalhos = {'X-Perfil-Modal': '1', 'X-Requested-With': 'XMLHttpRequest'};
     let origem;
@@ -222,6 +224,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (fotografias) editorFotosPessoal.iniciar(formulario, guardar);
         iniciarEditorPerfil(fragmentoInserido);
         iniciarCascatasPerfil(fragmentoInserido, erro => mostrarEstado(erro));
+        if (apoioPendente) {
+            const botaoApoio = fragmentoInserido.querySelector(`[data-perfil-apoio="${CSS.escape(apoioPendente)}"]`);
+            apoioPendente = null;
+            if (botaoApoio) setTimeout(() => botaoApoio.click(), 150);
+        }
         const datas = fragmentoInserido.querySelectorAll(
             'input[type="date"], input[type="datetime-local"], input[data-gesrud-data-portugues]'
         );
@@ -388,7 +395,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const base = pagina.pathname.replace(/detalhe\/$/, 'edicao/');
     const destino = edicao && URL.canParse(edicao, pagina) ? new URL(edicao, pagina) : null;
     if (destino?.origin === pagina.origin && destino.pathname.startsWith(base)) {
+        apoioPendente = pagina.searchParams.get('apoio');
         pagina.searchParams.delete('editar');
+        pagina.searchParams.delete('apoio');
         history.replaceState(null, '', pagina);
         abrir(destino, [...ficha.querySelectorAll('[data-editar-perfil]')]
             .find(link => new URL(link.href).pathname === destino.pathname));

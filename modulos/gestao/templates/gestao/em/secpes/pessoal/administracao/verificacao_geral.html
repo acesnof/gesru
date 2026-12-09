@@ -1,0 +1,712 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+
+{% block content %}
+
+    <style>
+        .secpes-barra :is(.form-control, .btn, .badge[role="status"]) { min-height: 32px; }
+        .vg-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .75rem; }
+        .vg-tile { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .75rem 1rem; text-align: left;
+            border: 1px solid var(--ins-border-color); border-radius: var(--ins-border-radius, .375rem); background: var(--ins-secondary-bg); color: var(--ins-body-color); }
+        button.vg-tile { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+        button.vg-tile:hover { border-color: var(--ins-primary); }
+        button.vg-tile[aria-pressed="true"] { border-color: var(--ins-primary); box-shadow: 0 0 0 .15rem rgba(var(--ins-primary-rgb), .25); }
+        button.vg-tile:disabled { opacity: .55; cursor: default; }
+        .vg-tile .vg-num { font-size: 1.35rem; font-weight: 700; line-height: 1; }
+        .vg-tile .vg-lbl { font-size: .75rem; color: var(--ins-secondary-color); }
+        .vg-tile .avatar-sm { width: 2.25rem; height: 2.25rem; flex: 0 0 auto; }
+        #tabelaVerificacao td { font-size: .75rem; }
+        #tabelaVerificacao .vg-dif { background: rgba(var(--ins-danger-rgb), .08); color: var(--ins-danger); font-weight: 600; }
+        #tabelaVerificacao .vg-acento { background: rgba(var(--ins-warning-rgb), .1); }
+        #tabelaVerificacao .vg-nota { font-size: .7rem; }
+        .vg-upload { border: 2px dashed var(--ins-border-color); border-radius: var(--ins-border-radius, .375rem); padding: 1rem; transition: border-color .15s, background .15s; }
+        .vg-upload.vg-arrastar { border-color: var(--ins-primary); background: rgba(var(--ins-primary-rgb), .05); }
+        #modalComparacaoAntiguidade .modal-dialog.vg-modal-comparacao {
+            --ins-modal-width: min(1800px, calc(100vw - 2rem)); --bs-modal-width: min(1800px, calc(100vw - 2rem));
+            width: min(1800px, calc(100vw - 2rem)); max-width: min(1800px, calc(100vw - 2rem)) !important; }
+        .vg-comparacao { max-height: 62vh; overflow-y: auto; }
+        .vg-comparacao td, .vg-comparacao th { white-space: nowrap; }
+        .vg-comparacao td, .vg-comparacao th { font-size: .75rem; }
+        .vg-comparacao thead th { position: sticky; top: 0; z-index: 1; }
+        .vg-comparacao tr.vg-comp-mal > td { background: rgba(var(--ins-danger-rgb), .14); }
+        .vg-comparacao tr.vg-comp-mal-leve > td { background: rgba(var(--ins-danger-rgb), .05); }
+        .vg-comparacao tr.vg-comp-linha { cursor: grab; }
+        .vg-comparacao .vg-comp-acoes { min-width: 2rem; }
+        .vg-comparacao tr.vg-comp-arrastar > td { background: var(--ins-warning-bg-subtle) !important; color: var(--ins-warning-text-emphasis); font-weight: 600; }
+        .vg-comparacao tr.vg-comp-drop > td { background: var(--ins-primary-bg-subtle) !important; }
+        .vg-comparacao tr.vg-comp-ajustado > td { background: rgba(var(--ins-warning-rgb), .22); }
+        .vg-comparacao tr.vg-comp-foco > td { background: rgba(var(--ins-primary-rgb), .18) !important; }
+        .vg-comp-legenda { display: inline-block; width: .9rem; height: .9rem; vertical-align: -2px; border-radius: 2px; background: rgba(var(--ins-danger-rgb), .14); }
+        .vg-impressao-cabecalho { display: none; }
+        @media print {
+            @page { size: A4 landscape; margin: 10mm 8mm; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            html, body { background: #fff !important; }
+            .side-nav, .sidenav-menu, .app-topbar, .page-title-head, .vg-sem-impressao, footer, .footer, .modal { display: none !important; }
+            .wrapper, .content-page, #page-wrapper, .container-fluid { margin: 0 !important; padding: 0 !important; min-height: 0 !important; width: 100% !important; max-width: none !important; }
+            .card { border: 0 !important; box-shadow: none !important; margin: 0 !important; }
+            .card-header { display: none !important; }
+            .card-body { padding: 0 !important; }
+
+            /* Cabeçalho próprio da impressão */
+            .vg-impressao-cabecalho { display: flex !important; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #333; padding-bottom: 4px; margin-bottom: 6px; }
+            .vg-impressao-cabecalho h1 { font-size: 13pt; margin: 0; font-weight: 700; }
+            .vg-impressao-cabecalho div { font-size: 8pt; color: #444; text-align: right; }
+            .vg-info-ficheiro { display: none !important; }
+
+            /* Resumo numa linha, compacto */
+            .vg-resumo { display: flex !important; gap: 4px; margin-bottom: 6px !important; }
+            .vg-tile { flex: 1 1 0; padding: 3px 8px !important; gap: 6px !important; border-color: #bbb !important; background: #fff !important; }
+            .vg-tile .avatar-sm { display: none !important; }
+            .vg-tile .vg-num { display: inline !important; font-size: 12pt !important; margin-right: 4px; }
+            .vg-tile .vg-lbl { font-size: 8pt !important; color: #333 !important; }
+            .vg-tile:disabled { opacity: 1 !important; }
+            .alert { padding: 3px 6px !important; margin-bottom: 6px !important; font-size: 8pt !important; border: 1px solid #ccc !important; }
+
+            /* Tabela em largura total, letra pequena, sem cortes */
+            .table-responsive { overflow: visible !important; }
+            #tabelaVerificacao { width: 100% !important; border-collapse: collapse; }
+            #tabelaVerificacao thead { display: table-header-group; }
+            #tabelaVerificacao th, #tabelaVerificacao td { font-size: 7.5pt !important; padding: 2px 4px !important; line-height: 1.25; border-bottom: 1px solid #ddd !important; vertical-align: top !important; }
+            #tabelaVerificacao th { background: #eee !important; border-bottom: 1px solid #999 !important; }
+            #tabelaVerificacao td.text-nowrap { white-space: nowrap; }
+            #tabelaVerificacao .vg-nota { font-size: 7pt !important; }
+            #tabelaVerificacao .badge { font-size: 7pt !important; padding: 1px 4px !important; border: 1px solid currentColor; }
+            #tabelaVerificacao .badge i { display: none; }
+            #tabelaVerificacao tr { break-inside: avoid; page-break-inside: avoid; }
+            #tabelaVerificacao tr[hidden] { display: none !important; }
+            #tabelaVerificacao .js-copiar-nome { display: none !important; }
+        }
+    </style>
+
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">SECÇÃO DE PESSOAL</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção de Pessoal</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                    <li class="breadcrumb-item"><a href="#">Administração</a></li>
+                    <li class="breadcrumb-item active"><strong>Verificação Geral</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} py-2">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Verificação Geral</h2>
+                            <small class="text-muted">Compara o ficheiro do SIG com o pessoal ativo e com subunidade no GesRUD, pelo NIM, verificando nome, posto e ordem de antiguidade</small>
+                        </div>
+                        {% if relatorio %}
+                            <div class="d-flex flex-wrap gap-2 vg-sem-impressao">
+                                <a href="{% url 'em_secpes_pessoal_administracao_verificacao_geral_exportar' %}" class="btn btn-soft-success btn-sm"><i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i>Exportar Excel</a>
+                                <button type="button" class="btn btn-soft-info btn-sm" onclick="window.print()"><i class="ti ti-printer me-1" aria-hidden="true"></i>Imprimir</button>
+                                {% if relatorio.sig %}
+                                    <form method="post" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="acao" value="reverificar">
+                                        <button type="submit" class="btn btn-soft-primary btn-sm" title="Voltar a comparar o mesmo ficheiro com os dados atuais do GesRUD"><i class="ti ti-refresh me-1" aria-hidden="true"></i>Reverificar</button>
+                                    </form>
+                                {% endif %}
+                                <form method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="acao" value="descartar">
+                                    <button type="submit" class="btn btn-soft-danger btn-sm"><i class="ti ti-trash me-1" aria-hidden="true"></i>Descartar relatório</button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+
+                        <form method="post" enctype="multipart/form-data" id="formVerificacao" class="vg-upload vg-sem-impressao mb-4">
+                            {% csrf_token %}
+                            <div class="d-flex flex-wrap align-items-center gap-3">
+                                <span class="avatar-sm rounded bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center fs-20" style="width:2.75rem;height:2.75rem;"><i class="ti ti-file-upload" aria-hidden="true"></i></span>
+                                <div class="me-auto">
+                                    <label for="ficheiroSig" class="form-label fw-semibold mb-0">{% if relatorio %}Carregar novo ficheiro do SIG{% else %}Ficheiro do SIG (Excel){% endif %}</label>
+                                    <div class="small text-muted">Exportação «resultado-pesquisa» com as colunas NIM / NII / NIP, Nome e Posto. Pode arrastar o ficheiro para aqui.</div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2 align-items-center">
+                                    <input type="file" name="ficheiro" id="ficheiroSig" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="form-control form-control-sm" style="max-width: 22rem;" required>
+                                    <button type="submit" class="btn btn-primary btn-sm text-nowrap" id="botaoVerificar"><i class="ti ti-zoom-check me-1" aria-hidden="true"></i>Verificar</button>
+                                </div>
+                            </div>
+                        </form>
+
+                        {% if relatorio %}
+                            <div class="vg-impressao-cabecalho">
+                                <h1>Verificação Geral SIG × GesRUD</h1>
+                                <div>{{ relatorio.ficheiro }} · verificado em {{ relatorio.data }}<br>SIG: {{ relatorio.total_sig }} linhas · GesRUD (ativos com subunidade): {{ relatorio.total_gesru }} · impresso em {% now 'd/m/Y H:i' %}</div>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-3 small text-muted vg-info-ficheiro">
+                                <i class="ti ti-file-spreadsheet" aria-hidden="true"></i>
+                                <span><strong class="text-body">{{ relatorio.ficheiro }}</strong> · verificado em {{ relatorio.data }}</span>
+                                <span class="ms-md-auto">SIG: <strong class="text-body">{{ relatorio.total_sig }}</strong> linhas · GesRUD (ativos com subunidade): <strong class="text-body">{{ relatorio.total_gesru }}</strong></span>
+                            </div>
+
+                            <div class="vg-resumo mb-3">
+                                {% for estado in estados %}
+                                    {% if estado.chave != 'invalida' or estado.total %}
+                                        <button type="button" class="vg-tile js-filtro-estado" data-estado="{{ estado.chave }}" aria-pressed="false"{% if not estado.total %} disabled{% endif %}
+                                                title="Mostrar só: {{ estado.rotulo|lower }}">
+                                            <span class="avatar-sm rounded bg-{{ estado.cor }}-subtle text-{{ estado.cor }} d-inline-flex align-items-center justify-content-center fs-18"><i class="ti {{ estado.icone }}" aria-hidden="true"></i></span>
+                                            <span><span class="vg-num d-block {% if estado.total and estado.chave != 'ok' %}text-{{ estado.cor }}{% endif %}" data-contagem="{{ estado.chave }}" data-cor="{{ estado.cor }}">{{ estado.total }}</span><span class="vg-lbl">{{ estado.rotulo }}</span></span>
+                                        </button>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+
+                            {% if relatorio.acentos or relatorio.postos_desconhecidos or relatorio.fora_ordem or relatorio.sem_codigo or datas_diferentes %}
+                                <div class="alert alert-light border py-2 small mb-3">
+                                    {% if relatorio.acentos %}
+                                        <div class="d-flex flex-wrap align-items-center gap-2" id="vgLinhaAcentos">
+                                            <button type="button" id="vgVerAcentos" class="btn btn-soft-warning btn-sm py-0 vg-sem-impressao js-filtro-ver" data-ver="acentos" aria-pressed="false" title="Mostrar só os nomes que diferem na acentuação"><i class="ti ti-eye me-1" aria-hidden="true"></i>Ver</button>
+                                            <span class="me-auto"><i class="ti ti-info-circle me-1" aria-hidden="true"></i><span id="vgAcentos">{{ relatorio.acentos }}</span> nome{{ relatorio.acentos|pluralize }} coincide{{ relatorio.acentos|pluralize:"m" }} mas difere{{ relatorio.acentos|pluralize:"m" }} só na acentuação (assinalado{{ relatorio.acentos|pluralize }} a amarelo, contado{{ relatorio.acentos|pluralize }} como «Coincide»).</span>
+                                            <button type="button" class="btn btn-warning btn-sm py-0 vg-sem-impressao" data-bs-toggle="modal" data-bs-target="#modalAjustarNomes"><i class="ti ti-arrow-big-right-lines me-1" aria-hidden="true"></i>Ajustar todos os nomes SIG → GesRUD</button>
+                                        </div>
+                                    {% endif %}
+                                    {% if relatorio.fora_ordem or relatorio.sem_codigo or datas_diferentes %}
+                                        <div class="d-flex flex-wrap align-items-center gap-2{% if relatorio.acentos %} mt-2 pt-2 border-top{% endif %}">
+                                            <button type="button" class="btn btn-soft-danger btn-sm py-0 vg-sem-impressao js-filtro-ver" data-ver="antiguidade" aria-pressed="false" title="Mostrar só quem tem a antiguidade a corrigir"><i class="ti ti-eye me-1" aria-hidden="true"></i>Ver</button>
+                                            <button type="button" class="btn btn-soft-danger btn-sm py-0 vg-sem-impressao" data-bs-toggle="modal" data-bs-target="#modalComparacaoAntiguidade" title="Comparar e corrigir a lista de antiguidades do GesRUD pela do SIG"><i class="ti ti-columns me-1" aria-hidden="true"></i>Comparação/Correção</button>
+                                            <span class="me-auto text-danger"><i class="ti ti-sort-ascending-numbers me-1" aria-hidden="true"></i>
+                                                {% if relatorio.fora_ordem %}{{ relatorio.fora_ordem }} pessoa{{ relatorio.fora_ordem|pluralize }} com o código de antiguidade relativa fora da ordem do SIG{% endif %}{% if relatorio.fora_ordem and relatorio.sem_codigo %} e {% endif %}{% if relatorio.sem_codigo %}{{ relatorio.sem_codigo }} sem código de antiguidade{% endif %}{% if relatorio.fora_ordem or relatorio.sem_codigo %}.{% endif %}
+                                                {% if datas_diferentes %}{{ datas_diferentes }} data{{ datas_diferentes|pluralize }} de antiguidade diferente{{ datas_diferentes|pluralize }} do SIG (corrigir em «Comparação/Correção»).{% endif %}
+                                                <span class="text-muted">O ficheiro do SIG vem por antiguidade; é o mínimo de pessoas a reposicionar para o GesRUD ficar igual.</span>
+                                            </span>
+                                            <form method="post" class="d-inline vg-sem-impressao">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="acao" value="reverificar">
+                                                <button type="submit" class="btn btn-soft-primary btn-sm py-0" title="Voltar a comparar o mesmo ficheiro com os dados atuais do GesRUD"><i class="ti ti-refresh me-1" aria-hidden="true"></i>Reverificar</button>
+                                            </form>
+                                        </div>
+                                    {% endif %}
+                                    {% if relatorio.postos_desconhecidos %}<div class="text-danger"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>Postos do SIG sem correspondência no GesRUD: {{ relatorio.postos_desconhecidos|join:", " }}.</div>{% endif %}
+                                </div>
+                            {% endif %}
+
+                            <div class="secpes-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3 vg-sem-impressao">
+                                <div style="flex: 1 1 18rem; max-width: 30rem;">{% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='verificacaoPesquisa' pesquisa_placeholder='Pesquisar por NIM, nome, posto, subunidade...' %}</div>
+                                <button id="verificacaoLimpar" type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1">
+                                    <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
+                                </button>
+                                <span id="verificacaoContador" class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status"></span>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table id="tabelaVerificacao" data-url-copiar-nome="{% url 'em_secpes_pessoal_administracao_verificacao_geral_copiar_nome' %}" class="table table-sm table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                    <tr>
+                                        <th class="text-nowrap">Resultado</th>
+                                        <th>NIM</th>
+                                        <th class="text-nowrap">Posto SIG</th>
+                                        <th class="text-nowrap">Posto GesRUD</th>
+                                        <th class="text-nowrap" title="Código de antiguidade relativa no GesRUD">Antig.</th>
+                                        <th class="text-nowrap">Nome SIG</th>
+                                        <th class="text-nowrap">Nome GesRUD</th>
+                                        <th>Subunidade</th>
+                                        <th>Observações</th>
+                                        <th class="text-end vg-sem-impressao" style="width: 1%;"><span class="visually-hidden">Ações</span></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for linha in relatorio.linhas %}
+                                        {% include 'gestao/em/secpes/pessoal/administracao/_verificacao_geral_linha.html' %}
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <div class="text-center text-muted py-4">
+                                <i class="ti ti-file-search fs-36 d-block mb-2" aria-hidden="true"></i>
+                                <div class="fw-semibold">Ainda não há relatório.</div>
+                                <div class="small">Carregue o Excel exportado do SIG para ver quem falta, quem está a mais e as diferenças de nome e posto.</div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+            {% if comparacao_gesru %}
+                <div class="modal fade" id="modalComparacaoAntiguidade" tabindex="-1" aria-labelledby="modalComparacaoAntiguidadeTitulo" aria-hidden="true">
+                    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable vg-modal-comparacao">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <div>
+                                    <h4 class="modal-title" id="modalComparacaoAntiguidadeTitulo">Comparação/Correção da lista de antiguidades</h4>
+                                    <small class="text-muted">{{ comparacao_sig|length }} pessoas que estão no SIG e no GesRUD. Passe o rato por uma pessoa para a ver nas duas listas.</small>
+                                </div>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row g-3">
+                                    <div class="col-lg-6">
+                                        <h5 class="fs-sm fw-bold mb-2"><i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i>SIG <span class="fw-normal text-muted">(ordem do ficheiro)</span></h5>
+                                        <div class="vg-comparacao table-responsive border rounded" data-lista="sig">
+                                            <table class="table table-sm table-hover align-middle mb-0">
+                                                <thead class="table-light"><tr><th class="text-end">N.º</th><th>NIM</th><th>Posto</th><th>Data antig.</th><th>Nome</th><th class="text-end" title="Posição no GesRUD">GesRUD</th></tr></thead>
+                                                <tbody>
+                                                {% for p in comparacao_sig %}
+                                                    <tr data-nim="{{ p.nim }}"{% if p.mal %} class="vg-comp-mal-leve"{% endif %}>
+                                                        <td class="text-end text-muted">{{ p.posicao }}</td>
+                                                        <td class="text-nowrap">{{ p.nim }}</td>
+                                                        <td class="text-nowrap">{{ p.sig_posto }}</td>
+                                                        <td class="text-nowrap">{{ p.sig_data|default:"—" }}</td>
+                                                        <td>{{ p.sig_nome }}</td>
+                                                        <td class="text-end text-muted">{{ p.outra_posicao }}</td>
+                                                    </tr>
+                                                {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-6">
+                                        <h5 class="fs-sm fw-bold mb-2"><i class="ti ti-database me-1" aria-hidden="true"></i>GesRUD <span class="fw-normal text-muted">(código de antiguidade relativa)</span>
+                                            <span class="badge badge-soft-danger ms-1">{{ relatorio.fora_ordem|add:relatorio.sem_codigo }} a corrigir</span></h5>
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                            {% if plano_antiguidade %}<button type="button" class="btn btn-warning btn-sm py-0" id="vgAjustarSig" title="Pôr na tabela o GesRUD pela ordem do SIG (nada é gravado até «Efetivar»)"><i class="ti ti-arrows-sort me-1" aria-hidden="true"></i>Ajustar ao SIG</button>{% endif %}
+                                            <span class="small text-body-secondary me-auto">Arraste uma linha para alterar a posição; a amarelo o que ainda não foi gravado.</span>
+                                            <button type="button" class="btn btn-light btn-sm py-0" id="vgDesfazer" disabled><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>Desfazer</button>
+                                            <button type="button" class="btn btn-warning btn-sm py-0" id="vgEfetivar" disabled
+                                                    data-url="{% url 'em_secpes_pessoal_administracao_verificacao_geral_ajustar_antiguidades' %}"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i><span id="vgEfetivarTexto">Efetivar alterações</span></button>
+                                        </div>
+                                        <div class="alert alert-warning py-2 px-3 small mb-2" id="vgAvisoSig" hidden>
+                                            <div class="fw-semibold mb-1"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>Há alterações que não ficam de acordo com a ordem do SIG:</div>
+                                            <ul class="mb-2 ps-3" id="vgAvisoSigLista"></ul>
+                                            <div class="d-flex flex-wrap gap-2">
+                                                <button type="button" class="btn btn-light btn-sm py-0" id="vgAvisoVoltar"><i class="ti ti-arrow-left me-1" aria-hidden="true"></i>Voltar e corrigir</button>
+                                                <button type="button" class="btn btn-warning btn-sm py-0" id="vgAvisoConfirmar"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Efetivar mesmo assim</button>
+                                            </div>
+                                        </div>
+                                        {% for falha in plano_antiguidade_falhas %}<div class="small text-danger mb-1"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>{{ falha }}</div>{% endfor %}
+                                        <div class="vg-comparacao table-responsive border rounded" data-lista="gesru">
+                                            <table class="table table-sm table-hover align-middle mb-0">
+                                                <thead class="table-light"><tr><th class="text-end">N.º</th><th class="text-end">Código</th><th>NIM</th><th>Posto</th><th>Data antig.</th><th>Nome</th><th class="text-end" title="Posição no SIG">SIG</th><th><span class="visually-hidden">Arrastar</span></th></tr></thead>
+                                                <tbody>
+                                                {% for p in comparacao_gesru %}
+                                                    <tr data-nim="{{ p.nim }}" class="vg-comp-linha{% if p.mal %} vg-comp-mal{% endif %}" draggable="true" data-user="{{ p.user_id }}" data-sig="{{ p.outra_posicao }}"
+                                                        data-codigo="{% if p.codigo is not None %}{{ p.codigo|stringformat:'.3f' }}{% endif %}"{% if p.codigo_plano is not None %} data-codigo-plano="{{ p.codigo_plano|stringformat:'.3f' }}"{% endif %}>
+                                                        <td class="text-end text-muted vg-comp-num">{{ p.posicao }}</td>
+                                                        <td class="text-end text-nowrap vg-comp-codigo">{% if p.codigo is not None %}{{ p.codigo|floatformat:3 }}{% else %}—{% endif %}</td>
+                                                        <td class="text-nowrap">{{ p.nim }}</td>
+                                                        <td class="text-nowrap">{{ p.posto }}</td>
+                                                        <td class="text-nowrap{% if p.dif_data %} text-danger fw-semibold{% endif %}"{% if p.dif_data %} title="SIG: {{ p.sig_data }}"{% endif %}>{{ p.gesru_data|default:"—" }}</td>
+                                                        <td>{{ p.nome }}</td>
+                                                        <td class="text-end{% if p.mal %} fw-bold{% else %} text-muted{% endif %}">{{ p.outra_posicao }}</td>
+                                                        <td class="text-end text-muted vg-comp-pega" title="Arrastar para alterar a posição"><i class="ti ti-grip-vertical" aria-hidden="true"></i></td>
+                                                    </tr>
+                                                {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="small border rounded p-2 mt-2" id="vgCompInfo" aria-live="polite" hidden></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <span class="small text-muted me-auto"><span class="vg-comp-legenda"></span> Fora da ordem do SIG ou sem código · <span class="text-danger fw-semibold">data a vermelho</span>: diferente da data de antiguidade do SIG</span>
+                                {% if datas_diferentes %}
+                                    <div id="vgDatasPedir">
+                                        <button type="button" class="btn btn-soft-danger btn-sm" onclick="document.getElementById('vgDatasPedir').hidden = true; document.getElementById('vgDatasConfirmar').hidden = false;">
+                                            <i class="ti ti-calendar-repeat me-1" aria-hidden="true"></i>Corrigir {{ datas_diferentes }} data{{ datas_diferentes|pluralize }} SIG → GesRUD</button>
+                                    </div>
+                                    <form method="post" action="{% url 'em_secpes_pessoal_administracao_verificacao_geral_copiar_datas' %}" id="vgDatasConfirmar" class="d-flex flex-wrap align-items-center gap-2" hidden
+                                          onsubmit="this.querySelector('[type=submit]').disabled = true;">
+                                        {% csrf_token %}
+                                        <span class="small">A data de antiguidade de <strong>{{ datas_diferentes }}</strong> pessoa{{ datas_diferentes|pluralize }} passa a ser a do SIG. Confirma?</span>
+                                        <button type="button" class="btn btn-light btn-sm" onclick="document.getElementById('vgDatasConfirmar').hidden = true; document.getElementById('vgDatasPedir').hidden = false;">Não</button>
+                                        <button type="submit" class="btn btn-danger btn-sm"><i class="ti ti-check me-1" aria-hidden="true"></i>Sim, corrigir</button>
+                                    </form>
+                                {% endif %}
+                                <form method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="acao" value="reverificar">
+                                    <button type="submit" class="btn btn-soft-primary btn-sm"><i class="ti ti-refresh me-1" aria-hidden="true"></i>Reverificar</button>
+                                </form>
+                                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Fechar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+            {% if relatorio.acentos %}
+                <div class="modal fade" id="modalAjustarNomes" tabindex="-1" aria-labelledby="modalAjustarNomesTitulo" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 class="modal-title" id="modalAjustarNomesTitulo">Ajustar nomes SIG → GesRUD</h4>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="mb-2">Os <strong>{{ relatorio.acentos }}</strong> nomes que diferem só na acentuação vão passar a ser, no GesRUD, iguais ao SIG em maiúsculas.</p>
+                                <p class="mb-0 text-muted small">Atenção: quando é o SIG que está sem acentos (ex.: «Goncalo» em vez de «Gonçalo»), o GesRUD perde os acentos. Use «Ver» para rever a lista antes.</p>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+                                <button type="button" class="btn btn-warning btn-sm" id="vgConfirmarAjustar" data-url="{% url 'em_secpes_pessoal_administracao_verificacao_geral_copiar_nomes_acentos' %}"><i class="ti ti-check me-1" aria-hidden="true"></i>Ajustar todos</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Upload: arrastar ficheiro e feedback ao submeter
+            const form = document.getElementById('formVerificacao');
+            const input = document.getElementById('ficheiroSig');
+            ['dragenter', 'dragover'].forEach(ev => form.addEventListener(ev, e => { e.preventDefault(); form.classList.add('vg-arrastar'); }));
+            ['dragleave', 'drop'].forEach(ev => form.addEventListener(ev, e => { e.preventDefault(); form.classList.remove('vg-arrastar'); }));
+            form.addEventListener('drop', e => {
+                if (e.dataTransfer.files.length) {
+                    input.files = e.dataTransfer.files;
+                    form.requestSubmit();
+                }
+            });
+            form.addEventListener('submit', () => {
+                const botao = document.getElementById('botaoVerificar');
+                botao.disabled = true;
+                botao.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>A verificar…';
+            });
+
+            // Pesquisa, filtro por resultado e contagem
+            const pesquisa = document.getElementById('verificacaoPesquisa');
+            if (!pesquisa) return;
+            const contador = document.getElementById('verificacaoContador');
+            const botoes = Array.from(document.querySelectorAll('.js-filtro-estado'));
+            const normalizar = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ');
+            let linhas = Array.from(document.querySelectorAll('tr.vg-linha'));
+            let textos = linhas.map(l => normalizar(l.textContent));
+            let estadoAtivo = '';
+            // Filtros extra das linhas de alerta («Ver»): acentuação ou antiguidade; só um ativo de cada vez
+            const botoesVer = Array.from(document.querySelectorAll('.js-filtro-ver'));
+            let verAtivo = '';
+            const marcarVer = valor => {
+                verAtivo = valor;
+                botoesVer.forEach(b => { const ativo = b.dataset.ver === valor; b.setAttribute('aria-pressed', String(ativo)); b.classList.toggle('active', ativo); });
+            };
+            const corresponde = linha => !verAtivo
+                || (verAtivo === 'acentos' && linha.dataset.nome === 'acentos')
+                || (verAtivo === 'antiguidade' && !!linha.dataset.antiguidade);
+            function filtrar() {
+                const termo = normalizar(pesquisa.value).trim();
+                let visiveis = 0;
+                linhas.forEach((linha, i) => {
+                    const mostrar = (!termo || textos[i].includes(termo)) && (!estadoAtivo || linha.dataset.estado === estadoAtivo) && corresponde(linha);
+                    linha.hidden = !mostrar;
+                    if (mostrar) visiveis++;
+                });
+                contador.textContent = (visiveis === linhas.length ? linhas.length : visiveis + ' de ' + linhas.length) + (linhas.length === 1 ? ' registo' : ' registos');
+            }
+            botoes.forEach(botao => botao.addEventListener('click', () => {
+                estadoAtivo = estadoAtivo === botao.dataset.estado ? '' : botao.dataset.estado;
+                marcarVer('');
+                botoes.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.estado === estadoAtivo)));
+                filtrar();
+            }));
+            pesquisa.addEventListener('input', filtrar);
+            document.getElementById('verificacaoLimpar').addEventListener('click', () => {
+                pesquisa.value = '';
+                estadoAtivo = '';
+                marcarVer('');
+                botoes.forEach(b => b.setAttribute('aria-pressed', 'false'));
+                filtrar();
+                pesquisa.focus();
+            });
+            botoesVer.forEach(botao => botao.addEventListener('click', () => {
+                marcarVer(verAtivo === botao.dataset.ver ? '' : botao.dataset.ver);
+                estadoAtivo = '';
+                botoes.forEach(b => b.setAttribute('aria-pressed', 'false'));
+                filtrar();
+            }));
+            filtrar();
+
+            // Correção da lista do GesRUD na «Comparação/Correção»: arrastar linhas e/ou «Ajustar ao SIG».
+            // As alterações ficam pendentes (a amarelo) e só são gravadas com «Efetivar».
+            const modalComparacaoEl = document.getElementById('modalComparacaoAntiguidade');
+            const tbodyGesru = modalComparacaoEl?.querySelector('[data-lista="gesru"] tbody');
+            const infoComp = document.getElementById('vgCompInfo');
+            const csrfToken = document.querySelector('#formVerificacao [name=csrfmiddlewaretoken]').value;
+            if (tbodyGesru) {
+                const linhasGesru = Array.from(tbodyGesru.querySelectorAll('tr.vg-comp-linha'));
+                const ordemOriginal = linhasGesru.slice();
+                const pendentes = new Map();   // nim -> novo código
+                const botaoAjustar = document.getElementById('vgAjustarSig');
+                const botaoDesfazer = document.getElementById('vgDesfazer');
+                const botaoEfetivar = document.getElementById('vgEfetivar');
+                const textoEfetivar = document.getElementById('vgEfetivarTexto');
+                const aviso = document.getElementById('vgAvisoSig');
+                let arrastada = null, linhaDrop = null;
+
+                const original = linha => linha.dataset.codigo !== '' ? parseFloat(linha.dataset.codigo) : null;
+                const codigoDe = linha => !linha ? null : (pendentes.has(linha.dataset.nim) ? pendentes.get(linha.dataset.nim) : original(linha));
+                const nomeDe = linha => linha ? linha.children[3].innerText.trim() + ' ' + linha.children[5].innerText.trim() : '';
+                const formatar = valor => valor === null ? '—' : valor.toFixed(3).replace('.', ',');
+
+                function atualizar() {
+                    tbodyGesru.querySelectorAll('tr.vg-comp-linha').forEach((linha, i) => {
+                        linha.querySelector('.vg-comp-num').textContent = i + 1;
+                        const pendente = pendentes.has(linha.dataset.nim);
+                        linha.classList.toggle('vg-comp-ajustado', pendente);
+                        const celula = linha.querySelector('.vg-comp-codigo');
+                        celula.replaceChildren();
+                        if (pendente) {
+                            const novo = document.createElement('span'); novo.className = 'fw-bold'; novo.textContent = formatar(pendentes.get(linha.dataset.nim));
+                            const antigo = document.createElement('s'); antigo.className = 'text-muted small ms-1'; antigo.textContent = formatar(original(linha));
+                            celula.append(novo, antigo);
+                        } else {
+                            celula.textContent = formatar(original(linha));
+                        }
+                    });
+                    const n = pendentes.size;
+                    botaoEfetivar.disabled = n === 0;
+                    botaoDesfazer.disabled = n === 0;
+                    textoEfetivar.textContent = n ? `Efetivar ${n} alteraç${n === 1 ? 'ão' : 'ões'}` : 'Efetivar alterações';
+                    aviso.hidden = true;
+                }
+                function mostrarInfo(linha) {
+                    if (!linha) { infoComp.hidden = true; return; }
+                    const cima = linha.previousElementSibling, baixo = linha.nextElementSibling;
+                    const item = (rotulo, valor) => { const d = document.createElement('div'); const b = document.createElement('strong'); b.textContent = rotulo; d.append(b, ' ' + valor); return d; };
+                    infoComp.replaceChildren(
+                        item('Mais moderno que:', cima ? nomeDe(cima) : 'Início da lista'),
+                        item('Mais antigo que:', baixo ? nomeDe(baixo) : 'Fim da lista'),
+                        item('Novo código:', formatar(codigoDe(linha))),
+                    );
+                    infoComp.hidden = false;
+                }
+                // Mesmo cálculo da lista de antiguidades da Editar Identificação
+                function calcularNovoCodigo(linha) {
+                    const cima = codigoDe(linha.previousElementSibling), baixo = codigoDe(linha.nextElementSibling);
+                    if (cima !== null && baixo !== null) return Math.round((cima + baixo) / 2 * 1000) / 1000;
+                    if (cima !== null) return cima + 1;
+                    if (baixo !== null) return Math.round(baixo / 2 * 1000) / 1000;
+                    return null;
+                }
+                function definir(linha, codigo) {
+                    if (codigo === null || codigo === original(linha)) pendentes.delete(linha.dataset.nim);
+                    else pendentes.set(linha.dataset.nim, codigo);
+                }
+
+                tbodyGesru.addEventListener('dragstart', evento => {
+                    arrastada = evento.target.closest('tr.vg-comp-linha');
+                    if (!arrastada) return;
+                    arrastada.classList.add('vg-comp-arrastar');
+                    evento.dataTransfer.effectAllowed = 'move';
+                    evento.dataTransfer.setData('text/plain', arrastada.dataset.nim);
+                });
+                tbodyGesru.addEventListener('dragover', evento => {
+                    if (!arrastada) return;
+                    evento.preventDefault();
+                    const linha = evento.target.closest('tr.vg-comp-linha');
+                    if (linhaDrop && linhaDrop !== linha) linhaDrop.classList.remove('vg-comp-drop');
+                    linhaDrop = linha && linha !== arrastada ? linha : null;
+                    linhaDrop?.classList.add('vg-comp-drop');
+                });
+                tbodyGesru.addEventListener('drop', evento => {
+                    evento.preventDefault();
+                    linhaDrop?.classList.remove('vg-comp-drop');
+                    const destino = evento.target.closest('tr.vg-comp-linha');
+                    if (!arrastada || !destino || destino === arrastada) return;
+                    const caixa = destino.getBoundingClientRect();
+                    tbodyGesru.insertBefore(arrastada, evento.clientY < caixa.top + caixa.height / 2 ? destino : destino.nextElementSibling);
+                    definir(arrastada, calcularNovoCodigo(arrastada));
+                    atualizar();
+                    mostrarInfo(arrastada);
+                });
+                tbodyGesru.addEventListener('dragend', () => {
+                    linhaDrop?.classList.remove('vg-comp-drop');
+                    arrastada?.classList.remove('vg-comp-arrastar');
+                    arrastada = null;
+                });
+
+                // «Ajustar ao SIG»: aplica na tabela os códigos calculados pelo servidor e ordena por eles
+                botaoAjustar?.addEventListener('click', () => {
+                    linhasGesru.forEach(linha => { if (linha.dataset.codigoPlano) definir(linha, parseFloat(linha.dataset.codigoPlano)); });
+                    const ordenadas = linhasGesru.slice().sort((a, b) => {
+                        const ca = codigoDe(a), cb = codigoDe(b);
+                        return (ca === null) - (cb === null) || (ca ?? 0) - (cb ?? 0) || parseInt(a.dataset.sig, 10) - parseInt(b.dataset.sig, 10);
+                    });
+                    ordenadas.forEach(linha => tbodyGesru.appendChild(linha));
+                    atualizar();
+                    mostrarInfo(null);
+                    const primeira = tbodyGesru.querySelector('.vg-comp-ajustado');
+                    if (primeira) { const caixa = primeira.closest('.vg-comparacao'); caixa.scrollTop = primeira.offsetTop - caixa.clientHeight / 3; }
+                });
+
+                function desfazer() {
+                    pendentes.clear();
+                    ordemOriginal.forEach(linha => tbodyGesru.appendChild(linha));
+                    atualizar();
+                    mostrarInfo(null);
+                }
+                botaoDesfazer.addEventListener('click', desfazer);
+                modalComparacaoEl.addEventListener('hidden.bs.modal', desfazer);
+
+                // Alterações que não ficam de acordo com o SIG: a posição no SIG tem de ficar entre a das linhas vizinhas
+                function contrariasAoSig() {
+                    const linhas = Array.from(tbodyGesru.querySelectorAll('tr.vg-comp-linha'));
+                    return linhas.filter((linha, i) => {
+                        if (!pendentes.has(linha.dataset.nim)) return false;
+                        const sig = parseInt(linha.dataset.sig, 10);
+                        const antes = linhas[i - 1], depois = linhas[i + 1];
+                        return (antes && parseInt(antes.dataset.sig, 10) > sig) || (depois && parseInt(depois.dataset.sig, 10) < sig);
+                    });
+                }
+                async function efetivar() {
+                    botaoEfetivar.disabled = true;
+                    document.getElementById('vgAvisoConfirmar').disabled = true;
+                    const alteracoes = Array.from(pendentes, ([nim, codigo]) => ({
+                        user_id: parseInt(tbodyGesru.querySelector(`tr[data-nim="${CSS.escape(nim)}"]`).dataset.user, 10),
+                        codigo: codigo.toFixed(3),
+                    }));
+                    const dados = new FormData();
+                    dados.append('alteracoes', JSON.stringify(alteracoes));
+                    try {
+                        const resposta = await fetch(botaoEfetivar.dataset.url, {method: 'POST', body: dados, headers: {'X-CSRFToken': csrfToken, 'X-Requested-With': 'XMLHttpRequest'}});
+                        const json = await resposta.json();
+                        if (!resposta.ok || !json.success) throw new Error(json.message || '');
+                        try { sessionStorage.setItem('vgReabrirComparacao', '1'); } catch (e) { /* sem sessionStorage */ }
+                        location.reload();
+                    } catch (erro) {
+                        alert(erro.message || 'Não foi possível gravar as alterações.');
+                        botaoEfetivar.disabled = false;
+                        document.getElementById('vgAvisoConfirmar').disabled = false;
+                    }
+                }
+                botaoEfetivar.addEventListener('click', () => {
+                    const contrarias = contrariasAoSig();
+                    if (!contrarias.length) { efetivar(); return; }
+                    const lista = document.getElementById('vgAvisoSigLista');
+                    lista.replaceChildren(...contrarias.map(linha => {
+                        const li = document.createElement('li');
+                        li.textContent = `${linha.children[2].innerText.trim()} ${nomeDe(linha)} — ${linha.dataset.sig}.º no SIG, fica entre o ${linha.previousElementSibling?.dataset.sig ?? '—'}.º e o ${linha.nextElementSibling?.dataset.sig ?? '—'}.º`;
+                        return li;
+                    }));
+                    aviso.hidden = false;
+                    aviso.scrollIntoView({block: 'nearest'});
+                });
+                document.getElementById('vgAvisoVoltar').addEventListener('click', () => { aviso.hidden = true; });
+                document.getElementById('vgAvisoConfirmar').addEventListener('click', efetivar);
+            }
+
+            // Abrir a «Comparação» centrada numa pessoa (botão tabela da tabela principal ou depois de gravar)
+            function abrirComparacao(nim) {
+                if (!modalComparacaoEl) return;
+                const mostrar = () => {
+                    const linha = nim && tbodyGesru?.querySelector(`tr[data-nim="${CSS.escape(nim)}"]`);
+                    if (!linha) return;
+                    const caixa = linha.closest('.vg-comparacao');
+                    caixa.scrollTop = linha.offsetTop - caixa.clientHeight / 2;
+                    linha.classList.add('vg-comp-foco');
+                    setTimeout(() => linha.classList.remove('vg-comp-foco'), 2500);
+                };
+                modalComparacaoEl.addEventListener('shown.bs.modal', mostrar, {once: true});
+                bootstrap.Modal.getOrCreateInstance(modalComparacaoEl).show();
+            }
+            document.addEventListener('click', evento => {
+                const botao = evento.target.closest('.js-antiguidade');
+                if (!botao) return;
+                evento.preventDefault();
+                abrirComparacao(botao.dataset.nim);
+            });
+            try {
+                const reabrir = sessionStorage.getItem('vgReabrirComparacao');
+                if (reabrir) {
+                    sessionStorage.removeItem('vgReabrirComparacao');
+                    abrirComparacao(reabrir === '1' ? '' : reabrir);
+                }
+            } catch (e) { /* sem sessionStorage */ }
+
+            // Comparação de antiguidades: realçar a mesma pessoa nas duas listas e trazê-la à vista na outra
+            const listasComparacao = document.querySelectorAll('.vg-comparacao');
+            listasComparacao.forEach(lista => {
+                lista.addEventListener('mouseover', evento => {
+                    const linha = evento.target.closest('tr[data-nim]');
+                    if (!linha) return;
+                    document.querySelectorAll('.vg-comparacao tr.vg-comp-foco').forEach(l => l.classList.remove('vg-comp-foco'));
+                    listasComparacao.forEach(outra => {
+                        const par = [...outra.querySelectorAll(`tr[data-nim="${CSS.escape(linha.dataset.nim)}"]`)].find(l => !l.closest('tbody').hidden);
+                        if (!par) return;
+                        par.classList.add('vg-comp-foco');
+                        if (outra !== lista) {
+                            const caixa = outra.getBoundingClientRect(), alvo = par.getBoundingClientRect();
+                            if (alvo.top < caixa.top + 30 || alvo.bottom > caixa.bottom) outra.scrollTop += alvo.top - caixa.top - outra.clientHeight / 2;
+                        }
+                    });
+                });
+                lista.addEventListener('mouseleave', () => document.querySelectorAll('.vg-comparacao tr.vg-comp-foco').forEach(l => l.classList.remove('vg-comp-foco')));
+            });
+
+            // Ajustar de uma vez todos os nomes que diferem só na acentuação
+            const confirmarAjustar = document.getElementById('vgConfirmarAjustar');
+            if (confirmarAjustar) confirmarAjustar.addEventListener('click', async () => {
+                confirmarAjustar.disabled = true;
+                confirmarAjustar.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>A ajustar…';
+                try {
+                    const resposta = await fetch(confirmarAjustar.dataset.url, {method: 'POST', headers: {'X-CSRFToken': document.querySelector('#formVerificacao [name=csrfmiddlewaretoken]').value, 'X-Requested-With': 'XMLHttpRequest'}});
+                    const json = await resposta.json();
+                    if (!resposta.ok || !json.success) throw new Error(json.message || '');
+                    location.reload();
+                } catch (erro) {
+                    alert(erro.message || 'Não foi possível ajustar os nomes.');
+                    confirmarAjustar.disabled = false;
+                    confirmarAjustar.innerHTML = '<i class="ti ti-check me-1" aria-hidden="true"></i>Ajustar todos';
+                }
+            });
+
+            // Copiar o nome do SIG (em maiúsculas) para o GesRUD; a linha volta já atualizada do servidor
+            const tabela = document.getElementById('tabelaVerificacao');
+            const csrf = document.querySelector('#formVerificacao [name=csrfmiddlewaretoken]').value;
+            tabela.addEventListener('click', async evento => {
+                const botao = evento.target.closest('.js-copiar-nome');
+                if (!botao) return;
+                botao.disabled = true;
+                const icone = botao.innerHTML;
+                botao.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>';
+                try {
+                    const dados = new FormData();
+                    dados.append('user_id', botao.dataset.user);
+                    const resposta = await fetch(tabela.dataset.urlCopiarNome, {method: 'POST', body: dados, headers: {'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest'}});
+                    const json = await resposta.json();
+                    if (!resposta.ok || !json.success) throw new Error(json.message || '');
+                    const modelo = document.createElement('template');
+                    modelo.innerHTML = json.html.trim();
+                    const nova = modelo.content.firstElementChild;
+                    const antiga = botao.closest('tr');
+                    nova.hidden = antiga.hidden;
+                    antiga.replaceWith(nova);
+                    linhas = Array.from(document.querySelectorAll('tr.vg-linha'));
+                    textos = linhas.map(l => normalizar(l.textContent));
+                    Object.entries(json.contagens).forEach(([estado, total]) => {
+                        const num = document.querySelector(`[data-contagem="${estado}"]`);
+                        if (!num) return;
+                        num.textContent = total;
+                        num.classList.toggle('text-' + num.dataset.cor, total > 0 && estado !== 'ok');
+                        num.closest('button').disabled = total === 0 && estadoAtivo !== estado;
+                    });
+                    const acentos = document.getElementById('vgAcentos');
+                    if (acentos) acentos.textContent = json.acentos;
+                    if (json.acentos === 0) document.getElementById('vgLinhaAcentos')?.remove();
+                } catch (erro) {
+                    alert(erro.message || 'Não foi possível atualizar o nome.');
+                    if (botao.isConnected) { botao.disabled = false; botao.innerHTML = icone; }
+                }
+            });
+        });
+    </script>
+{% endblock content %}

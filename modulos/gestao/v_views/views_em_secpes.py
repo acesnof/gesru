@@ -1328,6 +1328,53 @@ def em_secpes_dados_biograficos_geral_editar(request, pk=None):
 
 # Pessoas Vinculadas - Dados Biográficos - Elementos de Identificação - Editar
 
+def lista_antiguidades_secpes(excluir_user_id):
+    """Pessoal ativo da unidade com código de antiguidade, por ordem (lista de antiguidades da Editar Identificação)."""
+    subunidades_validas = [
+        "CCS",
+        "CompGE",
+        "BTm/CCS",
+        "BTm/CTm",
+        "BTm/CTmAp",
+    ]
+
+    return (
+        PessoaVinculada.objects
+        .filter(
+            user__pessoa_vinculada__conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=subunidades_validas,
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__iexact="Ativo",
+        )
+        .filter(
+            Q(user__pessoa_vinculada_identificacao__em_formacao__isnull=True) |
+            Q(user__pessoa_vinculada_identificacao__em_formacao=False)
+        )
+        .exclude(
+            Q(id=excluir_user_id) |
+            Q(user_id=excluir_user_id)
+        )
+        .exclude(
+            user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa__isnull=True
+        )
+        .select_related(
+            "user",
+            "user__pessoa_vinculada",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__situacao_atual",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao",
+        )
+        .order_by(
+            "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
+            "user__username",
+        )
+    )
+
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
 def em_secpes_dados_biograficos_identificacao_editar(request, pk=None):
@@ -1370,49 +1417,7 @@ def em_secpes_dados_biograficos_identificacao_editar(request, pk=None):
 
     feriados_anuais = FeriadosGlobal.objects.all()
 
-    subunidades_validas = [
-        "CCS",
-        "CompGE",
-        "BTm/CCS",
-        "BTm/CTm",
-        "BTm/CTmAp",
-    ]
-
-    lista_antiguidades = (
-        PessoaVinculada.objects
-        .filter(
-            user__pessoa_vinculada__conta_administrativa=False,
-            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
-            user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=subunidades_validas,
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__iexact="Ativo",
-        )
-        .filter(
-            Q(user__pessoa_vinculada_identificacao__em_formacao__isnull=True) |
-            Q(user__pessoa_vinculada_identificacao__em_formacao=False)
-        )
-        .exclude(
-            Q(id=pk) |
-            Q(user_id=pk)
-        )
-        .exclude(
-            user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa__isnull=True
-        )
-        .select_related(
-            "user",
-            "user__pessoa_vinculada",
-            "user__pessoa_vinculada_identificacao",
-            "user__pessoa_vinculada_identificacao__situacao_atual",
-            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
-            "user__pessoa_vinculada_colocacao",
-            "user__pessoa_vinculada_colocacao__subunidade",
-            "user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao",
-        )
-        .order_by(
-            "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
-            "user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
-            "user__username",
-        )
-    )
+    lista_antiguidades = lista_antiguidades_secpes(pk)
 
     if request.method == "POST":
         form = PessoaVinculadaIdentificacaoSecPesForm(
