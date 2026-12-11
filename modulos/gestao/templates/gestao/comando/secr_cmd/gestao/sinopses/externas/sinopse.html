@@ -10,24 +10,108 @@
         .select2-container--default .select2-selection--single {
             height: 36px; /* Ajuste a altura conforme necessário */
             line-height: 36px; /* Alinha o texto verticalmente */
-            border-radius: 0px !important;
+            border-radius: 4px !important;
         }
 
         .select2-container--default .select2-selection--single .select2-selection__rendered {
             line-height: 36px; /* Alinha o texto verticalmente */
-            border-radius: 0px !important;
+            border-radius: 4px !important;
         }
 
         .select2-container--default .select2-selection--single .select2-selection__arrow {
             height: 36px; /* Ajuste a altura da seta conforme necessário */
-            border-radius: 0px !important;
+            border-radius: 4px !important;
         }
 
         .select2-container--default .select2-results__options {
             max-height: 200px; /* Ajuste a altura máxima do dropdown */
-            border-radius: 0px !important;
+            border-radius: 4px !important;
         }
 
+
+        /* Formulário Sinopse */
+        .sin-form .mb-3 {
+            margin-bottom: 0 !important;
+        }
+
+        .sin-form .form-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #6c757d;
+            margin-bottom: 4px;
+        }
+
+        .sin-secao-titulo {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            color: #6c757d;
+            padding-bottom: 8px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid #eef0f3;
+        }
+
+        .sin-painel {
+            border: 1px solid #e7eaee;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .04);
+        }
+
+        .sin-painel > .card-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e7eaee;
+        }
+
+        .sin-painel > .card-body {
+            padding: 14px;
+        }
+
+        .sin-recebido .form-check {
+            min-height: 36px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Etiquetas das guias escolhidas: texto cinza escuro (antes branco, ilegível) */
+        .sin-form .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            color: #343a40 !important;
+            background-color: #e9ecef !important;
+            border: 1px solid #ced4da !important;
+            border-radius: 4px;
+        }
+
+        .sin-form .select2-container--default .select2-selection--multiple .select2-selection__choice__display,
+        .sin-form .select2-container--default .select2-selection--multiple .select2-selection__choice span {
+            color: #343a40 !important;
+        }
+
+        .sin-form .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+            color: #6c757d !important;
+            border-right-color: #ced4da !important;
+        }
+
+        .sin-form .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
+            color: #dc3545 !important;
+            background-color: transparent !important;
+        }
+
+        .sin-acoes {
+            display: flex;
+            justify-content: flex-end;
+            gap: 6px;
+            margin-top: 1.25rem;
+            padding-top: 1rem;
+            border-top: 1px solid #eef0f3;
+        }
     </style>
 
     <div class="wrapper comando-layout unidade-layout unidade-acoes-coerentes">
@@ -52,71 +136,74 @@
                         </h4>
                     </div>
 
-                    <div class="ibox-content card-body" style="">
-                        <div class="row">
-                            <div class="col-sm-12">
+                    <div class="ibox-content card-body">
+                        <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()" class="sin-form">
+                            {% csrf_token %}
 
-                                <div class="row" style=" vertical-align: middle;">
+                            <h6 class="sin-secao-titulo"><i class="ti ti-file-description me-1"></i> Dados da sinopse</h6>
+                            <div class="row g-3">
+                                <div class="col-lg-6">
+                                    {{ form.destino|as_crispy_field }}
+                                </div>
+                                <div class="col-sm-4 col-lg-2">
+                                    {{ form.data|as_crispy_field }}
+                                </div>
+                                <div class="col-sm-4 col-lg-2">
+                                    {{ form.nr_gesdoc|as_crispy_field }}
+                                </div>
+                                <div class="col-sm-4 col-lg-2">
+                                    {{ form.numero|as_crispy_field }}
+                                </div>
+                                <div class="col-lg-5">
+                                    {{ form.via_a_devolver|as_crispy_field }}
+                                </div>
+                                <div class="col-lg-7">
+                                    {{ form.observacoes|as_crispy_field }}
+                                </div>
+                            </div>
 
-                                    <div class="col-sm-12">
+                            <div class="card sin-painel mt-3 mb-0">
+                                <div class="card-header">
+                                    <span>
+                                        <i class="ti ti-route me-1 text-info"></i>
+                                        {% if filtro_ano_atual == 1 %}
+                                            Guias de Marcha referentes ao ano atual: <b class="text-danger">{% now 'Y' %}</b>
+                                        {% else %}
+                                            Guias de Marcha totais em base de dados
+                                        {% endif %}
+                                    </span>
+                                    {% if filtro_ano_atual == 1 %}
+                                        <a class="btn btn-soft-danger btn-sm" href="/gestao/comando/secr_cmd/gestao/sinopses/guias_marcha_externas/adicionar_global/"><i class="ti ti-world me-1"></i>GM Global</a>
+                                    {% else %}
+                                        <a class="btn btn-soft-danger btn-sm" href="/gestao/comando/secr_cmd/gestao/sinopses/guias_marcha_externas/adicionar/"><i class="ti ti-calendar me-1"></i>GM de {% now 'Y' %}</a>
+                                    {% endif %}
+                                </div>
+                                <div class="card-body">
+                                    {{ form.guias_marcha|as_crispy_field }}
+                                </div>
+                            </div>
 
-                                        <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
-                                            {% csrf_token %}
-
-                                            <div class="row">
-                                                <div class="col-sm-6">
-                                                    {{ form.destino|as_crispy_field }}
-                                                </div>
-                                                <div class="col-sm-2">
-                                                    {{ form.data|as_crispy_field }}
-                                                </div>
-                                                <div class="col-sm-2">
-                                                    {{ form.nr_gesdoc|as_crispy_field }}
-                                                </div>
-                                                <div class="col-sm-2">
-                                                    {{ form.numero|as_crispy_field }}
-                                                </div>
-                                            </div>
-
-                                            <div class="row">
-                                                <div class="col-sm-4">
-                                                    {{ form.via_a_devolver|as_crispy_field }}
-                                                </div>
-                                                <div class="col-sm-8">
-                                                    {{ form.observacoes|as_crispy_field }}
-                                                </div>
-                                            </div>
-
-                                            <div class="row g-3 mx-0 px-2 pb-3 mt-3 border rounded bg-light">
-                                                <div class="col-sm-12">
-                                                    {% if filtro_ano_atual == 1 %}
-                                                        <i class="ti ti-info-circle text-info me-1" aria-hidden="true"></i> Guias de Marcha referentes ao ano atual: <b class="text-danger">{% now 'Y' %}</b>
-                                                        <a href="/gestao/comando/secr_cmd/gestao/sinopses/guias_marcha_externas/adicionar_global/"><span class="label label-danger float-end">GM Global</span></a>
-                                                    {% else %}
-                                                        <i class="ti ti-info-circle text-info me-1" aria-hidden="true"></i> Guias de Marcha totais em base de dados
-                                                        <a href="/gestao/comando/secr_cmd/gestao/sinopses/guias_marcha_externas/adicionar/"><span class="label label-danger float-end">GM de {% now 'Y' %}</span></a>
-                                                    {% endif %}
-                                                    {{ form.guias_marcha|as_crispy_field }}
-                                                </div>
-                                            </div>
-                                            <div class="row g-3 align-items-center mx-0 px-2 py-2 mt-3 border rounded bg-light">
-                                                <div class="col-sm-auto">
-                                                    {{ form.recebido|as_crispy_field }}
-                                                </div>
-                                                <div class="col-sm-2">
-                                                    {{ form.data_recebido|as_crispy_field }}
-                                                </div>
-                                            </div>
-                                            <div class="d-flex justify-content-end gap-2 mt-3">
-                                                <a href="/gestao/comando/secr_cmd/gestao/sinopses/" class="btn btn-light btn-sm"><i class="ti ti-x" aria-hidden="true"></i>Cancelar</a>
-                                                <button class="btn btn-primary btn-sm" type="submit"><i class="ti ti-device-floppy" aria-hidden="true"></i>Gravar</button>
-                                            </div>
-                                        </form>
-
+                            <div class="card sin-painel mt-3 mb-0">
+                                <div class="card-header">
+                                    <span><i class="ti ti-inbox me-1 text-success"></i> Receção</span>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row g-3 align-items-end">
+                                        <div class="col-sm-auto sin-recebido">
+                                            {{ form.recebido|as_crispy_field }}
+                                        </div>
+                                        <div class="col-sm-4 col-lg-2">
+                                            {{ form.data_recebido|as_crispy_field }}
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
+
+                            <div class="sin-acoes">
+                                <a href="/gestao/comando/secr_cmd/gestao/sinopses/" class="btn btn-light btn-sm"><i class="ti ti-x" aria-hidden="true"></i>Cancelar</a>
+                                <button class="btn btn-primary btn-sm" type="submit"><i class="ti ti-device-floppy" aria-hidden="true"></i>Gravar</button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             </div>

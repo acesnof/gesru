@@ -12,47 +12,116 @@
             margin: 5mm 20mm 5mm 20mm;
         }
 
-        body {
-            background-color: rgba(0, 0, 0, 0.1);
-            color: rgba(68, 68, 68, 1);
-        }
-
         div.landscape {
-            margin: 10px auto;
+            position: relative;
+            margin: 24px auto;
             padding: 50px;
-            border: solid 1px black;
-            overflow: hidden;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            box-shadow: 0 4px 13px rgba(0, 0, 0, .08);
             page-break-after: always;
-            background: white;
+            background: #fff;
             width: 300mm;
         }
 
-        div.landscape_tit {
-            background-color: rgba(0, 0, 0, 0.1);
-            margin: 50px auto;
-            padding: 5mm;
-            border: solid 1px black;
-            overflow: hidden;
-            page-break-after: always;
-            width: 300mm;
-        }
-
-        input[type="text"] {
+        div.landscape input[type="text"] {
             height: 28px;
             width: 100%;
             border-radius: 4px;
             box-sizing: border-box;
-            -webkit-box-sizing: border-box;
-            -moz-box-sizing: border-box;
         }
 
-        select {
+        div.landscape select {
             width: 100%;
             box-sizing: border-box;
-            -webkit-box-sizing: border-box;
-            -moz-box-sizing: border-box;
             text-align: center;
             text-align-last: center;
+        }
+
+        /* Formulário por baixo do título do card */
+        .gm-form-topo {
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #eef0f3;
+        }
+
+        .gm-form-topo .form-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #6c757d;
+            margin-bottom: 4px;
+        }
+
+        .gm-form-topo input:not([type="checkbox"]) {
+            display: block;
+            width: 100%;
+            height: 34px;
+            padding: 4px 10px;
+            font-size: 13px;
+            color: var(--bs-body-color, #495057);
+            background-color: var(--bs-secondary-bg, #fff);
+            border: 1px solid var(--bs-border-color, #dee2e6);
+            border-radius: 4px;
+        }
+
+        .gm-form-topo input:not([type="checkbox"]):focus {
+            outline: 0;
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
+        }
+
+        .gm-form-opcoes {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px 32px;
+            margin-top: 1rem;
+            padding: 10px 14px;
+            background: #f8f9fa;
+            border: 1px solid #eef0f3;
+            border-radius: 4px;
+        }
+
+        .gm-form-opcoes .form-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding-left: 0;
+            cursor: pointer;
+        }
+
+        .gm-form-opcoes input[type="checkbox"] {
+            margin: 0;
+            width: 15px;
+            height: 15px;
+        }
+
+        .gm-form-distribuicao {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 18px;
+        }
+
+        .gm-form-rotulo {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #6c757d;
+        }
+
+        .gm-form-acoes {
+            display: flex;
+            justify-content: flex-end;
+            gap: 6px;
+            margin-top: 1rem;
+        }
+
+        /* Botão Copiar fora da folha, do lado esquerdo */
+        .gm-copiar-nomes {
+            position: absolute;
+            top: 0;
+            right: calc(100% + 12px);
+            white-space: nowrap;
         }
 
         .tit_h2 {
@@ -89,8 +158,12 @@
                 page-break-before: always;
             }
 
-            #nao_imprimir {
+            #nao_imprimir, .gm-form-topo, .gm-copiar-nomes {
                 display: none;
+            }
+
+            div.landscape {
+                box-shadow: none;
             }
         }
 
@@ -256,9 +329,8 @@
                                     </ul>
                                 </div>
                             {% endif %}
-                            <div class="landscape_tit">
-                                {% csrf_token %}
-
+                            {% csrf_token %}
+                            {# Campos ocultos (preservados para o POST) #}
                                 <div class="d-none">
                                     {#                                    {{ form.nr_gesdoc }}#}
                                     {{ form.pameex }}
@@ -468,106 +540,59 @@
                                     {{ form.atividade_pa_l8 }}
                                     {{ form.atividade_pa_l9 }}
                                     {{ form.atividade_pa_l10 }}
+                                    {# Campos temporários (antes visíveis só a administradores) — mantidos ocultos #}
+                                    {{ form.individual_pedido }}
+                                    {{ form.para_pedido }}
+                                    {{ form.ignorar_alertas }}
                                 </div>
 
-                                {% if request.user|has_group:'ADMIN Administradores' %}
-                                    <div class="row" style="background-color: rgb(255, 236, 161, 0.8)">
-                                        <div class="col-sm-6">
-                                            <h3>Campos temporários (Só visível para administradores)</h3>
-                                            Militar/Civil:
+                                <div class="gm-form-topo">
+                                    <div class="row g-3">
+                                        <div class="col-sm-6 col-lg-2">
+                                            <label class="form-label" for="{{ form.nr_gesdoc.id_for_label }}">Entrada GesDoc</label>
+                                            {{ form.nr_gesdoc }}
                                         </div>
-                                        <div class="col-sm-6">
-                                            <br>
-                                            <br>
-                                            Destino
+                                        <div class="col-sm-6 col-lg-3">
+                                            <label class="form-label" for="{{ form.publicacao_marcha.id_for_label }}">Publicação Marcha</label>
+                                            {{ form.publicacao_marcha }}
                                         </div>
-                                    </div>
-                                    <div class="row" style="background-color: rgb(255, 236, 161, 0.8)">
-                                        <div class="col-sm-6">
-                                            {{ form.individual_pedido }}
-                                            <br>
-                                            <br>
+                                        <div class="col-sm-6 col-lg-2">
+                                            <label class="form-label" for="{{ form.data_publicacao_marcha.id_for_label }}">Data</label>
+                                            {{ form.data_publicacao_marcha }}
                                         </div>
-                                        <div class="col-sm-6">
-                                            {{ form.para_pedido }}
-                                            <br>
-                                            <br>
+                                        <div class="col-sm-6 col-lg-3">
+                                            <label class="form-label" for="{{ form.publicacao_regresso.id_for_label }}">Publicação Regresso</label>
+                                            {{ form.publicacao_regresso }}
                                         </div>
-                                    </div>
-                                    <div class="row" style="background-color: rgb(255, 236, 161, 0.8)">
-                                        <div class="col-sm-6">
-                                            {{ form.ignorar_alertas }} Ignorar Alertas
-                                            <br>
-                                            <br>
-                                        </div>
-                                        <div class="col-sm-6">
-
-                                            <br>
-                                            <br>
+                                        <div class="col-sm-6 col-lg-2">
+                                            <label class="form-label" for="{{ form.data_publicacao_regresso.id_for_label }}">Data</label>
+                                            {{ form.data_publicacao_regresso }}
                                         </div>
                                     </div>
-                                    <hr>
-                                {% else %}
-                                    <div class="d-none">
-                                        {{ form.individual_pedido }}{{ form.para_pedido }}
+
+                                    <div class="gm-form-opcoes">
+                                        <label class="form-check mb-0">
+                                            {{ form.colocacao_transfererencia }}
+                                            <span class="form-check-label">Colocação/Transferência/Curso &gt; 60 dias</span>
+                                        </label>
+                                        <div class="gm-form-distribuicao">
+                                            <span class="gm-form-rotulo">Distribuição</span>
+                                            <label class="form-check form-check-inline mb-0">
+                                                {{ form.destino_interno_1 }}
+                                                <span class="form-check-label">Secção Pessoal</span>
+                                            </label>
+                                            <label class="form-check form-check-inline mb-0">
+                                                {{ form.destino_interno_3 }}
+                                                <span class="form-check-label">Financeira</span>
+                                            </label>
+                                        </div>
                                     </div>
-                                {% endif %}
 
-                                <table class="tg" id="nao_imprimir" style="background-color: transparent">
-                                    <tr>
-                                        <th style="width: 55mm;">
-                                            <h2 class="text-danger">Editar</h2>
-                                        </th>
-                                        <th style="width: 95mm;">
-                                            <span class="">{{ form.colocacao_transfererencia }} Colocação/Transferência/Curso > 60 dias </span>
-                                        </th>
-                                        <th style="width: 75mm;">
-                                            <span class="">Entrada GesDoc: {{ form.nr_gesdoc }}</span>
-                                        </th>
-                                        <th style="width: 75mm;">
-                                            <span class="">Publicação Marcha: {{ form.publicacao_marcha }}</span>
-                                        </th>
-                                        <th style="width: 75mm;">
-                                            <span>Publicação Regresso: {{ form.publicacao_regresso }}</span>
-                                        </th>
-                                    </tr>
-                                    <tr>
-                                        <th style="width: 75mm;">
-
-                                        </th>
-                                        <th style="width: 75mm;">
-
-                                        </th>
-                                        <th style="width: 75mm;">
-
-                                        </th>
-                                        <th style="width: 75mm;">
-                                            <span class="">Data: {{ form.data_publicacao_marcha }}</span>
-                                        </th>
-                                        <th style="width: 75mm;">
-                                            <span>Data: {{ form.data_publicacao_regresso }}</span>
-                                        </th>
-                                    </tr>
-                                    <tr>
-                                        <th style="width: 150mm;">
-                                            <button class="btn btn-primary btn-sm" type="submit"><i
-                                                    class="fas fa-save"></i> Gravar
-                                            </button>
-                                            <button class="btn btn-danger btn-sm" type="button"
-                                                    onclick="location.href = '/gestao/comando/secr_cmd/gestao/guias_marcha/internas/';">
-                                                <i class="fas fa-undo-alt me-1"></i> Cancelar
-                                            </button>
-                                        </th>
-                                        <th style="width: 75mm;">
-
-                                        </th>
-                                        <th colspan="2" style="width: 150mm; text-align: left">
-                                            <br>
-                                            DISTRIBUIÇÃO:&nbsp;&nbsp;&nbsp;&nbsp;{{ form.destino_interno_1 }} Secção Pessoal&nbsp;&nbsp;&nbsp;&nbsp;{{ form.destino_interno_3 }} Financeira
-                                        </th>
-                                    </tr>
-                                </table>
-                            </div>
+                                    <div class="gm-form-acoes">
+                                        <a class="btn btn-light btn-sm" href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/"><i class="ti ti-x" aria-hidden="true"></i>Cancelar</a>
+                                        <button class="btn btn-primary btn-sm" type="submit"><i class="ti ti-device-floppy" aria-hidden="true"></i>Gravar</button>
+                                    </div>
+                                </div>
 
                             <div class="landscape">
                                 <div class="pg_frente">
@@ -950,6 +975,10 @@
                             <div class="pagebreak"></div>
 
                             <div class="landscape">
+                                <button type="button" class="btn btn-light btn-sm gm-copiar-nomes" id="copiar_nomes_adicionais" disabled
+                                        title="Copiar o pessoal adicional (uma linha por militar)">
+                                    <i class="fas fa-copy me-1"></i> Copiar
+                                </button>
                                 <div class="pg_frente">
 
                                     <table>
@@ -1373,5 +1402,71 @@
         });
     </script>
 
+
+    <script>
+        $(function () {
+            var $botao = $("#copiar_nomes_adicionais");
+            var $folha = $botao.closest(".landscape");
+            var $selects = $folha.find("select.escolha_coletiva_marcha");
+
+            function obterNomes() {
+                var nomes = [];
+                $selects.each(function () {
+                    var valor = $(this).val();
+                    if (!valor || /^-+ TRANCADO -+$/.test(valor)) {
+                        return;
+                    }
+                    // Linha completa, tal como aparece: NIM - Posto - NOME - Subunidade
+                    nomes.push($(this).find("option:selected").text().trim());
+                });
+                return nomes;
+            }
+
+            function atualizarBotao() {
+                $botao.prop("disabled", obterNomes().length === 0);
+            }
+
+            function copiarTexto(texto) {
+                if (navigator.clipboard && window.isSecureContext) {
+                    return navigator.clipboard.writeText(texto);
+                }
+                return new Promise(function (resolve, reject) {
+                    var area = document.createElement("textarea");
+                    area.value = texto;
+                    area.style.position = "fixed";
+                    area.style.opacity = "0";
+                    document.body.appendChild(area);
+                    area.select();
+                    try {
+                        document.execCommand("copy") ? resolve() : reject();
+                    } catch (e) {
+                        reject(e);
+                    } finally {
+                        document.body.removeChild(area);
+                    }
+                });
+            }
+
+            $selects.on("change select2:select select2:unselect select2:clear", function () {
+                setTimeout(atualizarBotao, 0);
+            });
+            atualizarBotao();
+
+            $botao.on("click", function () {
+                var nomes = obterNomes();
+                if (!nomes.length) {
+                    return;
+                }
+                var original = $botao.html();
+                copiarTexto(nomes.join(String.fromCharCode(10))).then(function () {
+                    $botao.html('<i class="fas fa-check me-1"></i> Copiado');
+                }).catch(function () {
+                    $botao.html('<i class="fas fa-times me-1"></i> Erro');
+                }).finally(function () {
+                    setTimeout(function () { $botao.html(original); }, 1500);
+                });
+            });
+        });
+    </script>
 
 {% endblock content %}
