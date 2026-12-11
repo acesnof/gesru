@@ -188,7 +188,7 @@ def em_secform_formandos_adicionar(request):
                                  'total': len(inscricoes), 'curso': {'id': curso.pk,
                                                                      'titulo': _titulo_curso(curso), 'diploma': diploma or 'Frequência'}})
         if acao == 'verificar_nim':
-            nim = request.POST.get('nim', '').strip()
+            nim = request.POST.get('nim', '').strip().upper()
             if not nim or len(nim) > User._meta.get_field('username').max_length:
                 raise ValidationError('Indique um NIM válido, até 150 caracteres.')
             user = User.objects.filter(username=nim).first()

@@ -3996,6 +3996,21 @@ def em_secform_formandos_formando_diploma_certificado(request, pk=None, pkk=None
     return _preview_certificado(request, pk, pkk, pkkk)
 
 
+# Postos de instrução: no certificado não levam a forma de prestação (RC/EV/RCE) nem a Arma/Serviço (QP)
+POSTOS_SEM_FORMA_ARMA = {
+    'al tm', 'aluno tm', 'inst', 'instruendo', 'sold inst', 'soldado instruendo', 'sold cad', 'soldado cadete',
+}
+
+
+def _posto_sem_forma_arma(formando):
+    identificacao = getattr(formando.user, 'pessoa_vinculada_identificacao', None)
+    posto = getattr(identificacao, 'posto_categoria_civil', None)
+    if not posto:
+        return False
+    nomes = {' '.join((valor or '').split()).lower() for valor in (posto.abreviatura, posto.extenso)}
+    return bool(nomes & POSTOS_SEM_FORMA_ARMA)
+
+
 def _preview_certificado(request, pk, pkk, pkkk, melhor_classificado=False):
     from modulos.gestao.services.certificados import estado_certificado, dados_curso_certificado
     formando = get_object_or_404(PessoaVinculada.objects.select_related(
@@ -4035,6 +4050,7 @@ def _preview_certificado(request, pk, pkk, pkkk, melhor_classificado=False):
                     'tempo_formacao_noturno_teoria', 'tempo_formacao_noturno_pratica', 'tempo_formacao_nao_presencial')
     totais = [sum(getattr(m, campo) or 0 for m in modulos) for campo in campos_horas]
     return render(request, 'gestao/em/secform/formandos/formando/certificado_preview.html', {
+        'posto_sem_forma_arma': _posto_sem_forma_arma(formando),
         'formando': formando, 'perfil_formando': FormandosPerfil.objects.filter(user=pk).select_related('ueo').first(),
         'diploma_certificado': diploma, 'oferta': oferta, 'plano': plano, 'curso': curso,
         'data_inicio': inicio, 'data_fim': fim, 'modulos': modulos, 'totais': totais, 'total': sum(totais),

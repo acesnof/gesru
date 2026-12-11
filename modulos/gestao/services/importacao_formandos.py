@@ -219,6 +219,8 @@ class FormandoImportacaoForm(forms.Form):
         for name in ('nome', 'apelido_em_uso'):
             if data.get(name):
                 data[name] = data[name].upper()
+        if data.get('nim') and not self.existente:
+            data['nim'] = data['nim'].strip().upper()
         posto, forma = data.get('posto_categoria_civil'), data.get('forma_prestacao_servico')
         if posto and data.get('ramo') == 'Marinha' and not (posto.equiv_marinha_abreviatura or '').strip():
             self.add_error('posto_categoria_civil', 'Este posto não tem equivalência da Marinha configurada. Escolha um posto da Marinha disponível.')

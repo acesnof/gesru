@@ -318,7 +318,9 @@ document.addEventListener('DOMContentLoaded', function () {
         field(row, 'nim').after(button);
     }
     async function verifyNim(row) {
-        const nim = field(row, 'nim').value.trim();
+        const campoNim = field(row, 'nim');
+        const nim = campoNim.value.trim().toUpperCase();
+        campoNim.value = nim; row.dataset.nim = nim;
         if (!nim) {
             row.querySelector('.sf-erros').textContent = 'Indique o NIM.';
             return;
@@ -406,7 +408,7 @@ document.addEventListener('DOMContentLoaded', function () {
         finally { unlock(); analysing = false; button.disabled = false; button.textContent = 'Analisar lista'; counts(); }
     });
     registos.addEventListener('input', event => {
-        if (['nome', 'apelido_em_uso'].includes(event.target.name)) {
+        if (['nim', 'nome', 'apelido_em_uso'].includes(event.target.name)) {
             const input = event.target, start = input.selectionStart, end = input.selectionEnd;
             input.value = input.value.toUpperCase();
             input.setSelectionRange(start, end);
