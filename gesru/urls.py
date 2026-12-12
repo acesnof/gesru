@@ -4,8 +4,11 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.auth.views import *
 
+from gesru.views_versoes import versoes_exportar
+
 urlpatterns = [
 
+    path('versoes/exportar/', versoes_exportar, name='versoes_exportar'),
     path('admin/', admin.site.urls),
     path('administracao/', include('modulos.administracao.urls')),
     path('chaining/', include('smart_selects.urls')),
