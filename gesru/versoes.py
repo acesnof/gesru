@@ -31,7 +31,6 @@ VERSOES = [
             'Pedidos de autorização na área individual.',
             'Nova gestão de formandos, com importação, requisições e cartões.',
             'Gabinete de Apoio ao Comandante e lista nominal do QOP.',
-            'Fim da marcação de refeições na aplicação.',
         ],
     },
     {
