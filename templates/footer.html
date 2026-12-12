@@ -9,6 +9,45 @@
             background-color: var(--ins-secondary-bg, #fff);
         }
     }
+
+
+    /* Modal do histórico de versões */
+    #gesrud-versoes-modal .modal-dialog { max-width: 50vw; }
+    @media (max-width: 991.98px) { #gesrud-versoes-modal .modal-dialog { max-width: calc(100vw - 2rem); } }
+    #gesrud-versoes-modal .modal-content { border: 0; overflow: hidden; border-radius: .6rem; box-shadow: 0 24px 60px rgba(17, 27, 38, .35); }
+    .gesrud-versoes-topo { position: relative; padding: 1.4rem 1.6rem 1.2rem; color: #fff;
+        background: radial-gradient(circle at 85% -20%, rgba(255, 255, 255, .18), transparent 45%), linear-gradient(135deg, #1f2d3a 0%, #2f4050 45%, #1a8f76 100%); }
+    .gesrud-versoes-topo::after { content: ""; position: absolute; inset: auto 0 0 0; height: 3px; background: linear-gradient(90deg, #2eb395, #7fe0c8, #2eb395); }
+    .gesrud-versoes-topo img { height: 34px; }
+    .gesrud-versoes-topo .gv-sub { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+    .gesrud-versoes-topo .gv-nome { font-size: .78rem; opacity: .9; }
+    .gesrud-versoes-topo .gv-atual { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+    .gesrud-versoes-topo .gv-atual span { font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; opacity: .75; }
+    .gesrud-versoes-topo .gv-atual strong { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
+    .gesrud-versoes-topo .btn-close { position: absolute; top: .8rem; right: .8rem; }
+    #gesrud-versoes-modal .modal-body { padding: 1.4rem 1.6rem 1.1rem; max-height: 62vh; overflow-y: auto; font-size: .76rem; }
+
+    .gesrud-linha { position: relative; list-style: none; margin: 0; padding: 0 0 0 1.6rem; }
+    .gesrud-linha::before { content: ""; position: absolute; top: .4rem; bottom: .4rem; left: .45rem; width: 2px;
+        background: linear-gradient(var(--ins-primary, #2eb395), var(--ins-border-color, #dee2e6)); }
+    .gesrud-linha > li { position: relative; padding-bottom: 1.15rem; }
+    .gesrud-linha > li:last-child { padding-bottom: 0; }
+    .gesrud-linha .gv-ponto { position: absolute; left: -1.6rem; top: .15rem; width: 1.05rem; height: 1.05rem; border-radius: 50%;
+        background: var(--ins-secondary-bg, #fff); border: 2px solid var(--ins-primary, #2eb395); }
+    .gesrud-linha > li.gv-atual .gv-ponto { background: var(--ins-primary, #2eb395); box-shadow: 0 0 0 4px rgba(46, 179, 149, .2); }
+    .gesrud-linha .gv-cabecalho { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-bottom: .2rem; }
+    .gesrud-linha .gv-versao { display: inline-block; padding: .1rem .45rem; border-radius: 3px; font-weight: 700; font-size: .7rem;
+        background: rgba(46, 179, 149, .12); color: var(--ins-primary, #1a8f76); border: 1px solid rgba(46, 179, 149, .35); }
+    .gesrud-linha > li.gv-atual .gv-versao { background: var(--ins-primary, #2eb395); color: #fff; border-color: transparent; }
+    .gesrud-linha .gv-data { color: var(--ins-secondary-color); font-size: .7rem; }
+    .gesrud-linha .gv-novo { font-size: .6rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #d81597; }
+    .gesrud-linha .gv-titulo { font-weight: 700; font-size: .8rem; color: var(--ins-body-color); }
+    .gesrud-linha ul { margin: .35rem 0 0; padding-left: 1rem; color: var(--ins-secondary-color); }
+    .gesrud-linha ul li { margin-bottom: .2rem; }
+    .gesrud-linha ul li::marker { color: var(--ins-primary, #2eb395); }
+    .gesrud-linha > li.gv-reticencias { color: var(--ins-secondary-color); font-weight: 700; letter-spacing: .3em; }
+    .gesrud-linha > li.gv-reticencias .gv-ponto { border-style: dashed; border-color: var(--ins-border-color); }
+    #gesrud-versoes-modal .modal-footer { padding: .6rem 1.6rem; font-size: .68rem; color: var(--ins-secondary-color); justify-content: space-between; }
 </style>
 
 <!-- Footer Start -->
@@ -16,7 +55,7 @@
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-6 text-center text-md-start">
-                <img height="22px" src={% static "img/logos/logo_sm.png" %}> <span style="font-size: 12px;"><strong>{{ nome_aplicacao }}</strong> | {{ nome_completo_aplicacao }} v7.0 | Regimento de Transmissões</span>
+                <img height="22px" src="{% static 'img/logos/logo_sm.png' %}" alt=""> <span style="font-size: 12px;"><strong>{{ nome_aplicacao }}</strong> | {{ nome_completo_aplicacao }} v{{ versao_aplicacao }} | Regimento de Transmissões</span>
             </div>
             <div class="col-md-6">
                 <div class="text-md-end d-none d-md-block">
@@ -27,3 +66,63 @@
     </div>
 </footer>
 <!-- end Footer -->
+
+<!-- Histórico de versões (dados em gesru/versoes.py) -->
+<div class="modal fade" id="gesrud-versoes-modal" tabindex="-1" aria-labelledby="gesrud-versoes-titulo" aria-hidden="true" data-gesrud-sem-modelo>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="gesrud-versoes-topo">
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                <div class="d-flex align-items-end gap-3 pe-4">
+                    <div class="me-auto">
+                        <img src="{% static 'img/logos/logo-white.png' %}" alt="{{ nome_aplicacao }}">
+                        <div class="gv-nome mt-2">{{ nome_completo_aplicacao }}</div>
+                        <div class="gv-sub mt-1" id="gesrud-versoes-titulo">Histórico de atualizações</div>
+                    </div>
+                    <div class="gv-atual"><span>Versão atual</span><strong>v{{ versao_aplicacao }}</strong></div>
+                </div>
+            </div>
+            <div class="modal-body">
+                <ol class="gesrud-linha">
+                    {% for v in versoes_aplicacao %}
+                        {% if v.reticencias %}
+                            <li class="gv-reticencias" aria-label="Versões intermédias"><span class="gv-ponto" aria-hidden="true"></span>(…)</li>
+                        {% else %}
+                            <li{% if v.versao == versao_aplicacao %} class="gv-atual"{% endif %}>
+                                <span class="gv-ponto" aria-hidden="true"></span>
+                                <div class="gv-cabecalho">
+                                    <span class="gv-versao">v{{ v.versao }}</span>
+                                    <span class="gv-data">{{ v.data|date:'j' }} de {{ v.data|date:'F'|lower }} de {{ v.data|date:'Y' }}</span>
+                                    {% if v.versao == versao_aplicacao %}<span class="gv-novo">Atual</span>{% endif %}
+                                </div>
+                                <div class="gv-titulo">{{ v.titulo }}</div>
+                                {% if v.itens %}
+                                    <ul>{% for item in v.itens %}<li>{{ item }}</li>{% endfor %}</ul>
+                                {% endif %}
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                </ol>
+            </div>
+            <div class="modal-footer">
+                <span>{{ nome_aplicacao }} · Regimento de Transmissões</span>
+                <span>desenvolvido por <i>SCh Tm Filipe Fonseca</i> © 2018/{% now 'Y' %}</span>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    // o rodapé é «sticky» (cria contexto próprio): o modal passa para o <body> para ficar por cima do fundo escurecido
+    (function () {
+        const modal = document.getElementById('gesrud-versoes-modal');
+        if (!modal) return;
+        if (modal.parentElement !== document.body) document.body.appendChild(modal);
+        // o logótipo da barra lateral abre o histórico (sem modal na página, continua a ir para o Início)
+        document.addEventListener('click', evento => {
+            const logo = evento.target.closest('[data-gesrud-versoes]');
+            if (!logo) return;
+            evento.preventDefault();
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        });
+    })();
+</script>

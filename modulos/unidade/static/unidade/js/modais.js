@@ -71,6 +71,7 @@
     }
 
     function formatModal(modal) {
+        if (modal.hasAttribute('data-gesrud-sem-modelo')) return;  // modais com visual próprio (ex.: histórico de versões)
         if (modal.classList.contains('ai-pedido-modal') && !modal.classList.contains('unidade-modelo-modal')) return;
         for (const form of ownElements(modal, '.modal-body form')) {
             if (form.closest('.modal-content')?.querySelector('.modal-footer, .pa-modal-footer')) continue;
