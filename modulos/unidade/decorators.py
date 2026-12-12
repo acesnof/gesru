@@ -93,3 +93,44 @@ def admin_unidade_pgmun(user):
 
 def admin_unidade_passar_expediente(user):
     return user.groups.filter(name__in=['ADMIN Administradores', 'CMD Comando', 'EM Secção de Pessoal', 'EM SOIS', 'EM Secção Logística', 'EM Secção de Formação', 'CCS Comando', 'CCS Adjunto do Comandante'])
+
+
+# GESTÃO VIATURAS (Secção Logística)
+
+def admin_gestao_viaturas(user):
+    return user.groups.filter(name__in=['ADMIN Administradores', 'EM Secção Logística', 'EM SecLog Logística'])
+
+
+# GASTOS MENSAIS (contagens: Impressões, Água, Gás e Eletricidade)
+
+GASTOS_GRUPOS_SECLOG = ['ADMIN Administradores', 'EM Secção Logística', 'EM SecLog Logística']
+GASTOS_GRUPOS_IMPRESSOES = ['ADMIN Administradores', 'CCS Secção de Comunicações e Sistemas de Informação']
+
+
+def gastos_pode_validar(user):
+    """Secção Logística: verifica, valida e edita as contagens; gere contadores e depósitos."""
+    return user.is_authenticated and user.groups.filter(name__in=GASTOS_GRUPOS_SECLOG).exists()
+
+
+def gastos_pode_impressoes(user):
+    """Registo das impressões: CCS Secção de Comunicações e Sistemas de Informação."""
+    return user.is_authenticated and user.groups.filter(name__in=GASTOS_GRUPOS_IMPRESSOES).exists()
+
+
+def gastos_pode_consumos(user):
+    """Registo das contagens de água, gás e eletricidade: quem está escalado (hoje) numa escala de serviço
+    com «Efetua registo/contagens (água/gás/luz)»."""
+    if not user.is_authenticated:
+        return False
+    if user.groups.filter(name='ADMIN Administradores').exists():
+        return True
+    from django.db.models import Q
+    from django.utils import timezone
+    from modulos.pessoas.vinculadas.models import PessoaVinculadaEscalasServico
+    hoje = timezone.localdate()
+    return (
+        PessoaVinculadaEscalasServico.objects
+        .filter(pessoa_vinculada__user=user, escala_servico__registo_contagens_consumos=True, data_inicio__lte=hoje)
+        .filter(Q(data_fim__isnull=True) | Q(data_fim__gte=hoje))
+        .exists()
+    )

@@ -1,0 +1,235 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+
+{% block content %}
+    {% include 'unidade/passar/gastos_mensais/_estilos.html' %}
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
+        {% include 'gestao/em/seclog/logistica/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">CONTAGENS/REGISTOS</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção Logística</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/seclog/logistica/">Logística</a></li>
+                    <li class="breadcrumb-item active"><strong>Contagens/Registos</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Contagens/Registos</h2>
+                            <small class="text-muted">Verificar, validar e corrigir as contagens. Só os registos verificados entram na visualização dos Gastos Mensais.</small>
+                        </div>
+                        <a href="{% url 'unidade_passar_gastos' %}" class="btn btn-light btn-sm" target="_blank" rel="noopener"><i class="ti ti-chart-line me-1" aria-hidden="true"></i>Gastos Mensais</a>
+                    </div>
+                    <div class="card-body pb-0">
+                        <ul class="nav nav-tabs" role="tablist">
+                            {% for a in areas %}
+                                <li class="nav-item" role="presentation">
+                                    <a class="nav-link{% if a.chave == area.chave %} active{% endif %}" href="?area={{ a.chave }}"{% if a.chave == area.chave %} aria-current="page"{% endif %}>
+                                        <i class="ti {{ a.icone }} me-1" aria-hidden="true"></i>{{ a.titulo }}
+                                        {% if a.pendentes %}<span class="badge bg-warning ms-1" title="Por verificar">{{ a.pendentes }}</span>{% endif %}
+                                        {% if a.negativos %}<span class="badge bg-warning text-dark ms-1" title="Gasto negativo: leitura inferior à anterior (por verificar)"><i class="ti ti-trending-down me-1" aria-hidden="true"></i>{{ a.negativos }}</span>{% endif %}
+                                        {% if a.chave == 'agua' and pendentes.alertas_agua %}<span class="badge bg-danger ms-1" title="Gasto acima do limite (por verificar)"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>{{ pendentes.alertas_agua }}</span>{% endif %}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    <div class="card-body py-3">
+                        <form method="get" class="gm-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2" data-sf-pesquisa="#gm-tabela-registos" data-gm-filtros>
+                            <input type="hidden" name="area" value="{{ area.chave }}">
+                            <label class="visually-hidden" for="gm-estado">Estado</label>
+                            <select id="gm-estado" name="estado" class="form-select form-select-sm">
+                                {% for valor, rotulo in estados %}<option value="{{ valor }}"{% if valor == estado %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+                            </select>
+                            {% if estado != 'pendentes' %}
+                                {% if area.chave == 'impressoes' %}
+                                    <label class="visually-hidden" for="gm-mes">Ano</label>
+                                    <input type="number" id="gm-mes" name="mes" value="{{ ano }}" min="2000" max="2100" class="form-control form-control-sm" style="width: 7rem;" aria-label="Ano">
+                                {% else %}
+                                    <label class="visually-hidden" for="gm-mes">Mês</label>
+                                    <input type="month" id="gm-mes" name="mes" value="{{ mes }}" class="form-control form-control-sm">
+                                {% endif %}
+                            {% endif %}
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_placeholder='Pesquisar na tabela...' only %}
+                            <a href="?area={{ area.chave }}" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" data-sf-limpar><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</a>
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status" data-sf-contador></span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                {% if area.pendentes %}
+                                    <button type="button" class="btn btn-success btn-sm" data-sf-modal="{% url 'unidade_gastos_validacao_verificar_todos' area.chave %}"><i class="ti ti-checks me-1" aria-hidden="true"></i>Verificar todos ({{ area.pendentes }})</button>
+                                {% endif %}
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table id="gm-tabela-registos" class="table table-sm table-hover align-middle mb-0 gm-tabela">
+                            <thead class="table-light">
+                            <tr>
+                                {% if area.chave == 'impressoes' %}
+                                    <th>Mês</th><th class="text-end">Preto/Branco</th><th class="text-end">Cores</th><th class="text-end">Total</th>
+                                {% elif area.chave == 'gas' %}
+                                    <th>Dia</th><th>Depósito</th><th>Tipo</th><th>Documento</th><th class="text-end">Valor (L)</th><th class="text-end">Existência (L)</th>
+                                {% else %}
+                                    <th>Dia</th><th>Hora</th><th>Contador</th><th class="text-end">Leitura ({{ area.unidade }})</th><th class="text-end" title="Diferença para a leitura anterior do mesmo contador">Consumo</th>
+                                    {% if area.chave == 'agua' %}
+                                        <th class="text-end" title="1.ª contagem do dia − 1.ª contagem do dia anterior (gasto do dia anterior). Comparado com o limite do contador.">Gasto 24h</th>
+                                        <th class="text-end" title="1.ª contagem do dia − última contagem do dia anterior">{{ rotulo_noite }}</th>
+                                    {% endif %}
+                                {% endif %}
+                                <th>Registo</th>
+                                <th>Estado</th>
+                                <th class="text-end" style="width: 1%;">Ações</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for r in registos %}
+                                <tr{% if r.analise.alerta %} class="table-danger"{% elif r.diferenca is not None and r.diferenca < 0 %} class="table-warning"{% endif %}>
+                                    {% if area.chave == 'impressoes' %}
+                                        <td class="text-nowrap fw-semibold">{{ r.data|date:'F Y'|capfirst }}</td>
+                                        <td class="text-end gm-num">{{ r.pb }}</td>
+                                        <td class="text-end gm-num">{{ r.cores }}</td>
+                                        <td class="text-end gm-num fw-semibold">{{ r.total }}</td>
+                                    {% elif area.chave == 'gas' %}
+                                        <td class="text-nowrap">{{ r.data|date:'d/m/Y' }}</td>
+                                        <td>{{ r.deposito.nome }}</td>
+                                        <td>{% if r.tipo == 'ENTRADA' %}<span class="badge badge-soft-success"><i class="ti ti-arrow-down-left me-1" aria-hidden="true"></i>Entrada</span>{% else %}<span class="badge badge-soft-danger"><i class="ti ti-arrow-up-right me-1" aria-hidden="true"></i>Saída</span>{% endif %}</td>
+                                        <td>{{ r.documento|default:'—' }}</td>
+                                        <td class="text-end gm-num">{{ r.valor }}</td>
+                                        <td class="text-end gm-num fw-semibold">{{ r.existencia }}</td>
+                                    {% else %}
+                                        <td class="text-nowrap">{{ r.data|date:'d/m/Y' }}</td>
+                                        <td class="text-nowrap">{{ r.hora|time:'H:i' }}</td>
+                                        <td>{{ r.contador.nome }}{% if not r.contador.ativo %} <span class="badge badge-soft-secondary">Desativado</span>{% endif %}</td>
+                                        <td class="text-end gm-num fw-semibold">{{ r.leitura }}</td>
+                                        <td class="text-end gm-num">{% if r.diferenca is None %}<span class="text-muted">—</span>{% elif r.diferenca < 0 %}<span class="badge bg-warning text-dark" title="Gasto negativo: leitura inferior à anterior. Confirme se a contagem foi bem feita."><i class="ti ti-trending-down me-1" aria-hidden="true"></i>{{ r.diferenca }}</span>{% else %}+{{ r.diferenca }}{% endif %}</td>
+                                        {% if area.chave == 'agua' %}
+                                            {% include 'unidade/passar/gastos_mensais/_analise_agua.html' with a=r.analise %}
+                                        {% endif %}
+                                    {% endif %}
+                                    <td>{% include 'unidade/passar/gastos_mensais/_auditoria.html' %}</td>
+                                    <td>{% include 'unidade/passar/gastos_mensais/_estado.html' %}</td>
+                                    <td class="text-end text-nowrap">
+                                        {% if not r.verificado %}
+                                            <button type="button" title="Verificar" aria-label="Verificar registo" class="btn btn-soft-success btn-icon btn-sm" data-sf-modal="{% url 'unidade_gastos_validacao_verificar' area.chave r.pk %}"><i class="ti ti-rosette-discount-check" aria-hidden="true"></i></button>
+                                        {% else %}
+                                            <button type="button" title="Anular verificação" aria-label="Anular verificação do registo" class="btn btn-soft-warning btn-icon btn-sm" data-sf-modal="{% url 'unidade_gastos_validacao_anular' area.chave r.pk %}"><i class="ti ti-rosette-discount-check-off" aria-hidden="true"></i></button>
+                                        {% endif %}
+                                        <button type="button" title="Editar" aria-label="Editar registo" class="btn btn-soft-primary btn-icon btn-sm" data-sf-modal="{% url 'unidade_gastos_validacao_editar' area.chave r.pk %}"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                        <button type="button" title="{% if r.verificado %}Não pode ser apagado (anule primeiro a verificação){% else %}Apagar{% endif %}" aria-label="Apagar registo" class="btn {% if r.verificado %}btn-light{% else %}btn-soft-danger{% endif %} btn-icon btn-sm" data-sf-modal="{% url 'unidade_gastos_validacao_apagar' area.chave r.pk %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="10" class="gm-vazio"><i class="ti {% if estado == 'pendentes' %}ti-circle-check{% else %}ti-database-off{% endif %}" aria-hidden="true"></i>{% if estado == 'pendentes' %}Não há registos por verificar.{% else %}Não há registos neste período.{% endif %}</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                {% if area.chave != 'impressoes' %}
+                    <div class="card">
+                        <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                            <div class="me-auto">
+                                <h2 class="card-title h5 mb-0"><i class="ti ti-settings me-1" aria-hidden="true"></i>Administração — {% if area.chave == 'gas' %}Depósitos de Gás{% else %}Contadores de {{ area.titulo }}{% endif %}</h2>
+                                <small class="text-muted">
+                                    {% if area.chave == 'gas' %}Depósitos onde se registam as entradas e saídas de gás.{% else %}Contadores e horas das contagens diárias. Só se apagam contadores sem contagens; os restantes podem ser desativados.{% endif %}
+                                </small>
+                            </div>
+                            {% if n_desativados %}
+                                <button type="button" class="btn btn-light btn-sm" data-gm-ver-desativados aria-pressed="false"><i class="ti ti-eye me-1" aria-hidden="true"></i>Ver desativados ({{ n_desativados }})</button>
+                            {% endif %}
+                            {% if area.chave == 'gas' %}
+                                <button type="button" class="btn btn-primary btn-sm" data-sf-modal="{% url 'unidade_gastos_admin_adicionar' 'depositos' %}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar depósito</button>
+                            {% else %}
+                                <button type="button" class="btn btn-primary btn-sm" data-sf-modal="{% url 'unidade_gastos_admin_adicionar' 'contadores' %}?tipo={{ area.tipo }}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar contador</button>
+                            {% endif %}
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle mb-0 gm-tabela">
+                                <thead class="table-light">
+                                <tr>
+                                    <th class="text-center" style="width: 4rem;">Ordem</th>
+                                    <th>Nome</th>
+                                    {% if area.chave == 'gas' %}
+                                        <th>Localização</th><th class="text-end">Capacidade (L)</th><th class="text-center">Movimentos</th>
+                                    {% else %}
+                                        <th>N.º</th><th>Localização</th><th>Contagens por dia</th>{% if area.chave == 'agua' %}<th class="text-end" title="Limite diário (m³): atividade normal / reduzida (fins de semana e feriados)">Limites (normal / reduzida)</th>{% endif %}<th class="text-center">Registos</th>
+                                    {% endif %}
+                                    <th class="text-center">Estado</th>
+                                    <th class="text-end" style="width: 1%;">Ações</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for item in itens_admin %}
+                                    <tr{% if not item.ativo %} class="d-none text-muted" data-gm-desativado{% endif %}>
+                                        <td class="text-center text-muted">{{ item.ordem }}</td>
+                                        <td class="fw-semibold">{{ item.nome }}{% if item.observacoes %}<div class="small text-muted fw-normal">{{ item.observacoes }}</div>{% endif %}</td>
+                                        {% if area.chave == 'gas' %}
+                                            <td>{{ item.localizacao|default:'—' }}</td>
+                                            <td class="text-end gm-num">{{ item.capacidade|default:'—' }}</td>
+                                        {% else %}
+                                            <td>{{ item.numero|default:'—' }}</td>
+                                            <td>{{ item.localizacao|default:'—' }}</td>
+                                            <td>
+                                                <span class="badge badge-soft-primary me-1">{{ item.horas_ordenadas|length }}×</span>
+                                                {% for hora in item.horas_ordenadas %}<span class="badge bg-light text-body me-1"><i class="ti ti-clock me-1" aria-hidden="true"></i>{{ hora }}</span>{% endfor %}
+                                            </td>
+                                            {% if area.chave == 'agua' %}
+                                                <td class="text-end gm-num">{{ item.limite_normal|default:'—' }} / {{ item.limite_reduzido|default:'—' }}{% if item.limite_normal is not None or item.limite_reduzido is not None %} m³{% endif %}</td>
+                                            {% endif %}
+                                        {% endif %}
+                                        <td class="text-center">{% if item.n %}<span class="badge badge-soft-info">{{ item.n }}</span>{% else %}<span class="text-muted">0</span>{% endif %}</td>
+                                        <td class="text-center">{% if item.ativo %}<span class="badge badge-soft-success">Ativo</span>{% else %}<span class="badge badge-soft-secondary">Desativado</span>{% endif %}</td>
+                                        <td class="text-end text-nowrap">
+                                            {% if area.chave == 'gas' %}
+                                                <button type="button" title="Editar" aria-label="Editar {{ item.nome }}" class="btn btn-soft-primary btn-icon btn-sm" data-sf-modal="{% url 'unidade_gastos_admin_editar' 'depositos' item.pk %}"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                                <button type="button" title="{% if item.ativo %}Desativar{% else %}Ativar{% endif %}" aria-label="{% if item.ativo %}Desativar{% else %}Ativar{% endif %} {{ item.nome }}" class="btn {% if item.ativo %}btn-soft-warning{% else %}btn-soft-success{% endif %} btn-icon btn-sm" data-sf-modal="{% url 'unidade_gastos_admin_estado' 'depositos' item.pk %}"><i class="ti ti-power" aria-hidden="true"></i></button>
+                                                <button type="button" title="{% if item.n %}Não pode ser apagado (tem movimentos){% else %}Apagar{% endif %}" aria-label="Apagar {{ item.nome }}" class="btn {% if item.n %}btn-light{% else %}btn-soft-danger{% endif %} btn-icon btn-sm" data-sf-modal="{% url 'unidade_gastos_admin_apagar' 'depositos' item.pk %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                            {% else %}
+                                                <button type="button" title="Editar" aria-label="Editar {{ item.nome }}" class="btn btn-soft-primary btn-icon btn-sm" data-sf-modal="{% url 'unidade_gastos_admin_editar' 'contadores' item.pk %}"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                                <button type="button" title="{% if item.ativo %}Desativar{% else %}Ativar{% endif %}" aria-label="{% if item.ativo %}Desativar{% else %}Ativar{% endif %} {{ item.nome }}" class="btn {% if item.ativo %}btn-soft-warning{% else %}btn-soft-success{% endif %} btn-icon btn-sm" data-sf-modal="{% url 'unidade_gastos_admin_estado' 'contadores' item.pk %}"><i class="ti ti-power" aria-hidden="true"></i></button>
+                                                <button type="button" title="{% if item.n %}Não pode ser apagado (tem contagens){% else %}Apagar{% endif %}" aria-label="Apagar {{ item.nome }}" class="btn {% if item.n %}btn-light{% else %}btn-soft-danger{% endif %} btn-icon btn-sm" data-sf-modal="{% url 'unidade_gastos_admin_apagar' 'contadores' item.pk %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr><td colspan="9" class="gm-vazio"><i class="ti {% if area.chave == 'gas' %}ti-gas-station{% else %}ti-gauge{% endif %}" aria-hidden="true"></i>{% if area.chave == 'gas' %}Ainda não há depósitos de gás.{% else %}Ainda não há contadores de {{ area.titulo|lower }}.{% endif %}</td></tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // filtros de estado/mês: aplicar logo ao mudar (pedido GET)
+            const filtros = document.querySelector('[data-gm-filtros]');
+            filtros.querySelectorAll('select[name], input[name="mes"]').forEach(campo => campo.addEventListener('change', () => filtros.submit()));
+            filtros.querySelector('.unidade-campo-pesquisa input').addEventListener('keydown', evento => { if (evento.key === 'Enter') evento.preventDefault(); });
+
+            // mostrar/esconder contadores e depósitos desativados
+            const botao = document.querySelector('[data-gm-ver-desativados]');
+            if (botao) botao.addEventListener('click', () => {
+                const mostrar = botao.getAttribute('aria-pressed') !== 'true';
+                botao.setAttribute('aria-pressed', String(mostrar));
+                botao.querySelector('i').className = (mostrar ? 'ti ti-eye-off' : 'ti ti-eye') + ' me-1';
+                botao.lastChild.textContent = (mostrar ? 'Esconder desativados' : 'Ver desativados') + ` ({{ n_desativados|default:0 }})`;
+                document.querySelectorAll('[data-gm-desativado]').forEach(linha => linha.classList.toggle('d-none', !mostrar));
+            });
+        });
+    </script>
+    {% include 'unidade/passar/gastos_mensais/_scripts.html' %}
+{% endblock content %}

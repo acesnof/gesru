@@ -2,6 +2,10 @@ from django.contrib import admin
 from .models import *
 
 admin.site.register(GastosMensaisImpressao)
+admin.site.register(GastosContador)
+admin.site.register(GastosContagem)
+admin.site.register(GastosGasDeposito)
+admin.site.register(GastosGasMovimento)
 
 admin.site.register(NumeracaoCamas)
 admin.site.register(AtribuicaoAlojamento)

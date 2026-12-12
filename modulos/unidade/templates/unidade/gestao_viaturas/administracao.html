@@ -1,0 +1,228 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+
+{% block content %}
+    {% include 'unidade/gestao_viaturas/_estilos.html' %}
+    <style>
+        .gv-tabela tr.gv-cat-linha > td { background: var(--ins-tertiary-bg); font-weight: 600; }
+        .gv-tabela tr.gv-sub-linha > td:nth-child(2) { padding-left: 1.75rem; }
+        .gv-parques { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 1rem; }
+        .gv-parque { display: flex; flex-direction: column; border: 1px solid var(--ins-border-color); border-radius: var(--ins-border-radius, .375rem);
+            background: var(--ins-secondary-bg); overflow: hidden; transition: box-shadow .15s, border-color .15s; }
+        .gv-parque:hover { border-color: rgba(var(--ins-primary-rgb), .5); box-shadow: 0 6px 18px rgba(47, 64, 80, .08); }
+        .gv-parque-planta { position: relative; display: flex; align-items: center; justify-content: center; height: 160px;
+            background: var(--ins-tertiary-bg); color: var(--ins-secondary-color); border-bottom: 1px solid var(--ins-border-color); }
+        .gv-parque-planta img { width: 100%; height: 100%; object-fit: cover; }
+        .gv-parque-planta .gv-sem-planta { text-align: center; font-size: .78rem; }
+        .gv-parque-planta .gv-sem-planta i { display: block; font-size: 2rem; opacity: .5; }
+        .gv-parque-planta .badge { position: absolute; top: .6rem; left: .6rem; font-size: .75rem; box-shadow: 0 2px 6px rgba(0, 0, 0, .15); }
+        .gv-parque-corpo { padding: .9rem 1rem; flex: 1 1 auto; font-size: .8rem; }
+        .gv-parque-corpo dt { font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ins-secondary-color); font-weight: 600; }
+        .gv-parque-corpo dd { margin-bottom: .6rem; }
+        .gv-pessoal { list-style: none; padding: 0; margin: 0; max-height: 7.5rem; overflow-y: auto; }
+        .gv-pessoal li { padding: .15rem 0; border-bottom: 1px dashed var(--ins-border-color); }
+        .gv-pessoal li:last-child { border-bottom: 0; }
+        .gv-parque-rodape { display: flex; align-items: center; gap: .4rem; padding: .6rem 1rem; border-top: 1px solid var(--ins-border-color); background: var(--ins-tertiary-bg); }
+    </style>
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
+        {% include 'gestao/em/seclog/logistica/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">GESTÃO VIATURAS</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção Logística</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/seclog/logistica/">Logística</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'unidade_gestao_viaturas' %}">Gestão Viaturas</a></li>
+                    <li class="breadcrumb-item active"><strong>Administração</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Administração</h2>
+                            <small class="text-muted">Categorias e subcategorias das viaturas e parques auto da Unidade</small>
+                        </div>
+                        <a href="{% url 'unidade_gestao_viaturas' %}" class="btn btn-light btn-sm"><i class="ti ti-car me-1" aria-hidden="true"></i>Viaturas</a>
+                    </div>
+                    <div class="card-body pb-0">
+                        <ul class="nav nav-tabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="gv-tab-categorias" data-bs-toggle="tab" data-bs-target="#categorias" type="button" role="tab" aria-controls="categorias" aria-selected="true">
+                                    <i class="ti ti-category me-1" aria-hidden="true"></i>Categorias <span class="badge badge-soft-secondary ms-1">{{ categorias|length }} / {{ n_subcategorias }}</span>
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="gv-tab-parques" data-bs-toggle="tab" data-bs-target="#parques" type="button" role="tab" aria-controls="parques" aria-selected="false">
+                                    <i class="ti ti-parking me-1" aria-hidden="true"></i>Parques Auto <span class="badge badge-soft-secondary ms-1">{{ parques|length }}</span>
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="tab-content">
+                        {# ---------------------------------------------------- categorias #}
+                        <div class="tab-pane fade show active" id="categorias" role="tabpanel" aria-labelledby="gv-tab-categorias" tabindex="0">
+                            <div class="card-body py-3">
+                                <div class="gv-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2" data-gv-pesquisa="#gv-tabela-categorias">
+                                    {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_placeholder='Pesquisar categoria ou subcategoria...' only %}
+                                    <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" data-gv-limpar><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                                    <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status" data-gv-contador></span>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                        <button type="button" class="btn btn-primary btn-sm" data-sf-modal="{% url 'unidade_gestao_viaturas_categoria_adicionar' %}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar categoria</button>
+                                        {% if categorias %}
+                                            <button type="button" class="btn btn-soft-primary btn-sm" data-sf-modal="{% url 'unidade_gestao_viaturas_subcategoria_adicionar' %}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar subcategoria</button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table id="gv-tabela-categorias" class="table table-sm table-hover align-middle mb-0 gv-tabela">
+                                    <thead class="table-light">
+                                    <tr>
+                                        <th class="text-center" style="width: 5rem;">Ordem</th>
+                                        <th>Categoria / Subcategoria</th>
+                                        <th class="text-center" style="width: 9rem;">Viaturas</th>
+                                        <th class="text-end" style="width: 1%;">Ações</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for categoria in categorias %}
+                                        <tr class="gv-cat-linha" data-gv-grupo="{{ categoria.pk }}" data-gv-cabecalho>
+                                            <td class="text-center text-muted">{{ categoria.ordem }}</td>
+                                            <td><i class="ti ti-folder me-1 text-primary" aria-hidden="true"></i>{{ categoria.nome }}</td>
+                                            <td class="text-center">{% if categoria.n_viaturas %}<span class="badge badge-soft-success">{{ categoria.n_viaturas }}</span>{% else %}<span class="text-muted">0</span>{% endif %}</td>
+                                            <td class="text-end text-nowrap">
+                                                <button type="button" title="Adicionar subcategoria" aria-label="Adicionar subcategoria a {{ categoria.nome }}" class="btn btn-soft-success btn-icon btn-sm" data-sf-modal="{% url 'unidade_gestao_viaturas_subcategoria_adicionar' %}?categoria={{ categoria.pk }}"><i class="ti ti-plus" aria-hidden="true"></i></button>
+                                                <button type="button" title="Editar" aria-label="Editar categoria {{ categoria.nome }}" class="btn btn-soft-primary btn-icon btn-sm" data-sf-modal="{% url 'unidade_gestao_viaturas_categoria_editar' categoria.pk %}"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                                <button type="button" title="{% if categoria.subcategorias.all %}Não pode ser apagada (tem subcategorias){% else %}Apagar{% endif %}" aria-label="Apagar categoria {{ categoria.nome }}" class="btn {% if categoria.subcategorias.all %}btn-light{% else %}btn-soft-danger{% endif %} btn-icon btn-sm" data-sf-modal="{% url 'unidade_gestao_viaturas_categoria_apagar' categoria.pk %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                            </td>
+                                        </tr>
+                                        {% for sub in categoria.subcategorias.all %}
+                                            <tr class="gv-sub-linha" data-gv-grupo="{{ categoria.pk }}" data-gv-linha-pesquisa data-gv-texto-extra="{{ categoria.nome }}">
+                                                <td class="text-center text-muted">{{ sub.ordem }}</td>
+                                                <td><i class="ti ti-corner-down-right me-1 text-muted" aria-hidden="true"></i>{{ sub.nome }}</td>
+                                                <td class="text-center">{% if sub.n_viaturas %}<span class="badge badge-soft-info">{{ sub.n_viaturas }}</span>{% else %}<span class="text-muted">0</span>{% endif %}</td>
+                                                <td class="text-end text-nowrap">
+                                                    <button type="button" title="Editar" aria-label="Editar subcategoria {{ sub.nome }}" class="btn btn-soft-primary btn-icon btn-sm" data-sf-modal="{% url 'unidade_gestao_viaturas_subcategoria_editar' sub.pk %}"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                                    <button type="button" title="{% if sub.n_viaturas %}Não pode ser apagada (tem viaturas){% else %}Apagar{% endif %}" aria-label="Apagar subcategoria {{ sub.nome }}" class="btn {% if sub.n_viaturas %}btn-light{% else %}btn-soft-danger{% endif %} btn-icon btn-sm" data-sf-modal="{% url 'unidade_gestao_viaturas_subcategoria_apagar' sub.pk %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                                </td>
+                                            </tr>
+                                        {% empty %}
+                                            <tr class="gv-sub-linha" data-gv-grupo="{{ categoria.pk }}"><td></td><td colspan="3" class="text-muted small fst-italic">Sem subcategorias.</td></tr>
+                                        {% endfor %}
+                                    {% empty %}
+                                        <tr><td colspan="4" class="gv-vazio"><i class="ti ti-category" aria-hidden="true"></i>Ainda não há categorias. Comece por adicionar uma (ex.: Tácticas).</td></tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {# ---------------------------------------------------- parques auto #}
+                        <div class="tab-pane fade" id="parques" role="tabpanel" aria-labelledby="gv-tab-parques" tabindex="0">
+                            <div class="card-body py-3">
+                                <div class="gv-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3" data-gv-pesquisa="#gv-lista-parques">
+                                    {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_placeholder='Pesquisar parque, chefe ou pessoal...' only %}
+                                    <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" data-gv-limpar><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                                    <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status" data-gv-contador></span>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                        <button type="button" class="btn btn-primary btn-sm" data-sf-modal="{% url 'unidade_gestao_viaturas_parque_adicionar' %}" data-sf-modal-tamanho="xl"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar parque auto</button>
+                                    </div>
+                                </div>
+
+                                <div id="gv-lista-parques" class="gv-parques">
+                                    {% for parque in parques %}
+                                        <article class="gv-parque" data-gv-linha-pesquisa>
+                                            <div class="gv-parque-planta">
+                                                {% if parque.planta %}
+                                                    <a href="{{ parque.planta.url }}" target="_blank" rel="noopener" class="d-block w-100 h-100" title="Abrir planta"><img src="{{ parque.planta.url }}" alt="Planta do {{ parque.nome }}" loading="lazy"></a>
+                                                {% else %}
+                                                    <div class="gv-sem-planta"><i class="ti ti-map-off" aria-hidden="true"></i>Sem planta</div>
+                                                {% endif %}
+                                                <span class="badge bg-primary">{{ parque.abreviatura }}</span>
+                                            </div>
+                                            <div class="gv-parque-corpo">
+                                                <h3 class="h6 fw-bold mb-3">{{ parque.nome }}</h3>
+                                                <dl class="mb-0">
+                                                    <dt>Chefe</dt>
+                                                    <dd>{% if parque.chefe %}<i class="ti ti-user-star me-1 text-primary" aria-hidden="true"></i>{{ parque.chefe.identificacao_ordem_servico }}{% else %}<span class="text-muted">Não definido</span>{% endif %}</dd>
+                                                    <dt>Pessoal <span class="badge badge-soft-secondary ms-1">{{ parque.pessoal.all|length }}</span></dt>
+                                                    <dd class="mb-0">
+                                                        {% if parque.pessoal.all %}
+                                                            <ul class="gv-pessoal">{% for pessoa in parque.pessoal.all %}<li>{{ pessoa.identificacao_ordem_servico }}</li>{% endfor %}</ul>
+                                                        {% else %}<span class="text-muted">Sem pessoal atribuído</span>{% endif %}
+                                                    </dd>
+                                                </dl>
+                                            </div>
+                                            <div class="gv-parque-rodape">
+                                                <span class="badge badge-soft-success me-auto"><i class="ti ti-car me-1" aria-hidden="true"></i>{{ parque.n_viaturas }} viatura{{ parque.n_viaturas|pluralize }}</span>
+                                                <button type="button" title="Editar" aria-label="Editar parque {{ parque.nome }}" class="btn btn-soft-primary btn-icon btn-sm" data-sf-modal="{% url 'unidade_gestao_viaturas_parque_editar' parque.pk %}" data-sf-modal-tamanho="xl"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                                <button type="button" title="Apagar" aria-label="Apagar parque {{ parque.nome }}" class="btn btn-soft-danger btn-icon btn-sm" data-sf-modal="{% url 'unidade_gestao_viaturas_parque_apagar' parque.pk %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                            </div>
+                                        </article>
+                                    {% empty %}
+                                        <div class="gv-vazio border rounded" style="grid-column: 1 / -1;"><i class="ti ti-parking" aria-hidden="true"></i>Ainda não há parques auto.</div>
+                                    {% endfor %}
+                                </div>
+                                <div class="gv-vazio d-none" data-gv-sem-resultados><i class="ti ti-search-off" aria-hidden="true"></i>Nenhum parque corresponde à pesquisa.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const normalizar = texto => (texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+            // pesquisa de cada separador: categorias (mantém o cabeçalho da categoria das subcategorias encontradas) e parques
+            document.querySelectorAll('[data-gv-pesquisa]').forEach(barra => {
+                const alvo = document.querySelector(barra.dataset.gvPesquisa);
+                const campo = barra.querySelector('input[type="text"]');
+                const contador = barra.querySelector('[data-gv-contador]');
+                const semResultados = barra.closest('.tab-pane').querySelector('[data-gv-sem-resultados]');
+                const itens = [...alvo.querySelectorAll('[data-gv-linha-pesquisa]')];
+                const cabecalhos = [...alvo.querySelectorAll('[data-gv-cabecalho]')];
+
+                function aplicar() {
+                    const termo = normalizar(campo.value.trim());
+                    const gruposVisiveis = new Set();
+                    let total = 0;
+                    for (const item of itens) {
+                        const mostrar = !termo || normalizar(item.textContent + ' ' + (item.dataset.gvTextoExtra || '')).includes(termo);
+                        item.hidden = !mostrar;
+                        if (mostrar) { total += 1; gruposVisiveis.add(item.dataset.gvGrupo); }
+                    }
+                    for (const cabecalho of cabecalhos) {
+                        const grupo = cabecalho.dataset.gvGrupo;
+                        const proprio = !termo || normalizar(cabecalho.textContent).includes(termo);
+                        cabecalho.hidden = !(proprio || gruposVisiveis.has(grupo));
+                        // linhas «Sem subcategorias» seguem a categoria
+                        alvo.querySelectorAll(`tr.gv-sub-linha[data-gv-grupo="${grupo}"]:not([data-gv-linha-pesquisa])`).forEach(l => { l.hidden = cabecalho.hidden || !!termo; });
+                    }
+                    if (contador) contador.textContent = total + (total === 1 ? ' registo' : ' registos');
+                    if (semResultados) semResultados.classList.toggle('d-none', !(termo && itens.length && !total));
+                }
+                campo.addEventListener('input', aplicar);
+                barra.querySelector('[data-gv-limpar]').addEventListener('click', () => { campo.value = ''; aplicar(); campo.focus(); });
+                aplicar();
+            });
+
+            // separador ativo no endereço (#parques), para voltar ao mesmo depois de gravar (a página recarrega)
+            const separador = document.querySelector(`[data-bs-target="${location.hash}"]`);
+            if (location.hash && separador) bootstrap.Tab.getOrCreateInstance(separador).show();
+            document.querySelectorAll('[data-bs-toggle="tab"]').forEach(botao => botao.addEventListener('shown.bs.tab', () => {
+                history.replaceState(null, '', botao.dataset.bsTarget);
+            }));
+        });
+    </script>
+    {% include 'unidade/gestao_viaturas/_scripts.html' %}
+{% endblock content %}

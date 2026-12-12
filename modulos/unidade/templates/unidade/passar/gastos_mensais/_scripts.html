@@ -1,0 +1,58 @@
+{% load static %}
+<script>
+    // Comportamentos dos modais de Gastos Mensais (o conteúdo chega por AJAX: eventos delegados no documento).
+    (function () {
+        if (window.GastosMensais) return;
+        window.GastosMensais = true;
+
+        // Horas das contagens diárias (contadores): acrescentar/remover caixas de hora
+        document.addEventListener('click', evento => {
+            const adicionar = evento.target.closest('[data-gm-hora-adicionar]');
+            if (adicionar) {
+                const grupo = adicionar.closest('[data-gm-horas]');
+                const modelo = grupo.querySelector('[data-gm-hora]');
+                const nova = modelo.cloneNode(true);
+                nova.querySelector('input').value = '';
+                grupo.insertBefore(nova, adicionar);
+                nova.querySelector('input').focus();
+                return;
+            }
+            const remover = evento.target.closest('[data-gm-hora-remover]');
+            if (remover) {
+                const grupo = remover.closest('[data-gm-horas]');
+                const caixas = grupo.querySelectorAll('[data-gm-hora]');
+                if (caixas.length > 1) remover.closest('[data-gm-hora]').remove();
+                else caixas[0].querySelector('input').value = '';
+            }
+        });
+
+        // Gás: existência sugerida = última existência ± valor (só enquanto o campo não for escrito à mão)
+        const numero = texto => {
+            const valor = parseFloat(String(texto || '').replace(/\s/g, '').replace(',', '.'));
+            return Number.isFinite(valor) ? valor : null;
+        };
+        function sugerirExistencia(linha) {
+            const tabela = linha.closest('[data-gm-gas-base]');
+            const base = numero(tabela && tabela.dataset.gmGasBase);
+            const tipo = linha.querySelector('[data-gm-gas-tipo]').value;
+            const valor = numero(linha.querySelector('[data-gm-gas-valor]').value);
+            const existencia = linha.querySelector('[data-gm-gas-existencia]');
+            if (existencia.value && !existencia.dataset.gmAuto) return;
+            if (base === null || valor === null || !tipo) { if (existencia.dataset.gmAuto) existencia.value = ''; return; }
+            const resultado = tipo === 'ENTRADA' ? base + valor : base - valor;
+            existencia.value = String(Math.round(resultado * 100) / 100);
+            existencia.dataset.gmAuto = '1';
+        }
+        document.addEventListener('input', evento => {
+            const campo = evento.target;
+            if (!campo.closest || !campo.closest('form[data-gm-gas]')) return;
+            if (campo.matches('[data-gm-gas-existencia]')) { delete campo.dataset.gmAuto; return; }
+            if (campo.matches('[data-gm-gas-valor]')) sugerirExistencia(campo.closest('[data-gm-gas-linha]'));
+        });
+        document.addEventListener('change', evento => {
+            const campo = evento.target;
+            if (campo.matches && campo.matches('form[data-gm-gas] [data-gm-gas-tipo]')) sugerirExistencia(campo.closest('[data-gm-gas-linha]'));
+        });
+    })();
+</script>
+<script src="{% static 'gestao/js/secform.js' %}?v=4" defer></script>

@@ -1180,3 +1180,323 @@ class PASSARExpedienteForm(forms.ModelForm):
             raise ValidationError('A data/hora de fim não pode ser anterior à data/hora de início.')
 
         return cleaned_data
+
+
+# Gestão de Viaturas
+
+
+def viaturas_pessoas_ativas(incluir=()):
+    """Pessoas vinculadas ativas e com subunidade (mais as já escolhidas, para não as perder ao editar)."""
+    filtro = Q(
+        conta_administrativa=False,
+        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual='Ativo',
+        user__pessoa_vinculada_colocacao__subunidade__isnull=False,
+    )
+    incluir = [pk for pk in incluir if pk]
+    if incluir:
+        filtro |= Q(pk__in=incluir)
+    return (
+        PessoaVinculada.objects.filter(filtro)
+        .select_related(
+            'user',
+            'user__pessoa_vinculada_identificacao__situacao_geral',
+            'user__pessoa_vinculada_identificacao__posto_categoria_civil',
+            'user__pessoa_vinculada_identificacao__forma_prestacao_servico',
+            'user__pessoa_vinculada_colocacao__subunidade',
+            'user__pessoa_vinculada_carreira_qualificacao__arma_servico',
+        )
+        .distinct()
+        .order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
+    )
+
+
+def _label_pessoa_viaturas(pessoa):
+    return pessoa.identificacao_ordem_servico()
+
+
+class ViaturaImagemInput(forms.ClearableFileInput):
+    """Campo de imagem com pré-visualização da imagem atual e opção de a remover."""
+    template_name = 'unidade/gestao_viaturas/modals/_campo_imagem.html'
+
+
+class ViaturaCategoriaForm(forms.ModelForm):
+    class Meta:
+        model = ViaturaCategoria
+        fields = ['nome', 'ordem']
+        widgets = {
+            'nome': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off', 'placeholder': 'Ex.: Tácticas'}),
+            'ordem': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
+        }
+
+
+class ViaturaSubcategoriaForm(forms.ModelForm):
+    class Meta:
+        model = ViaturaSubcategoria
+        fields = ['categoria', 'nome', 'ordem']
+        widgets = {
+            'categoria': forms.Select(attrs={'class': 'form-select'}),
+            'nome': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off', 'placeholder': 'Ex.: Tácticas Médias'}),
+            'ordem': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
+        }
+
+    def validate_unique(self):
+        # a restrição única (categoria, nome) aparece como erro do campo «Subcategoria»
+        try:
+            self.instance.validate_unique(exclude=self._get_validation_exclusions())
+            self.instance.validate_constraints(exclude=self._get_validation_exclusions())
+        except ValidationError:
+            self.add_error('nome', 'Já existe esta subcategoria nesta categoria.')
+
+
+class ViaturaParqueAutoForm(forms.ModelForm):
+    class Meta:
+        model = ViaturaParqueAuto
+        fields = ['nome', 'abreviatura', 'chefe', 'pessoal', 'planta']
+        widgets = {
+            'nome': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off', 'placeholder': 'Ex.: Parque Auto da CCS'}),
+            'abreviatura': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off', 'placeholder': 'Ex.: PA CCS'}),
+            'chefe': forms.Select(attrs={'class': 'form-select js-pesquisa'}),
+            'pessoal': forms.SelectMultiple(attrs={'class': 'form-select js-pesquisa'}),
+            'planta': ViaturaImagemInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        atuais = []
+        if self.instance.pk:
+            atuais = [self.instance.chefe_id, *self.instance.pessoal.values_list('pk', flat=True)]
+        pessoas = viaturas_pessoas_ativas(atuais)
+        for nome in ('chefe', 'pessoal'):
+            self.fields[nome].queryset = pessoas
+            self.fields[nome].label_from_instance = _label_pessoa_viaturas
+        self.fields['chefe'].empty_label = ''
+        self.fields['pessoal'].help_text = 'Pessoas ativas e com subunidade que trabalham neste parque.'
+
+    def clean(self):
+        dados = super().clean()
+        chefe, pessoal = dados.get('chefe'), dados.get('pessoal')
+        if chefe and pessoal is not None:
+            # o chefe já está no parque: não o repetir no pessoal
+            dados['pessoal'] = pessoal.exclude(pk=chefe.pk)
+        return dados
+
+
+class ViaturaSubcategoriaChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return obj.nome
+
+
+class ViaturaForm(forms.ModelForm):
+    subcategoria = ViaturaSubcategoriaChoiceField(
+        queryset=ViaturaSubcategoria.objects.select_related('categoria'),
+        label='Categoria / Subcategoria',
+        widget=forms.Select(attrs={'class': 'form-select js-pesquisa'}),
+    )
+
+    class Meta:
+        model = Viatura
+        fields = ['subcategoria', 'atribuicao', 'nna', 'matricula', 'nomenclatura', 'marca', 'modelo',
+                  'combustivel', 'lugares', 'parque', 'foto', 'observacoes']
+        widgets = {
+            'atribuicao': forms.Select(attrs={'class': 'form-select'}),
+            'nna': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off', 'placeholder': 'Ex.: 2320MD0223834'}),
+            'matricula': forms.TextInput(attrs={'class': 'form-control text-uppercase', 'autocomplete': 'off', 'placeholder': 'Ex.: MX-17-48'}),
+            'nomenclatura': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
+            'marca': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off', 'placeholder': 'Ex.: Toyota'}),
+            'modelo': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off', 'placeholder': 'Ex.: Land Cruiser HZJ78L'}),
+            'combustivel': forms.Select(attrs={'class': 'form-select'}),
+            'lugares': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'max': 99}),
+            'parque': forms.Select(attrs={'class': 'form-select'}),
+            'foto': ViaturaImagemInput(attrs={'class': 'form-control', 'accept': 'image/*'}),
+            'observacoes': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # subcategorias agrupadas pela categoria (optgroup)
+        grupos = {}
+        for sub in self.fields['subcategoria'].queryset:
+            grupos.setdefault(sub.categoria.nome, []).append((sub.pk, sub.nome))
+        self.fields['subcategoria'].choices = [('', '')] + list(grupos.items())
+        self.fields['atribuicao'].choices = [('', '—')] + list(Viatura.ATRIBUICOES)
+        self.fields['combustivel'].choices = [('', '—')] + list(Viatura.COMBUSTIVEIS)
+        self.fields['parque'].empty_label = 'Sem parque atribuído'
+
+    def clean_matricula(self):
+        matricula = (self.cleaned_data.get('matricula') or '').strip().upper()
+        if Viatura.objects.filter(matricula__iexact=matricula).exclude(pk=self.instance.pk).exists():
+            raise ValidationError('Já existe uma viatura com esta matrícula.')
+        return matricula
+
+
+# Gastos Mensais (contagens)
+
+
+import calendar as _calendar_gastos
+from datetime import date
+import re as _re_gastos
+from decimal import Decimal as _DecimalGastos
+
+from django.core.exceptions import ValidationError
+
+from modulos.unidade.models import GastosContador, GastosContagem, GastosGasDeposito, GastosGasMovimento, GastosMensaisImpressao
+
+_GASTOS_HORA = _re_gastos.compile(r'^([01]\d|2[0-3]):[0-5]\d$')
+
+
+class _GastosVerificarMixin(forms.Form):
+    """Caixa «Marcar como verificado» nos formulários de edição da Secção Logística."""
+    verificar = forms.BooleanField(required=False, label='Marcar como verificado (SecLog)',
+                                   widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}))
+
+
+class GastosImpressaoForm(forms.ModelForm):
+    mes = forms.CharField(label='Mês', widget=forms.TextInput(attrs={'type': 'month', 'class': 'form-control'}))
+
+    class Meta:
+        model = GastosMensaisImpressao
+        fields = ['pb', 'cores']
+        widgets = {
+            'pb': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'placeholder': 'N.º de impressões a preto/branco'}),
+            'cores': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'placeholder': 'N.º de impressões a cores'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['pb'].required = True
+        self.fields['cores'].required = True
+        if self.instance.pk and self.instance.data and not self.is_bound:
+            self.initial['mes'] = self.instance.data.strftime('%Y-%m')
+        self.order_fields(['mes', 'pb', 'cores'])
+
+    def clean_mes(self):
+        valor = (self.cleaned_data.get('mes') or '').strip()
+        if not _re_gastos.match(r'^\d{4}-(0[1-9]|1[0-2])$', valor):
+            raise ValidationError('Indique o mês (ano e mês).')
+        ano, mes = map(int, valor.split('-'))
+        data = date(ano, mes, _calendar_gastos.monthrange(ano, mes)[1])  # guardado no último dia do mês
+        if GastosMensaisImpressao.objects.filter(data__year=ano, data__month=mes).exclude(pk=self.instance.pk).exists():
+            raise ValidationError('Já existe um registo de impressões para este mês.')
+        return data
+
+    def save(self, commit=True):
+        self.instance.data = self.cleaned_data['mes']
+        return super().save(commit)
+
+
+class GastosImpressaoSecLogForm(_GastosVerificarMixin, GastosImpressaoForm):
+    pass
+
+
+class GastosHorasField(forms.CharField):
+    """Horas das contagens diárias: várias caixas <input type="time"> com o mesmo nome (ver _campo_horas.html)."""
+
+    def to_python(self, value):
+        return value
+
+    def clean(self, value):
+        horas = sorted({h.strip()[:5] for h in (value or []) if h and h.strip()})
+        if not horas:
+            raise ValidationError('Indique pelo menos uma hora de contagem.')
+        invalidas = [h for h in horas if not _GASTOS_HORA.match(h)]
+        if invalidas:
+            raise ValidationError('Hora inválida: {}.'.format(', '.join(invalidas)))
+        return horas
+
+
+class GastosHorasWidget(forms.Widget):
+    template_name = 'unidade/passar/gastos_mensais/modals/_campo_horas.html'
+
+    def value_from_datadict(self, data, files, name):
+        return data.getlist(name)
+
+    def format_value(self, value):
+        return list(value or [])
+
+    def get_context(self, name, value, attrs):
+        contexto = super().get_context(name, value, attrs)
+        contexto['widget']['horas'] = list(value or []) or ['08:00']
+        return contexto
+
+
+class GastosContadorForm(forms.ModelForm):
+    horas = GastosHorasField(label='Contagens por dia (horas)', widget=GastosHorasWidget,
+                             help_text='Uma caixa por cada contagem diária. Ex.: 08:00 e 20:00 para duas contagens por dia.')
+
+    class Meta:
+        model = GastosContador
+        fields = ['nome', 'numero', 'localizacao', 'ordem', 'horas', 'limite_normal', 'limite_reduzido', 'observacoes']
+        widgets = {
+            'nome': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off', 'placeholder': 'Ex.: Contador geral'}),
+            'numero': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
+            'localizacao': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off', 'placeholder': 'Ex.: Junto à Porta de Armas'}),
+            'ordem': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
+            'limite_normal': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01', 'placeholder': 'm³'}),
+            'limite_reduzido': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01', 'placeholder': 'm³'}),
+            'observacoes': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.tipo != GastosContador.AGUA:  # os limites/alertas só se aplicam à água
+            del self.fields['limite_normal']
+            del self.fields['limite_reduzido']
+        else:
+            self.fields['limite_normal'].label += ' (m³)'
+            self.fields['limite_reduzido'].label += ' (m³)'
+
+    def clean(self):
+        dados = super().clean()
+        for campo in ('limite_normal', 'limite_reduzido'):
+            if dados.get(campo) is not None and dados[campo] < 0:
+                self.add_error(campo, 'O limite não pode ser negativo.')
+        return dados
+
+
+class GastosGasDepositoForm(forms.ModelForm):
+    class Meta:
+        model = GastosGasDeposito
+        fields = ['nome', 'localizacao', 'capacidade', 'ordem', 'observacoes']
+        widgets = {
+            'nome': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off', 'placeholder': 'Ex.: Depósito da Messe'}),
+            'localizacao': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
+            'capacidade': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01'}),
+            'ordem': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
+            'observacoes': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
+        }
+
+
+class GastosContagemSecLogForm(_GastosVerificarMixin, forms.ModelForm):
+    class Meta:
+        model = GastosContagem
+        fields = ['leitura', 'observacoes']
+        widgets = {
+            'leitura': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01'}),
+            'observacoes': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
+        }
+
+    def clean_leitura(self):
+        leitura = self.cleaned_data['leitura']
+        if leitura is not None and leitura < 0:
+            raise ValidationError('A leitura não pode ser negativa.')
+        return leitura
+
+
+class GastosGasMovimentoSecLogForm(_GastosVerificarMixin, forms.ModelForm):
+    class Meta:
+        model = GastosGasMovimento
+        fields = ['tipo', 'documento', 'valor', 'existencia', 'observacoes']
+        widgets = {
+            'tipo': forms.Select(attrs={'class': 'form-select'}),
+            'documento': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
+            'valor': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01'}),
+            'existencia': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01'}),
+            'observacoes': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
+        }
+
+    def clean(self):
+        dados = super().clean()
+        for campo in ('valor', 'existencia'):
+            if dados.get(campo) is not None and dados[campo] < _DecimalGastos('0'):
+                self.add_error(campo, 'O valor não pode ser negativo.')
+        return dados

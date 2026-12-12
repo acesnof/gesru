@@ -1,0 +1,288 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+
+{% block content %}
+    {% include 'unidade/gestao_viaturas/_estilos.html' %}
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
+        {% include 'gestao/em/seclog/logistica/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">GESTÃO VIATURAS</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Estado Maior</li>
+                    <li class="breadcrumb-item">Secção Logística</li>
+                    <li class="breadcrumb-item"><a href="/gestao/em/seclog/logistica/">Logística</a></li>
+                    <li class="breadcrumb-item active"><strong>Gestão Viaturas</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                <div class="gv-resumo" role="group" aria-label="Resumo do parque auto">
+                    <button type="button" class="gv-tile" data-gv-atalho="" aria-pressed="false">
+                        <span class="gv-icone bg-primary-subtle text-primary"><i class="ti ti-car" aria-hidden="true"></i></span>
+                        <span><span class="gv-num d-block">{{ totais.total }}</span><span class="gv-lbl">Viaturas</span></span>
+                    </button>
+                    <button type="button" class="gv-tile" data-gv-atalho="atribuicao:ECOSF" aria-pressed="false">
+                        <span class="gv-icone bg-success-subtle text-success"><i class="ti ti-shield-check" aria-hidden="true"></i></span>
+                        <span><span class="gv-num d-block">{{ totais.ecosf }}</span><span class="gv-lbl">ECOSF</span></span>
+                    </button>
+                    <button type="button" class="gv-tile" data-gv-atalho="atribuicao:CF" aria-pressed="false">
+                        <span class="gv-icone bg-info-subtle text-info"><i class="ti ti-building" aria-hidden="true"></i></span>
+                        <span><span class="gv-num d-block">{{ totais.cf }}</span><span class="gv-lbl">Componente Fixa (CF)</span></span>
+                    </button>
+                    <button type="button" class="gv-tile" data-gv-atalho="parque:0" aria-pressed="false">
+                        <span class="gv-icone bg-warning-subtle text-warning"><i class="ti ti-parking-off" aria-hidden="true"></i></span>
+                        <span><span class="gv-num d-block">{{ totais.sem_parque }}</span><span class="gv-lbl">Sem parque atribuído</span></span>
+                    </button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <h2 class="card-title h5 mb-0 me-auto">Viaturas da Unidade</h2>
+                    </div>
+                    <div class="card-body py-3">
+                        <div class="gv-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='gv-pesquisa' pesquisa_placeholder='Matrícula, NNA, nomenclatura, marca...' only %}
+                            <label class="visually-hidden" for="gv-filtro-categoria">Categoria</label>
+                            <select id="gv-filtro-categoria" class="form-select form-select-sm" data-gv-filtro="categoria">
+                                <option value="">Todas as categorias</option>
+                                {% for categoria in categorias %}<option value="{{ categoria.pk }}">{{ categoria.nome }}</option>{% endfor %}
+                            </select>
+                            <label class="visually-hidden" for="gv-filtro-atribuicao">Atribuição</label>
+                            <select id="gv-filtro-atribuicao" class="form-select form-select-sm" data-gv-filtro="atribuicao">
+                                <option value="">ECOSF e CF</option>
+                                <option value="ECOSF">ECOSF</option>
+                                <option value="CF">CF</option>
+                                <option value="-">Sem atribuição</option>
+                            </select>
+                            <label class="visually-hidden" for="gv-filtro-parque">Parque Auto</label>
+                            <select id="gv-filtro-parque" class="form-select form-select-sm" data-gv-filtro="parque">
+                                <option value="">Todos os parques</option>
+                                {% for parque in parques %}<option value="{{ parque.pk }}">{{ parque.abreviatura }}</option>{% endfor %}
+                                <option value="0">Sem parque</option>
+                            </select>
+                            <button type="button" id="gv-limpar" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status"><strong id="gv-contador" class="me-1">0</strong> registos</span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                {% if sem_subcategorias %}
+                                    <a href="{% url 'unidade_gestao_viaturas_administracao' %}" class="btn btn-primary btn-sm" title="Crie primeiro as categorias e subcategorias"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar viatura</a>
+                                {% else %}
+                                    <button type="button" class="btn btn-primary btn-sm" data-sf-modal="{% url 'unidade_gestao_viaturas_adicionar' %}" data-sf-modal-tamanho="xl"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar viatura</button>
+                                {% endif %}
+                                {% if grupos %}
+                                    <button type="button" id="gv-atribuir-massa" class="btn btn-soft-success btn-sm" disabled title="Selecione viaturas na tabela" data-gv-url="{% url 'unidade_gestao_viaturas_atribuir_massa' %}"><i class="ti ti-arrows-exchange me-1" aria-hidden="true"></i>Atribuir em massa <span class="badge bg-success ms-1" id="gv-sel-contador">0</span></button>
+                                {% endif %}
+                                <a href="{% url 'unidade_gestao_viaturas_administracao' %}" class="btn btn-soft-dark btn-sm"><i class="ti ti-settings me-1" aria-hidden="true"></i>Administração</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table id="gv-tabela" class="table table-sm table-hover align-middle mb-0 gv-tabela">
+                            <thead class="table-light">
+                            <tr>
+                                <th class="gv-col-sel"><input type="checkbox" class="form-check-input" id="gv-sel-todas" aria-label="Selecionar todas as viaturas visíveis"></th>
+                                <th style="width: 1%;"><span class="visually-hidden">Foto</span></th>
+                                <th>Matrícula</th>
+                                <th>NNA</th>
+                                <th>Nomenclatura</th>
+                                <th>Marca / Modelo</th>
+                                <th>Combustível</th>
+                                <th class="text-center">Lugares</th>
+                                <th class="text-center">Atribuição</th>
+                                <th>Parque Auto</th>
+                                <th class="text-end" style="width: 1%;">Ações</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for grupo in grupos %}
+                                {% if grupo.nova_categoria %}
+                                    <tr class="gv-grupo-categoria" data-gv-categoria="{{ grupo.categoria.pk }}">
+                                        <th colspan="11"><i class="ti ti-folder me-1" aria-hidden="true"></i>{{ grupo.categoria.nome }}</th>
+                                    </tr>
+                                {% endif %}
+                                <tr class="gv-grupo-sub" data-gv-sub="{{ grupo.subcategoria.pk }}" data-gv-categoria="{{ grupo.categoria.pk }}">
+                                    <th class="gv-col-sel"><input type="checkbox" class="form-check-input" data-gv-sel-grupo="{{ grupo.subcategoria.pk }}" aria-label="Selecionar viaturas de {{ grupo.subcategoria.nome }}"></th>
+                                    <th colspan="10">{{ grupo.subcategoria.nome }} <span class="badge badge-soft-secondary ms-1" data-gv-sub-contador>{{ grupo.viaturas|length }}</span></th>
+                                </tr>
+                                {% for viatura in grupo.viaturas %}
+                                    <tr data-gv-linha data-gv-sub="{{ grupo.subcategoria.pk }}" data-categoria="{{ grupo.categoria.pk }}"
+                                        data-atribuicao="{{ viatura.atribuicao|default:'-' }}" data-parque="{{ viatura.parque_id|default:'0' }}">
+                                        <td class="gv-col-sel"><input type="checkbox" class="form-check-input" value="{{ viatura.pk }}" data-gv-sel aria-label="Selecionar viatura {{ viatura.matricula }}"></td>
+                                        <td>
+                                            {% if viatura.foto %}
+                                                <button type="button" class="gv-foto" data-gv-foto="{{ viatura.foto.url }}" data-gv-foto-titulo="{{ viatura.matricula }} · {{ viatura.nomenclatura }}" title="Ver foto">
+                                                    <img src="{{ viatura.foto.url }}" alt="Foto da viatura {{ viatura.matricula }}" loading="lazy">
+                                                </button>
+                                            {% else %}
+                                                <span class="gv-foto" title="Sem foto"><i class="ti ti-car" aria-hidden="true"></i></span>
+                                            {% endif %}
+                                        </td>
+                                        <td><span class="gv-matricula"><span>{{ viatura.matricula }}</span></span></td>
+                                        <td class="text-nowrap text-muted">{{ viatura.nna|default:'—' }}</td>
+                                        <td class="gv-nomenclatura">
+                                            {{ viatura.nomenclatura }}
+                                            {% if viatura.observacoes %}<div class="text-muted small text-truncate" style="max-width: 28rem;" title="{{ viatura.observacoes }}"><i class="ti ti-message-2 me-1" aria-hidden="true"></i>{{ viatura.observacoes }}</div>{% endif %}
+                                        </td>
+                                        <td>
+                                            {% if viatura.marca or viatura.modelo %}
+                                                <span class="fw-semibold">{{ viatura.marca|default:'' }}</span> <span class="text-muted">{{ viatura.modelo|default:'' }}</span>
+                                            {% else %}<span class="text-muted">—</span>{% endif %}
+                                        </td>
+                                        <td>{% if viatura.combustivel %}<span class="badge badge-soft-dark"><i class="ti {% if viatura.combustivel == 'Elétrico' %}ti-bolt{% elif viatura.combustivel == 'Sem motor' %}ti-circle-off{% else %}ti-gas-station{% endif %} me-1" aria-hidden="true"></i>{{ viatura.combustivel }}</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                                        <td class="text-center">{{ viatura.lugares|default:'—' }}</td>
+                                        <td class="text-center">
+                                            {% if viatura.atribuicao == 'ECOSF' %}<span class="badge badge-soft-success">ECOSF</span>
+                                            {% elif viatura.atribuicao == 'CF' %}<span class="badge badge-soft-info">CF</span>
+                                            {% else %}<span class="text-muted">—</span>{% endif %}
+                                        </td>
+                                        <td>{% if viatura.parque %}<span class="badge badge-soft-primary" title="{{ viatura.parque.nome }}"><i class="ti ti-parking me-1" aria-hidden="true"></i>{{ viatura.parque.abreviatura }}</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                                        <td class="text-end text-nowrap">
+                                            <button type="button" title="Editar" aria-label="Editar viatura {{ viatura.matricula }}" class="btn btn-soft-primary btn-icon btn-sm" data-sf-modal="{% url 'unidade_gestao_viaturas_editar' viatura.pk %}" data-sf-modal-tamanho="xl"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                            <button type="button" title="Apagar" aria-label="Apagar viatura {{ viatura.matricula }}" class="btn btn-soft-danger btn-icon btn-sm" data-sf-modal="{% url 'unidade_gestao_viaturas_apagar' viatura.pk %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            {% empty %}
+                                <tr><td colspan="11" class="gv-vazio"><i class="ti ti-car-off" aria-hidden="true"></i>Ainda não há viaturas registadas.</td></tr>
+                            {% endfor %}
+                            {% if grupos %}
+                                <tr id="gv-sem-resultados" hidden><td colspan="11" class="gv-vazio"><i class="ti ti-search-off" aria-hidden="true"></i>Nenhuma viatura corresponde aos filtros.</td></tr>
+                            {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="gv-foto-modal" tabindex="-1" aria-hidden="true" aria-labelledby="gv-foto-titulo">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title" id="gv-foto-titulo">Foto da viatura</h4>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body"><img src="" alt=""></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabela = document.getElementById('gv-tabela');
+            const pesquisa = document.getElementById('gv-pesquisa');
+            const filtros = [...document.querySelectorAll('[data-gv-filtro]')];
+            const contador = document.getElementById('gv-contador');
+            const semResultados = document.getElementById('gv-sem-resultados');
+            const atalhos = [...document.querySelectorAll('[data-gv-atalho]')];
+            const linhas = [...tabela.querySelectorAll('tr[data-gv-linha]')];
+            const normalizar = texto => (texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+            linhas.forEach(linha => { linha.dataset.texto = normalizar(linha.textContent); });
+
+            function aplicar() {
+                const termo = normalizar(pesquisa.value.trim());
+                const valores = Object.fromEntries(filtros.map(f => [f.dataset.gvFiltro, f.value]));
+                const visiveisPorSub = {};
+                let total = 0;
+                for (const linha of linhas) {
+                    const mostrar = (!termo || linha.dataset.texto.includes(termo))
+                        && Object.entries(valores).every(([chave, valor]) => !valor || linha.dataset[chave] === valor);
+                    linha.hidden = !mostrar;
+                    if (mostrar) {
+                        total += 1;
+                        visiveisPorSub[linha.dataset.gvSub] = (visiveisPorSub[linha.dataset.gvSub] || 0) + 1;
+                    }
+                }
+                // cabeçalhos de subcategoria/categoria só aparecem se tiverem viaturas visíveis
+                const categoriasVisiveis = new Set();
+                tabela.querySelectorAll('tr.gv-grupo-sub').forEach(sub => {
+                    const n = visiveisPorSub[sub.dataset.gvSub] || 0;
+                    sub.hidden = !n;
+                    sub.querySelector('[data-gv-sub-contador]').textContent = n;
+                    if (n) categoriasVisiveis.add(sub.dataset.gvCategoria);
+                });
+                tabela.querySelectorAll('tr.gv-grupo-categoria').forEach(cat => { cat.hidden = !categoriasVisiveis.has(cat.dataset.gvCategoria); });
+                contador.textContent = total;
+                atualizarSelecao();
+                if (semResultados) semResultados.hidden = total > 0 || !linhas.length;
+                // destacar o cartão de resumo correspondente aos filtros atuais
+                const atual = !valores.atribuicao && !valores.parque ? '' : valores.atribuicao && !valores.parque ? 'atribuicao:' + valores.atribuicao : !valores.atribuicao ? 'parque:' + valores.parque : null;
+                atalhos.forEach(a => a.setAttribute('aria-pressed', String(!termo && !valores.categoria && a.dataset.gvAtalho === atual)));
+            }
+
+            pesquisa.addEventListener('input', aplicar);
+            filtros.forEach(f => f.addEventListener('change', aplicar));
+            document.getElementById('gv-limpar').addEventListener('click', () => {
+                pesquisa.value = '';
+                filtros.forEach(f => { f.value = ''; });
+                aplicar();
+                pesquisa.focus();
+            });
+            atalhos.forEach(atalho => atalho.addEventListener('click', () => {
+                pesquisa.value = '';
+                filtros.forEach(f => { f.value = ''; });
+                const [chave, valor] = atalho.dataset.gvAtalho.split(':');
+                if (chave) document.querySelector(`[data-gv-filtro="${chave}"]`).value = valor;
+                aplicar();
+            }));
+
+            // foto em ponto grande
+            const modalFoto = document.getElementById('gv-foto-modal');
+            tabela.addEventListener('click', evento => {
+                const botao = evento.target.closest('[data-gv-foto]');
+                if (!botao) return;
+                const imagem = modalFoto.querySelector('img');
+                imagem.src = botao.dataset.gvFoto;
+                imagem.alt = botao.dataset.gvFotoTitulo;
+                modalFoto.querySelector('.modal-title').textContent = botao.dataset.gvFotoTitulo;
+                bootstrap.Modal.getOrCreateInstance(modalFoto).show();
+            });
+
+            // ---------------- seleção para atribuição em massa ----------------
+            const botaoMassa = document.getElementById('gv-atribuir-massa');
+            const selTodas = document.getElementById('gv-sel-todas');
+            const caixa = linha => linha.querySelector('[data-gv-sel]');
+
+            function marcarEstado(caixaGeral, grupo) {
+                const visiveis = grupo.filter(l => !l.hidden);
+                const marcadas = visiveis.filter(l => caixa(l).checked).length;
+                caixaGeral.checked = !!visiveis.length && marcadas === visiveis.length;
+                caixaGeral.indeterminate = marcadas > 0 && marcadas < visiveis.length;
+            }
+
+            function atualizarSelecao() {
+                if (!botaoMassa) return;
+                // viaturas escondidas pelos filtros deixam de contar como selecionadas
+                linhas.forEach(l => { if (l.hidden) caixa(l).checked = false; l.classList.toggle('table-active', caixa(l).checked); });
+                const n = linhas.filter(l => caixa(l).checked).length;
+                document.getElementById('gv-sel-contador').textContent = n;
+                botaoMassa.disabled = !n;
+                botaoMassa.title = n ? `Atribuir ${n} viatura(s) a um parque` : 'Selecione viaturas na tabela';
+                marcarEstado(selTodas, linhas);
+                tabela.querySelectorAll('[data-gv-sel-grupo]').forEach(c => marcarEstado(c, linhas.filter(l => l.dataset.gvSub === c.dataset.gvSelGrupo)));
+            }
+
+            tabela.addEventListener('change', evento => {
+                const alvo = evento.target;
+                if (alvo === selTodas) linhas.filter(l => !l.hidden).forEach(l => { caixa(l).checked = alvo.checked; });
+                else if (alvo.dataset.gvSelGrupo) linhas.filter(l => !l.hidden && l.dataset.gvSub === alvo.dataset.gvSelGrupo).forEach(l => { caixa(l).checked = alvo.checked; });
+                else if (!alvo.matches('[data-gv-sel]')) return;
+                atualizarSelecao();
+            });
+
+            // abre o modal comum (secform.js) com as viaturas selecionadas
+            botaoMassa?.addEventListener('click', () => {
+                const ids = linhas.filter(l => caixa(l).checked).map(l => caixa(l).value);
+                botaoMassa.dataset.sfModal = botaoMassa.dataset.gvUrl + '?ids=' + ids.join(',');
+            });
+
+            aplicar();
+        });
+    </script>
+    {% include 'unidade/gestao_viaturas/_scripts.html' %}
+{% endblock content %}

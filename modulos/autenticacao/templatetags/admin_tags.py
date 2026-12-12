@@ -49,6 +49,13 @@ def alertas_licencas_anuladas():
 
 
 @register.simple_tag
+def alertas_contagens_consumos():
+    """Contagens dos Gastos Mensais por verificar pela Secção Logística, por área (sininho do cabeçalho)."""
+    from modulos.unidade.v_views.views_unidade_passar_gastos import gastos_contagens_pendentes
+    return gastos_contagens_pendentes()
+
+
+@register.simple_tag
 def pedidos_autorizacao_pendentes(user):
     if not getattr(user, 'is_authenticated', False):
         return 0

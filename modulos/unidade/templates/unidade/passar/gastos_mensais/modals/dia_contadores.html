@@ -1,0 +1,88 @@
+{% load l10n %}
+<form method="post" action="{{ action }}" novalidate>
+    {% csrf_token %}
+    <div class="modal-header">
+        <h4 class="modal-title"><i class="ti {{ area.icone }} me-1" aria-hidden="true"></i>Contagens de {{ area.titulo }} — {{ dia|date:'l, d/m/Y' }}</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body">
+        {% if erros %}
+            <div class="alert alert-danger py-2"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>Corrija os valores assinalados.</div>
+        {% endif %}
+        {% if linhas %}
+            <p class="text-muted small mb-3">Indique a leitura de cada contador ({{ linhas.0.contador.unidade_medida }}) em cada hora de contagem. Para apagar uma contagem sua ainda não verificada, deixe a caixa vazia. As contagens de outras pessoas só podem ser alteradas por quem as registou ou pela Secção Logística.</p>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 gm-tabela">
+                    <thead class="table-light">
+                    <tr>
+                        <th style="min-width: 14rem;">Contador</th>
+                        <th>Contagens do dia</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for linha in linhas %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ linha.contador.nome }}{% if not linha.contador.ativo %} <span class="badge badge-soft-secondary">Desativado</span>{% endif %}</div>
+                                <div class="small text-muted">
+                                    {% if linha.contador.numero %}N.º {{ linha.contador.numero }}{% endif %}{% if linha.contador.numero and linha.contador.localizacao %} · {% endif %}{{ linha.contador.localizacao }}
+                                </div>
+                                {% if linha.anterior %}
+                                    <div class="small text-muted mt-1" title="Última leitura antes deste dia"><i class="ti ti-history me-1" aria-hidden="true"></i>Anterior: <span class="gm-num fw-semibold">{{ linha.anterior.leitura }}</span> ({{ linha.anterior.data|date:'d/m' }} {{ linha.anterior.hora|time:'H:i' }})</div>
+                                {% endif %}
+                                {% with a=linha.analise %}{% if a %}
+                                    <div class="small mt-1 gm-num">
+                                        {% if a.alerta %}
+                                            <span class="badge bg-danger" title="Acima do limite de {{ a.limite }} m³ ({% if a.reduzido %}atividade reduzida{% else %}atividade normal{% endif %})"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>Gasto 24h: {{ a.gasto_24h }} m³</span>
+                                        {% else %}
+                                            <span class="text-muted">Gasto 24h: <strong>{{ a.gasto_24h }}</strong> m³</span>
+                                        {% endif %}
+                                        <span class="text-muted d-block">{{ linha.rotulo_noite }}: <strong>{{ a.gasto_noite }}</strong> m³</span>
+                                    </div>
+                                {% endif %}{% endwith %}
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-3">
+                                    {% for caixa in linha.caixas %}
+                                        <div style="width: 11rem;">
+                                            <label class="form-label small mb-1" for="{{ caixa.nome }}"><i class="ti ti-clock me-1" aria-hidden="true"></i>{{ caixa.hora }}</label>
+                                            {% if caixa.contagem.verificado %}
+                                                <div class="form-control form-control-sm bg-light gm-num" id="{{ caixa.nome }}">{{ caixa.contagem.leitura }}</div>
+                                                <span class="badge badge-soft-success gm-verificado mt-1"><i class="ti ti-rosette-discount-check" aria-hidden="true"></i>Verificado SecLog</span>
+                                            {% elif caixa.bloqueada %}
+                                                <div class="form-control form-control-sm bg-light gm-num" id="{{ caixa.nome }}">{{ caixa.contagem.leitura }}</div>
+                                                <span class="badge badge-soft-secondary gm-verificado mt-1" title="Só quem registou (ou a Secção Logística) pode alterar"><i class="ti ti-lock" aria-hidden="true"></i>Por verificar</span>
+                                            {% else %}
+                                                <input type="text" inputmode="decimal" autocomplete="off" name="{{ caixa.nome }}" id="{{ caixa.nome }}" value="{{ caixa.valor|unlocalize }}"
+                                                       class="form-control form-control-sm gm-num{% if caixa.erro %} is-invalid{% endif %}" placeholder="Leitura">
+                                                {% if caixa.erro %}<div class="invalid-feedback d-block">{{ caixa.erro }}</div>{% endif %}
+                                            {% endif %}
+                                            {% if caixa.negativo is not None %}
+                                                <span class="badge bg-warning text-dark mt-1" title="A leitura é inferior à anterior: confirme se a contagem foi bem feita."><i class="ti ti-trending-down me-1" aria-hidden="true"></i>Gasto negativo ({{ caixa.negativo }})</span>
+                                            {% endif %}
+                                            {% if caixa.contagem %}
+                                                <div class="gm-auditoria mt-1" style="font-size: .68rem;" title="Registado por">
+                                                    <div class="fw-bold">{{ caixa.contagem.nome_alterado_por|default:caixa.contagem.nome_registado_por }}</div>
+                                                    <div>{% firstof caixa.contagem.alterado_em|date:'d/m/Y H:i' caixa.contagem.registado_em|date:'d/m/Y H:i' %}</div>
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    {% empty %}
+                                        <span class="text-muted small">Sem horas de contagem definidas.</span>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="gm-vazio"><i class="ti ti-gauge-off" aria-hidden="true"></i>Não há contadores de {{ area.titulo|lower }} ativos. A Secção Logística tem de os criar em «Contagens/Registos».</div>
+        {% endif %}
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        {% if linhas %}<button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>{% endif %}
+    </div>
+</form>

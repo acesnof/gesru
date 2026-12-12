@@ -1,0 +1,95 @@
+{% load l10n %}
+<form method="post" action="{{ action }}" novalidate data-gm-gas>
+    {% csrf_token %}
+    <div class="modal-header">
+        <h4 class="modal-title"><i class="ti {{ area.icone }} me-1" aria-hidden="true"></i>Registo de Gás — {{ dia|date:'l, d/m/Y' }}</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body">
+        {% if erros %}
+            <div class="alert alert-danger py-2"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>Corrija os valores assinalados.</div>
+        {% endif %}
+        {% if blocos %}
+            <p class="text-muted small mb-3">Em cada depósito, preencha a linha em branco para registar uma entrada ou saída (valores em litros). A existência é calculada a partir da última registada, mas pode ser corrigida.</p>
+            {% for bloco in blocos %}
+                <section class="border rounded mb-3">
+                    <header class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 bg-light-subtle border-bottom">
+                        <h5 class="h6 fw-bold mb-0 me-auto"><i class="ti ti-gas-station me-1 text-primary" aria-hidden="true"></i>{{ bloco.deposito.nome }}{% if not bloco.deposito.ativo %} <span class="badge badge-soft-secondary">Desativado</span>{% endif %}
+                            {% if bloco.deposito.localizacao %}<small class="text-muted fw-normal ms-1">{{ bloco.deposito.localizacao }}</small>{% endif %}</h5>
+                        {% if bloco.referencia %}
+                            <span class="small text-muted">Última existência: <strong class="gm-num">{{ bloco.referencia.existencia }} L</strong> ({{ bloco.referencia.data|date:'d/m/Y' }})</span>
+                        {% endif %}
+                    </header>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0 gm-tabela" data-gm-gas-base="{{ bloco.referencia.existencia|default:''|unlocalize }}">
+                            <thead class="table-light">
+                            <tr>
+                                <th style="width: 10rem;">Tipo <span class="text-danger">*</span></th>
+                                <th>Documento</th>
+                                <th style="width: 10rem;">Valor (L) <span class="text-danger">*</span></th>
+                                <th style="width: 10rem;">Existência (L) <span class="text-danger">*</span></th>
+                                <th class="text-end" style="width: 1%;"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for linha in bloco.linhas %}
+                                {% with p=linha.prefixo d=linha.dados e=linha.erros m=linha.movimento %}
+                                    {% if m and linha.bloqueada %}
+                                        <tr>
+                                            <td>{{ m.get_tipo_display }}</td>
+                                            <td>{{ m.documento|default:'—' }}</td>
+                                            <td class="gm-num">{{ m.valor }}</td>
+                                            <td class="gm-num">{{ m.existencia }}</td>
+                                            <td class="text-end">
+                                                {% if m.verificado %}<span class="badge badge-soft-success gm-verificado"><i class="ti ti-rosette-discount-check" aria-hidden="true"></i>Verificado SecLog</span>
+                                                {% else %}<span class="badge badge-soft-secondary gm-verificado" title="Só quem registou (ou a Secção Logística) pode alterar"><i class="ti ti-lock" aria-hidden="true"></i>Por verificar</span>{% endif %}
+                                            </td>
+                                        </tr>
+                                        <tr class="gm-sem-borda"><td colspan="5" class="pt-0">{% include 'unidade/passar/gastos_mensais/_auditoria.html' with r=m %}</td></tr>
+                                    {% else %}
+                                        <tr data-gm-gas-linha{% if not m %} class="table-active"{% endif %}>
+                                            <td>
+                                                <select name="{{ p }}_tipo" class="form-select form-select-sm{% if e.tipo %} is-invalid{% endif %}" aria-label="Tipo" data-gm-gas-tipo>
+                                                    <option value="">{% if m %}—{% else %}Novo registo…{% endif %}</option>
+                                                    {% for valor, rotulo in tipos %}<option value="{{ valor }}"{% if d.tipo == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+                                                </select>
+                                                {% if e.tipo %}<div class="invalid-feedback d-block">{{ e.tipo }}</div>{% endif %}
+                                            </td>
+                                            <td><input type="text" name="{{ p }}_documento" value="{{ d.documento|default:'' }}" maxlength="255" class="form-control form-control-sm" aria-label="Documento" autocomplete="off" placeholder="Ex.: Guia n.º"></td>
+                                            <td>
+                                                <input type="text" inputmode="decimal" name="{{ p }}_valor" value="{{ d.valor|default:''|unlocalize }}" class="form-control form-control-sm gm-num{% if e.valor %} is-invalid{% endif %}" aria-label="Valor em litros" autocomplete="off" data-gm-gas-valor>
+                                                {% if e.valor %}<div class="invalid-feedback d-block">{{ e.valor }}</div>{% endif %}
+                                            </td>
+                                            <td>
+                                                <input type="text" inputmode="decimal" name="{{ p }}_existencia" value="{{ d.existencia|default:''|unlocalize }}" class="form-control form-control-sm gm-num{% if e.existencia %} is-invalid{% endif %}" aria-label="Existência em litros" autocomplete="off" data-gm-gas-existencia>
+                                                {% if e.existencia %}<div class="invalid-feedback d-block">{{ e.existencia }}</div>{% endif %}
+                                            </td>
+                                            <td class="text-end text-nowrap">
+                                                {% if m %}
+                                                    <div class="form-check form-check-inline m-0" title="Apagar este registo">
+                                                        <input class="form-check-input" type="checkbox" name="{{ p }}_apagar" id="{{ p }}_apagar" value="1"{% if linha.apagar %} checked{% endif %}>
+                                                        <label class="form-check-label small text-danger" for="{{ p }}_apagar">Apagar</label>
+                                                    </div>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% if m %}
+                                            <tr class="gm-sem-borda"><td colspan="5" class="pt-0">{% include 'unidade/passar/gastos_mensais/_auditoria.html' with r=m %}</td></tr>
+                                        {% endif %}
+                                    {% endif %}
+                                {% endwith %}
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            {% endfor %}
+        {% else %}
+            <div class="gm-vazio"><i class="ti ti-gas-station-off" aria-hidden="true"></i>Não há depósitos de gás ativos. A Secção Logística tem de os criar em «Contagens/Registos».</div>
+        {% endif %}
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        {% if blocos %}<button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>{% endif %}
+    </div>
+</form>

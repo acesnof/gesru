@@ -1,0 +1,129 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+
+{% block content %}
+    {% include 'unidade/passar/gastos_mensais/_estilos.html' %}
+    <style>
+        .gm-calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .4rem; }
+        .gm-cal-cabecalho { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ins-secondary-color); text-align: center; padding: .25rem 0; }
+        .gm-dia { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: .25rem; min-height: 5.5rem; padding: .45rem .55rem; text-align: left;
+            border: 1px solid var(--ins-border-color); border-radius: var(--ins-border-radius, .375rem); background: var(--ins-secondary-bg); color: var(--ins-body-color);
+            transition: border-color .15s, box-shadow .15s, transform .15s; }
+        button.gm-dia { cursor: pointer; }
+        button.gm-dia:hover { border-color: var(--ins-primary); box-shadow: 0 4px 12px rgba(47, 64, 80, .1); transform: translateY(-1px); }
+        .gm-dia .gm-dia-num { font-weight: 700; font-size: .95rem; }
+        .gm-dia .gm-dia-estado { font-size: .7rem; line-height: 1.2; }
+        .gm-dia.gm-fora { opacity: .45; }
+        .gm-dia.gm-futuro { background: var(--ins-tertiary-bg); color: var(--ins-secondary-color); cursor: not-allowed; }
+        .gm-dia.gm-hoje { box-shadow: inset 0 0 0 2px var(--ins-primary); }
+        .gm-dia.gm-pendente, .gm-dia.gm-incompleto, .gm-leg-pendente { background: #fff6d9; border-color: #f3d27a; color: #6b4e00; }
+        .gm-dia.gm-verificado, .gm-leg-verificado { background: #e3f5ee; border-color: #9fd9c1; color: #14614b; }
+        [data-bs-theme="dark"] .gm-dia.gm-pendente, [data-bs-theme="dark"] .gm-dia.gm-incompleto, [data-bs-theme="dark"] .gm-leg-pendente { background: rgba(248, 172, 89, .16); border-color: rgba(248, 172, 89, .45); color: #f6c88b; }
+        [data-bs-theme="dark"] .gm-dia.gm-verificado, [data-bs-theme="dark"] .gm-leg-verificado { background: rgba(46, 179, 149, .16); border-color: rgba(46, 179, 149, .45); color: #7fd8c0; }
+        .gm-dia.gm-incompleto .gm-dia-alerta { position: absolute; top: .4rem; right: .45rem; color: #d68a00; font-size: 1.05rem; }
+        .gm-dia.gm-com-alerta { box-shadow: inset 0 0 0 2px var(--ins-danger, #ed5565); }
+        .gm-dia .gm-dia-limite { display: inline-flex; align-items: center; gap: .2rem; align-self: flex-start; padding: .05rem .35rem; border-radius: 3px;
+            background: var(--ins-danger, #ed5565); color: #fff; font-size: .66rem; font-weight: 700; }
+        .gm-dia .gm-dia-negativo { display: inline-flex; align-items: center; gap: .2rem; align-self: flex-start; padding: .05rem .35rem; border-radius: 3px;
+            background: #f8ac59; color: #3d2600; font-size: .66rem; font-weight: 700; }
+        .gm-legenda { display: flex; flex-wrap: wrap; gap: .9rem; font-size: .75rem; color: var(--ins-secondary-color); }
+        .gm-legenda span { display: inline-flex; align-items: center; gap: .35rem; }
+        .gm-legenda i.gm-quadrado { width: .9rem; height: .9rem; border-radius: 3px; border: 1px solid var(--ins-border-color); display: inline-block; }
+        .gm-legenda .gm-leg-vazio { background: var(--ins-secondary-bg); }
+        @media (max-width: 767.98px) {
+            .gm-calendario { gap: .2rem; }
+            .gm-dia { min-height: 3.4rem; padding: .3rem; }
+            .gm-dia .gm-dia-estado { display: none; }
+            .gm-dia.gm-incompleto .gm-dia-alerta { top: .2rem; right: .25rem; font-size: .85rem; }
+            .gm-cal-cabecalho { font-size: .6rem; }
+        }
+    </style>
+
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
+        {% include 'unidade/passar/gastos_mensais/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto text-uppercase">Registo {{ area.titulo }}</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Unidade</li>
+                    <li class="breadcrumb-item"><a href="/unidade/passar/">PASSAR</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'unidade_passar_gastos' %}">Gastos Mensais</a></li>
+                    <li class="breadcrumb-item active"><strong>{{ area.titulo }}</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0"><i class="ti {{ area.icone }} me-1 text-primary" aria-hidden="true"></i>Contagens de {{ area.titulo }}</h2>
+                            <small class="text-muted">Clique num dia para registar as contagens. Depois de verificadas pela Secção Logística, deixam de poder ser alteradas.</small>
+                        </div>
+                        <nav class="d-flex flex-wrap align-items-center gap-1" aria-label="Escolher outra área">
+                            {% if area.chave != 'agua' %}<a href="{% url 'unidade_gastos_registo' 'agua' %}" class="btn btn-light btn-sm"><i class="ti ti-droplet me-1" aria-hidden="true"></i>Água</a>{% endif %}
+                            {% if area.chave != 'gas' %}<a href="{% url 'unidade_gastos_registo' 'gas' %}" class="btn btn-light btn-sm"><i class="ti ti-flame me-1" aria-hidden="true"></i>Gás</a>{% endif %}
+                            {% if area.chave != 'luz' %}<a href="{% url 'unidade_gastos_registo' 'luz' %}" class="btn btn-light btn-sm"><i class="ti ti-bolt me-1" aria-hidden="true"></i>Eletricidade</a>{% endif %}
+                            <a href="{% url 'unidade_passar_gastos' %}" class="btn btn-light btn-sm"><i class="ti ti-chart-line me-1" aria-hidden="true"></i>Gastos Mensais</a>
+                        </nav>
+                    </div>
+                    <div class="card-body">
+                        {% if not n_itens %}
+                            <div class="alert alert-warning py-2"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>
+                                {% if area.chave == 'gas' %}Ainda não há depósitos de gás ativos.{% else %}Ainda não há contadores de {{ area.titulo|lower }} ativos.{% endif %}
+                                A Secção Logística tem de os criar em «Contagens/Registos».
+                            </div>
+                        {% endif %}
+
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                            <a href="?mes={{ mes_anterior }}" class="btn btn-light btn-sm btn-icon" title="Mês anterior" aria-label="Mês anterior"><i class="ti ti-chevron-left" aria-hidden="true"></i></a>
+                            <h3 class="h5 fw-bold mb-0 text-center" style="min-width: 11rem;">{{ titulo_mes }}</h3>
+                            <a href="?mes={{ mes_seguinte }}" class="btn btn-light btn-sm btn-icon" title="Mês seguinte" aria-label="Mês seguinte"><i class="ti ti-chevron-right" aria-hidden="true"></i></a>
+                            {% if not e_mes_atual %}<a href="?mes={{ mes_atual }}" class="btn btn-soft-primary btn-sm"><i class="ti ti-calendar-event me-1" aria-hidden="true"></i>Mês atual</a>{% endif %}
+                            <div class="gm-legenda ms-auto">
+                                <span><i class="gm-quadrado gm-leg-vazio" aria-hidden="true"></i>Sem contagens</span>
+                                <span><i class="gm-quadrado gm-leg-pendente" aria-hidden="true"></i>Por verificar</span>
+                                {% if area.chave != 'gas' %}<span><i class="ti ti-alert-triangle text-warning" aria-hidden="true"></i>Incompleto</span>{% endif %}
+                                <span><i class="gm-quadrado gm-leg-verificado" aria-hidden="true"></i>Verificado SecLog</span>
+                                {% if area.chave == 'agua' %}<span><i class="ti ti-droplet-exclamation text-danger" aria-hidden="true"></i>Gasto acima do limite</span>{% endif %}
+                                {% if area.chave != 'gas' %}<span><i class="ti ti-trending-down text-warning" aria-hidden="true"></i>Gasto negativo (leitura inferior à anterior)</span>{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="gm-calendario" role="grid" aria-label="Calendário de {{ titulo_mes }}">
+                            {% for nome in dias_semana %}<div class="gm-cal-cabecalho" role="columnheader"><span class="d-none d-md-inline">{{ nome }}</span><span class="d-md-none">{{ nome|slice:':3' }}</span></div>{% endfor %}
+                            {% for semana in calendario %}
+                                {% for c in semana %}
+                                    {% with estado=c.info.estado %}
+                                        {% if c.futuro %}
+                                            <div class="gm-dia gm-futuro{% if not c.do_mes %} gm-fora{% endif %}" role="gridcell" aria-disabled="true">
+                                                <span class="gm-dia-num">{{ c.dia.day }}</span>
+                                            </div>
+                                        {% else %}
+                                            <button type="button" role="gridcell"
+                                                    class="gm-dia gm-{{ estado }}{% if not c.do_mes %} gm-fora{% endif %}{% if c.hoje %} gm-hoje{% endif %}{% if c.info.alertas or c.info.negativos %} gm-com-alerta{% endif %}"
+                                                    data-sf-modal="{{ c.url }}" data-sf-modal-tamanho="xl"
+                                                    aria-label="{{ c.dia|date:'d/m/Y' }}: {{ c.info.texto }}{% if c.info.alertas %}; gasto acima do limite{% endif %}" title="{{ c.dia|date:'d/m/Y' }} — {{ c.info.texto }}{% if c.info.alertas %} · Gasto acima do limite{% endif %}{% if c.info.negativos %} · Gasto negativo (leitura inferior à anterior){% endif %}">
+                                                <span class="gm-dia-num">{{ c.dia.day }}</span>
+                                                {% if estado == 'incompleto' %}<i class="ti ti-alert-triangle gm-dia-alerta" aria-hidden="true"></i>{% endif %}
+                                                {% if c.info.negativos %}<span class="gm-dia-negativo"><i class="ti ti-trending-down" aria-hidden="true"></i><span class="d-none d-md-inline">Gasto negativo</span></span>{% endif %}
+                                                {% if c.info.alertas %}<span class="gm-dia-limite"><i class="ti ti-droplet-exclamation" aria-hidden="true"></i><span class="d-none d-md-inline">Acima do limite</span></span>{% endif %}
+                                                {% if estado != 'vazio' %}
+                                                    <span class="gm-dia-estado">{{ c.info.texto }}</span>
+                                                    <span class="gm-dia-estado opacity-75">{{ c.info.total }} registo{{ c.info.total|pluralize }}</span>
+                                                {% endif %}
+                                            </button>
+                                        {% endif %}
+                                    {% endwith %}
+                                {% endfor %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+    {% include 'unidade/passar/gastos_mensais/_scripts.html' %}
+{% endblock content %}

@@ -1460,6 +1460,7 @@ class EscalasServico(models.Model):
     total_efetivo = models.PositiveIntegerField(null=True, blank=False, verbose_name='Total do Efetivo')
     ativa = models.BooleanField(default=False, verbose_name='Ativa')
     espelho_os = models.BooleanField(default=False, verbose_name='Espelho da O.S.')
+    registo_contagens_consumos = models.BooleanField(default=False, verbose_name='Efetua registo/contagens (água/gás/luz)')
     infoboard = models.BooleanField(default=False, verbose_name='Vizualização Infoboard')
     infoboard_posicao = models.CharField(max_length=255, choices=POSICAO_INFOBOARD, null=True, blank=True, verbose_name='Posição no Infoboard')
     escala_a = models.BooleanField(default=False, verbose_name='Escala A')

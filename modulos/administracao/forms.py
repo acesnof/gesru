@@ -207,6 +207,7 @@ class EscalasServicoForm(forms.ModelForm):
             'total_efetivo',
             'ativa',
             'espelho_os',
+            'registo_contagens_consumos',
             'infoboard',
             'infoboard_posicao',
             'escala_a',

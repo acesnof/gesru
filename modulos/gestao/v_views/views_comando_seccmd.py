@@ -1701,6 +1701,7 @@ def _pesquisar_licencas_anuladas(queryset, pesquisa):
         filtro = (
             Q(licenca__user__username__icontains=termo)
             | Q(licenca__user__pessoa_vinculada__nome__icontains=termo)
+            | Q(licenca__user__pessoa_vinculada_colocacao__subunidade__abreviatura_interna__icontains=termo)
             | Q(licenca__artigo__tipo__icontains=termo)
             | Q(licenca__artigo__artigo__icontains=termo)
             | Q(motivo__icontains=termo)
@@ -1726,6 +1727,7 @@ def comando_secr_cmd_consultas_licencas_anuladas(request):
     )
     registos = AnulacaoLicencaSecretaria.abrangidas().select_related(
         'licenca__artigo',
+        'licenca__user__pessoa_vinculada_colocacao__subunidade',
         *(
             f'{utilizador}__{dado}'
             for utilizador in ('licenca__user', 'anulada_por', 'tratada_por', 'reativacao_vista_por')

@@ -22,7 +22,39 @@ from modulos.pessoas.vinculadas.models import PessoaVinculada
 # Impressões
 
 
-class GastosMensaisImpressao(models.Model):
+class GastosRegistoVerificavel(models.Model):
+    """Quem registou/alterou cada contagem e quando, e a verificação pela Secção Logística.
+
+    Os registos só aparecem na visualização dos Gastos Mensais depois de verificados.
+    """
+
+    class Meta:
+        abstract = True
+
+    registado_por = models.ForeignKey(User, null=True, blank=True, related_name='+', on_delete=models.SET_NULL, verbose_name='Registado por')
+    registado_em = models.DateTimeField(null=True, blank=True, verbose_name='Registado em')
+    alterado_por = models.ForeignKey(User, null=True, blank=True, related_name='+', on_delete=models.SET_NULL, verbose_name='Alterado por')
+    alterado_em = models.DateTimeField(null=True, blank=True, verbose_name='Alterado em')
+    verificado_por = models.ForeignKey(User, null=True, blank=True, related_name='+', on_delete=models.SET_NULL, verbose_name='Verificado por (SecLog)')
+    verificado_em = models.DateTimeField(null=True, blank=True, verbose_name='Verificado em (SecLog)')
+
+    @property
+    def verificado(self):
+        return self.verificado_em is not None
+
+    def marcar_registo(self, user):
+        """Regista quem criou (primeira gravação) ou alterou o registo."""
+        agora = timezone.now()
+        if self.pk is None or self.registado_em is None:
+            self.registado_por, self.registado_em = user, agora
+        else:
+            self.alterado_por, self.alterado_em = user, agora
+
+    def marcar_verificado(self, user):
+        self.verificado_por, self.verificado_em = user, timezone.now()
+
+
+class GastosMensaisImpressao(GastosRegistoVerificavel):
     class Meta:
         ordering = ['data']
         verbose_name = 'Gasto Mensal - Impressão'
@@ -32,11 +64,135 @@ class GastosMensaisImpressao(models.Model):
     pb = models.PositiveIntegerField(null=True, blank=False, verbose_name='Preto/Branco')
     cores = models.PositiveIntegerField(null=True, blank=False, verbose_name='Cores')
 
+    @property
+    def total(self):
+        return (self.pb or 0) + (self.cores or 0)
+
     def __str__(self):
         return '{} - {}/{}'.format(self.data, self.pb, self.cores)
 
 
 auditlog.register(GastosMensaisImpressao)
+
+
+# Água e Eletricidade: contadores (geridos pela Secção Logística) e contagens diárias
+
+
+class GastosContador(models.Model):
+    AGUA = 'AGUA'
+    LUZ = 'LUZ'
+    TIPOS = (
+        (AGUA, 'Água'),
+        (LUZ, 'Eletricidade'),
+    )
+
+    class Meta:
+        ordering = ['tipo', 'ordem', 'nome']
+        verbose_name = 'Gasto Mensal - Contador (Água/Eletricidade)'
+        verbose_name_plural = 'Gastos Mensais - Contadores (Água/Eletricidade)'
+
+    tipo = models.CharField(max_length=4, choices=TIPOS, verbose_name='Tipo')
+    nome = models.CharField(max_length=255, verbose_name='Nome')
+    numero = models.CharField(max_length=255, blank=True, default='', verbose_name='N.º do contador')
+    localizacao = models.CharField(max_length=255, blank=True, default='', verbose_name='Localização')
+    ordem = models.PositiveIntegerField(default=1, verbose_name='Ordem')
+    horas = models.JSONField(default=list, blank=True, verbose_name='Horas das contagens', help_text='Lista de horas (HH:MM) em que se faz a contagem, todos os dias.')
+    ativo = models.BooleanField(default=True, verbose_name='Ativo')
+    observacoes = models.CharField(max_length=255, blank=True, default='', verbose_name='Observações')
+    # Água: alerta quando o gasto de um dia (1.ª contagem do dia seguinte − 1.ª contagem do dia) ultrapassa o limite
+    limite_normal = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True,
+                                        verbose_name='Limite diário — atividade normal',
+                                        help_text='Dias úteis. Gasto entre a 1.ª contagem de um dia e a 1.ª do dia seguinte. Vazio: sem alerta.')
+    limite_reduzido = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True,
+                                          verbose_name='Limite diário — atividade reduzida',
+                                          help_text='Fins de semana e feriados. Vazio: sem alerta.')
+
+    @property
+    def horas_ordenadas(self):
+        return sorted({h for h in (self.horas or []) if h})
+
+    @property
+    def unidade_medida(self):
+        return 'm³' if self.tipo == self.AGUA else 'kWh'
+
+    def __str__(self):
+        return '{} - {}'.format(self.get_tipo_display(), self.nome)
+
+
+auditlog.register(GastosContador)
+
+
+class GastosContagem(GastosRegistoVerificavel):
+    class Meta:
+        ordering = ['-data', '-hora', 'contador__ordem']
+        verbose_name = 'Gasto Mensal - Contagem (Água/Eletricidade)'
+        verbose_name_plural = 'Gastos Mensais - Contagens (Água/Eletricidade)'
+        constraints = [
+            models.UniqueConstraint(fields=['contador', 'data', 'hora'], name='unique_gastos_contagem_contador_dia_hora'),
+        ]
+
+    contador = models.ForeignKey(GastosContador, related_name='contagens', on_delete=models.PROTECT, verbose_name='Contador')
+    data = models.DateField(verbose_name='Dia')
+    hora = models.TimeField(verbose_name='Hora')
+    leitura = models.DecimalField(max_digits=14, decimal_places=2, verbose_name='Leitura')
+    observacoes = models.CharField(max_length=255, blank=True, default='', verbose_name='Observações')
+
+    def __str__(self):
+        return '{} - {} {} - {}'.format(self.contador, self.data, self.hora, self.leitura)
+
+
+auditlog.register(GastosContagem)
+
+
+# Gás: depósitos (geridos pela Secção Logística) e movimentos (entradas/saídas)
+
+
+class GastosGasDeposito(models.Model):
+    class Meta:
+        ordering = ['ordem', 'nome']
+        verbose_name = 'Gasto Mensal - Depósito de Gás'
+        verbose_name_plural = 'Gastos Mensais - Depósitos de Gás'
+
+    nome = models.CharField(max_length=255, verbose_name='Nome')
+    localizacao = models.CharField(max_length=255, blank=True, default='', verbose_name='Localização')
+    capacidade = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, verbose_name='Capacidade (litros)')
+    ordem = models.PositiveIntegerField(default=1, verbose_name='Ordem')
+    ativo = models.BooleanField(default=True, verbose_name='Ativo')
+    observacoes = models.CharField(max_length=255, blank=True, default='', verbose_name='Observações')
+
+    def __str__(self):
+        return '{}'.format(self.nome)
+
+
+auditlog.register(GastosGasDeposito)
+
+
+class GastosGasMovimento(GastosRegistoVerificavel):
+    ENTRADA = 'ENTRADA'
+    SAIDA = 'SAIDA'
+    TIPOS = (
+        (ENTRADA, 'Entrada'),
+        (SAIDA, 'Saída'),
+    )
+
+    class Meta:
+        ordering = ['-data', '-pk']
+        verbose_name = 'Gasto Mensal - Movimento de Gás'
+        verbose_name_plural = 'Gastos Mensais - Movimentos de Gás'
+
+    deposito = models.ForeignKey(GastosGasDeposito, related_name='movimentos', on_delete=models.PROTECT, verbose_name='Depósito')
+    data = models.DateField(verbose_name='Dia')
+    tipo = models.CharField(max_length=7, choices=TIPOS, verbose_name='Tipo')
+    documento = models.CharField(max_length=255, blank=True, default='', verbose_name='Documento')
+    valor = models.DecimalField(max_digits=12, decimal_places=2, verbose_name='Valor (litros)')
+    existencia = models.DecimalField(max_digits=12, decimal_places=2, verbose_name='Existência (litros)')
+    observacoes = models.CharField(max_length=255, blank=True, default='', verbose_name='Observações')
+
+    def __str__(self):
+        return '{} - {} - {} {} L'.format(self.deposito, self.data, self.get_tipo_display(), self.valor)
+
+
+auditlog.register(GastosGasMovimento)
 
 
 # Gestão de Alojamento
@@ -2711,3 +2867,186 @@ class PASSARExpedienteAnexo(models.Model):
 
 
 auditlog.register(PASSARExpedienteAnexo)
+
+
+# Gestão de Viaturas (Parque Auto da Unidade) — responsabilidade da Secção Logística
+
+
+def _upload_imagem(pasta, prefixo, filename):
+    """Nome único e legível: <pasta>/<prefixo>-<8 hex>.<ext>."""
+    extensao = os.path.splitext(filename)[1].lower() or '.jpg'
+    return f"{pasta}/{slugify(prefixo) or 'imagem'}-{uuid.uuid4().hex[:8]}{extensao}"
+
+
+def upload_foto_viatura(instance, filename):
+    return _upload_imagem('img_fotos_viaturas', instance.matricula or 'viatura', filename)
+
+
+def upload_planta_parque_auto(instance, filename):
+    return _upload_imagem('img_plantas_parques_auto', instance.abreviatura or instance.nome or 'parque', filename)
+
+
+def reduzir_imagem(campo, largura_maxima):
+    """Reduz uma imagem acabada de carregar (fotos de telemóvel com vários MB) mantendo o formato."""
+    # sem imagem (campo vazio) ou imagem já guardada: nada a fazer
+    if not campo or getattr(campo, '_committed', True):
+        return
+    ficheiro = campo.file
+    try:
+        ficheiro.seek(0)
+        imagem = Image.open(ficheiro)
+        imagem.load()
+    except (UnidentifiedImageError, OSError):
+        return
+    try:
+        from PIL import ImageOps
+        imagem = ImageOps.exif_transpose(imagem)
+    except Exception:
+        pass
+    if imagem.width <= largura_maxima:
+        ficheiro.seek(0)
+        return
+    altura = int(imagem.height * largura_maxima / imagem.width)
+    imagem = imagem.resize((largura_maxima, altura), Image.LANCZOS)
+    formato = 'PNG' if campo.name.lower().endswith('.png') else 'JPEG'
+    if formato == 'JPEG' and imagem.mode not in ('RGB', 'L'):
+        imagem = imagem.convert('RGB')
+    buffer = BytesIO()
+    imagem.save(buffer, format=formato, **({'quality': 85, 'optimize': True} if formato == 'JPEG' else {'optimize': True}))
+    nome = os.path.splitext(os.path.basename(campo.name))[0] + ('.png' if formato == 'PNG' else '.jpg')
+    campo.save(nome, ContentFile(buffer.getvalue()), save=False)
+
+
+def apagar_ficheiro_antigo(instancia, nome_campo):
+    """Apaga do disco o ficheiro anterior quando é substituído ou removido."""
+    if not instancia.pk:
+        return
+    antigo = type(instancia).objects.filter(pk=instancia.pk).values_list(nome_campo, flat=True).first()
+    atual = getattr(instancia, nome_campo)
+    if antigo and antigo != (atual.name if atual else None):
+        try:
+            atual.storage.delete(antigo)
+        except Exception:
+            pass
+
+
+class ViaturaCategoria(models.Model):
+    class Meta:
+        ordering = ['ordem', 'nome']
+        verbose_name = 'Gestão Viaturas - Categoria'
+        verbose_name_plural = 'Gestão Viaturas - Categorias'
+
+    nome = models.CharField(max_length=100, unique=True, verbose_name='Categoria')
+    ordem = models.PositiveSmallIntegerField(default=0, verbose_name='Ordem')
+
+    def __str__(self):
+        return self.nome
+
+
+auditlog.register(ViaturaCategoria)
+
+
+class ViaturaSubcategoria(models.Model):
+    class Meta:
+        ordering = ['categoria__ordem', 'categoria__nome', 'ordem', 'nome']
+        verbose_name = 'Gestão Viaturas - Subcategoria'
+        verbose_name_plural = 'Gestão Viaturas - Subcategorias'
+        constraints = [
+            models.UniqueConstraint(fields=['categoria', 'nome'], name='unidade_viatura_subcategoria_unica'),
+        ]
+
+    categoria = models.ForeignKey(ViaturaCategoria, related_name='subcategorias', on_delete=models.PROTECT, verbose_name='Categoria')
+    nome = models.CharField(max_length=100, verbose_name='Subcategoria')
+    ordem = models.PositiveSmallIntegerField(default=0, verbose_name='Ordem')
+
+    def __str__(self):
+        return f'{self.categoria} - {self.nome}'
+
+
+auditlog.register(ViaturaSubcategoria)
+
+
+class ViaturaParqueAuto(models.Model):
+    class Meta:
+        ordering = ['nome']
+        verbose_name = 'Gestão Viaturas - Parque Auto'
+        verbose_name_plural = 'Gestão Viaturas - Parques Auto'
+
+    nome = models.CharField(max_length=150, unique=True, verbose_name='Nome')
+    abreviatura = models.CharField(max_length=30, unique=True, verbose_name='Abreviatura')
+    planta = models.ImageField(upload_to=upload_planta_parque_auto, max_length=255, null=True, blank=True, verbose_name='Planta')
+    chefe = models.ForeignKey(PessoaVinculada, related_name='viaturas_parques_auto_chefe', null=True, blank=True, on_delete=models.SET_NULL, verbose_name='Chefe')
+    pessoal = models.ManyToManyField(PessoaVinculada, related_name='viaturas_parques_auto_pessoal', blank=True, verbose_name='Pessoal')
+
+    def __str__(self):
+        return f'{self.abreviatura} - {self.nome}'
+
+    def save(self, *args, **kwargs):
+        apagar_ficheiro_antigo(self, 'planta')
+        reduzir_imagem(self.planta, 2400)
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        planta = self.planta
+        resultado = super().delete(*args, **kwargs)
+        if planta:
+            planta.storage.delete(planta.name)
+        return resultado
+
+
+auditlog.register(ViaturaParqueAuto, m2m_fields={'pessoal'})
+
+
+class Viatura(models.Model):
+    ECOSF = 'ECOSF'
+    CF = 'CF'
+    ATRIBUICOES = (
+        (ECOSF, 'ECOSF'),
+        (CF, 'CF'),
+    )
+    COMBUSTIVEIS = (
+        ('Gasóleo', 'Gasóleo'),
+        ('Gasolina', 'Gasolina'),
+        ('Elétrico', 'Elétrico'),
+        ('Híbrido', 'Híbrido'),
+        ('GPL', 'GPL'),
+        ('Sem motor', 'Sem motor'),
+    )
+
+    class Meta:
+        ordering = ['subcategoria__categoria__ordem', 'subcategoria__ordem', 'nna', 'matricula']
+        verbose_name = 'Gestão Viaturas - Viatura'
+        verbose_name_plural = 'Gestão Viaturas - Viaturas'
+
+    subcategoria = models.ForeignKey(ViaturaSubcategoria, related_name='viaturas', on_delete=models.PROTECT, verbose_name='Categoria / Subcategoria')
+    nna = models.CharField(max_length=30, null=True, blank=True, verbose_name='NNA')
+    nomenclatura = models.CharField(max_length=255, verbose_name='Nomenclatura')
+    matricula = models.CharField(max_length=30, unique=True, verbose_name='Matrícula')
+    atribuicao = models.CharField(max_length=5, choices=ATRIBUICOES, null=True, blank=True, verbose_name='Atribuição')
+    marca = models.CharField(max_length=60, null=True, blank=True, verbose_name='Marca')
+    modelo = models.CharField(max_length=100, null=True, blank=True, verbose_name='Modelo')
+    combustivel = models.CharField(max_length=20, choices=COMBUSTIVEIS, null=True, blank=True, verbose_name='Combustível')
+    lugares = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Lugares')
+    foto = models.ImageField(upload_to=upload_foto_viatura, max_length=255, null=True, blank=True, verbose_name='Foto')
+    parque = models.ForeignKey(ViaturaParqueAuto, related_name='viaturas', null=True, blank=True, on_delete=models.SET_NULL, verbose_name='Parque Auto')
+    observacoes = models.TextField(null=True, blank=True, verbose_name='Observações')
+
+    def __str__(self):
+        return f'{self.matricula} - {self.nomenclatura}'
+
+    def save(self, *args, **kwargs):
+        if self.matricula:
+            self.matricula = self.matricula.strip().upper()
+        apagar_ficheiro_antigo(self, 'foto')
+        reduzir_imagem(self.foto, 1600)
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        foto = self.foto
+        resultado = super().delete(*args, **kwargs)
+        if foto:
+            foto.storage.delete(foto.name)
+        return resultado
+
+
+auditlog.register(Viatura)

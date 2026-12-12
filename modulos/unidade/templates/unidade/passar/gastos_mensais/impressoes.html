@@ -1,0 +1,83 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+
+{% block content %}
+    {% include 'unidade/passar/gastos_mensais/_estilos.html' %}
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
+        {% include 'unidade/passar/gastos_mensais/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">REGISTO IMPRESSÕES</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item">Unidade</li>
+                    <li class="breadcrumb-item"><a href="/unidade/passar/">PASSAR</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'unidade_passar_gastos' %}">Gastos Mensais</a></li>
+                    <li class="breadcrumb-item active"><strong>Impressões</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0"><i class="ti ti-printer me-1 text-primary" aria-hidden="true"></i>Impressões</h2>
+                            <small class="text-muted">Registo mensal das impressões (preto/branco e cores). Depois de verificado pela Secção Logística, o registo fica bloqueado.</small>
+                        </div>
+                        <a href="{% url 'unidade_passar_gastos' %}" class="btn btn-light btn-sm"><i class="ti ti-chart-line me-1" aria-hidden="true"></i>Gastos Mensais</a>
+                    </div>
+                    <div class="card-body py-3">
+                        <div class="gm-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2" data-sf-pesquisa="#gm-tabela-impressoes">
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_placeholder='Pesquisar mês, valores ou quem registou...' only %}
+                            <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" data-sf-limpar><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status" data-sf-contador></span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <button type="button" class="btn btn-primary btn-sm" data-sf-modal="{% url 'unidade_gastos_impressoes_adicionar' %}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar Registo</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table id="gm-tabela-impressoes" class="table table-sm table-hover align-middle mb-0 gm-tabela">
+                            <thead class="table-light">
+                            <tr>
+                                <th>Mês</th>
+                                <th class="text-end">Preto/Branco</th>
+                                <th class="text-end">Cores</th>
+                                <th class="text-end">Total</th>
+                                <th>Registo</th>
+                                <th>Estado</th>
+                                <th class="text-end" style="width: 1%;">Ações</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for r in registos %}
+                                <tr>
+                                    <td class="text-nowrap fw-semibold">{{ r.data|date:'F Y'|capfirst }}</td>
+                                    <td class="text-end gm-num">{{ r.pb }}</td>
+                                    <td class="text-end gm-num">{{ r.cores }}</td>
+                                    <td class="text-end gm-num fw-semibold">{{ r.total }}</td>
+                                    <td>{% include 'unidade/passar/gastos_mensais/_auditoria.html' %}</td>
+                                    <td>{% include 'unidade/passar/gastos_mensais/_estado.html' %}</td>
+                                    <td class="text-end text-nowrap">
+                                        {% if r.pode_alterar %}
+                                            <button type="button" title="Editar" aria-label="Editar registo de {{ r.data|date:'F Y' }}" class="btn btn-soft-primary btn-icon btn-sm" data-sf-modal="{% url 'unidade_gastos_impressoes_editar' r.pk %}"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                            <button type="button" title="Apagar" aria-label="Apagar registo de {{ r.data|date:'F Y' }}" class="btn btn-soft-danger btn-icon btn-sm" data-sf-modal="{% url 'unidade_gastos_impressoes_apagar' r.pk %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                        {% else %}
+                                            <span class="text-muted small" title="Verificado pela Secção Logística"><i class="ti ti-lock" aria-hidden="true"></i></span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="7" class="gm-vazio"><i class="ti ti-printer" aria-hidden="true"></i>Ainda não há registos de impressões.</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+    {% include 'unidade/passar/gastos_mensais/_scripts.html' %}
+{% endblock content %}

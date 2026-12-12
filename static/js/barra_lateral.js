@@ -11,7 +11,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let activeLink;
     let activeScore = -1;
 
-    for (const link of menu.querySelectorAll('a[href]:not([data-bs-toggle]):not([target="_blank"])')) {
+    // data-menu-atalho: ligação extra para uma página que já tem o seu lugar no menu (nunca fica ativa)
+    for (const link of menu.querySelectorAll('a[href]:not([data-bs-toggle]):not([target="_blank"]):not([data-menu-atalho])')) {
         const url = new URL(link.href);
         if (url.origin !== currentUrl.origin) continue;
 
