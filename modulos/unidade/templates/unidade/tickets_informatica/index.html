@@ -1,0 +1,52 @@
+{% extends 'unidade/layout.html' %}
+{% load static %}
+
+{% block content %}
+    {% include 'unidade/gestao_parque_informatico/_estilos.html' %}
+    {% include 'unidade/tickets_informatica/_estilos.html' %}
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
+        {% include 'barra_lateral/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+
+        <div class="content-page">
+            <div class="unidade-conteudo container-fluid">
+                {% include 'titulo_pagina.html' with titulo_pagina='Ticket Informática' %}
+
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Os meus tickets</h2>
+                            <p class="text-muted small mb-0">Peça apoio informático à SCSI e acompanhe o pedido passo a passo</p>
+                        </div>
+                        {% if gere %}<a href="{% url 'tickets_informatica_gestao' %}" class="btn btn-soft-dark btn-sm"><i class="ti ti-layout-kanban me-1" aria-hidden="true"></i>Gestão de tickets (SCSI)</a>{% endif %}
+                        {% if sem_acesso %}
+                            <button type="button" class="btn btn-primary btn-sm" disabled title="{{ sem_acesso }}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Novo ticket</button>
+                        {% else %}
+                            <button type="button" class="btn btn-primary btn-sm" data-pi-modal="{% url 'ticket_informatica_novo' %}" data-pi-modal-tamanho="lg"><i class="ti ti-plus me-1" aria-hidden="true"></i>Novo ticket</button>
+                        {% endif %}
+                    </div>
+                    {% if sem_acesso %}
+                        <div class="card-body pb-0"><div class="alert alert-warning py-2 small mb-0" role="status"><i class="ti ti-info-circle me-1" aria-hidden="true"></i>{{ sem_acesso }}</div></div>
+                    {% endif %}
+
+                    {% if tickets %}
+                        <div class="card-body pb-1"><h3 class="fs-sm fw-semibold mb-0">Em aberto ({{ abertos|length }})</h3></div>
+                        {% include 'unidade/tickets_informatica/_lista.html' with lista=abertos vazio='Não tem pedidos em aberto.' %}
+                        {% if fechados %}
+                            <div class="card-body pb-1 pt-4"><h3 class="fs-sm fw-semibold mb-0 text-muted">Fechados e cancelados ({{ fechados|length }})</h3></div>
+                            {% include 'unidade/tickets_informatica/_lista.html' with lista=fechados %}
+                        {% endif %}
+                    {% else %}
+                        <div class="pi-vazio">
+                            <i class="ti ti-ticket" aria-hidden="true"></i>
+                            Ainda não fez nenhum pedido.<br>
+                            <span class="small">Use «Novo ticket» para pedir apoio: computador, impressora, rede, contas, software…</span>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+    {% include 'unidade/gestao_parque_informatico/_scripts.html' %}
+{% endblock content %}

@@ -1238,6 +1238,10 @@ class IntervencaoMaterialInformatico(models.Model):
         related_name="intervencoes_pi", verbose_name="Técnico",
     )
     entidade_externa = models.CharField(max_length=255, blank=True, default="", verbose_name="Entidade externa")
+    ticket = models.ForeignKey(
+        "TicketInformatica", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="intervencoes", verbose_name="Ticket",
+    )
     criado_por = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
         related_name="intervencoes_pi_criadas", verbose_name="Criado por",
@@ -3213,3 +3217,124 @@ class Viatura(models.Model):
 
 
 auditlog.register(Viatura)
+
+
+class TicketInformatica(models.Model):
+    """Pedido de apoio informático feito por um utilizador e tratado pela SCSI (CCS Secção de Comunicações e Sistemas de Informação)."""
+
+    CATEGORIAS = (
+        ("HARDWARE", "Equipamento (computador, monitor, periféricos)"),
+        ("IMPRESSORA", "Impressora / digitalização"),
+        ("REDE", "Rede / internet"),
+        ("SOFTWARE", "Software / aplicações"),
+        ("CONTAS", "Contas, acessos e palavras-passe"),
+        ("EMAIL", "Correio eletrónico"),
+        ("TELEFONE", "Telefone"),
+        ("OUTRO", "Outro"),
+    )
+    PRIORIDADES = (("BAIXA", "Baixa"), ("NORMAL", "Normal"), ("ALTA", "Alta"), ("URGENTE", "Urgente"))
+    ESTADOS = (
+        ("NOVO", "Submetido"),
+        ("ATRIBUIDO", "Atribuído"),
+        ("EM_CURSO", "Em curso"),
+        ("PENDENTE", "A aguardar"),
+        ("RESOLVIDO", "Resolvido"),
+        ("FECHADO", "Fechado"),
+        ("CANCELADO", "Cancelado"),
+    )
+    ESTADOS_ABERTOS = ("NOVO", "ATRIBUIDO", "EM_CURSO", "PENDENTE")
+    PASSOS = (("NOVO", "Submetido"), ("ATRIBUIDO", "Atribuído"), ("EM_CURSO", "Em curso"), ("RESOLVIDO", "Resolvido"), ("FECHADO", "Fechado"))
+
+    class Meta:
+        verbose_name = "Ticket Informática"
+        verbose_name_plural = "Tickets Informática"
+        ordering = ["-ano", "-numero_seq", "-id"]
+        constraints = [models.UniqueConstraint(fields=["ano", "numero_seq"], name="uniq_ticket_informatica_numero_por_ano")]
+
+    ano = models.PositiveIntegerField(editable=False, verbose_name="Ano")
+    numero_seq = models.PositiveIntegerField(editable=False, verbose_name="Número")
+    requerente = models.ForeignKey(PessoaVinculada, on_delete=models.PROTECT, related_name="tickets_informatica", verbose_name="Requerente")
+    assunto = models.CharField(max_length=150, verbose_name="Assunto")
+    categoria = models.CharField(max_length=20, choices=CATEGORIAS, default="HARDWARE", verbose_name="Categoria")
+    descricao = models.TextField(verbose_name="Descrição do problema")
+    prioridade = models.CharField(max_length=10, choices=PRIORIDADES, default="NORMAL", verbose_name="Prioridade")
+    material = models.ForeignKey(MaterialInformatico, null=True, blank=True, on_delete=models.SET_NULL, related_name="tickets", verbose_name="Equipamento")
+    local = models.CharField(max_length=150, blank=True, default="", verbose_name="Local")
+    contacto = models.CharField(max_length=60, blank=True, default="", verbose_name="Contacto (telefone / extensão)")
+    estado = models.CharField(max_length=12, choices=ESTADOS, default="NOVO", verbose_name="Estado")
+    tecnico = models.ForeignKey(PessoaVinculada, null=True, blank=True, on_delete=models.SET_NULL, related_name="tickets_informatica_atribuidos", verbose_name="Técnico")
+    resolucao = models.TextField(blank=True, default="", verbose_name="Resolução")
+    avaliacao = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name="Avaliação (1 a 5)")
+    avaliacao_comentario = models.CharField(max_length=255, blank=True, default="", verbose_name="Comentário da avaliação")
+    criado_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="tickets_informatica_criados", verbose_name="Criado por")
+    criado_em = models.DateTimeField(auto_now_add=True, verbose_name="Criado em")
+    atualizado_em = models.DateTimeField(auto_now=True, verbose_name="Atualizado em")
+    atribuido_em = models.DateTimeField(null=True, blank=True, verbose_name="Atribuído em")
+    resolvido_em = models.DateTimeField(null=True, blank=True, verbose_name="Resolvido em")
+    fechado_em = models.DateTimeField(null=True, blank=True, verbose_name="Fechado em")
+
+    def save(self, *args, **kwargs):
+        if not self.pk and not self.numero_seq:
+            self.ano = self.ano or timezone.localdate().year
+            maior = TicketInformatica.objects.filter(ano=self.ano).aggregate(m=models.Max("numero_seq"))["m"] or 0
+            self.numero_seq = maior + 1
+        super().save(*args, **kwargs)
+
+    @property
+    def referencia(self):
+        return f"TI {self.numero_seq:03d}/{self.ano}"
+
+    @property
+    def aberto(self):
+        return self.estado in self.ESTADOS_ABERTOS
+
+    @property
+    def passo_atual(self):
+        """Índice do passo no percurso (A aguardar conta como «Em curso»)."""
+        estado = "EM_CURSO" if self.estado == "PENDENTE" else self.estado
+        chaves = [p[0] for p in self.PASSOS]
+        return chaves.index(estado) if estado in chaves else -1
+
+    def __str__(self):
+        return f"{self.referencia} - {self.assunto}"
+
+
+auditlog.register(TicketInformatica)
+
+
+class TicketInformaticaEvento(models.Model):
+    """Linha temporal do ticket. Os eventos internos (notas da SCSI) não são vistos pelo requerente."""
+    TIPOS = (
+        ("CRIACAO", "Criação"),
+        ("ESTADO", "Mudança de estado"),
+        ("ATRIBUICAO", "Atribuição"),
+        ("MENSAGEM", "Mensagem"),
+        ("NOTA", "Nota interna"),
+        ("INTERVENCAO", "Intervenção"),
+        ("AVALIACAO", "Avaliação"),
+    )
+
+    class Meta:
+        verbose_name = "Ticket Informática - Evento"
+        verbose_name_plural = "Tickets Informática - Eventos"
+        ordering = ["criado_em", "id"]
+
+    ticket = models.ForeignKey(TicketInformatica, on_delete=models.CASCADE, related_name="eventos", verbose_name="Ticket")
+    tipo = models.CharField(max_length=12, choices=TIPOS, verbose_name="Tipo")
+    texto = models.TextField(blank=True, default="", verbose_name="Texto")
+    estado_novo = models.CharField(max_length=12, blank=True, default="", verbose_name="Estado")
+    interno = models.BooleanField(default=False, verbose_name="Só para a SCSI")
+    da_scsi = models.BooleanField(default=False, verbose_name="Escrito pela SCSI")
+    autor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="tickets_informatica_eventos", verbose_name="Autor")
+    intervencao = models.ForeignKey("IntervencaoMaterialInformatico", null=True, blank=True, on_delete=models.SET_NULL, related_name="eventos_ticket", verbose_name="Intervenção")
+    criado_em = models.DateTimeField(auto_now_add=True, verbose_name="Criado em")
+
+    @property
+    def estado_novo_display(self):
+        return dict(TicketInformatica.ESTADOS).get(self.estado_novo, self.estado_novo)
+
+    def __str__(self):
+        return f"{self.ticket.referencia} - {self.get_tipo_display()}"
+
+
+auditlog.register(TicketInformaticaEvento)

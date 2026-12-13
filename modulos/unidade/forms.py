@@ -1674,3 +1674,44 @@ class GastosGasMovimentoSecLogForm(_GastosVerificarMixin, forms.ModelForm):
             if dados.get(campo) is not None and dados[campo] < _DecimalGastos('0'):
                 self.add_error(campo, 'O valor não pode ser negativo.')
         return dados
+
+
+# =========================================================
+# Tickets Informática
+# =========================================================
+from .models import TicketInformatica
+
+
+class _MaterialUnico(forms.ModelChoiceField):
+    def label_from_instance(self, m):
+        return _MaterialEscolha.label_from_instance(self, m)
+
+
+class TicketInformaticaForm(forms.ModelForm):
+    """Novo pedido de apoio informático (requerente). O equipamento escolhe-se entre o material distribuído à pessoa."""
+
+    class Meta:
+        model = TicketInformatica
+        fields = ["categoria", "assunto", "descricao", "material", "local", "contacto", "prioridade"]
+        widgets = {
+            "categoria": forms.Select(attrs={"class": "form-select"}),
+            "assunto": forms.TextInput(attrs={"class": "form-control", "placeholder": "Ex.: O computador não liga, sem acesso à rede, impressora encravada…", "autofocus": True}),
+            "descricao": forms.Textarea(attrs={"class": "form-control", "rows": 5, "placeholder": "Descreva o problema: o que acontece, desde quando, mensagens de erro, o que já tentou…"}),
+            "local": forms.TextInput(attrs={"class": "form-control", "placeholder": "Ex.: Secretaria de Comando, gabinete 12"}),
+            "contacto": forms.TextInput(attrs={"class": "form-control", "placeholder": "Ex.: 123 456 ou ext. 2345"}),
+            "prioridade": forms.Select(attrs={"class": "form-select"}),
+        }
+
+    def __init__(self, *args, pessoa=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        materiais = MaterialInformatico.objects.filter(distribuicaomaterialinformatico__pessoa_atribuicao=pessoa).distinct().order_by("tipo", "marca") if pessoa else MaterialInformatico.objects.none()
+        self.fields["material"] = _MaterialUnico(
+            queryset=materiais, required=False, label="Equipamento afetado", empty_label="Nenhum / não sei",
+            widget=forms.Select(attrs={"class": "form-select"}),
+            help_text="Material informático que lhe está atribuído." if materiais.exists() else "Não tem material atribuído; indique o local.",
+        )
+        self.fields["contacto"].required = True
+        self.fields["contacto"].error_messages["required"] = "Indique um contacto para a SCSI falar consigo."
+        self.fields["prioridade"].choices = [c for c in TicketInformatica.PRIORIDADES if c[0] != "URGENTE"]
+        self.fields["prioridade"].help_text = "A SCSI pode ajustar a prioridade."
+        self.order_fields(self.Meta.fields)

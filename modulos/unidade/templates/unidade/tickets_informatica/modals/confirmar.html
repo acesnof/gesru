@@ -1,0 +1,31 @@
+<form method="post" action="{% url 'ticket_informatica_confirmar' ticket.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="resolvido" value="{{ resolvido }}">
+    <div class="modal-header">
+        <h4 class="modal-title">{% if resolvido == 'nao' %}Não ficou resolvido{% else %}Confirmar resolução{% endif %}</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body">
+        {% if erro %}<div class="alert alert-danger py-2 small" role="alert">{{ erro }}</div>{% endif %}
+        {% if resolvido == 'nao' %}
+            <p class="small mb-2">O pedido volta para a SCSI, em curso.</p>
+            <label class="form-label" for="tk-reabrir">O que continua por resolver? <span class="text-danger">*</span></label>
+            <textarea id="tk-reabrir" name="texto" class="form-control" rows="3" required></textarea>
+        {% else %}
+            <p class="small mb-3">O pedido fica fechado. Como avalia o apoio da SCSI?</p>
+            <fieldset class="mb-3">
+                <legend class="form-label">Avaliação (opcional)</legend>
+                <div class="tk-estrelas">
+                    {% for n in "54321" %}<input type="radio" name="avaliacao" id="tk-av-{{ n }}" value="{{ n }}"><label for="tk-av-{{ n }}" title="{{ n }} em 5"><i class="ti ti-star-filled" aria-hidden="true"></i><span class="visually-hidden">{{ n }} em 5</span></label>{% endfor %}
+                </div>
+            </fieldset>
+            <label class="form-label" for="tk-comentario">Comentário (opcional)</label>
+            <input type="text" id="tk-comentario" name="texto" class="form-control" maxlength="255">
+        {% endif %}
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        {% if resolvido == 'nao' %}<button type="submit" class="btn btn-warning btn-sm" data-modelo-modal="1"><i class="ti ti-rotate me-1" aria-hidden="true"></i>Reabrir pedido</button>
+        {% else %}<button type="submit" class="btn btn-success btn-sm" data-modelo-modal="1"><i class="ti ti-check me-1" aria-hidden="true"></i>Confirmar e fechar</button>{% endif %}
+    </div>
+</form>

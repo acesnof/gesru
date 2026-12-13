@@ -1,0 +1,111 @@
+{% extends 'unidade/layout.html' %}
+{% load static %}
+
+{% block content %}
+    {% include 'unidade/gestao_parque_informatico/_estilos.html' %}
+    {% include 'unidade/tickets_informatica/_estilos.html' %}
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
+        {% include 'unidade/gestao_parque_informatico/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+
+        <div class="content-page">
+            <div class="unidade-conteudo container-fluid">
+                {% include 'titulo_pagina.html' with titulo_pagina='Tickets Informática' %}
+
+                <div class="pi-resumo" role="group" aria-label="Resumo dos tickets">
+                    <button type="button" class="pi-tile" data-pi-atalho="estado:NOVO" aria-pressed="false">
+                        <span class="pi-icone {% if totais.novos %}bg-danger text-white{% else %}bg-light text-muted{% endif %}"><i class="ti ti-inbox" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ totais.novos }}</span><span class="pi-lbl">Novos por atribuir</span></span>
+                    </button>
+                    <button type="button" class="pi-tile" data-pi-atalho="estado:curso" aria-pressed="false">
+                        <span class="pi-icone bg-primary-subtle text-primary"><i class="ti ti-tool" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ totais.em_curso }}</span><span class="pi-lbl">Atribuídos / em curso</span></span>
+                    </button>
+                    <button type="button" class="pi-tile" data-pi-atalho="estado:PENDENTE" aria-pressed="false">
+                        <span class="pi-icone bg-warning-subtle text-warning"><i class="ti ti-hourglass" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ totais.pendentes }}</span><span class="pi-lbl">A aguardar</span></span>
+                    </button>
+                    <button type="button" class="pi-tile" data-pi-atalho="estado:RESOLVIDO" aria-pressed="false">
+                        <span class="pi-icone bg-success-subtle text-success"><i class="ti ti-circle-check" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ totais.por_confirmar }}</span><span class="pi-lbl">Resolvidos por confirmar</span></span>
+                    </button>
+                    <div class="pi-tile">
+                        <span class="pi-icone bg-info-subtle text-info"><i class="ti ti-clock-check" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{% if totais.tempo_medio_h is not None %}{% if totais.tempo_medio_h < 48 %}{{ totais.tempo_medio_h|floatformat:1 }} h{% else %}{% widthratio totais.tempo_medio_h 24 1 %} dias{% endif %}{% else %}—{% endif %}</span><span class="pi-lbl">Tempo médio de resolução (90 dias)</span></span>
+                    </div>
+                    <div class="pi-tile">
+                        <span class="pi-icone bg-warning-subtle text-warning"><i class="ti ti-star" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{% if totais.avaliacao %}{{ totais.avaliacao|floatformat:1 }}<small class="text-muted fs-6">/5</small>{% else %}—{% endif %}</span><span class="pi-lbl">Avaliação média</span></span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Tickets Informática</h2>
+                            <p class="text-muted small mb-0">Pedidos de apoio do pessoal da Unidade · {{ totais.abertos }} em aberto</p>
+                        </div>
+                        {% include 'unidade/gestao_parque_informatico/_navegacao.html' with ativo='tickets' %}
+                    </div>
+                    <div class="card-body py-3">
+                        <div class="pi-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='pi-pesquisa' pesquisa_placeholder='Número, assunto, requerente, equipamento…' only %}
+                            <label class="visually-hidden" for="pi-filtro-estado">Estado</label>
+                            <select id="pi-filtro-estado" class="form-select form-select-sm" data-pi-filtro="estado">
+                                <option value="aberto">Em aberto (inclui por confirmar)</option>
+                                <option value="">Todos</option>
+                                <option value="NOVO">Novos</option>
+                                <option value="curso">Atribuídos / em curso</option>
+                                <option value="PENDENTE">A aguardar</option>
+                                <option value="RESOLVIDO">Resolvidos por confirmar</option>
+                                <option value="FECHADO">Fechados</option>
+                                <option value="CANCELADO">Cancelados</option>
+                            </select>
+                            <label class="visually-hidden" for="pi-filtro-categoria">Categoria</label>
+                            <select id="pi-filtro-categoria" class="form-select form-select-sm" data-pi-filtro="categoria">
+                                <option value="">Todas as categorias</option>
+                                {% for valor, nome in categorias %}<option value="{{ valor }}">{{ nome }}</option>{% endfor %}
+                            </select>
+                            <label class="visually-hidden" for="pi-filtro-tecnico">Técnico</label>
+                            <select id="pi-filtro-tecnico" class="form-select form-select-sm" data-pi-filtro="tecnico">
+                                <option value="">Todos os técnicos</option>
+                                {% if eu %}<option value="{{ eu.pk }}">Atribuídos a mim</option>{% endif %}
+                                <option value="0">Por atribuir</option>
+                            </select>
+                            <button type="button" id="pi-limpar" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status"><strong id="pi-contador" class="me-1">0</strong> registos</span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <a href="{% url 'tickets_informatica' %}" class="btn btn-light btn-sm"><i class="ti ti-ticket me-1" aria-hidden="true"></i>Os meus tickets</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="pi-tabela" class="table-responsive">
+                        <div class="pi-vazio"><span class="spinner-border spinner-border-sm me-1"></span>A carregar…</div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    {% include 'unidade/gestao_parque_informatico/_scripts.html' %}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const estado = document.getElementById('pi-filtro-estado');
+            const atalhos = [...document.querySelectorAll('[data-pi-atalho]')];
+            const tabela = PI.tabela({
+                contentor: '#pi-tabela', pesquisa: '#pi-pesquisa', contador: '#pi-contador', limpar: '#pi-limpar',
+                url: () => "{% url 'tickets_informatica_gestao_tabela' %}",
+                aoAplicar: () => atalhos.forEach(a => a.setAttribute('aria-pressed', String(a.dataset.piAtalho === 'estado:' + estado.value))),
+                aoLimpar: () => { estado.value = 'aberto'; tabela.aplicar(); },
+            });
+            atalhos.forEach(a => a.addEventListener('click', () => {
+                tabela.filtros.forEach(f => { f.value = ''; });
+                estado.value = a.dataset.piAtalho.split(':')[1];
+                tabela.aplicar();
+            }));
+            tabela.carregar();
+            setInterval(() => { if (!document.hidden && !document.querySelector('.modal.show')) tabela.carregar(); }, 60000);  // novos pedidos sem recarregar a página
+        });
+    </script>
+{% endblock content %}

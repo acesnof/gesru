@@ -9,13 +9,15 @@ VERSOES = [
     {
         'versao': '7.2',
         'data': date(2026, 12, 13),
-        'titulo': 'Parque Informático: nova interface, manutenção e dashboard da SCSI',
+        'titulo': 'Parque Informático: nova interface, manutenção, tickets e dashboard da SCSI',
         'itens': [
             'Parque Informático, distribuição, guias de entrega e locais com a nova interface.',
             'Planos de manutenção periódica por equipamento, com alertas de manutenção em atraso e a vencer.',
             'Registo das execuções dos planos e das intervenções inopinadas, um a um ou em massa.',
             'Histórico de manutenção de cada equipamento.',
             'Dashboard da SCSI com indicadores e gráficos do parque informático.',
+            'Ticket Informática: pedidos de apoio do pessoal, acompanhados passo a passo até à resolução.',
+            'Gestão dos tickets pela SCSI, com atribuição, mensagens, notas internas e intervenções no equipamento.',
         ],
     },
     {

@@ -1,5 +1,5 @@
 from django.urls import path
-from modulos.unidade.v_views import views_unidade_atividades_pendentes, views_unidade_cadeia_comando, views_unidade_gestao_alojamentos, views_unidade_gestao_eventos_tarefas, views_unidade_gestao_parque_informatico as v, views_unidade_gestao_parque_informatico_manutencao as vm, views_unidade_passar, views_unidade_passar_expediente, views_unidade_passar_gastos, views_unidade_passar_limpezas, views_unidade_pgmun, views_unidade_requisicoes, views_unidade_reuniao_comando, views_unidade_servico_diario, views_unidade_lista_telefonica, views_unidade_gestao_viaturas as gv
+from modulos.unidade.v_views import views_unidade_atividades_pendentes, views_unidade_cadeia_comando, views_unidade_gestao_alojamentos, views_unidade_gestao_eventos_tarefas, views_unidade_gestao_parque_informatico as v, views_unidade_gestao_parque_informatico_manutencao as vm, views_unidade_tickets_informatica as vt, views_unidade_passar, views_unidade_passar_expediente, views_unidade_passar_gastos, views_unidade_passar_limpezas, views_unidade_pgmun, views_unidade_requisicoes, views_unidade_reuniao_comando, views_unidade_servico_diario, views_unidade_lista_telefonica, views_unidade_gestao_viaturas as gv
 
 urlpatterns = [
 
@@ -110,6 +110,19 @@ urlpatterns = [
     path('gestao_parque_informatico/material/exportar/excel/', v.parque_informatico_material_exportar_excel, name='parque_informatico_material_exportar_excel'),
     path('gestao_parque_informatico/material/tabela/', v.parque_informatico_material_tabela, name='parque_informatico_material_tabela'),
     path('gestao_parque_informatico/material/<int:pk>/historico/', vm.parque_informatico_material_historico, name='parque_informatico_material_historico'),
+    path('tickets_informatica/', vt.tickets_informatica, name='tickets_informatica'),
+    path('tickets_informatica/novo/', vt.ticket_novo, name='ticket_informatica_novo'),
+    path('tickets_informatica/<int:pk>/', vt.ticket_informatica_detalhe, name='ticket_informatica_detalhe'),
+    path('tickets_informatica/<int:pk>/mensagem/', vt.ticket_mensagem, name='ticket_informatica_mensagem'),
+    path('tickets_informatica/<int:pk>/cancelar/', vt.ticket_cancelar, name='ticket_informatica_cancelar'),
+    path('tickets_informatica/<int:pk>/confirmar/', vt.ticket_confirmar, name='ticket_informatica_confirmar'),
+    path('tickets_informatica/<int:pk>/atribuir/', vt.ticket_atribuir, name='ticket_informatica_atribuir'),
+    path('tickets_informatica/<int:pk>/estado/', vt.ticket_estado, name='ticket_informatica_estado'),
+    path('tickets_informatica/<int:pk>/resolver/', vt.ticket_resolver, name='ticket_informatica_resolver'),
+    path('tickets_informatica/<int:pk>/fechar/', vt.ticket_fechar, name='ticket_informatica_fechar'),
+    path('tickets_informatica/<int:pk>/intervencao/', vt.ticket_intervencao, name='ticket_informatica_intervencao'),
+    path('gestao_parque_informatico/tickets/', vt.tickets_informatica_gestao, name='tickets_informatica_gestao'),
+    path('gestao_parque_informatico/tickets/tabela/', vt.tickets_informatica_gestao_tabela, name='tickets_informatica_gestao_tabela'),
     path('gestao_parque_informatico/manutencao/', vm.unidade_gestao_parque_informatico_manutencao, name='unidade_gestao_parque_informatico_manutencao'),
     path('gestao_parque_informatico/manutencao/planos/tabela/', vm.parque_informatico_manutencao_planos_tabela, name='parque_informatico_manutencao_planos_tabela'),
     path('gestao_parque_informatico/manutencao/intervencoes/tabela/', vm.parque_informatico_manutencao_intervencoes_tabela, name='parque_informatico_manutencao_intervencoes_tabela'),

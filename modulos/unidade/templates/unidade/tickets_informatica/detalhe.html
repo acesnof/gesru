@@ -1,0 +1,163 @@
+{% extends 'unidade/layout.html' %}
+{% load static %}
+
+{% block content %}
+    {% include 'unidade/gestao_parque_informatico/_estilos.html' %}
+    {% include 'unidade/tickets_informatica/_estilos.html' %}
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
+        {% include 'barra_lateral/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+
+        <div class="content-page">
+            <div class="unidade-conteudo container-fluid">
+                {% include 'titulo_pagina.html' with titulo_pagina='Ticket Informática' %}
+                {% for message in messages %}<div class="alert alert-danger py-2 small" role="alert">{{ message }}</div>{% endfor %}
+
+                {# ---------------- cabeçalho ---------------- #}
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto min-w-0">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="badge bg-dark">{{ ticket.referencia }}</span>
+                                {% include 'unidade/tickets_informatica/_estado.html' with t=ticket %}
+                                {% include 'unidade/tickets_informatica/_prioridade.html' with t=ticket %}
+                                <span class="badge badge-soft-dark">{{ ticket.get_categoria_display }}</span>
+                            </div>
+                            <h2 class="card-title h5 mb-0 mt-1">{{ ticket.assunto }}</h2>
+                            <p class="text-muted small mb-0">Submetido a {{ ticket.criado_em|date:"d/m/Y \à\s H:i" }} · atualizado {{ ticket.atualizado_em|date:"d/m/Y H:i" }}</p>
+                        </div>
+                        <a href="{% if gere and not e_requerente %}{% url 'tickets_informatica_gestao' %}{% else %}{% url 'tickets_informatica' %}{% endif %}" class="btn btn-light btn-sm"><i class="ti ti-list me-1" aria-hidden="true"></i>{% if gere and not e_requerente %}Todos os tickets{% else %}Os meus tickets{% endif %}</a>
+                        {% if gere %}
+                            {% if ticket.aberto %}
+                                <button type="button" class="btn btn-soft-primary btn-sm" data-pi-modal="{% url 'ticket_informatica_atribuir' ticket.pk %}"><i class="ti ti-user-check me-1" aria-hidden="true"></i>{% if ticket.tecnico %}Reatribuir{% else %}Atribuir{% endif %}</button>
+                                <button type="button" class="btn btn-soft-secondary btn-sm" data-pi-modal="{% url 'ticket_informatica_estado' ticket.pk %}"><i class="ti ti-progress me-1" aria-hidden="true"></i>Estado</button>
+                                <button type="button" class="btn btn-info btn-sm" data-pi-modal="{% url 'ticket_informatica_intervencao' ticket.pk %}" data-pi-modal-tamanho="lg"><i class="ti ti-tool me-1" aria-hidden="true"></i>Registar intervenção</button>
+                                <button type="button" class="btn btn-success btn-sm" data-pi-modal="{% url 'ticket_informatica_resolver' ticket.pk %}" data-pi-modal-tamanho="lg"><i class="ti ti-circle-check me-1" aria-hidden="true"></i>Resolver</button>
+                            {% endif %}
+                            <button type="button" class="btn btn-light btn-sm" data-pi-modal="{% url 'ticket_informatica_fechar' ticket.pk %}">{% if ticket.aberto or ticket.estado == 'RESOLVIDO' %}<i class="ti ti-lock me-1" aria-hidden="true"></i>Fechar{% else %}<i class="ti ti-rotate me-1" aria-hidden="true"></i>Reabrir{% endif %}</button>
+                        {% endif %}
+                        {% if e_requerente and ticket.estado in 'NOVO ATRIBUIDO PENDENTE' %}
+                            <button type="button" class="btn btn-soft-danger btn-sm" data-pi-modal="{% url 'ticket_informatica_cancelar' ticket.pk %}"><i class="ti ti-ban me-1" aria-hidden="true"></i>Cancelar pedido</button>
+                        {% endif %}
+                    </div>
+                    <div class="card-body py-4">
+                        {% if ticket.estado == 'CANCELADO' %}
+                            <p class="text-center text-muted mb-0"><i class="ti ti-ban me-1" aria-hidden="true"></i>Este pedido foi cancelado.</p>
+                        {% else %}
+                            <ol class="tk-passos" aria-label="Percurso do pedido">
+                                {% for passo in passos_info %}
+                                    <li class="{{ passo.classe }}"{% if passo.classe == 'atual' or passo.classe == 'atual aguarda' %} aria-current="step"{% endif %}>
+                                        <span class="tk-ponto"><i class="ti {{ passo.icone }}" aria-hidden="true"></i></span>
+                                        {{ passo.nome }}
+                                        <span class="tk-data">{{ passo.data|date:"d/m/Y H:i"|default:"" }}</span>
+                                    </li>
+                                {% endfor %}
+                            </ol>
+                        {% endif %}
+                        {% if ticket.estado == 'PENDENTE' and aguarda %}
+                            <div class="alert alert-warning py-2 small mt-4 mb-0" role="status"><i class="ti ti-hourglass me-1" aria-hidden="true"></i><strong>A aguardar:</strong> {{ aguarda }}{% if e_requerente %} — responda abaixo, se for consigo.{% endif %}</div>
+                        {% endif %}
+                        {% if ticket.estado == 'RESOLVIDO' and e_requerente %}
+                            <div class="alert alert-success d-flex flex-wrap align-items-center gap-2 py-2 mt-4 mb-0" role="status">
+                                <span class="me-auto small"><i class="ti ti-circle-check me-1" aria-hidden="true"></i><strong>A SCSI indicou que o problema está resolvido.</strong> Confirme para fechar o pedido.</span>
+                                <button type="button" class="btn btn-success btn-sm" data-pi-modal="{% url 'ticket_informatica_confirmar' ticket.pk %}?resolvido=sim"><i class="ti ti-thumb-up me-1" aria-hidden="true"></i>Ficou resolvido</button>
+                                <button type="button" class="btn btn-light btn-sm" data-pi-modal="{% url 'ticket_informatica_confirmar' ticket.pk %}?resolvido=nao"><i class="ti ti-thumb-down me-1" aria-hidden="true"></i>Não ficou resolvido</button>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    {# ---------------- conversa ---------------- #}
+                    <div class="col-xl-8">
+                        <div class="card">
+                            <div class="card-header"><h3 class="card-title h6 mb-0">Descrição</h3></div>
+                            <div class="card-body"><p class="mb-0" style="white-space: pre-line;">{{ ticket.descricao }}</p>
+                                {% if ticket.resolucao %}<div class="border-start border-3 border-success ps-3 mt-3"><div class="small fw-semibold text-success mb-1"><i class="ti ti-circle-check me-1" aria-hidden="true"></i>Resolução</div><p class="mb-0 small" style="white-space: pre-line;">{{ ticket.resolucao }}</p></div>{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header"><h3 class="card-title h6 mb-0">Acompanhamento</h3></div>
+                            <div class="card-body">
+                                <ul class="tk-conversa">
+                                    {% for e in eventos %}
+                                        <li class="{% if e.interno %}tk-interno{% endif %}{% if e.tipo == 'MENSAGEM' %} tk-mensagem{% endif %}{% if e.da_scsi %} tk-scsi{% endif %}">
+                                            <span class="tk-icone {% if e.interno %}bg-warning-subtle text-warning{% elif e.tipo == 'MENSAGEM' and e.da_scsi %}bg-primary-subtle text-primary{% elif e.tipo == 'MENSAGEM' %}bg-light text-body{% elif e.tipo == 'INTERVENCAO' %}bg-info-subtle text-info{% elif e.tipo == 'AVALIACAO' %}bg-warning-subtle text-warning{% elif e.estado_novo == 'RESOLVIDO' or e.estado_novo == 'FECHADO' %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-secondary{% endif %}">
+                                                <i class="ti {% if e.interno %}ti-lock{% elif e.tipo == 'MENSAGEM' %}ti-message-2{% elif e.tipo == 'CRIACAO' %}ti-send{% elif e.tipo == 'ATRIBUICAO' %}ti-user-check{% elif e.tipo == 'INTERVENCAO' %}ti-tool{% elif e.tipo == 'AVALIACAO' %}ti-star{% else %}ti-progress{% endif %}" aria-hidden="true"></i>
+                                            </span>
+                                            <div class="min-w-0 flex-grow-1">
+                                                <div class="tk-cab">
+                                                    <span class="fw-semibold text-body">{% if e.autor.pessoa_vinculada %}{% include 'unidade/gestao_parque_informatico/partials/_pessoa.html' with p=e.autor.pessoa_vinculada em_linha=True %}{% else %}{{ e.autor|default:"Sistema" }}{% endif %}</span>
+                                                    {% if e.da_scsi %}<span class="badge badge-soft-primary ms-1">SCSI</span>{% endif %}
+                                                    {% if e.interno %}<span class="badge badge-soft-warning ms-1">Nota interna</span>{% endif %}
+                                                    · {% if e.tipo == 'ESTADO' %}estado: <strong>{{ e.estado_novo_display }}</strong>{% elif e.tipo == 'CRIACAO' %}submeteu o pedido{% elif e.tipo == 'ATRIBUICAO' %}atribuição{% elif e.tipo == 'INTERVENCAO' %}intervenção no equipamento{% elif e.tipo == 'AVALIACAO' %}avaliação{% elif e.tipo == 'NOTA' %}nota{% else %}mensagem{% endif %}
+                                                    · <span title="{{ e.criado_em|date:'d/m/Y H:i' }}">{{ e.criado_em|date:"d/m/Y H:i" }}</span>
+                                                </div>
+                                                {% if e.tipo == 'AVALIACAO' and ticket.avaliacao %}<div class="text-warning mt-1" aria-label="{{ ticket.avaliacao }} em 5">{% for i in "12345" %}<i class="ti {% if forloop.counter <= ticket.avaliacao %}ti-star-filled{% else %}ti-star{% endif %}" aria-hidden="true"></i>{% endfor %}</div>{% endif %}
+                                                {% if e.texto and e.tipo != 'CRIACAO' %}<div class="tk-texto">{{ e.texto }}</div>{% endif %}
+                                                {% if gere and e.intervencao %}<a href="{% url 'parque_informatico_material_historico' e.intervencao.material_id %}" target="_blank" rel="noopener" class="small"><i class="ti ti-history me-1" aria-hidden="true"></i>Histórico do equipamento</a>{% endif %}
+                                            </div>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                                <span id="pi-fim"></span>
+                                {% if ticket.estado != 'CANCELADO' and ticket.estado != 'FECHADO' or gere %}
+                                    <form method="post" action="{% url 'ticket_informatica_mensagem' ticket.pk %}" class="border-top pt-3 mt-2">
+                                        {% csrf_token %}
+                                        <label class="form-label" for="tk-texto">{% if gere %}Mensagem para o requerente ou nota interna{% else %}Escrever à SCSI{% endif %}</label>
+                                        <textarea id="tk-texto" name="texto" class="form-control" rows="3" placeholder="{% if gere %}Ex.: Passo amanhã de manhã. Pode deixar o computador ligado?{% else %}Ex.: Continua a acontecer depois de reiniciar.{% endif %}" required></textarea>
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                            {% if gere %}<div class="form-check me-auto"><input class="form-check-input" type="checkbox" name="interno" id="tk-interno"><label class="form-check-label small" for="tk-interno">Nota interna (o requerente não vê)</label></div>{% else %}<span class="me-auto"></span>{% endif %}
+                                            <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-send me-1" aria-hidden="true"></i>Enviar</button>
+                                        </div>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    {# ---------------- ficha ---------------- #}
+                    <div class="col-xl-4">
+                        <div class="card">
+                            <div class="card-header"><h3 class="card-title h6 mb-0">Detalhes</h3></div>
+                            <div class="card-body">
+                                <dl class="tk-ficha mb-0">
+                                    <dt>Requerente</dt><dd>{% include 'unidade/gestao_parque_informatico/partials/_pessoa.html' with p=ticket.requerente %}</dd>
+                                    {% if ticket.contacto %}<dt>Contacto</dt><dd>{{ ticket.contacto }}</dd>{% endif %}
+                                    {% if ticket.local %}<dt>Local</dt><dd>{{ ticket.local }}</dd>{% endif %}
+                                    <dt>Equipamento</dt>
+                                    <dd>{% if ticket.material %}{% include 'unidade/gestao_parque_informatico/manutencao/_material_curto.html' with mat=ticket.material %}{% if gere %}<a href="{% url 'parque_informatico_material_historico' ticket.material_id %}" target="_blank" rel="noopener" class="small"><i class="ti ti-history me-1" aria-hidden="true"></i>Histórico do equipamento</a>{% endif %}{% else %}<span class="text-muted">Não indicado</span>{% endif %}</dd>
+                                    <dt>Técnico</dt><dd>{% if ticket.tecnico %}{% include 'unidade/gestao_parque_informatico/partials/_pessoa.html' with p=ticket.tecnico %}{% else %}<span class="text-muted">Por atribuir</span>{% endif %}</dd>
+                                    {% if ticket.avaliacao %}<dt>Avaliação</dt><dd class="text-warning">{% for i in "12345" %}<i class="ti {% if forloop.counter <= ticket.avaliacao %}ti-star-filled{% else %}ti-star{% endif %}" aria-hidden="true"></i>{% endfor %} <span class="text-body small">{{ ticket.avaliacao }}/5</span></dd>{% endif %}
+                                </dl>
+                            </div>
+                        </div>
+                        {% if gere %}
+                            <div class="card">
+                                <div class="card-header"><h3 class="card-title h6 mb-0">Intervenções ligadas</h3></div>
+                                <div class="card-body">
+                                    {% for i in intervencoes %}
+                                        <div class="small py-1 border-bottom"><span class="fw-semibold">{{ i.data|date:"d/m/Y" }}</span> · {{ i.titulo }}<span class="d-block pi-sub">{{ i.material.tipo }} {{ i.material.sn|default_if_none:'' }} · {{ i.get_tipo_display }}</span></div>
+                                    {% empty %}
+                                        <p class="small text-muted mb-0">Nenhuma. Use «Registar intervenção» para ficar no histórico do equipamento.</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% if outros_abertos %}
+                                <div class="card">
+                                    <div class="card-header"><h3 class="card-title h6 mb-0">Outros pedidos em aberto do requerente</h3></div>
+                                    <div class="card-body">
+                                        {% for o in outros_abertos %}<div class="small py-1"><a href="{% url 'ticket_informatica_detalhe' o.pk %}">{{ o.referencia }}</a> · {{ o.assunto }} {% include 'unidade/tickets_informatica/_estado.html' with t=o %}</div>{% endfor %}
+                                    </div>
+                                </div>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+    {% include 'unidade/gestao_parque_informatico/_scripts.html' %}
+{% endblock content %}

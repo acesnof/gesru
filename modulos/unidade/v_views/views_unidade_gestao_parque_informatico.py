@@ -38,6 +38,7 @@ from ..models import (
     GuiaEntregaItem,
     LocaisAtribuicao,
     PlanoManutencaoMaterialInformatico,
+    TicketInformatica,
     IntervencaoMaterialInformatico,
     MaterialInformatico,
 )
@@ -937,6 +938,8 @@ def unidade_gestao_parque_informatico_dashboard(request):
         "antigos": sum(1 for a in idades if a >= 8),
         "sem_data": sum(1 for m in parque if not m.data_aumento),
         "fora": len(materiais) - len(parque),
+        "tickets_abertos": TicketInformatica.objects.filter(estado__in=TicketInformatica.ESTADOS_ABERTOS).count(),
+        "tickets_novos": TicketInformatica.objects.filter(estado="NOVO").count(),
         "manut_planos": manutencao["planos"],
         "manut_materiais": manutencao["materiais_com_plano"],
         "manut_a_vencer": manutencao["a_vencer"],

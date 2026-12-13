@@ -32,7 +32,7 @@ def _qs_planos():
 
 
 def _qs_intervencoes():
-    return Intervencao.objects.select_related("material", "plano", "tecnico", *joins_pessoa("tecnico"))
+    return Intervencao.objects.select_related("material", "plano", "ticket", "tecnico", *joins_pessoa("tecnico"))
 
 
 def _ordenar_planos(planos):

@@ -89,6 +89,7 @@
     }
 
     async function tratar(dados) {
+        if (dados.success && dados.abrir) { window.location.href = dados.abrir; return; }  // ex.: ticket acabado de criar
         if (dados.success) {
             bootstrap.Modal.getOrCreateInstance(modalEl).hide();
             PI.recarregar();

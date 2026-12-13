@@ -1,0 +1,40 @@
+<table class="table table-sm table-hover align-middle mb-0 pi-tabela">
+    <thead class="table-light">
+    <tr>
+        <th>Ticket</th>
+        <th>Assunto</th>
+        <th>Requerente</th>
+        <th>Prioridade</th>
+        <th>Estado</th>
+        <th>Técnico</th>
+        <th>Aberto há</th>
+        <th class="pi-acoes"><span class="visually-hidden">Ações</span></th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for t in tickets %}
+        <tr data-pi-linha data-categoria="{{ t.categoria }}" data-tecnico="{{ t.tecnico_id|default:'0' }}"
+            data-estado="{{ t.estado }}{% if t.aberto or t.estado == 'RESOLVIDO' %} aberto{% endif %}{% if t.estado == 'ATRIBUIDO' or t.estado == 'EM_CURSO' %} curso{% endif %}"{% if t.estado == 'NOVO' %} class="fw-semibold"{% endif %}>
+            <td class="text-nowrap"><a href="{% url 'ticket_informatica_detalhe' t.pk %}" class="text-reset fw-semibold">{{ t.referencia }}</a>{% if t.estado == 'NOVO' %} <span class="badge bg-danger">novo</span>{% endif %}</td>
+            <td style="min-width: 15rem;">
+                <a href="{% url 'ticket_informatica_detalhe' t.pk %}" class="text-reset">{{ t.assunto }}</a>
+                <span class="d-block pi-sub fw-normal">{{ t.get_categoria_display }}{% if t.material %} · {{ t.material.tipo }} {{ t.material.sn|default_if_none:'' }}{% endif %}{% if t.n_intervencoes %} · <i class="ti ti-tool" aria-hidden="true"></i> {{ t.n_intervencoes }}{% endif %}</span>
+            </td>
+            <td class="fw-normal">{% include 'unidade/gestao_parque_informatico/partials/_pessoa.html' with p=t.requerente %}</td>
+            <td>{% include 'unidade/tickets_informatica/_prioridade.html' %}</td>
+            <td>{% include 'unidade/tickets_informatica/_estado.html' %}<span class="d-block mt-1">{% include 'unidade/tickets_informatica/_progresso.html' %}</span></td>
+            <td class="fw-normal">{% if t.tecnico %}{% include 'unidade/gestao_parque_informatico/partials/_pessoa.html' with p=t.tecnico %}{% else %}<span class="text-muted">Por atribuir</span>{% endif %}</td>
+            <td class="text-nowrap fw-normal" title="{{ t.criado_em|date:'d/m/Y H:i' }}">{% if t.aberto %}{{ t.criado_em|timesince:agora }}{% else %}<span class="text-muted">{{ t.criado_em|date:'d/m/Y' }}</span>{% endif %}</td>
+            <td class="pi-acoes">
+                {% if t.aberto and not t.tecnico_id %}<button type="button" class="btn btn-primary btn-icon btn-sm" data-pi-modal="{% url 'ticket_informatica_atribuir' t.pk %}" title="Atribuir" aria-label="Atribuir {{ t.referencia }}"><i class="ti ti-user-check" aria-hidden="true"></i></button>{% endif %}
+                <a href="{% url 'ticket_informatica_detalhe' t.pk %}" class="btn btn-secondary btn-icon btn-sm" title="Abrir e tratar" aria-label="Abrir {{ t.referencia }}"><i class="ti ti-arrow-right" aria-hidden="true"></i></a>
+            </td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="8" class="pi-vazio"><i class="ti ti-ticket" aria-hidden="true"></i>Ainda não há tickets.</td></tr>
+    {% endfor %}
+    {% if tickets %}
+        <tr data-pi-sem-resultados hidden><td colspan="8" class="pi-vazio"><i class="ti ti-mood-smile" aria-hidden="true"></i>Nenhum ticket com estes filtros.</td></tr>
+    {% endif %}
+    </tbody>
+</table>
