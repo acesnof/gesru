@@ -7,6 +7,18 @@ from datetime import date
 
 VERSOES = [
     {
+        'versao': '7.2',
+        'data': date(2026, 12, 13),
+        'titulo': 'Parque Informático: nova interface, manutenção e dashboard da SCSI',
+        'itens': [
+            'Parque Informático, distribuição, guias de entrega e locais com a nova interface.',
+            'Planos de manutenção periódica por equipamento, com alertas de manutenção em atraso e a vencer.',
+            'Registo das execuções dos planos e das intervenções inopinadas, um a um ou em massa.',
+            'Histórico de manutenção de cada equipamento.',
+            'Dashboard da SCSI com indicadores e gráficos do parque informático.',
+        ],
+    },
+    {
         'versao': '7.1',
         'data': date(2026, 12, 12),
         'titulo': 'Sistema de registo e controlo das contagens da Unidade',

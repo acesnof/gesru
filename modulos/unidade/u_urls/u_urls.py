@@ -1,5 +1,5 @@
 from django.urls import path
-from modulos.unidade.v_views import views_unidade_atividades_pendentes, views_unidade_cadeia_comando, views_unidade_gestao_alojamentos, views_unidade_gestao_eventos_tarefas, views_unidade_gestao_parque_informatico as v, views_unidade_passar, views_unidade_passar_expediente, views_unidade_passar_gastos, views_unidade_passar_limpezas, views_unidade_pgmun, views_unidade_requisicoes, views_unidade_reuniao_comando, views_unidade_servico_diario, views_unidade_lista_telefonica, views_unidade_gestao_viaturas as gv
+from modulos.unidade.v_views import views_unidade_atividades_pendentes, views_unidade_cadeia_comando, views_unidade_gestao_alojamentos, views_unidade_gestao_eventos_tarefas, views_unidade_gestao_parque_informatico as v, views_unidade_gestao_parque_informatico_manutencao as vm, views_unidade_passar, views_unidade_passar_expediente, views_unidade_passar_gastos, views_unidade_passar_limpezas, views_unidade_pgmun, views_unidade_requisicoes, views_unidade_reuniao_comando, views_unidade_servico_diario, views_unidade_lista_telefonica, views_unidade_gestao_viaturas as gv
 
 urlpatterns = [
 
@@ -79,6 +79,7 @@ urlpatterns = [
     path('gestao_viaturas/administracao/parques/<int:pk>/editar/', gv.unidade_gestao_viaturas_parque_editar, name='unidade_gestao_viaturas_parque_editar'),
     path('gestao_viaturas/administracao/parques/<int:pk>/apagar/', gv.unidade_gestao_viaturas_parque_apagar, name='unidade_gestao_viaturas_parque_apagar'),
     path('gestao_parque_informatico/', v.unidade_gestao_parque_informatico, name='unidade_gestao_parque_informatico'),
+    path('gestao_parque_informatico/dashboard/', v.unidade_gestao_parque_informatico_dashboard, name='unidade_gestao_parque_informatico_dashboard'),
     path('gestao_parque_informatico/distribuicao/', v.unidade_gestao_parque_informatico_distribuicao, name='unidade_gestao_parque_informatico_distribuicao'),
     path('gestao_parque_informatico/distribuicao/<int:dist_id>/apagar/', v.parque_informatico_distribuicao_apagar, name='parque_informatico_distribuicao_apagar'),
     path('gestao_parque_informatico/distribuicao/<int:dist_id>/apagar/modal/', v.parque_informatico_distribuicao_apagar_modal, name='parque_informatico_distribuicao_apagar_modal'),
@@ -108,6 +109,18 @@ urlpatterns = [
     path('gestao_parque_informatico/material/criar/modal/', v.parque_informatico_material_criar_modal, name='parque_informatico_material_criar_modal'),
     path('gestao_parque_informatico/material/exportar/excel/', v.parque_informatico_material_exportar_excel, name='parque_informatico_material_exportar_excel'),
     path('gestao_parque_informatico/material/tabela/', v.parque_informatico_material_tabela, name='parque_informatico_material_tabela'),
+    path('gestao_parque_informatico/material/<int:pk>/historico/', vm.parque_informatico_material_historico, name='parque_informatico_material_historico'),
+    path('gestao_parque_informatico/manutencao/', vm.unidade_gestao_parque_informatico_manutencao, name='unidade_gestao_parque_informatico_manutencao'),
+    path('gestao_parque_informatico/manutencao/planos/tabela/', vm.parque_informatico_manutencao_planos_tabela, name='parque_informatico_manutencao_planos_tabela'),
+    path('gestao_parque_informatico/manutencao/intervencoes/tabela/', vm.parque_informatico_manutencao_intervencoes_tabela, name='parque_informatico_manutencao_intervencoes_tabela'),
+    path('gestao_parque_informatico/manutencao/planos/adicionar/', vm.parque_informatico_plano_adicionar, name='parque_informatico_plano_adicionar'),
+    path('gestao_parque_informatico/manutencao/planos/executar/', vm.parque_informatico_plano_executar, name='parque_informatico_plano_executar'),
+    path('gestao_parque_informatico/manutencao/planos/<int:pk>/', vm.parque_informatico_plano_detalhe, name='parque_informatico_plano_detalhe'),
+    path('gestao_parque_informatico/manutencao/planos/<int:pk>/editar/', vm.parque_informatico_plano_editar, name='parque_informatico_plano_editar'),
+    path('gestao_parque_informatico/manutencao/planos/<int:pk>/apagar/', vm.parque_informatico_plano_apagar, name='parque_informatico_plano_apagar'),
+    path('gestao_parque_informatico/manutencao/intervencoes/adicionar/', vm.parque_informatico_intervencao_adicionar, name='parque_informatico_intervencao_adicionar'),
+    path('gestao_parque_informatico/manutencao/intervencoes/<int:pk>/editar/', vm.parque_informatico_intervencao_editar, name='parque_informatico_intervencao_editar'),
+    path('gestao_parque_informatico/manutencao/intervencoes/<int:pk>/apagar/', vm.parque_informatico_intervencao_apagar, name='parque_informatico_intervencao_apagar'),
     path('passar/', views_unidade_passar.unidade_passar, name='unidade_passar'),
     path('passar/expediente/', views_unidade_passar_expediente.unidade_passar_expediente, name='unidade_passar_expediente'),
     path('passar/expediente/<int:passar_id>/apagar/', views_unidade_passar_expediente.unidade_passar_expediente_apagar, name='unidade_passar_expediente_apagar'),

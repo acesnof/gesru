@@ -1,260 +1,57 @@
-<div class="row">
-    <div class="col-sm-12">
-        <h3 style="margin-top:0;">Guia de Entrega</h3>
-
-        <div class="alert alert-info" style="margin-bottom:10px;">
-            <strong>Pessoa:</strong> {{ pessoa }}
+<div class="modal-header">
+    <h4 class="modal-title">Guia de entrega</h4>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+</div>
+<div class="modal-body">
+    <div class="row g-3 align-items-end mb-3">
+        <div class="col-md-8">
+            <div class="form-label">Pessoa</div>
+            <div class="form-control bg-light-subtle text-truncate" title="{{ pessoa }}"><i class="ti ti-user me-1 text-muted" aria-hidden="true"></i>{% include 'unidade/gestao_parque_informatico/partials/_pessoa.html' with p=pessoa em_linha=True %}</div>
         </div>
-
-        <div class="form-group" style="margin-bottom:10px;">
-            <label>N.º Guia de Entrega</label>
-            <input type="text" class="form-control input-sm" id="numero-guia" value="{{ numero_pre }}">
-            <small class="text-muted">Formato: 01/2026. Ao mudar o ano, reinicia a contagem.</small>
+        <div class="col-md-4">
+            <label class="form-label" for="pi-numero-guia">N.º da guia de entrega <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="pi-numero-guia" value="{{ numero_pre }}" placeholder="01/2026" aria-describedby="pi-numero-guia-ajuda">
         </div>
+        <div class="col-12 form-text mt-1" id="pi-numero-guia-ajuda">Formato 01/2026; a numeração recomeça em cada ano. Se o número já existir para esta pessoa, abre a guia existente.</div>
     </div>
-</div>
 
-<div class="row" style="margin-bottom:10px;">
-    <div class="col-sm-12">
-        <button id="btn-gerar-guia-entrega" class="btn btn-success btn-sm">
-            <i class="fa fa-file-text-o"></i> Gerar Guia de Entrega
-        </button>
-        <span class="label label-default" style="margin-left:10px;">Seleciona linhas (checkbox ou clique na linha).</span>
+    <div class="alert alert-danger py-2 small" role="alert" data-pi-guia-msg hidden></div>
+
+    <div class="table-responsive border rounded">
+        <table class="table table-sm table-hover align-middle mb-0 pi-tabela">
+            <thead class="table-light">
+            <tr>
+                <th class="pi-col-sel"><input type="checkbox" class="form-check-input" data-pi-guia-todas aria-label="Selecionar todo o material disponível"></th>
+                <th>Tipo</th>
+                <th>Marca / Modelo</th>
+                <th>S/N</th>
+                <th>Data de aumento</th>
+                <th>Local</th>
+                <th>Já em guia</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for d in distribuicoes %}
+                {% with ocupado=d.guia_ativa %}
+                        <tr data-pi-guia-tr{% if ocupado %} class="text-muted"{% endif %} style="cursor: {% if ocupado %}default{% else %}pointer{% endif %};">
+                            <td class="pi-col-sel"><input type="checkbox" class="form-check-input" value="{{ d.id }}" data-pi-guia-linha {% if ocupado %}disabled aria-label="Já está numa guia ativa"{% else %}{% if d.id == dist_ref.id %}checked {% endif %}aria-label="Selecionar {{ d.material.tipo }}"{% endif %}></td>
+                            <td class="fw-semibold">{{ d.material.tipo|default_if_none:"" }}</td>
+                            <td>{% include 'unidade/gestao_parque_informatico/partials/_marca_modelo.html' with m=d.material %}</td>
+                            <td class="pi-sn">{{ d.material.sn|default_if_none:"" }}</td>
+                            <td class="text-nowrap">{% if d.material.data_aumento %}{{ d.material.data_aumento|date:"d/m/Y" }}{% endif %}</td>
+                            <td>{{ d.local_atribuicao|default_if_none:"" }}</td>
+                            <td>{% if ocupado %}<span class="badge badge-soft-danger">{{ ocupado.numero_formatado }}</span>{% endif %}</td>
+                        </tr>
+                {% endwith %}
+            {% empty %}
+                <tr><td colspan="7" class="pi-vazio">Esta pessoa não tem material atribuído.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
     </div>
+    <p class="form-text mb-0 mt-2">Selecione o material (caixa ou clique na linha). O material que já está numa guia ativa não pode entrar noutra.</p>
 </div>
-
-<style>
-    table.tabela_guia {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 11px;
-    }
-
-    table.tabela_guia th, table.tabela_guia td {
-        border: 1px solid rgba(0, 0, 0, 0.12);
-        padding: 6px;
-        vertical-align: top;
-    }
-
-    table.tabela_guia thead th {
-        background: #1ab394;
-        color: #fff;
-        font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: .3px;
-    }
-
-    table.tabela_guia tbody tr:hover {
-        background: rgba(200, 200, 200, 0.25);
-    }
-
-    tr.row-selecionado {
-        background: rgba(252, 249, 218, 1) !important;
-    }
-
-    tr.row-ja-em-guia {
-        background: #fbd2d7 !important;
-    }
-
-    td.col-selecao {
-        text-align: center;
-        vertical-align: middle;
-        width: 70px;
-    }
-</style>
-
-<table class="tabela_guia" id="tabela-guia-entrega">
-    <thead>
-    <tr>
-        <th>Tipo</th>
-        <th>Marca/Modelo</th>
-        <th>S/N</th>
-        <th>Data Aumento</th>
-        <th>Já em Guia</th>
-        <th class="col-selecao" style="text-align: center;">
-            <input type="checkbox" id="chk-selecionar-todos" title="Selecionar todos">
-        </th>
-    </tr>
-    </thead>
-    <tbody>
-    {% for d in distribuicoes %}
-        {% with item=d.guia_item %}
-            {% if item and not item.guia.arquivado %}
-                <tr data-id="{{ d.id }}" class="row-ja-em-guia">
-                    <td>{{ d.material.tipo|default_if_none:"" }}</td>
-                    <td>
-                        {% if d.material.marca and d.material.modelo %}
-                            {{ d.material.marca }} / {{ d.material.modelo }}
-                        {% elif d.material.marca %}
-                            {{ d.material.marca }}
-                        {% elif d.material.modelo %}
-                            {{ d.material.modelo }}
-                        {% endif %}
-                    </td>
-                    <td>{{ d.material.sn|default_if_none:"" }}</td>
-                    <td>{% if d.material.data_aumento %}{{ d.material.data_aumento|date:"d/m/Y" }}{% endif %}</td>
-                    <td>{{ item.guia.numero_formatado }}</td>
-                    <td class="col-selecao">
-                        <input type="checkbox" class="chk-linha" disabled>
-                    </td>
-                </tr>
-            {% else %}
-                <tr data-id="{{ d.id }}">
-                    <td>{{ d.material.tipo|default_if_none:"" }}</td>
-                    <td>
-                        {% if d.material.marca and d.material.modelo %}
-                            {{ d.material.marca }} / {{ d.material.modelo }}
-                        {% elif d.material.marca %}
-                            {{ d.material.marca }}
-                        {% elif d.material.modelo %}
-                            {{ d.material.modelo }}
-                        {% endif %}
-                    </td>
-                    <td>{{ d.material.sn|default_if_none:"" }}</td>
-                    <td>{% if d.material.data_aumento %}{{ d.material.data_aumento|date:"d/m/Y" }}{% endif %}</td>
-                    <td></td>
-                    <td class="col-selecao">
-                        <input type="checkbox" class="chk-linha">
-                    </td>
-                </tr>
-            {% endif %}
-        {% endwith %}
-    {% empty %}
-        <tr>
-            <td colspan="6">Esta pessoa não tem material atribuído.</td>
-        </tr>
-    {% endfor %}
-    </tbody>
-</table>
-
-<hr>
-<div class="row">
-    <div class="col-sm-12 text-right">
-        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Fechar</button>
-    </div>
+<div class="modal-footer">
+    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Fechar</button>
+    <button type="button" class="btn btn-primary btn-sm" data-modelo-modal="1" data-pi-guia-gerar="{% url 'parque_informatico_guia_entrega_gerar' %}"><i class="ti ti-printer me-1" aria-hidden="true"></i>Gerar guia de entrega</button>
 </div>
-
-<script>
-    (function () {
-
-        function setRowSelected($tr, checked) {
-            const $chk = $tr.find(".chk-linha");
-            if ($chk.prop("disabled")) return;
-            $chk.prop("checked", checked);
-            $tr.toggleClass("row-selecionado", checked);
-        }
-
-        function atualizarSelecionarTodos() {
-            const $all = $("#tabela-guia-entrega .chk-linha").not(":disabled");
-            const total = $all.length;
-            const sel = $all.filter(":checked").length;
-            $("#chk-selecionar-todos").prop("checked", total > 0 && sel === total);
-        }
-
-        $(document).off("change.guiaLinha").on("change.guiaLinha", "#tabela-guia-entrega .chk-linha", function () {
-            const $tr = $(this).closest("tr");
-            setRowSelected($tr, $(this).is(":checked"));
-            atualizarSelecionarTodos();
-        });
-
-        $(document).off("click.guiaRow").on("click.guiaRow", "#tabela-guia-entrega tbody tr", function (e) {
-            if ($(e.target).closest("input, a, button, select, label").length) return;
-            const $tr = $(this);
-            const $chk = $tr.find(".chk-linha");
-            if (!$chk.length || $chk.prop("disabled")) return;
-            setRowSelected($tr, !$chk.is(":checked"));
-            atualizarSelecionarTodos();
-        });
-
-        $(document).off("change.guiaTodos").on("change.guiaTodos", "#chk-selecionar-todos", function () {
-            const checked = $(this).is(":checked");
-            $("#tabela-guia-entrega .chk-linha").not(":disabled").each(function () {
-                setRowSelected($(this).closest("tr"), checked);
-            });
-            atualizarSelecionarTodos();
-        });
-
-        // ✅ GERAR GUIA: abre separador + fecha modal + recarrega só a tabela
-        $(document).off("click.gerarGuia").on("click.gerarGuia", "#btn-gerar-guia-entrega", function () {
-            const ids = $("#tabela-guia-entrega tbody tr").filter(function () {
-                return $(this).find(".chk-linha").is(":checked");
-            }).map(function () {
-                return $(this).data("id");
-            }).get();
-
-            if (!ids.length) {
-                alert("Seleciona pelo menos uma linha.");
-                return;
-            }
-
-            const numero = $("#numero-guia").val().trim();
-            if (!numero) {
-                alert("Indica o número da guia.");
-                return;
-            }
-
-            // --- cria form para abrir em _blank (impressão)
-            const form = document.createElement("form");
-            form.method = "POST";
-            form.action = "{% url 'parque_informatico_guia_entrega_gerar' %}";
-            form.target = "_blank";
-            form.style.display = "none";
-
-            const csrf = document.createElement("input");
-            csrf.type = "hidden";
-            csrf.name = "csrfmiddlewaretoken";
-            csrf.value = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "";
-            form.appendChild(csrf);
-
-            const inputIds = document.createElement("input");
-            inputIds.type = "hidden";
-            inputIds.name = "ids";
-            inputIds.value = ids.join(",");
-            form.appendChild(inputIds);
-
-            const inputNum = document.createElement("input");
-            inputNum.type = "hidden";
-            inputNum.name = "numero_guia";
-            inputNum.value = numero;
-            form.appendChild(inputNum);
-
-            document.body.appendChild(form);
-
-            // ✅ abre separador
-            form.submit();
-
-            // remove o form
-            document.body.removeChild(form);
-
-            // ✅ fecha o modal genérico (distribuição)
-            $("#modal-generico").modal("hide");
-
-            // ✅ recarregar só a tabela (AJAX) — sem reload total
-            // Espera curta para garantir que o modal fechou e o POST arrancou.
-            setTimeout(function () {
-                // 1) se expuseste window.carregarTabela no distribuiçao.html
-                if (typeof window.carregarTabela === "function") {
-                    window.carregarTabela();
-                    return;
-                }
-
-                // 2) fallback: tenta disparar o reload "manual" pelo wrapper
-                // (se não existir, faz reload total)
-                const $wrap = $("#tabela-distribuicao-wrapper");
-                if ($wrap.length && $wrap.data("url")) {
-                    $.get($wrap.data("url")).done(function (resp) {
-                        $wrap.html(resp.html || resp);
-                    }).fail(function () {
-                        window.location.reload();
-                    });
-                    return;
-                }
-
-                // 3) fallback final
-                window.location.reload();
-            }, 300);
-        });
-
-    })();
-</script>
-

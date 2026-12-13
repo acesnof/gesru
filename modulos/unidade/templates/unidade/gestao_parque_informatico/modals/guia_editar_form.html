@@ -1,346 +1,71 @@
-<style>
-    /* -----------------------------
-       SELECT2 IGUAL AO INPUT (INSPINIA / BS3)
-       ----------------------------- */
-
-    .select2-container {
-        width: 100% !important;
-    }
-
-    /* Caixa do select2 (single) */
-    .select2-container--default .select2-selection--single {
-        height: 34px !important;
-        border-radius: 0 !important;
-        border: 1px solid #e5e6e7 !important;
-        padding: 6px 30px 6px 12px !important;
-        background-color: #fff !important;
-        box-shadow: none !important;
-        display: flex !important;
-        align-items: center !important;
-    }
-
-    /* Texto escolhido */
-    .select2-container--default .select2-selection--single .select2-selection__rendered {
-        line-height: 1.42857143 !important;
-        padding: 0 !important;
-        color: #676a6c !important;
-        font-size: 12px !important;
-    }
-
-    /* Seta do dropdown */
-    .select2-container--default .select2-selection--single .select2-selection__arrow {
-        height: 32px !important;
-        top: 1px !important;
-        right: 6px !important;
-    }
-
-    /* Caixa de pesquisa do dropdown */
-    .select2-container--default .select2-search--dropdown .select2-search__field {
-        border-radius: 0 !important;
-        border: 1px solid #e5e6e7 !important;
-        height: 30px !important;
-    }
-
-    /* Wrapper para "Adicionar material" + botão */
-    .add-flex {
-        display: flex;
-        align-items: center;
-        gap: 3px; /* ✅ 3px de distância */
-    }
-
-    .add-flex-select {
-        flex: 1;
-        min-width: 0;
-    }
-
-    /* Botão "+" igual ao input */
-    .btn-add-plus {
-        height: 34px;
-        width: 34px;
-        border-radius: 0;
-        padding: 0;
-        line-height: 34px;
-        text-align: center;
-    }
-
-    /* Checkbox inline com label */
-    .chk-inline {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        height: 34px;
-        margin-top: 24px; /* igual ao teu alinhamento */
-    }
-
-    .chk-inline input[type="checkbox"] {
-        margin: 0;
-    }
-
-    .chk-inline label {
-        margin: 0;
-        font-weight: normal;
-        cursor: pointer;
-    }
-</style>
-
-<div class="modal-header">
-    <h4 class="modal-title">Editar Guia — {{ guia.numero_formatado }}</h4>
-    <button type="button" class="close" data-bs-dismiss="modal"><span>&times;</span></button>
-</div>
-
-<div class="modal-body">
-    <div class="js-inline-msg alert"
-         style="display:none; padding:6px 10px; font-size:12px; margin-bottom:10px;"></div>
-
-    <form method="post" action="{% url 'parque_informatico_guia_editar' guia.id %}">
-        {% csrf_token %}
-
-        <div class="row">
-            <div class="col-sm-2">
-                <label>N.º Guia</label>
-                {{ form.numero_guia }}
-            </div>
-
-            <div class="col-sm-7">
-                <label>Pessoa</label>
-                {{ form.pessoa }}
-            </div>
-
-        </div>
-        <div class="row">
-
-{#            <div class="col-sm-3">#}
-{#                <div class="checkbox i-checks" style="margin-top:0;">#}
-{#                    {{ form.arquivado }}#}
-{#                    <label for="{{ form.arquivado.id_for_label }}">Arquivar</label>#}
-{#                </div>#}
-{#                <small class="text-muted">#}
-{#                    O arquivamento é irreversível!#}
-{#                </small>#}
-{#            </div>#}
-            <div class="col-sm-3" style="padding-top:24px;">
-
-                <div class="checkbox i-checks" style="margin-top:0;">
-                    <label style="font-weight:normal;">
-                        {{ form.arquivado }} Arquivar
-                    </label>
+{% with c='unidade/gestao_parque_informatico/modals/_campo.html' %}
+<form method="post" action="{% url 'parque_informatico_guia_editar' guia.id %}" novalidate>
+    {% csrf_token %}
+    <div data-pi-guia-ocultos hidden></div>
+    <div class="modal-header">
+        <h4 class="modal-title">Editar guia {{ guia.numero_formatado }}</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body">
+        {% include 'unidade/gestao_parque_informatico/modals/_erros_gerais.html' %}
+        <div class="row g-3">
+            <div class="col-md-3">{% include c with campo=form.numero_guia %}</div>
+            <div class="col-md-9">{% include c with campo=form.pessoa %}</div>
+            <div class="col-md-4">
+                <div class="form-check">
+                    <input type="checkbox" name="arquivado" id="id_arquivado" class="form-check-input"{% if form.arquivado.value %} checked{% endif %}
+                           data-pi-confirmar="Tem a certeza de que pretende arquivar esta guia? O arquivamento é irreversível.">
+                    <label class="form-check-label" for="id_arquivado">Arquivar guia</label>
                 </div>
-
-                <small class="text-muted">
-                    O arquivamento é irreversível!
-                </small>
             </div>
-            <div class="col-sm-6" style="padding-top:24px;">
-
-                <div class="checkbox i-checks" style="margin-top:0;">
-                    <label style="font-weight:normal;">
-                        <input type="checkbox" name="eliminar_distribuicao" id="chk-eliminar-dist" disabled> Eliminar Distribuição
-                    </label>
+            <div class="col-md-8">
+                <div class="form-check">
+                    <input type="checkbox" name="eliminar_distribuicao" id="pi-eliminar-dist" class="form-check-input"{% if not form.arquivado.value %} disabled{% endif %}>
+                    <label class="form-check-label" for="pi-eliminar-dist">Eliminar também a distribuição do material</label>
                 </div>
-
-                <small class="text-muted">
-                    Só disponível quando “Arquivado” está marcado.
-                </small>
+                <div class="form-text mt-0">Só disponível com «Arquivar guia» marcado.</div>
+            </div>
+            <div class="col-12" data-pi-aviso-arquivo{% if not form.arquivado.value %} hidden{% endif %}>
+                <p class="text-danger small mb-0"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>O arquivamento é irreversível: a guia fica guardada tal como está e deixa de poder ser alterada.</p>
             </div>
         </div>
 
-        {% if form.errors %}
-            <div class="alert alert-danger" style="margin-top:10px;">{{ form.errors }}</div>
-        {% endif %}
-
-        <hr>
-
-        <div class="row">
-            <div class="col-sm-12">
-                <h4 style="margin-top:0;">Material na Guia</h4>
-
-                <table class="table table-bordered" style="font-size:12px;">
-                    <thead>
-                    <tr>
-                        <th>Material</th>
-                        <th style="width:110px;">Local/Função</th>
-                        <th style="width:80px;" class="text-center">Remover</th>
+        <h5 class="fs-sm fw-semibold mt-4 mb-2"><i class="ti ti-list-details me-1" aria-hidden="true"></i>Material na guia</h5>
+        <div class="table-responsive border rounded">
+            <table class="table table-sm align-middle mb-0 pi-tabela">
+                <thead class="table-light">
+                <tr><th>Material</th><th>Local/Função</th><th class="pi-acoes"><span class="visually-hidden">Remover</span></th></tr>
+                </thead>
+                <tbody data-pi-guia-itens>
+                {% for it in itens %}
+                    <tr data-dist-id="{{ it.distribuicao_id }}">
+                        <td>{{ it.distribuicao.material.tipo|default_if_none:"" }} — {% include 'unidade/gestao_parque_informatico/partials/_marca_modelo.html' with m=it.distribuicao.material %} — <span class="pi-sn">S/N: {{ it.distribuicao.material.sn|default_if_none:"" }}</span></td>
+                        <td class="text-muted">{{ it.distribuicao.local_atribuicao|default:"—" }}</td>
+                        <td class="text-end"><button type="button" class="btn btn-danger btn-icon btn-sm" data-pi-guia-remover title="Remover da guia" aria-label="Remover da guia"><i class="ti ti-x" aria-hidden="true"></i></button></td>
                     </tr>
-                    </thead>
-                    <tbody id="tbl-itens-guia">
-                    {% for it in itens %}
-                        <tr data-dist-id="{{ it.distribuicao_id }}">
-                            <td>
-                                <small>
-                                    {{ it.distribuicao.material.tipo|default_if_none:"" }}
-                                    —
-                                    {% if it.distribuicao.material.marca and it.distribuicao.material.modelo %}
-                                        {{ it.distribuicao.material.marca }} / {{ it.distribuicao.material.modelo }}
-                                    {% elif it.distribuicao.material.marca %}
-                                        {{ it.distribuicao.material.marca }}
-                                    {% elif it.distribuicao.material.modelo %}
-                                        {{ it.distribuicao.material.modelo }}
-                                    {% endif %}
-                                    — S/N: {{ it.distribuicao.material.sn|default_if_none:"" }}
-                                </small>
-                            </td>
-                            <td>
-                                <small>
-                                    {% if it.distribuicao.local_atribuicao %}
-                                        {{ it.distribuicao.local_atribuicao }}
-                                    {% else %}
-                                        -
-                                    {% endif %}
-                                </small>
-                            </td>
-                            <td class="text-center">
-                                <button type="button" class="btn btn-sm btn-danger js-remover-item">
-                                    <i class="fa fa-times"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    {% empty %}
-                        <tr>
-                            <td colspan="3" class="text-center text-muted">Sem itens.</td>
-                        </tr>
+                {% endfor %}
+                <tr data-pi-guia-vazio{% if itens %} hidden{% endif %}><td colspan="3" class="text-center text-muted py-3">Sem material na guia.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <label class="form-label mt-3" for="pi-guia-elegiveis">Adicionar material</label>
+        <div class="d-flex gap-1">
+            <div class="flex-grow-1 min-w-0">
+                <select id="pi-guia-elegiveis" class="form-control select2" data-pi-guia-elegiveis data-placeholder="Escolher material da pessoa…">
+                    <option value=""></option>
+                    {% for d in elegiveis %}
+                        <option value="{{ d.id }}" data-local="{{ d.local_atribuicao|default_if_none:'' }}">{{ d.material.tipo }} — {{ d.material.marca|default_if_none:'' }} {{ d.material.modelo|default_if_none:'' }} — S/N: {{ d.material.sn|default_if_none:'' }}</option>
                     {% endfor %}
-                    </tbody>
-                </table>
-
-                <div id="hidden-itens"></div>
+                </select>
             </div>
+            <button type="button" class="btn btn-success btn-icon" data-pi-guia-adicionar title="Adicionar à guia" aria-label="Adicionar à guia"><i class="ti ti-plus" aria-hidden="true"></i></button>
         </div>
-
-        <hr>
-
-        <div class="row">
-            <div class="col-sm-12">
-                <label>Adicionar material</label>
-
-                <div class="add-flex">
-                    <div class="add-flex-select">
-                        <select id="sel-add-dist" class="form-control select2">
-                            <option value="">Seleciona...</option>
-                            {% for d in elegiveis %}
-                                <option value="{{ d.id }}">
-                                    {{ d.material.tipo }} — {{ d.material.marca }} {{ d.material.modelo }} — S/N: {{ d.material.sn }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <button type="button"
-                            class="btn btn-success btn-add-plus"
-                            id="btn-add-item"
-                            title="Adicionar">
-                        <i class="fa fa-plus"></i>
-                    </button>
-                </div>
-
-                <small class="text-muted">Só aparece material da pessoa e que ainda não está em nenhuma guia.</small>
-            </div>
-        </div>
-
-        <div class="modal-footer" style="margin-top:10px;">
-            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Fechar</button>
-            <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Gravar</button>
-        </div>
-    </form>
-</div>
-
-<script>
-    (function () {
-        var $modal = $("#modal-generico");
-
-        // Select2 no modal
-        if ($("#sel-add-dist").length) {
-            if ($("#sel-add-dist").data("select2")) {
-                $("#sel-add-dist").select2("destroy");
-            }
-            $("#sel-add-dist").select2({
-                width: "100%",
-                dropdownParent: $modal,
-                allowClear: true,
-                placeholder: "Seleciona..."
-            });
-        }
-
-        // também garantir select2 do form.pessoa (caso venha sem init no teu initSelect2NoModal)
-        // se já inicializas noutro lado, isto não atrapalha porque destrói/volta a criar só se necessário
-        var $pessoa = $modal.find("select.select2[name='pessoa']");
-        if ($pessoa.length) {
-            if ($pessoa.data("select2")) $pessoa.select2("destroy");
-            $pessoa.select2({
-                width: "100%",
-                dropdownParent: $modal,
-                allowClear: true,
-                placeholder: "Seleciona..."
-            });
-        }
-
-        function addHidden(name, val) {
-            $("#hidden-itens").append(
-                $("<input>", {type: "hidden", name: name, value: String(val)})
-            );
-        }
-
-        // remover item existente (marca para remover)
-        $(document).off("click.remItem").on("click.remItem", ".js-remover-item", function () {
-            var $tr = $(this).closest("tr");
-            var distId = $tr.data("dist-id");
-            if (!distId) return;
-
-            addHidden("remover_ids[]", distId);
-            $tr.remove();
-        });
-
-        // adicionar item
-        $("#btn-add-item").off("click").on("click", function () {
-            var distId = $("#sel-add-dist").val();
-            if (!distId) return;
-
-            if ($("#tbl-itens-guia tr[data-dist-id='" + distId + "']").length) return;
-
-            var txt = $("#sel-add-dist option:selected").text();
-            addHidden("adicionar_ids[]", distId);
-
-            $("#tbl-itens-guia").append(
-                '<tr data-dist-id="' + distId + '">' +
-                '<td><small>' + $('<div>').text(txt).html() + '</small></td>' +
-                '<td><small>-</small></td>' +
-                '<td class="text-center">' +
-                '<button type="button" class="btn btn-sm btn-danger js-remover-item"><i class="fa fa-times"></i></button>' +
-                '</td>' +
-                '</tr>'
-            );
-
-            $("#sel-add-dist option[value='" + distId + "']").remove();
-            $("#sel-add-dist").val("").trigger("change");
-        });
-    })();
-</script>
-
-<script>
-    (function () {
-        function toggleEliminar() {
-            var arquivado = $("#id_arquivado").is(":checked");
-            $("#chk-eliminar-dist").prop("disabled", !arquivado);
-            if (!arquivado) $("#chk-eliminar-dist").prop("checked", false);
-        }
-
-        // init
-        toggleEliminar();
-        $(document).off("change.arq").on("change.arq", "#id_arquivado", toggleEliminar);
-
-        // confirmação irreversível ao gravar se arquivado estiver marcado
-        $(document).off("submit.confirmArquivo").on("submit.confirmArquivo", "#modal-generico form", function (e) {
-            var arquivado = $("#id_arquivado").is(":checked");
-            if (!arquivado) return true;
-
-            var ok = confirm("Tem a certeza que pretende arquivar?\n\nÉ irreversível o arquivamento!");
-            if (!ok) {
-                e.preventDefault();
-                e.stopPropagation();
-                return false;
-            }
-            return true;
-        });
-    })();
-</script>
-
-
+        <div class="form-text">Só aparece material desta pessoa que ainda não está numa guia ativa.</div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
+    </div>
+</form>
+{% endwith %}

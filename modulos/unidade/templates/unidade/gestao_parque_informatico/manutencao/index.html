@@ -1,0 +1,173 @@
+{% extends 'unidade/layout.html' %}
+{% load static %}
+
+{% block content %}
+    {% include 'unidade/gestao_parque_informatico/_estilos.html' %}
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
+        {% include 'unidade/gestao_parque_informatico/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+
+        <div class="content-page">
+            <div class="unidade-conteudo container-fluid">
+                {% include 'titulo_pagina.html' with titulo_pagina='Manutenção do Parque Informático' %}
+
+                <div class="pi-resumo" role="group" aria-label="Resumo da manutenção">
+                    <button type="button" class="pi-tile" data-pi-atalho="situacao:atraso" aria-pressed="false">
+                        <span class="pi-icone {% if totais.atraso %}bg-danger text-white{% else %}bg-light text-muted{% endif %}"><i class="ti ti-alarm" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ totais.atraso }}</span><span class="pi-lbl">Planos em atraso</span></span>
+                    </button>
+                    <button type="button" class="pi-tile" data-pi-atalho="situacao:a_vencer" aria-pressed="false">
+                        <span class="pi-icone bg-warning-subtle text-warning"><i class="ti ti-hourglass-high" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ totais.a_vencer }}</span><span class="pi-lbl">A vencer nos próximos 30 dias</span></span>
+                    </button>
+                    <button type="button" class="pi-tile" data-pi-atalho="" aria-pressed="false">
+                        <span class="pi-icone bg-primary-subtle text-primary"><i class="ti ti-calendar-repeat" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ totais.planos }}</span><span class="pi-lbl">Planos ativos · {{ totais.materiais_com_plano }} equipamento{{ totais.materiais_com_plano|pluralize }}</span></span>
+                    </button>
+                    <button type="button" class="pi-tile" data-pi-atalho-intervencoes="plano" aria-pressed="false">
+                        <span class="pi-icone bg-success-subtle text-success"><i class="ti ti-checks" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ totais.execucoes_ano }}</span><span class="pi-lbl">Execuções de planos em {{ ano }}</span></span>
+                    </button>
+                    <button type="button" class="pi-tile" data-pi-atalho-intervencoes="inopinada" aria-pressed="false">
+                        <span class="pi-icone bg-info-subtle text-info"><i class="ti ti-bolt" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ totais.inopinadas_ano }}</span><span class="pi-lbl">Intervenções inopinadas em {{ ano }}</span></span>
+                    </button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Manutenção</h2>
+                            <p class="text-muted small mb-0">Planos de manutenção periódica e registo de todas as intervenções ao material</p>
+                        </div>
+                        {% include 'unidade/gestao_parque_informatico/_navegacao.html' with ativo='manutencao' %}
+                    </div>
+                    <div class="card-body pb-0 pt-2">
+                        <ul class="nav nav-tabs" role="tablist">
+                            <li class="nav-item" role="presentation"><button class="nav-link active" id="pi-tab-planos" data-bs-toggle="tab" data-bs-target="#pi-painel-planos" type="button" role="tab"><i class="ti ti-calendar-repeat me-1" aria-hidden="true"></i>Planos de manutenção</button></li>
+                            <li class="nav-item" role="presentation"><button class="nav-link" id="pi-tab-intervencoes" data-bs-toggle="tab" data-bs-target="#pi-painel-intervencoes" type="button" role="tab"><i class="ti ti-list-check me-1" aria-hidden="true"></i>Intervenções</button></li>
+                        </ul>
+                    </div>
+                    <div class="tab-content">
+                        {# ------------------------------ planos ------------------------------ #}
+                        <div class="tab-pane fade show active" id="pi-painel-planos" role="tabpanel" aria-labelledby="pi-tab-planos">
+                            <div class="card-body py-3">
+                                <div class="pi-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2" id="pi-barra-planos">
+                                    {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='pi-pesquisa-planos' pesquisa_placeholder='Material, S/N, plano, técnico…' only %}
+                                    <label class="visually-hidden" for="pi-filtro-situacao">Situação</label>
+                                    <select id="pi-filtro-situacao" class="form-select form-select-sm" data-pi-filtro-plano="situacao">
+                                        <option value="">Todas as situações</option>
+                                        <option value="atraso">Em atraso</option>
+                                        <option value="a_vencer">A vencer (30 dias)</option>
+                                        <option value="em_dia">Em dia</option>
+                                        <option value="concluido">Concluídos (únicos já feitos)</option>
+                                        <option value="inativo">Inativos</option>
+                                    </select>
+                                    <label class="visually-hidden" for="pi-filtro-tipo-plano">Tipo</label>
+                                    <select id="pi-filtro-tipo-plano" class="form-select form-select-sm" data-pi-filtro-plano="tipo">
+                                        <option value="">Todos os tipos</option>
+                                        {% for valor, nome in tipos %}<option value="{{ valor }}">{{ nome }}</option>{% endfor %}
+                                    </select>
+                                    <button type="button" id="pi-limpar-planos" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                                    <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status"><strong id="pi-contador-planos" class="me-1">0</strong> registos</span>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                        <button type="button" class="btn btn-success btn-sm" disabled data-pi-sel-acao="{% url 'parque_informatico_plano_executar' %}" title="Selecione planos na tabela">
+                                            <i class="ti ti-check me-1" aria-hidden="true"></i>Registar execução <span class="badge bg-light text-success ms-1" data-pi-sel-contador>0</span>
+                                        </button>
+                                        <button type="button" class="btn btn-primary btn-sm" data-pi-modal="{% url 'parque_informatico_plano_adicionar' %}" data-pi-modal-tamanho="lg"><i class="ti ti-calendar-repeat me-1" aria-hidden="true"></i>Novo plano</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="pi-tabela-planos" class="table-responsive">
+                                <div class="pi-vazio"><span class="spinner-border spinner-border-sm me-1"></span>A carregar…</div>
+                            </div>
+                        </div>
+
+                        {# ------------------------------ intervenções ------------------------------ #}
+                        <div class="tab-pane fade" id="pi-painel-intervencoes" role="tabpanel" aria-labelledby="pi-tab-intervencoes">
+                            <div class="card-body py-3">
+                                <div class="pi-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                                    <label class="visually-hidden" for="pi-filtro-ano">Ano</label>
+                                    <select id="pi-filtro-ano" class="form-select form-select-sm" data-pi-filtro-intervencao="ano">
+                                        <option value="">Todos os anos</option>
+                                        {% for a in anos %}<option value="{{ a }}">{{ a }}</option>{% endfor %}
+                                    </select>
+                                    {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='pi-pesquisa-intervencoes' pesquisa_placeholder='Material, S/N, assunto, técnico…' only %}
+                                    <label class="visually-hidden" for="pi-filtro-origem">Origem</label>
+                                    <select id="pi-filtro-origem" class="form-select form-select-sm" data-pi-filtro-intervencao="origem">
+                                        <option value="">Planos e inopinadas</option>
+                                        <option value="plano">Execuções de planos</option>
+                                        <option value="inopinada">Inopinadas</option>
+                                    </select>
+                                    <label class="visually-hidden" for="pi-filtro-tipo-intervencao">Tipo</label>
+                                    <select id="pi-filtro-tipo-intervencao" class="form-select form-select-sm" data-pi-filtro-intervencao="tipo">
+                                        <option value="">Todos os tipos</option>
+                                        {% for valor, nome in tipos %}<option value="{{ valor }}">{{ nome }}</option>{% endfor %}
+                                    </select>
+                                    <button type="button" id="pi-limpar-intervencoes" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                                    <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status"><strong id="pi-contador-intervencoes" class="me-1">0</strong> registos</span>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                        <button type="button" class="btn btn-info btn-sm" data-pi-modal="{% url 'parque_informatico_intervencao_adicionar' %}" data-pi-modal-tamanho="lg"><i class="ti ti-bolt me-1" aria-hidden="true"></i>Intervenção inopinada</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="pi-tabela-intervencoes" class="table-responsive">
+                                <div class="pi-vazio"><span class="spinner-border spinner-border-sm me-1"></span>A carregar…</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    {% include 'unidade/gestao_parque_informatico/_scripts.html' %}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            let selecao;
+            const planos = PI.tabela({
+                contentor: '#pi-tabela-planos', pesquisa: '#pi-pesquisa-planos', contador: '#pi-contador-planos',
+                limpar: '#pi-limpar-planos', filtros: '[data-pi-filtro-plano]',
+                url: () => "{% url 'parque_informatico_manutencao_planos_tabela' %}",
+                aoAplicar: () => { selecao && selecao.atualizar(); marcarAtalhos(); },
+            });
+            const intervencoes = PI.tabela({
+                contentor: '#pi-tabela-intervencoes', pesquisa: '#pi-pesquisa-intervencoes', contador: '#pi-contador-intervencoes',
+                limpar: '#pi-limpar-intervencoes', filtros: '[data-pi-filtro-intervencao]',
+                url: () => "{% url 'parque_informatico_manutencao_intervencoes_tabela' %}",
+            });
+            selecao = PI.selecao('#pi-tabela-planos');
+            PI.recarregar = () => { planos.carregar(); intervencoes.carregar(); };
+
+            // os filtros da barra comparam com data-* da linha (data-pi-filtro-plano="situacao" -> tr[data-situacao])
+            planos.filtros.forEach(f => { f.dataset.piFiltro = f.dataset.piFiltroPlano; });
+            intervencoes.filtros.forEach(f => { f.dataset.piFiltro = f.dataset.piFiltroIntervencao; });
+
+            const situacao = document.getElementById('pi-filtro-situacao');
+            const atalhos = [...document.querySelectorAll('[data-pi-atalho]')];
+            function marcarAtalhos() {
+                atalhos.forEach(a => a.setAttribute('aria-pressed', String(a.dataset.piAtalho === (situacao.value ? 'situacao:' + situacao.value : ''))));
+            }
+            atalhos.forEach(a => a.addEventListener('click', () => {
+                bootstrap.Tab.getOrCreateInstance(document.getElementById('pi-tab-planos')).show();
+                planos.filtros.forEach(f => { f.value = ''; });
+                situacao.value = a.dataset.piAtalho.split(':')[1] || '';
+                planos.aplicar();
+            }));
+            document.querySelectorAll('[data-pi-atalho-intervencoes]').forEach(a => a.addEventListener('click', () => {
+                bootstrap.Tab.getOrCreateInstance(document.getElementById('pi-tab-intervencoes')).show();
+                intervencoes.filtros.forEach(f => { f.value = ''; });
+                document.getElementById('pi-filtro-origem').value = a.dataset.piAtalhoIntervencoes;
+                document.getElementById('pi-filtro-ano').value = '{{ ano }}';
+                intervencoes.aplicar();
+            }));
+
+            // vindo de outras páginas com ?situacao=atraso|a_vencer
+            const pedido = new URLSearchParams(location.search).get('situacao');
+            if (pedido) situacao.value = pedido;
+            planos.carregar();
+            intervencoes.carregar();
+        });
+    </script>
+{% endblock content %}

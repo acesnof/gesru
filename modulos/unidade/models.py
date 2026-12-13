@@ -1108,6 +1108,169 @@ class GuiaEntregaArquivoItem(models.Model):
 auditlog.register(GuiaEntregaArquivoItem)
 
 
+TIPOS_MANUTENCAO_PI = (
+    ("PREVENTIVA", "Preventiva"),
+    ("LIMPEZA", "Limpeza"),
+    ("SUBSTITUICAO", "Substituição de peça"),
+    ("SOFTWARE", "Software / Atualizações"),
+    ("REINSTALACAO", "Formatação / Reinstalação"),
+    ("UPGRADE", "Upgrade de hardware"),
+    ("CORRETIVA", "Corretiva / Reparação"),
+    ("DIAGNOSTICO", "Diagnóstico"),
+    ("GARANTIA", "Garantia / Reparação externa"),
+    ("OUTRA", "Outra"),
+)
+
+
+class PlanoManutencaoMaterialInformatico(models.Model):
+    """Plano de manutenção de um material: repete-se a cada N meses (ou uma só vez).
+
+    A próxima data é sempre a da última execução + periodicidade (ou a data da 1.ª manutenção, se ainda não houve
+    nenhuma). Passada essa data sem execução, o plano fica em atraso. Um material pode ter vários planos.
+    """
+    DIAS_A_VENCER = 30
+
+    class Meta:
+        verbose_name = "Material Informático - Plano de manutenção"
+        verbose_name_plural = "Material Informático - Planos de manutenção"
+        ordering = ["data_proxima", "material__tipo", "designacao"]
+
+    material = models.ForeignKey(MaterialInformatico, on_delete=models.CASCADE, related_name="planos_manutencao", verbose_name="Material")
+    designacao = models.CharField(max_length=150, verbose_name="Designação")
+    tipo = models.CharField(max_length=20, choices=TIPOS_MANUTENCAO_PI, default="PREVENTIVA", verbose_name="Tipo")
+    periodicidade_meses = models.PositiveSmallIntegerField(
+        null=True, blank=True, verbose_name="Repetir a cada (meses)",
+        help_text="Deixe vazio para uma manutenção única.",
+    )
+    data_primeira = models.DateField(verbose_name="Data da 1.ª manutenção")
+    tecnico = models.ForeignKey(
+        PessoaVinculada, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="planos_manutencao_pi", verbose_name="Técnico responsável",
+    )
+    observacoes = models.TextField(blank=True, default="", verbose_name="Observações")
+    ativo = models.BooleanField(default=True, verbose_name="Ativo")
+    data_ultima = models.DateField(null=True, blank=True, editable=False, verbose_name="Última execução")
+    data_proxima = models.DateField(null=True, blank=True, editable=False, verbose_name="Próxima manutenção")
+    criado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="planos_manutencao_pi_criados", verbose_name="Criado por",
+    )
+    criado_em = models.DateTimeField(auto_now_add=True, verbose_name="Criado em")
+    atualizado_em = models.DateTimeField(auto_now=True, verbose_name="Atualizado em")
+
+    def calcular_datas(self):
+        from dateutil.relativedelta import relativedelta
+        self.data_ultima = self.execucoes.aggregate(m=models.Max("data"))["m"] if self.pk else None
+        if self.data_ultima is None:
+            self.data_proxima = self.data_primeira
+        elif self.periodicidade_meses:
+            self.data_proxima = self.data_ultima + relativedelta(months=self.periodicidade_meses)
+        else:
+            self.data_proxima = None  # manutenção única já feita
+
+    def save(self, *args, **kwargs):
+        self.calcular_datas()
+        super().save(*args, **kwargs)
+
+    def atualizar_datas(self):
+        self.calcular_datas()
+        super().save(update_fields=["data_ultima", "data_proxima"])
+
+    @property
+    def situacao(self):
+        """inativo | concluido | atraso | a_vencer | em_dia"""
+        if not self.ativo:
+            return "inativo"
+        if self.data_proxima is None:
+            return "concluido"
+        hoje = timezone.localdate()
+        if self.data_proxima < hoje:
+            return "atraso"
+        if (self.data_proxima - hoje).days <= self.DIAS_A_VENCER:
+            return "a_vencer"
+        return "em_dia"
+
+    @property
+    def dias_para_proxima(self):
+        return (self.data_proxima - timezone.localdate()).days if self.data_proxima else None
+
+    @property
+    def dias_em_atraso(self):
+        d = self.dias_para_proxima
+        return -d if d is not None and d < 0 else 0
+
+    @property
+    def periodicidade_texto(self):
+        p = self.periodicidade_meses
+        if not p:
+            return "Única"
+        if p % 12 == 0:
+            anos = p // 12
+            return "Anual" if anos == 1 else f"A cada {anos} anos"
+        return "Mensal" if p == 1 else f"A cada {p} meses"
+
+    def __str__(self):
+        return f"{self.designacao} ({self.periodicidade_texto}) - {self.material}"
+
+
+auditlog.register(PlanoManutencaoMaterialInformatico)
+
+
+class IntervencaoMaterialInformatico(models.Model):
+    """Intervenção feita num material: execução de um plano de manutenção ou intervenção inopinada (sem plano)."""
+
+    class Meta:
+        verbose_name = "Material Informático - Intervenção"
+        verbose_name_plural = "Material Informático - Intervenções"
+        ordering = ["-data", "-id"]
+
+    material = models.ForeignKey(MaterialInformatico, on_delete=models.CASCADE, related_name="intervencoes", verbose_name="Material")
+    plano = models.ForeignKey(
+        PlanoManutencaoMaterialInformatico, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="execucoes", verbose_name="Plano de manutenção",
+    )
+    tipo = models.CharField(max_length=20, choices=TIPOS_MANUTENCAO_PI, default="CORRETIVA", verbose_name="Tipo")
+    titulo = models.CharField(max_length=200, verbose_name="Assunto")
+    data = models.DateField(verbose_name="Data")
+    descricao = models.TextField(blank=True, default="", verbose_name="Trabalho realizado")
+    tecnico = models.ForeignKey(
+        PessoaVinculada, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="intervencoes_pi", verbose_name="Técnico",
+    )
+    entidade_externa = models.CharField(max_length=255, blank=True, default="", verbose_name="Entidade externa")
+    criado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="intervencoes_pi_criadas", verbose_name="Criado por",
+    )
+    criado_em = models.DateTimeField(auto_now_add=True, verbose_name="Criado em")
+    atualizado_em = models.DateTimeField(auto_now=True, verbose_name="Atualizado em")
+
+    @property
+    def inopinada(self):
+        return self.plano_id is None
+
+    def _atualizar_planos(self, *planos_ids):
+        for plano in PlanoManutencaoMaterialInformatico.objects.filter(pk__in=[p for p in planos_ids if p]):
+            plano.atualizar_datas()
+
+    def save(self, *args, **kwargs):
+        anterior = type(self).objects.filter(pk=self.pk).values_list("plano_id", flat=True).first() if self.pk else None
+        super().save(*args, **kwargs)
+        self._atualizar_planos(self.plano_id, anterior)
+
+    def delete(self, *args, **kwargs):
+        plano_id = self.plano_id
+        resultado = super().delete(*args, **kwargs)
+        self._atualizar_planos(plano_id)
+        return resultado
+
+    def __str__(self):
+        return f"{self.data:%d/%m/%Y} - {self.titulo} - {self.material}"
+
+
+auditlog.register(IntervencaoMaterialInformatico)
+
+
 # Reunião do Comando - NOVO 2026
 
 class ReuniaoComandoGrupos(models.Model):

@@ -1,0 +1,137 @@
+{% extends 'unidade/layout.html' %}
+{% load static %}
+
+{% block content %}
+    {% include 'unidade/gestao_parque_informatico/_estilos.html' %}
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
+        {% include 'unidade/gestao_parque_informatico/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+
+        <div class="content-page">
+            <div class="unidade-conteudo container-fluid">
+                {% include 'titulo_pagina.html' with titulo_pagina='Histórico do Material' %}
+
+                <div class="row g-3">
+                    <div class="col-xl-4">
+                        <div class="card h-100">
+                            <div class="card-header d-flex align-items-center gap-2">
+                                <span class="pi-icone d-inline-flex align-items-center justify-content-center rounded bg-primary-subtle text-primary" style="width: 2.6rem; height: 2.6rem; font-size: 1.3rem;"><i class="ti ti-device-desktop" aria-hidden="true"></i></span>
+                                <div class="min-w-0">
+                                    <h2 class="card-title h5 mb-0">{{ material.tipo|default:"Material" }}</h2>
+                                    <p class="text-muted small mb-0 text-truncate">{% include 'unidade/gestao_parque_informatico/partials/_marca_modelo.html' with m=material %}</p>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex flex-wrap gap-1 mb-3">
+                                    {% include 'unidade/gestao_parque_informatico/partials/_badge_estado.html' with valor=material.estado %}
+                                    {% include 'unidade/gestao_parque_informatico/partials/_badge_situacao.html' with valor=material.situacao_atual %}
+                                    {% if material.carga %}<span class="badge badge-soft-dark">À carga</span>{% endif %}
+                                </div>
+                                <dl class="row pi-ficha mb-0">
+                                    <dt class="col-5">S/N</dt><dd class="col-7 pi-sn">{{ material.sn|default:"—" }}</dd>
+                                    <dt class="col-5">Processador</dt><dd class="col-7">{{ material.processador|default:"—" }}</dd>
+                                    <dt class="col-5">RAM</dt><dd class="col-7">{{ material.ram|default:"—" }}</dd>
+                                    <dt class="col-5">Disco 1</dt><dd class="col-7">{{ material.disco_1|default:"—" }}</dd>
+                                    <dt class="col-5">Disco 2</dt><dd class="col-7">{{ material.disco_2|default:"—" }}</dd>
+                                    <dt class="col-5">Data de aumento</dt><dd class="col-7">{{ material.data_aumento|date:"d/m/Y"|default:"—" }}</dd>
+                                    {% if material.nr_proposta_abate %}<dt class="col-5">Proposta de abate</dt><dd class="col-7">{{ material.nr_proposta_abate }}{% if material.data_proposta_abate %} ({{ material.data_proposta_abate|date:"d/m/Y" }}){% endif %}</dd>{% endif %}
+                                    {% if material.observacoes %}<dt class="col-5">Observações</dt><dd class="col-7">{{ material.observacoes }}</dd>{% endif %}
+                                </dl>
+                                <hr>
+                                <h3 class="fs-sm fw-semibold mb-2"><i class="ti ti-user-check me-1" aria-hidden="true"></i>Distribuição</h3>
+                                {% if distribuicao %}
+                                    <dl class="row pi-ficha mb-0">
+                                        <dt class="col-5">Pessoa</dt><dd class="col-7">{% if distribuicao.pessoa_atribuicao %}{% include 'unidade/gestao_parque_informatico/partials/_pessoa.html' with p=distribuicao.pessoa_atribuicao %}{% else %}—{% endif %}</dd>
+                                        <dt class="col-5">Local</dt><dd class="col-7">{{ distribuicao.local_atribuicao|default:"—" }}</dd>
+                                        <dt class="col-5">Desde</dt><dd class="col-7">{{ distribuicao.data_atribuicao|date:"d/m/Y"|default:"—" }}</dd>
+                                        {% if distribuicao.em_falta %}<dt class="col-5">Situação</dt><dd class="col-7"><span class="badge badge-soft-danger">Em falta</span></dd>{% endif %}
+                                    </dl>
+                                {% else %}
+                                    <p class="text-muted small mb-0">Não está distribuído.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-8">
+                        <div class="pi-resumo" role="group" aria-label="Resumo da manutenção do material">
+                            <div class="pi-tile"><span class="pi-icone bg-primary-subtle text-primary"><i class="ti ti-calendar-repeat" aria-hidden="true"></i></span><span><span class="pi-num d-block">{{ resumo.planos }}</span><span class="pi-lbl">Planos ativos</span></span></div>
+                            <div class="pi-tile"><span class="pi-icone {% if resumo.atraso %}bg-danger text-white{% else %}bg-light text-muted{% endif %}"><i class="ti ti-alarm" aria-hidden="true"></i></span><span><span class="pi-num d-block">{{ resumo.atraso }}</span><span class="pi-lbl">Em atraso</span></span></div>
+                            <div class="pi-tile"><span class="pi-icone bg-warning-subtle text-warning"><i class="ti ti-calendar-event" aria-hidden="true"></i></span><span><span class="pi-num d-block">{{ resumo.proxima|date:"d/m/Y"|default:"—" }}</span><span class="pi-lbl">Próxima manutenção</span></span></div>
+                            <div class="pi-tile"><span class="pi-icone bg-success-subtle text-success"><i class="ti ti-history" aria-hidden="true"></i></span><span><span class="pi-num d-block">{{ resumo.ultima|date:"d/m/Y"|default:"—" }}</span><span class="pi-lbl">Última intervenção</span></span></div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                                <h2 class="card-title h5 mb-0 me-auto">Planos de manutenção</h2>
+                                <button type="button" class="btn btn-primary btn-sm" data-pi-modal="{% url 'parque_informatico_plano_adicionar' %}?ids={{ material.pk }}" data-pi-modal-tamanho="lg"><i class="ti ti-calendar-repeat me-1" aria-hidden="true"></i>Novo plano</button>
+                            </div>
+                            {% if planos %}
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover align-middle mb-0 pi-tabela">
+                                        <thead class="table-light"><tr><th>Plano</th><th>Periodicidade</th><th>Última</th><th>Próxima</th><th>Situação</th><th class="pi-acoes"><span class="visually-hidden">Ações</span></th></tr></thead>
+                                        <tbody>
+                                        {% for p in planos %}
+                                            <tr{% if p.situacao == 'atraso' %} class="table-danger"{% elif not p.ativo %} class="text-muted"{% endif %}>
+                                                <td><button type="button" class="btn btn-link btn-sm p-0 fw-semibold text-decoration-none text-start" data-pi-modal="{% url 'parque_informatico_plano_detalhe' p.pk %}" data-pi-modal-tamanho="lg">{{ p.designacao }}</button><span class="d-block pi-sub">{{ p.get_tipo_display }}</span></td>
+                                                <td class="text-nowrap">{{ p.periodicidade_texto }}</td>
+                                                <td class="text-nowrap">{{ p.data_ultima|date:"d/m/Y"|default:"—" }}</td>
+                                                <td class="text-nowrap fw-semibold">{{ p.data_proxima|date:"d/m/Y"|default:"—" }}</td>
+                                                <td>{% include 'unidade/gestao_parque_informatico/manutencao/_situacao_plano.html' %}</td>
+                                                <td class="pi-acoes">
+                                                    {% if p.ativo %}<button type="button" class="btn btn-success btn-icon btn-sm" data-pi-modal="{% url 'parque_informatico_plano_executar' %}?ids={{ p.pk }}" title="Registar execução" aria-label="Registar execução de {{ p.designacao }}"><i class="ti ti-check" aria-hidden="true"></i></button>{% endif %}
+                                                    <button type="button" class="btn btn-primary btn-icon btn-sm" data-pi-modal="{% url 'parque_informatico_plano_editar' p.pk %}" data-pi-modal-tamanho="lg" title="Editar plano" aria-label="Editar {{ p.designacao }}"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                                    <button type="button" class="btn btn-danger btn-icon btn-sm" data-pi-modal="{% url 'parque_informatico_plano_apagar' p.pk %}" title="Apagar plano" aria-label="Apagar {{ p.designacao }}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <div class="card-body"><div class="pi-vazio py-4"><i class="ti ti-calendar-off" aria-hidden="true"></i>Sem planos de manutenção. Ex.: limpeza a cada 6 meses, substituição de uma peça a cada 12 meses.</div></div>
+                            {% endif %}
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                                <h2 class="card-title h5 mb-0 me-auto">Histórico de intervenções</h2>
+                                <button type="button" class="btn btn-info btn-sm" data-pi-modal="{% url 'parque_informatico_intervencao_adicionar' %}?ids={{ material.pk }}" data-pi-modal-tamanho="lg"><i class="ti ti-bolt me-1" aria-hidden="true"></i>Intervenção inopinada</button>
+                            </div>
+                            <div class="card-body">
+                                {% if intervencoes %}
+                                    <ol class="pi-timeline">
+                                        {% for i in intervencoes %}
+                                            <li>
+                                                <span class="pi-ponto {% if i.plano_id %}bg-success-subtle text-success{% else %}bg-info-subtle text-info{% endif %}"><i class="ti {% if i.plano_id %}ti-calendar-check{% else %}ti-bolt{% endif %}" aria-hidden="true"></i></span>
+                                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                                    <span class="fw-semibold">{{ i.titulo }}</span>
+                                                    {% if i.plano_id %}<span class="badge badge-soft-primary">Plano · {{ i.plano.periodicidade_texto|lower }}</span>{% else %}<span class="badge badge-soft-info">Inopinada</span>{% endif %}
+                                                    <span class="ms-auto text-nowrap">
+                                                        <button type="button" class="btn btn-primary btn-icon btn-sm" data-pi-modal="{% url 'parque_informatico_intervencao_editar' i.pk %}" data-pi-modal-tamanho="lg" title="Editar" aria-label="Editar intervenção"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                                        <button type="button" class="btn btn-danger btn-icon btn-sm" data-pi-modal="{% url 'parque_informatico_intervencao_apagar' i.pk %}" title="Apagar" aria-label="Apagar intervenção"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                                    </span>
+                                                </div>
+                                                <div class="pi-sub mt-1">
+                                                    <i class="ti ti-calendar me-1" aria-hidden="true"></i>{{ i.data|date:"d/m/Y" }} · {{ i.get_tipo_display }}
+                                                    {% if i.tecnico %}· {% include 'unidade/gestao_parque_informatico/partials/_pessoa.html' with p=i.tecnico em_linha=True %}{% endif %}
+                                                    {% if i.entidade_externa %}· {{ i.entidade_externa }}{% endif %}
+                                                </div>
+                                                {% if i.descricao %}<p class="small mb-0 mt-1" style="white-space: pre-line;">{{ i.descricao }}</p>{% endif %}
+                                            </li>
+                                        {% endfor %}
+                                    </ol>
+                                {% else %}
+                                    <div class="pi-vazio py-4"><i class="ti ti-history-off" aria-hidden="true"></i>Este material ainda não tem intervenções registadas.</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    {% include 'unidade/gestao_parque_informatico/_scripts.html' %}
+{% endblock content %}

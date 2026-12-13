@@ -1,128 +1,78 @@
 {% extends 'unidade/layout.html' %}
 {% load static %}
-{% load admin_tags %}
 
 {% block content %}
-    <div id="wrapper" class="wrapper unidade-layout">
+    {% include 'unidade/gestao_parque_informatico/_estilos.html' %}
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
         {% include 'unidade/gestao_parque_informatico/barra_lateral.html' %}
         {% include 'cabecalho_principal.html' %}
 
-        <div id="page-wrapper" class="content-page">
-            <div class="unidade-conteudo wrapper-content container-fluid">
+        <div class="content-page">
+            <div class="unidade-conteudo container-fluid">
                 {% include 'titulo_pagina.html' with titulo_pagina='Parque Informático' %}
-                <div class="card ibox">
-                    <div class="card-header ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>PARQUE INFORMÁTICO
-                            <small class="m-l-sm">Gestão do parque informático da unidade</small>
-                        </h4>
 
+                <div class="pi-resumo" role="group" aria-label="Resumo do parque informático">
+                    <div class="pi-tile">
+                        <span class="pi-icone bg-success-subtle text-success"><i class="ti ti-device-desktop-check" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ totais.op }}</span><span class="pi-lbl">Material operacional</span></span>
                     </div>
-                    <div class="card-body ibox-content" style="">
+                    <div class="pi-tile">
+                        <span class="pi-icone bg-danger-subtle text-danger"><i class="ti ti-device-desktop-off" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ totais.inop }}</span><span class="pi-lbl">Inoperacional</span></span>
+                    </div>
+                    <div class="pi-tile">
+                        <span class="pi-icone bg-info-subtle text-info"><i class="ti ti-user-check" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ totais.distribuido }}</span><span class="pi-lbl">Distribuído</span></span>
+                    </div>
+                    <a class="pi-tile" href="{% url 'unidade_gestao_parque_informatico_manutencao' %}?situacao=a_vencer">
+                        <span class="pi-icone bg-warning-subtle text-warning"><i class="ti ti-hourglass-high" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ totais.manutencao_a_vencer }}</span><span class="pi-lbl">Manutenções a vencer (30 dias)</span></span>
+                    </a>
+                    <a class="pi-tile" href="{% url 'unidade_gestao_parque_informatico_manutencao' %}?situacao=atraso">
+                        <span class="pi-icone {% if totais.manutencao_atrasada %}bg-danger text-white{% else %}bg-light text-muted{% endif %}"><i class="ti ti-alarm" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ totais.manutencao_atrasada }}</span><span class="pi-lbl">Manutenções em atraso</span></span>
+                    </a>
+                </div>
 
-                        <div class="row">
-                            <div class="col-sm-12">
-                                <button type="button"
-                                        class="btn btn-soft-warning btn-sm float-end"
-                                        style="margin-left: 8px;"
-                                        onclick="window.location.href='{% url 'parque_informatico_locais_index' %}'">
-                                    <i class="fas fa-home"></i> Gestão Locais
-                                </button>
-
-                                <button type="button"
-                                        class="btn btn-soft-success btn-sm float-end"
-                                        style="margin-left: 8px;"
-                                        onclick="window.location.href='{% url 'unidade_gestao_parque_informatico_guias_entrega' %}'">
-                                    <i class="fas fa-file-invoice"></i> Guias Entrega
-                                </button>
-
-                                <button type="button"
-                                        class="btn btn-soft-success btn-sm float-end"
-                                        style="margin-left: 8px;"
-                                        onclick="window.location.href='{% url 'unidade_gestao_parque_informatico_distribuicao' %}'">
-                                    <i class="fa-solid fa-share-from-square"></i> Distribuição
-                                </button>
-
-                                <button type="button"
-                                        class="btn btn-success btn-sm float-end"
-                                        style="margin-left: 8px;"
-                                        onclick="window.location.href='{% url 'unidade_gestao_parque_informatico' %}'">
-                                    <i class="fas fa-desktop-alt"></i> Parque Informático
-                                </button>
-
-                            </div>
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Parque Informático</h2>
+                            <p class="text-muted small mb-0">Gestão do parque informático da unidade</p>
                         </div>
-                        <hr>
-
-                        <div class="row" style="margin-bottom: 10px;">
-                            <div class="col-sm-6">
-
-                                <button id="btn-adicionar-material" class="btn btn-success btn-sm">
-                                    <i class="fa fa-plus"></i> Adicionar Material
-                                </button>
-                                <button id="btn-mostrar-todos" class="btn btn-soft-danger btn-sm">
-                                    <i class="fa fa-eye"></i> Mostrar material todo
-                                </button>
-
-                                <button id="btn-exportar-excel" class="btn btn-soft-primary btn-sm">
-                                    <i class="fal fa-file-invoice"></i> Exportar
-                                </button>
-
-                            </div>
-                            <div class="col-sm-6" style="text-align: right">
-
-                              <span class="text-danger" id="badge-filtro">A mostrar: OP</span>
-
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-sm-12">
-                                <style>
-                                    table.tabela_material {
-                                        width: 100%;
-                                        border-collapse: collapse;
-                                        font-size: 11px;
-                                    }
-
-                                    table.tabela_material th,
-                                    table.tabela_material td {
-                                        border: 1px solid rgba(0, 0, 0, 0.12);
-                                        padding: 6px 6px;
-                                        vertical-align: middle;
-                                    }
-
-                                    table.tabela_material thead th {
-                                        background: #1ab394;
-                                        color: #fff;
-                                        font-size: 12px;
-                                        text-transform: uppercase;
-                                        letter-spacing: .3px;
-                                        border-color: rgba(0, 0, 0, 0.18);
-                                    }
-
-                                    table.tabela_material tbody tr:hover {
-                                        background: rgba(200, 200, 200, 0.5);
-                                    }
-
-                                    .select2-container .select2-selection--multiple,
-                                    .select2-container .select2-selection--single,
-                                    .select2-container .select2-dropdown,
-                                    .select2-container--default .select2-results > .select2-results__options {
-                                        font-size: 10px !important;
-                                    }
-
-                                    .filtro-select2 {
-                                        font-size: 10px;
-                                    }
-                                </style>
-
-                                <div id="tabela-material-wrapper">
-                                    <!-- tabela vem por AJAX -->
+                        {% include 'unidade/gestao_parque_informatico/_navegacao.html' with ativo='material' %}
+                    </div>
+                    <div class="card-body py-3">
+                        <div class="pi-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='pi-pesquisa' pesquisa_placeholder='Tipo, marca, modelo, S/N, observações…' only %}
+                            <label class="visually-hidden" for="pi-mostrar">Material a mostrar</label>
+                            <select id="pi-mostrar" class="form-select form-select-sm">
+                                <option value="">Material operacional (OP)</option>
+                                <option value="inop">Material inoperacional (INOP)</option>
+                                <option value="todos">Todo o material</option>
+                            </select>
+                            <button type="button" id="pi-limpar" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status"><strong id="pi-contador" class="me-1">0</strong> registos</span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <button type="button" class="btn btn-primary btn-sm" data-pi-modal="{% url 'parque_informatico_material_criar_modal' %}" data-pi-modal-tamanho="lg"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar material</button>
+                                <div class="btn-group">
+                                    <button type="button" class="btn btn-soft-success btn-sm" disabled data-pi-sel-acao="{% url 'parque_informatico_plano_executar' %}" data-pi-sel-param="materiais" data-pi-modal-tamanho="lg" title="Registar a execução dos planos de manutenção do material selecionado">
+                                        <i class="ti ti-check me-1" aria-hidden="true"></i>Registar execução
+                                    </button>
+                                    <button type="button" class="btn btn-soft-warning btn-sm" disabled data-pi-sel-acao="{% url 'parque_informatico_plano_adicionar' %}" data-pi-modal-tamanho="lg" title="Criar um plano de manutenção periódica para o material selecionado">
+                                        <i class="ti ti-calendar-repeat me-1" aria-hidden="true"></i>Plano de manutenção <span class="badge bg-warning ms-1" data-pi-sel-contador>0</span>
+                                    </button>
+                                    <button type="button" class="btn btn-soft-success btn-sm" disabled data-pi-sel-acao="{% url 'parque_informatico_intervencao_adicionar' %}" data-pi-modal-tamanho="lg" title="Registar uma intervenção inopinada (avaria, reparação…) no material selecionado">
+                                        <i class="ti ti-bolt me-1" aria-hidden="true"></i>Intervenção inopinada
+                                    </button>
                                 </div>
-
+                                <button type="button" id="pi-exportar" class="btn btn-light btn-sm"><i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i>Exportar</button>
                             </div>
                         </div>
+                    </div>
 
+                    <div id="pi-tabela" class="table-responsive">
+                        <div class="pi-vazio"><span class="spinner-border spinner-border-sm me-1"></span>A carregar…</div>
                     </div>
                 </div>
             </div>
@@ -130,221 +80,37 @@
         </div>
     </div>
 
-    <div class="modal fade" id="modal-generico" tabindex="-1" role="dialog" aria-hidden="true">
-        <div class="modal-dialog modal-lg" role="document">
-            <div class="modal-content">
-                <div class="modal-body" id="modal-generico-body"></div>
-            </div>
-        </div>
-    </div>
+    <form id="pi-form-exportar" method="post" action="{% url 'parque_informatico_material_exportar_excel' %}" hidden>
+        {% csrf_token %}
+        <input type="hidden" name="ids">
+    </form>
 
+    {% include 'unidade/gestao_parque_informatico/_scripts.html' %}
     <script>
-        (function () {
-            let mostrarTodos = false;
-
-            function getCookie(name) {
-                let cookieValue = null;
-                if (document.cookie && document.cookie !== '') {
-                    const cookies = document.cookie.split(';');
-                    for (let i = 0; i < cookies.length; i++) {
-                        const cookie = cookies[i].trim();
-                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                            break;
-                        }
-                    }
-                }
-                return cookieValue;
-            }
-
-            const csrftoken = getCookie('csrftoken');
-
-            function setBadge() {
-                const badge = document.getElementById("badge-filtro");
-                badge.textContent = mostrarTodos ? "A mostrar: Lista Global Material" : "A mostrar: Material Operacional";
-            }
-
-            function carregarTabela() {
-                const url = "{% url 'parque_informatico_material_tabela' %}" + (mostrarTodos ? "?mostrar_todos=1" : "");
-                $.get(url, function (resp) {
-                    $("#tabela-material-wrapper").html(resp.html);
-                    setBadge();
-                    inicializarFiltrosTabelaMaterial();
-                });
-            }
-
-            function abrirModalPorGET(url) {
-                $.get(url, function (resp) {
-                    $("#modal-generico-body").html(resp.html_form);
-                    $("#modal-generico").modal("show");
-                });
-            }
-
-            function submeterFormAjax($form) {
-                const url = $form.attr("action");
-                $.ajax({
-                    url: url,
-                    method: "POST",
-                    headers: {"X-CSRFToken": csrftoken},
-                    data: $form.serialize(),
-                    success: function (resp) {
-                        if (resp.ok) {
-                            $("#modal-generico").modal("hide");
-                            carregarTabela();
-                        } else if (resp.html_form) {
-                            $("#modal-generico-body").html(resp.html_form);
-                        }
-                    }
-                });
-            }
-
-            // Botões topo
-            $("#btn-adicionar-material").on("click", function () {
-                abrirModalPorGET("{% url 'parque_informatico_material_criar_modal' %}");
+        document.addEventListener('DOMContentLoaded', () => {
+            const mostrar = document.getElementById('pi-mostrar');
+            let selecao;
+            const tabela = PI.tabela({
+                contentor: '#pi-tabela',
+                pesquisa: '#pi-pesquisa',
+                contador: '#pi-contador',
+                limpar: '#pi-limpar',
+                url: () => "{% url 'parque_informatico_material_tabela' %}" + (mostrar.value ? '?mostrar=' + mostrar.value : ''),
+                aoAplicar: () => selecao && selecao.atualizar(),
             });
+            selecao = PI.selecao('#pi-tabela');
+            mostrar.addEventListener('change', tabela.carregar);
 
-            $("#btn-mostrar-todos").on("click", function () {
-                mostrarTodos = !mostrarTodos;
-                $("#btn-mostrar-todos").html(mostrarTodos
-                    ? '<i class="fa fa-filter"></i> Mostrar apenas OP'
-                    : '<i class="fa fa-eye"></i> Mostrar todo material'
-                );
-                carregarTabela();
-            });
-
-            // Exportar Excel (AGORA DENTRO DO IIFE ✅)
-            $("#btn-exportar-excel").on("click", function (e) {
-                e.preventDefault();
-
-                const $rowsVisiveis = $("#tabela-material-wrapper table.tabela_material tbody tr:visible");
-                const ids = $rowsVisiveis.map(function () {
-                    return $(this).data("id");
-                }).get().filter(Boolean);
-
-                if (!ids.length) {
-                    alert("Não há linhas visíveis para exportar.");
-                    return;
-                }
-
-                const form = document.createElement("form");
-                form.method = "POST";
-                form.action = "{% url 'parque_informatico_material_exportar_excel' %}";
-                form.style.display = "none";
-
-                const inputCsrf = document.createElement("input");
-                inputCsrf.type = "hidden";
-                inputCsrf.name = "csrfmiddlewaretoken";
-                inputCsrf.value = csrftoken;  // ✅ usa o csrftoken já existente
-                form.appendChild(inputCsrf);
-
-                const inputIds = document.createElement("input");
-                inputIds.type = "hidden";
-                inputIds.name = "ids";
-                inputIds.value = ids.join(",");
-                form.appendChild(inputIds);
-
-                document.body.appendChild(form);
+            // Exportar para Excel as linhas visíveis (pela ordem da tabela)
+            document.getElementById('pi-exportar').addEventListener('click', () => {
+                const ids = tabela.linhas().filter(l => !l.hidden).map(l => l.dataset.id);
+                if (!ids.length) { alert('Não há linhas visíveis para exportar.'); return; }
+                const form = document.getElementById('pi-form-exportar');
+                form.elements.ids.value = ids.join(',');
                 form.submit();
-                document.body.removeChild(form);
             });
 
-            // Delegação: submit dentro do modal
-            $(document).on("submit", "#modal-generico form", function (e) {
-                e.preventDefault();
-                submeterFormAjax($(this));
-            });
-
-            // Delegação: ações na tabela
-            $(document).on("click", ".js-editar-material", function (e) {
-                e.preventDefault();
-                abrirModalPorGET($(this).data("url"));
-            });
-
-            $(document).on("click", ".js-apagar-material", function (e) {
-                e.preventDefault();
-                abrirModalPorGET($(this).data("url"));
-            });
-
-            function limparTexto(txt) {
-                return txt ? txt.replace(/\s+/g, ' ').trim() : '';
-            }
-
-            function inicializarFiltrosTabelaMaterial() {
-                $('.filtro-select2').select2({
-                    placeholder: "Filtro...",
-                    width: '100%',
-                    allowClear: true
-                });
-
-                function aplicarFiltros() {
-                    const filtros = Array.from(document.querySelectorAll('.filtro-select2')).map(sel => $(sel).val() || []);
-
-                    document.querySelectorAll("table.tabela_material tbody tr").forEach(row => {
-                        const tds = Array.from(row.querySelectorAll("td"));
-                        if (!tds.length) return;
-
-                        const dadosFiltraveis = [
-                            limparTexto(tds[0].textContent), // Tipo
-                            limparTexto(tds[1].textContent), // Estado
-                            limparTexto(tds[2].textContent), // Situação
-                            limparTexto(tds[3].textContent), // Marca/Modelo
-                            limparTexto(tds[4].textContent), // SN
-                            limparTexto(tds[5].textContent), // Carga
-                            limparTexto(tds[6].textContent), // Data Aumento
-                        ];
-
-                        const passa = filtros.every((filtro, i) =>
-                            filtro.length === 0 || filtro.includes(dadosFiltraveis[i])
-                        );
-
-                        row.style.display = passa ? '' : 'none';
-                    });
-                }
-
-                function carregarFiltros() {
-                    const linhas = document.querySelectorAll("table.tabela_material tbody tr");
-                    const filtros = document.querySelectorAll(".filtro-select2");
-
-                    const data = {0: new Set(), 1: new Set(), 2: new Set(), 3: new Set(), 4: new Set(), 5: new Set(), 6: new Set()};
-
-                    linhas.forEach(tr => {
-                        const tds = tr.querySelectorAll("td");
-                        if (tds.length < 7) return;
-
-                        data[0].add(limparTexto(tds[0].textContent));
-                        data[1].add(limparTexto(tds[1].textContent));
-                        data[2].add(limparTexto(tds[2].textContent));
-                        data[3].add(limparTexto(tds[3].textContent));
-                        data[4].add(limparTexto(tds[4].textContent));
-                        data[5].add(limparTexto(tds[5].textContent));
-                        data[6].add(limparTexto(tds[6].textContent));
-                    });
-
-                    for (let col = 0; col <= 6; col++) {
-                        const select = filtros[col];
-                        select.innerHTML = "";
-                        Array.from(data[col]).filter(v => v).sort().forEach(valor => {
-                            const opt = document.createElement("option");
-                            opt.value = valor;
-                            opt.textContent = valor;
-                            select.appendChild(opt);
-                        });
-                    }
-
-                    aplicarFiltros();
-                }
-
-                $('.filtro-select2').on('change', function () {
-                    aplicarFiltros();
-                });
-
-                carregarFiltros();
-            }
-
-            // init
-            carregarTabela();
-            setBadge();
-        })();
+            tabela.carregar();
+        });
     </script>
-
 {% endblock content %}

@@ -1,87 +1,66 @@
-<table class="tabela_material">
-    <thead>
+<table class="table table-sm table-hover align-middle mb-0 pi-tabela pi-selecionavel">
+    <thead class="table-light">
     <tr>
+        <th class="pi-col-sel"><input type="checkbox" class="form-check-input" data-pi-sel-todas aria-label="Selecionar todo o material visível"></th>
         <th>Tipo</th>
         <th>Estado</th>
-        <th>Situação Atual</th>
-        <th>Marca/Modelo</th>
+        <th>Situação atual</th>
+        <th>Marca / Modelo</th>
         <th>S/N</th>
         <th>Carga</th>
-        <th>Data de Aumento</th>
-        <th>N.º da Proposta de Abate</th>
-        <th>Data da Proposta de Abate</th>
+        <th>Data de aumento</th>
+        <th>N.º prop. abate</th>
+        <th>Data prop. abate</th>
         <th>Observações</th>
-        <th></th>
+        <th>Manutenção</th>
+        <th class="pi-acoes"><span class="visually-hidden">Ações</span></th>
     </tr>
-
-    {# Linha de filtros — SEM: Ações, Observações, Data Proposta Abate, Nr Proposta Abate #}
-    <tr>
-        <th><select class="form-control filtro-select2" multiple></select></th>
-        {# Tipo #}
-        <th><select class="form-control filtro-select2" multiple></select></th>
-        {# Estado #}
-        <th><select class="form-control filtro-select2" multiple></select></th>
-        {# Situação #}
-        <th><select class="form-control filtro-select2" multiple></select></th>
-        {# Marca/Modelo #}
-        <th><select class="form-control filtro-select2" multiple></select></th>
-        {# SN #}
-        <th><select class="form-control filtro-select2" multiple></select></th>
-        {# Carga #}
-        <th><select class="form-control filtro-select2" multiple></select></th>
-        {# Data Aumento #}
+    <tr class="pi-filtros">
+        <th></th>
+        <th><select multiple data-pi-coluna="1" aria-label="Filtrar por tipo"></select></th>
+        <th><select multiple data-pi-coluna="2" aria-label="Filtrar por estado"></select></th>
+        <th><select multiple data-pi-coluna="3" aria-label="Filtrar por situação"></select></th>
+        <th><select multiple data-pi-coluna="4" aria-label="Filtrar por marca e modelo"></select></th>
+        <th></th>
+        <th><select multiple data-pi-coluna="6" aria-label="Filtrar por carga"></select></th>
+        <th><select multiple data-pi-coluna="7" aria-label="Filtrar por data de aumento"></select></th>
         <th></th>
         <th></th>
         <th></th>
+        <th><select multiple data-pi-coluna="11" aria-label="Filtrar por manutenção"></select></th>
         <th></th>
     </tr>
     </thead>
-
     <tbody>
     {% for m in materiais %}
         {% with dist=m.dists_ordenadas|first %}
-            <tr data-id="{{ m.id }}"
-                {% if m.estado == "INOP" %}style="background: rgba(237, 85, 101, 0.3);" {% endif %}>
-                <td>{{ m.tipo|default_if_none:"" }}</td>
-                <td>{{ m.estado|default_if_none:"" }}</td>
-                <td>{{ m.situacao_atual|default_if_none:"" }}</td>
-                <td>
-                    {{ m.marca|default_if_none:"" }}
-                    {% if m.modelo == "None" or m.modelo == "" or m.modelo == Null %}{% else %}/ {{ m.modelo }}{% endif %}
-                </td>
-                <td>{% if m.sn == "None" or m.sn == "" or m.sn == Null %}{% else %}{{ m.sn }}{% endif %}</td>
+            <tr data-pi-linha data-id="{{ m.id }}"{% if m.estado == 'INOP' %} class="pi-inop"{% endif %}>
+                <td class="pi-col-sel"><input type="checkbox" class="form-check-input" value="{{ m.id }}" data-pi-sel aria-label="Selecionar {{ m.tipo }} {{ m.sn|default_if_none:'' }}"></td>
+                <td class="fw-semibold">{{ m.tipo|default_if_none:"" }}</td>
+                <td>{% include 'unidade/gestao_parque_informatico/partials/_badge_estado.html' with valor=m.estado %}</td>
+                <td>{% include 'unidade/gestao_parque_informatico/partials/_badge_situacao.html' with valor=m.situacao_atual %}</td>
+                <td>{% include 'unidade/gestao_parque_informatico/partials/_marca_modelo.html' %}</td>
+                <td class="pi-sn">{% if m.sn and m.sn != 'None' %}{{ m.sn }}{% endif %}</td>
                 <td>{% if m.carga %}Sim{% else %}Não{% endif %}</td>
-                <td>{% if m.data_aumento %}{{ m.data_aumento|date:"d/m/Y" }}{% endif %}</td>
+                <td class="text-nowrap">{% if m.data_aumento %}{{ m.data_aumento|date:"d/m/Y" }}{% endif %}</td>
                 <td>{{ m.nr_proposta_abate|default_if_none:"" }}</td>
-                <td>{% if m.data_proposta_abate %}{{ m.data_proposta_abate|date:"d/m/Y" }}{% endif %}</td>
-                <td>{{ m.observacoes|default_if_none:"" }}</td>
-                <td style="padding-left: 5px; padding-right: 5px; width: 1%; white-space: nowrap;">
-                    <a href="#"
-                       class="js-editar-material"
-                       data-url="{% url 'parque_informatico_material_editar_modal' m.pk %}"
-                       title="Editar"
-                       style="font-size: 21px;">
-                        <i class="fas fa-pen-square text-navy"></i>
-                    </a>
-                    <a href="#"
-                       class="js-apagar-material"
-                       data-url="{% url 'parque_informatico_material_apagar_modal' m.pk %}"
-                       title="Apagar"
-                       style="font-size: 21px;">
-                        <i class="fas fa-times-square text-danger"></i>
-                    </a>
-                    {% if dist %}
-                        <a href="#"
-                           class="js-distribuir-material"
-                           data-url="#"
-                           title="Distribuído a: {{ dist.pessoa_atribuicao }}"
-                           style="font-size: 21px;">
-                            <i class="fa-solid fa-square-user"></i>
-                        </a>
-                    {% endif %}
+                <td class="text-nowrap">{% if m.data_proposta_abate %}{{ m.data_proposta_abate|date:"d/m/Y" }}{% endif %}</td>
+                <td class="text-muted">{{ m.observacoes|default_if_none:"" }}</td>
+                {% include 'unidade/gestao_parque_informatico/partials/_celula_manutencao.html' %}
+                <td class="pi-acoes">
+                    {% if dist %}<span class="btn btn-icon btn-sm text-info pe-none" title="Distribuído a: {% include 'unidade/gestao_parque_informatico/partials/_pessoa.html' with p=dist.pessoa_atribuicao em_linha=True %}"><i class="ti ti-user-check" aria-hidden="true"></i><span class="visually-hidden">Distribuído a {% include 'unidade/gestao_parque_informatico/partials/_pessoa.html' with p=dist.pessoa_atribuicao em_linha=True %}</span></span>{% endif %}
+                    <a href="{% url 'parque_informatico_material_historico' m.pk %}" target="_blank" rel="noopener" class="btn btn-outline-dark btn-icon btn-sm" title="Histórico de manutenção" aria-label="Histórico de manutenção"><i class="ti ti-history" aria-hidden="true"></i></a>
+                    {% if m.manut_planos %}<button type="button" class="btn btn-success btn-icon btn-sm" data-pi-modal="{% url 'parque_informatico_plano_executar' %}?materiais={{ m.pk }}" data-pi-modal-tamanho="lg" title="Registar execução da manutenção" aria-label="Registar execução da manutenção"><i class="ti ti-check" aria-hidden="true"></i></button>{% endif %}
+                    <button type="button" class="btn btn-primary btn-icon btn-sm" data-pi-modal="{% url 'parque_informatico_material_editar_modal' m.pk %}" data-pi-modal-tamanho="lg" title="Editar" aria-label="Editar material"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-danger btn-icon btn-sm" data-pi-modal="{% url 'parque_informatico_material_apagar_modal' m.pk %}" title="Apagar" aria-label="Apagar material"><i class="ti ti-trash" aria-hidden="true"></i></button>
                 </td>
             </tr>
         {% endwith %}
+    {% empty %}
+        <tr><td colspan="13" class="pi-vazio"><i class="ti ti-device-desktop-off" aria-hidden="true"></i>Ainda não há material registado.</td></tr>
     {% endfor %}
+    {% if materiais %}
+        <tr data-pi-sem-resultados hidden><td colspan="13" class="pi-vazio"><i class="ti ti-search-off" aria-hidden="true"></i>Nenhum material corresponde aos filtros.</td></tr>
+    {% endif %}
     </tbody>
 </table>

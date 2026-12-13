@@ -1,0 +1,445 @@
+{% extends 'unidade/layout.html' %}
+{% load static %}
+
+{% block content %}
+    {% include 'unidade/gestao_parque_informatico/_estilos.html' %}
+    <style>
+        /* Dashboard SCSI — letra pequena, linhas finas */
+        .pd { --pd-fs: .72rem; }
+        .pd .card { margin-bottom: 1rem; }
+        /* cabeçalhos dos cartões como nas outras páginas: título e, por baixo, o subtítulo */
+        .pd .card-header { padding: .65rem 1rem; display: block; }
+        .pd .card-header.d-flex { display: flex !important; }
+        .pd .card-header h2 { font-size: .9rem; font-weight: 600; margin: 0; line-height: 1.3; }
+        .pd .card-header p { font-size: .66rem; color: var(--ins-secondary-color); margin: 0; }
+        .pd .pd-topo .card-header { padding: .9rem 1.25rem; border-bottom: 0; }
+        .pd .pd-topo .card-header h2 { font-size: 1.05rem; font-weight: 500; }
+        .pd .card-body { padding: .5rem .75rem .6rem; }
+        .pd-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.2rem, 1fr)); gap: .6rem; margin-bottom: 1rem; }
+        .pd-kpi { position: relative; display: block; padding: .6rem .75rem .55rem; border: 1px solid var(--ins-border-color); border-radius: var(--ins-border-radius, .375rem);
+            background: var(--ins-secondary-bg); color: var(--ins-body-color); text-decoration: none; overflow: hidden; }
+        a.pd-kpi:hover { border-color: var(--ins-primary); color: var(--ins-body-color); }
+        .pd-kpi .pd-rotulo { font-size: .66rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ins-secondary-color); display: flex; align-items: center; gap: .3rem; }
+        .pd-kpi .pd-valor { font-size: 1.35rem; font-weight: 700; line-height: 1.15; margin-top: .15rem; }
+        .pd-kpi .pd-valor small { font-size: .7rem; font-weight: 500; color: var(--ins-secondary-color); }
+        .pd-kpi .pd-nota { font-size: .66rem; color: var(--ins-secondary-color); }
+        .pd-kpi .pd-barra { height: 3px; border-radius: 2px; background: var(--ins-tertiary-bg); margin-top: .4rem; overflow: hidden; }
+        .pd-kpi .pd-barra > span { display: block; height: 100%; background: var(--ins-success); }
+        .pd-kpi.pd-alerta { border-color: rgba(var(--ins-danger-rgb), .45); }
+        .pd-kpi.pd-alerta .pd-valor { color: var(--ins-danger); }
+        .pd-grafico { min-height: 200px; }
+        .pd-vazio { font-size: var(--pd-fs); color: var(--ins-secondary-color); text-align: center; padding: 3rem 1rem; }
+        .pd table { font-size: var(--pd-fs); }
+        .pd table th { font-size: .66rem; text-transform: uppercase; letter-spacing: .03em; color: var(--ins-secondary-color); font-weight: 600; white-space: nowrap; }
+        .pd table td, .pd table th { padding: .3rem .45rem; border-color: var(--ins-border-color); }
+        .pd-mini { display: inline-block; width: 64px; height: 4px; border-radius: 2px; background: var(--ins-tertiary-bg); vertical-align: middle; overflow: hidden; }
+        .pd-mini > span { display: block; height: 100%; background: var(--ins-success); }
+        .pd-faixas { display: flex; height: 6px; width: 110px; border-radius: 3px; overflow: hidden; gap: 1px; background: var(--ins-tertiary-bg); }
+        .pd-faixas > span { display: block; height: 100%; }
+        .pd-lista { list-style: none; margin: 0; padding: 0; font-size: var(--pd-fs); }
+        .pd-lista li { display: flex; align-items: center; gap: .5rem; padding: .32rem 0; border-bottom: 1px solid var(--ins-border-color); }
+        .pd-lista li:last-child { border-bottom: 0; }
+        .pd-lista .pd-sec { color: var(--ins-secondary-color); font-size: .66rem; }
+        .pd-lista a { color: inherit; }
+        .pd-lista a:hover { color: var(--ins-primary); }
+        .pd .nav-tabs .nav-link { font-size: .7rem; padding: .3rem .6rem; }
+        .pd .badge { font-size: .62rem; }
+        /* tooltips do ApexCharts com a letra da página */
+        .pd .apexcharts-tooltip, .pd .apexcharts-xaxistooltip { font-size: 11px !important; }
+    </style>
+
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
+        {% include 'unidade/gestao_parque_informatico/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+
+        <div class="content-page">
+            <div class="unidade-conteudo container-fluid pd">
+                {% include 'titulo_pagina.html' with titulo_pagina='Dashboard SCSI' %}
+
+                <div class="card pd-topo">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Dashboard do parque informático</h2>
+                            <p class="text-muted small mb-0">Situação a {{ hoje|date:"d/m/Y" }} · parque ativo = todo o material exceto abatido/destruído ({{ kpis.fora }} fora do parque)</p>
+                        </div>
+                        {% include 'unidade/gestao_parque_informatico/_navegacao.html' with ativo='dashboard' %}
+                    </div>
+                </div>
+
+                {# ---------------- indicadores ---------------- #}
+                <div class="pd-kpis" role="group" aria-label="Indicadores do parque informático">
+                    <a class="pd-kpi" href="{% url 'unidade_gestao_parque_informatico' %}">
+                        <div class="pd-rotulo"><i class="ti ti-device-desktop" aria-hidden="true"></i>Parque ativo</div>
+                        <div class="pd-valor">{{ kpis.total }}</div>
+                        <div class="pd-nota">equipamentos</div>
+                    </a>
+                    <div class="pd-kpi">
+                        <div class="pd-rotulo"><i class="ti ti-circle-check text-success" aria-hidden="true"></i>Operacional</div>
+                        <div class="pd-valor">{{ kpis.pct_op }}<small>%</small></div>
+                        <div class="pd-nota">{{ kpis.op }} OP · {{ kpis.inop }} INOP</div>
+                        <div class="pd-barra" aria-hidden="true"><span style="width: {{ kpis.pct_op }}%;"></span></div>
+                    </div>
+                    <a class="pd-kpi" href="{% url 'unidade_gestao_parque_informatico_distribuicao' %}">
+                        <div class="pd-rotulo"><i class="ti ti-user-check" aria-hidden="true"></i>Distribuído</div>
+                        <div class="pd-valor">{{ kpis.distribuido }}</div>
+                        <div class="pd-nota">{{ kpis.por_atribuir }} OP por atribuir</div>
+                    </a>
+                    <div class="pd-kpi">
+                        <div class="pd-rotulo"><i class="ti ti-hourglass" aria-hidden="true"></i>Idade média</div>
+                        <div class="pd-valor">{% if kpis.idade_media is not None %}{{ kpis.idade_media|floatformat:1 }}<small> anos</small>{% else %}—{% endif %}</div>
+                        <div class="pd-nota">{{ kpis.sem_data }} sem data de aumento</div>
+                    </div>
+                    <div class="pd-kpi{% if kpis.antigos %} pd-alerta{% endif %}">
+                        <div class="pd-rotulo"><i class="ti ti-clock-exclamation" aria-hidden="true"></i>Com 8 anos ou mais</div>
+                        <div class="pd-valor">{{ kpis.antigos }}</div>
+                        <div class="pd-nota">a ponderar substituição</div>
+                    </div>
+                    <a class="pd-kpi" href="{% url 'unidade_gestao_parque_informatico_manutencao' %}">
+                        <div class="pd-rotulo"><i class="ti ti-calendar-repeat" aria-hidden="true"></i>Planos de manutenção</div>
+                        <div class="pd-valor">{{ kpis.manut_planos }}</div>
+                        <div class="pd-nota">ativos · {{ kpis.manut_materiais }} equipamento{{ kpis.manut_materiais|pluralize }}</div>
+                    </a>
+                    <a class="pd-kpi" href="{% url 'unidade_gestao_parque_informatico_manutencao' %}?situacao=a_vencer">
+                        <div class="pd-rotulo"><i class="ti ti-hourglass-high" aria-hidden="true"></i>A vencer (30 dias)</div>
+                        <div class="pd-valor">{{ kpis.manut_a_vencer }}</div>
+                        <div class="pd-nota">manutenções a fazer em breve</div>
+                    </a>
+                    <a class="pd-kpi{% if kpis.manut_atrasadas %} pd-alerta{% endif %}" href="{% url 'unidade_gestao_parque_informatico_manutencao' %}?situacao=atraso">
+                        <div class="pd-rotulo"><i class="ti ti-alarm" aria-hidden="true"></i>Manutenções em atraso</div>
+                        <div class="pd-valor">{{ kpis.manut_atrasadas }}</div>
+                        <div class="pd-nota">data ultrapassada sem execução</div>
+                    </a>
+                    <a class="pd-kpi" href="{% url 'unidade_gestao_parque_informatico_guias_entrega' %}">
+                        <div class="pd-rotulo"><i class="ti ti-file-invoice" aria-hidden="true"></i>Guias ativas</div>
+                        <div class="pd-valor">{{ kpis.guias_ativas }}</div>
+                        <div class="pd-nota">por arquivar</div>
+                    </a>
+                    <div class="pd-kpi{% if kpis.alerta_pessoa or kpis.em_falta %} pd-alerta{% endif %}">
+                        <div class="pd-rotulo"><i class="ti ti-alert-triangle" aria-hidden="true"></i>Material a recuperar</div>
+                        <div class="pd-valor">{{ kpis.alerta_pessoa|add:kpis.em_falta }}</div>
+                        <div class="pd-nota">{{ kpis.alerta_pessoa }} com pessoal não ativo · {{ kpis.em_falta }} em falta</div>
+                    </div>
+                </div>
+
+                {# ---------------- idade e situação ---------------- #}
+                <div class="row g-3">
+                    <div class="col-xl-8">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h2>Idade do material por tipo</h2>
+                                <p>Anos desde a data de aumento · parque ativo · passe o rato para ver os valores</p>
+                            </div>
+                            <div class="card-body"><div id="pd-g-idade" class="pd-grafico" role="img" aria-label="Gráfico de barras empilhadas com a idade do material por tipo; os mesmos valores estão na tabela Resumo por tipo"></div></div>
+                        </div>
+                    </div>
+                    <div class="col-xl-4">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h2>Situação atual</h2>
+                                <p>Todo o material registado</p>
+                            </div>
+                            <div class="card-body"><div id="pd-g-situacao" class="pd-grafico" role="img" aria-label="Material por situação atual"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                {# ---------------- resumo por tipo e aumentos ---------------- #}
+                <div class="row g-3 mt-0">
+                    <div class="col-xl-8">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h2>Resumo por tipo</h2>
+                                <p>Parque ativo · a barra das idades segue as cores do gráfico acima</p>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                    <tr>
+                                        <th>Tipo</th>
+                                        <th class="text-end">Total</th>
+                                        <th class="text-end">OP</th>
+                                        <th class="text-end">INOP</th>
+                                        <th>% operacional</th>
+                                        <th class="text-end">Distribuído</th>
+                                        <th class="text-end">Idade média</th>
+                                        <th>Idades</th>
+                                        <th class="text-end">≥ 8 anos</th>
+                                        <th class="text-end">Sem data</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for t in tipos %}
+                                        <tr>
+                                            <td class="fw-semibold">{{ t.tipo }}</td>
+                                            <td class="text-end">{{ t.total }}</td>
+                                            <td class="text-end">{{ t.op }}</td>
+                                            <td class="text-end">{% if t.inop %}<span class="text-danger fw-semibold">{{ t.inop }}</span>{% else %}0{% endif %}</td>
+                                            <td class="text-nowrap"><span class="pd-mini" aria-hidden="true"><span style="width: {{ t.pct_op }}%;"></span></span> {{ t.pct_op }}%</td>
+                                            <td class="text-end">{{ t.distribuido }}</td>
+                                            <td class="text-end">{% if t.idade_media is not None %}{{ t.idade_media|floatformat:1 }} anos{% else %}—{% endif %}</td>
+                                            <td>
+                                                <span class="pd-faixas" data-pd-faixas="{{ t.faixas|join:',' }},{{ t.sem_data }}"
+                                                      title="{% for f in faixas %}{{ f }}: {% for v in t.faixas %}{% if forloop.counter == forloop.parentloop.counter %}{{ v }}{% endif %}{% endfor %} · {% endfor %}sem data: {{ t.sem_data }}"></span>
+                                            </td>
+                                            <td class="text-end">{% if t.antigos %}<span class="fw-semibold">{{ t.antigos }}</span>{% else %}0{% endif %}</td>
+                                            <td class="text-end text-muted">{{ t.sem_data }}</td>
+                                        </tr>
+                                    {% empty %}
+                                        <tr><td colspan="10" class="pd-vazio">Sem material registado.</td></tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xl-4">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h2>Entradas por ano</h2>
+                                <p>Material do parque ativo por ano de aumento</p>
+                            </div>
+                            <div class="card-body"><div id="pd-g-aumentos" class="pd-grafico" role="img" aria-label="Material por ano de aumento"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                {# ---------------- manutenção, subunidades, modelos ---------------- #}
+                <div class="row g-3 mt-0">
+                    <div class="col-xl-6">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h2>Intervenções nos últimos 12 meses</h2>
+                                <p>Execuções de planos de manutenção e intervenções inopinadas, por mês</p>
+                            </div>
+                            <div class="card-body"><div id="pd-g-manutencao" class="pd-grafico" role="img" aria-label="Execuções de planos e intervenções inopinadas por mês"></div></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h2>Distribuído por subunidade</h2>
+                                <p>Subunidade de quem tem o material</p>
+                            </div>
+                            <div class="card-body"><div id="pd-g-subunidades" class="pd-grafico" role="img" aria-label="Material distribuído por subunidade"></div></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h2>Modelos mais comuns</h2>
+                                <p>Parque ativo · útil para stock de peças</p>
+                            </div>
+                            <div class="card-body"><div id="pd-g-modelos" class="pd-grafico" role="img" aria-label="Modelos mais comuns"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                {# ---------------- listas de atenção ---------------- #}
+                <div class="row g-3 mt-0">
+                    <div class="col-xl-6">
+                        <div class="card h-100">
+                            <div class="card-header d-flex align-items-center gap-2">
+                                <div class="me-auto">
+                                    <h2>Manutenção a vigiar</h2>
+                                    <p>Planos em atraso e a vencer nos próximos 30 dias</p>
+                                </div>
+                                <a href="{% url 'unidade_gestao_parque_informatico_manutencao' %}" class="btn btn-light btn-sm">Ver todas</a>
+                            </div>
+                            <div class="card-body">
+                                {% if vigiar %}
+                                    <ul class="pd-lista">
+                                        {% for p in vigiar %}
+                                            <li>
+                                                {% include 'unidade/gestao_parque_informatico/manutencao/_situacao_plano.html' %}
+                                                <a href="{% url 'parque_informatico_material_historico' p.material_id %}" target="_blank" rel="noopener" class="text-truncate"><span class="fw-semibold">{{ p.designacao }}</span> <span class="pd-sec">{{ p.material.tipo }} {{ p.material.sn|default_if_none:'' }} · {{ p.periodicidade_texto|lower }}</span></a>
+                                                <span class="ms-auto text-nowrap pd-sec">{{ p.data_proxima|date:"d/m/Y" }}</span>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    <div class="pd-vazio"><i class="ti ti-circle-check text-success me-1" aria-hidden="true"></i>Nenhum plano em atraso nem a vencer nos próximos 30 dias.</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xl-6">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h2>Pontos de atenção</h2>
+                                <p>Material a recuperar, inoperacional ou envelhecido · clique para abrir o histórico</p>
+                            </div>
+                            <div class="card-body">
+                                <ul class="nav nav-tabs mb-2" role="tablist">
+                                    <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#pd-t-recuperar" type="button" role="tab">A recuperar <span class="badge bg-danger ms-1">{{ kpis.alerta_pessoa|add:kpis.em_falta }}</span></button></li>
+                                    <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pd-t-inop" type="button" role="tab">INOP <span class="badge badge-soft-danger ms-1">{{ kpis.inop }}</span></button></li>
+                                    <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pd-t-antigos" type="button" role="tab">OP com ≥ 8 anos <span class="badge badge-soft-secondary ms-1">{{ kpis.antigos }}</span></button></li>
+                                </ul>
+                                <div class="tab-content">
+                                    <div class="tab-pane fade show active" id="pd-t-recuperar" role="tabpanel">
+                                        {% if alerta_pessoa or em_falta %}
+                                            <ul class="pd-lista">
+                                                {% for m in em_falta %}
+                                                    <li><span class="badge badge-soft-danger">Em falta</span><a href="{% url 'parque_informatico_material_historico' m.pk %}" target="_blank" rel="noopener" class="text-truncate">{{ m.tipo }} {% include 'unidade/gestao_parque_informatico/partials/_marca_modelo.html' %}</a><span class="ms-auto pi-sn pd-sec">{{ m.sn|default_if_none:'' }}</span></li>
+                                                {% endfor %}
+                                                {% for m, pessoa in alerta_pessoa %}
+                                                    <li><span class="badge badge-soft-warning text-nowrap">Pessoa não ativa</span><a href="{% url 'parque_informatico_material_historico' m.pk %}" target="_blank" rel="noopener" class="text-truncate">{{ m.tipo }} <span class="pd-sec">{{ m.sn|default_if_none:'' }}</span></a><span class="ms-auto text-nowrap pd-sec">{{ pessoa }}</span></li>
+                                                {% endfor %}
+                                            </ul>
+                                            {% if kpis.alerta_pessoa > 10 %}<p class="pd-sec mt-2 mb-0">A mostrar 10 de {{ kpis.alerta_pessoa }} — veja todos na <a href="{% url 'unidade_gestao_parque_informatico_distribuicao' %}">Distribuição</a> (células a vermelho).</p>{% endif %}
+                                        {% else %}
+                                            <div class="pd-vazio"><i class="ti ti-circle-check text-success me-1" aria-hidden="true"></i>Nada a recuperar.</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="tab-pane fade" id="pd-t-inop" role="tabpanel">
+                                        {% if inop %}
+                                            <ul class="pd-lista">
+                                                {% for m in inop %}
+                                                    <li><span class="badge badge-soft-danger">INOP</span><a href="{% url 'parque_informatico_material_historico' m.pk %}" target="_blank" rel="noopener" class="text-truncate">{{ m.tipo }} {% include 'unidade/gestao_parque_informatico/partials/_marca_modelo.html' %}</a><span class="ms-auto text-nowrap pd-sec">{{ m.situacao_atual|default:'' }}</span></li>
+                                                {% endfor %}
+                                            </ul>
+                                        {% else %}
+                                            <div class="pd-vazio">Sem material inoperacional.</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="tab-pane fade" id="pd-t-antigos" role="tabpanel">
+                                        {% if antigos %}
+                                            <ul class="pd-lista">
+                                                {% for m, anos in antigos %}
+                                                    <li><span class="badge badge-soft-secondary text-nowrap">{{ anos|floatformat:1 }} anos</span><a href="{% url 'parque_informatico_material_historico' m.pk %}" target="_blank" rel="noopener" class="text-truncate">{{ m.tipo }} {% include 'unidade/gestao_parque_informatico/partials/_marca_modelo.html' %}</a><span class="ms-auto pi-sn pd-sec">{{ m.sn|default_if_none:'' }}</span></li>
+                                                {% endfor %}
+                                            </ul>
+                                        {% else %}
+                                            <div class="pd-vazio">Nenhum equipamento operacional com 8 anos ou mais.</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    {{ graficos|json_script:"pd-dados" }}
+    <script src="{% static 'templates/inspinia_410/assets/plugins/apexcharts/apexcharts.min.js' %}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const D = JSON.parse(document.getElementById('pd-dados').textContent);
+            const raiz = document.documentElement;
+            // paleta de referência (validada): categórica + rampa ordinal azul para a idade, passos próprios no modo escuro
+            const PALETA = {
+                claro: {s1: '#257de0', s2: '#f47230', idade: ['#84b9f3', '#519ced', '#257de0', '#1b64be', '#0f4a96'], semData: '#c2c2c2', grelha: '#e7e7e7', eixo: '#c2c2c2'},
+                escuro: {s1: '#338ced', s2: '#e76624', idade: ['#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac'], semData: '#474747', grelha: '#303030', eixo: '#474747'},
+            };
+            const graficos = [];
+
+            function tema() {
+                const css = getComputedStyle(raiz);
+                const escuro = (raiz.getAttribute('data-bs-theme') || '') === 'dark';
+                const p = escuro ? PALETA.escuro : PALETA.claro;
+                return {
+                    ...p, escuro,
+                    texto: css.getPropertyValue('--ins-body-color').trim() || (escuro ? '#efefef' : '#191919'),
+                    texto2: css.getPropertyValue('--ins-secondary-color').trim() || (escuro ? '#9c9c9c' : '#666666'),
+                    superficie: css.getPropertyValue('--ins-secondary-bg').trim() || (escuro ? '#191919' : '#ffffff'),
+                };
+            }
+
+            function base(t, altura) {
+                return {
+                    chart: {height: altura, fontFamily: 'inherit', foreColor: t.texto2, background: 'transparent', toolbar: {show: false},
+                        parentHeightOffset: 0, animations: {speed: 250}, zoom: {enabled: false}},
+                    grid: {borderColor: t.grelha, strokeDashArray: 0, padding: {left: 4, right: 8, top: -6, bottom: -4}},
+                    dataLabels: {enabled: false},
+                    stroke: {show: true, width: 1, colors: [t.superficie]},  // separação fina entre barras/segmentos
+                    legend: {position: 'top', horizontalAlign: 'left', fontSize: '10.5px', labels: {colors: t.texto2},
+                        markers: {size: 4, strokeWidth: 0, offsetX: -2}, itemMargin: {horizontal: 6, vertical: 0}},
+                    tooltip: {theme: t.escuro ? 'dark' : 'light', style: {fontSize: '11px'}, y: {formatter: v => v}},
+                    states: {hover: {filter: {type: 'darken', value: .9}}, active: {filter: {type: 'none'}}},
+                    xaxis: {axisBorder: {color: t.eixo}, axisTicks: {color: t.eixo}, labels: {style: {fontSize: '10px', colors: t.texto2}}},
+                    yaxis: {labels: {style: {fontSize: '10px', colors: t.texto2}}},
+                };
+            }
+
+            function barrasHorizontais(t, labels, valores, nome, cor) {
+                const o = base(t, Math.max(170, labels.length * 24 + 40));
+                return {...o, chart: {...o.chart, type: 'bar'},
+                    series: [{name: nome, data: valores}], colors: [cor],
+                    plotOptions: {bar: {horizontal: true, barHeight: '62%', borderRadius: 3, borderRadiusApplication: 'end'}},
+                    dataLabels: {enabled: true, textAnchor: 'start', offsetX: 4, style: {fontSize: '10px', fontWeight: 500, colors: [t.texto]},
+                        background: {enabled: false}},
+                    xaxis: {...o.xaxis, categories: labels, tickAmount: 4, labels: {...o.xaxis.labels, formatter: v => Number.isInteger(+v) ? v : ''}},
+                    yaxis: {labels: {style: {fontSize: '10px', colors: t.texto2}, maxWidth: 150}},
+                    grid: {...o.grid, xaxis: {lines: {show: true}}, yaxis: {lines: {show: false}}},
+                    legend: {show: false}};
+            }
+
+            const construtores = {
+                'pd-g-idade': t => {
+                    const n = D.idade.tipos.length;
+                    const o = base(t, Math.max(220, n * 26 + 70));
+                    return {...o, chart: {...o.chart, type: 'bar', stacked: true},
+                        series: D.idade.faixas.map((nome, i) => ({name: nome, data: D.idade.series[i]})),
+                        colors: [...t.idade, t.semData],
+                        plotOptions: {bar: {horizontal: true, barHeight: '64%', borderRadius: 3, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last'}},
+                        xaxis: {...o.xaxis, categories: D.idade.tipos, tickAmount: 5, labels: {...o.xaxis.labels, formatter: v => Number.isInteger(+v) ? v : ''}},
+                        yaxis: {labels: {style: {fontSize: '10px', colors: t.texto2}}},
+                        grid: {...o.grid, xaxis: {lines: {show: true}}, yaxis: {lines: {show: false}}},
+                        tooltip: {...o.tooltip, shared: true, intersect: false},
+                        vazio: !n};
+                },
+                'pd-g-situacao': t => ({...barrasHorizontais(t, D.situacao.labels, D.situacao.valores, 'Material', t.s1), vazio: !D.situacao.valores.length}),
+                'pd-g-subunidades': t => ({...barrasHorizontais(t, D.subunidades.labels, D.subunidades.valores, 'Distribuído', t.s1), vazio: !D.subunidades.valores.length}),
+                'pd-g-modelos': t => ({...barrasHorizontais(t, D.modelos.labels, D.modelos.valores, 'Equipamentos', t.s1), vazio: !D.modelos.valores.length}),
+                'pd-g-aumentos': t => {
+                    const o = base(t, 250);
+                    return {...o, chart: {...o.chart, type: 'bar'},
+                        series: [{name: 'Equipamentos', data: D.aumentos.valores}], colors: [t.s1],
+                        plotOptions: {bar: {columnWidth: '62%', borderRadius: 3, borderRadiusApplication: 'end'}},
+                        xaxis: {...o.xaxis, categories: D.aumentos.anos, labels: {...o.xaxis.labels, rotate: -45, rotateAlways: D.aumentos.anos.length > 10}},
+                        yaxis: {...o.yaxis, forceNiceScale: true, labels: {...o.yaxis.labels, formatter: v => Math.round(v)}},
+                        legend: {show: false}, vazio: !D.aumentos.valores.length};
+                },
+                'pd-g-manutencao': t => {
+                    const o = base(t, 250);
+                    return {...o, chart: {...o.chart, type: 'bar'},
+                        series: [{name: 'Execuções de planos', data: D.manutencao.execucoes}, {name: 'Inopinadas', data: D.manutencao.inopinadas}],
+                        colors: [t.s1, t.s2],
+                        plotOptions: {bar: {columnWidth: '58%', borderRadius: 3, borderRadiusApplication: 'end'}},
+                        stroke: {show: true, width: 2, colors: ['transparent']},
+                        xaxis: {...o.xaxis, categories: D.manutencao.meses},
+                        yaxis: {...o.yaxis, forceNiceScale: true, min: 0, labels: {...o.yaxis.labels, formatter: v => Math.round(v)}},
+                        tooltip: {...o.tooltip, shared: true, intersect: false},
+                        vazio: !D.manutencao.execucoes.some(Boolean) && !D.manutencao.inopinadas.some(Boolean)};
+                },
+            };
+
+            function desenhar() {
+                graficos.splice(0).forEach(g => g.destroy());
+                const t = tema();
+                for (const [id, construir] of Object.entries(construtores)) {
+                    const el = document.getElementById(id);
+                    const {vazio, ...opcoes} = construir(t);
+                    if (vazio) { el.innerHTML = '<div class="pd-vazio">Sem dados.</div>'; continue; }
+                    el.innerHTML = '';
+                    const g = new ApexCharts(el, opcoes);
+                    g.render();
+                    graficos.push(g);
+                }
+                // mini-barras das idades na tabela, com as mesmas cores do gráfico
+                document.querySelectorAll('[data-pd-faixas]').forEach(caixa => {
+                    const valores = caixa.dataset.pdFaixas.split(',').map(Number);
+                    const total = valores.reduce((a, b) => a + b, 0) || 1;
+                    const cores = [...t.idade, t.semData];
+                    caixa.innerHTML = valores.map((v, i) => v ? `<span style="width:${100 * v / total}%;background:${cores[i]}"></span>` : '').join('');
+                });
+            }
+
+            desenhar();
+            // redesenhar quando se muda entre modo claro e escuro
+            new MutationObserver(desenhar).observe(raiz, {attributes: true, attributeFilter: ['data-bs-theme']});
+        });
+    </script>
+{% endblock content %}

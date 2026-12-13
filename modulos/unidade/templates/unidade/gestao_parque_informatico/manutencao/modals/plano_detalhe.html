@@ -1,0 +1,46 @@
+<div class="modal-header">
+    <h4 class="modal-title">{{ plano.designacao }}</h4>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+</div>
+<div class="modal-body">
+    <div class="d-flex flex-wrap gap-1 mb-3">
+        {% include 'unidade/gestao_parque_informatico/manutencao/_situacao_plano.html' with p=plano %}
+        <span class="badge badge-soft-dark">{{ plano.get_tipo_display }}</span>
+        <span class="badge badge-soft-secondary"><i class="ti ti-repeat me-1" aria-hidden="true"></i>{{ plano.periodicidade_texto }}</span>
+    </div>
+    <dl class="row pi-ficha mb-0">
+        <dt class="col-sm-3">Material</dt><dd class="col-sm-9">{{ ident }}</dd>
+        <dt class="col-sm-3">1.ª manutenção</dt><dd class="col-sm-3">{{ plano.data_primeira|date:"d/m/Y" }}</dd>
+        <dt class="col-sm-3">Última execução</dt><dd class="col-sm-3">{{ plano.data_ultima|date:"d/m/Y"|default:"—" }}</dd>
+        <dt class="col-sm-3">Próxima</dt><dd class="col-sm-3 fw-semibold">{{ plano.data_proxima|date:"d/m/Y"|default:"—" }}</dd>
+        <dt class="col-sm-3">Técnico</dt><dd class="col-sm-3">{% if plano.tecnico %}{% include 'unidade/gestao_parque_informatico/partials/_pessoa.html' with p=plano.tecnico %}{% else %}—{% endif %}</dd>
+        {% if plano.observacoes %}<dt class="col-sm-3">Observações</dt><dd class="col-sm-9" style="white-space: pre-line;">{{ plano.observacoes }}</dd>{% endif %}
+    </dl>
+
+    <h5 class="fs-sm fw-semibold mt-3 mb-2"><i class="ti ti-history me-1" aria-hidden="true"></i>Execuções ({{ execucoes|length }})</h5>
+    {% if execucoes %}
+        <div class="table-responsive border rounded">
+            <table class="table table-sm align-middle mb-0 pi-tabela">
+                <thead class="table-light"><tr><th>Data</th><th>Trabalho realizado</th><th>Técnico / entidade</th></tr></thead>
+                <tbody>
+                {% for e in execucoes %}
+                    <tr>
+                        <td class="text-nowrap fw-semibold">{{ e.data|date:"d/m/Y" }}</td>
+                        <td style="white-space: pre-line;">{{ e.descricao|default:"—" }}</td>
+                        <td>{% if e.tecnico %}{% include 'unidade/gestao_parque_informatico/partials/_pessoa.html' with p=e.tecnico %}{% endif %}{% if e.entidade_externa %}<span class="d-block pi-sub">{{ e.entidade_externa }}</span>{% endif %}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-muted small mb-0">Ainda não foi executado.</p>
+    {% endif %}
+    <p class="text-muted small mt-3 mb-0">Criado por {{ plano.criado_por.get_full_name|default:plano.criado_por|default:"—" }} em {{ plano.criado_em|date:"d/m/Y" }}.</p>
+</div>
+<div class="modal-footer">
+    <a href="{% url 'parque_informatico_material_historico' plano.material_id %}" target="_blank" rel="noopener" class="btn btn-outline-dark btn-sm me-auto" data-modelo-modal="1"><i class="ti ti-history me-1" aria-hidden="true"></i>Histórico do material</a>
+    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Fechar</button>
+    <button type="button" class="btn btn-primary btn-sm" data-modelo-modal="1" data-pi-modal-passo="{% url 'parque_informatico_plano_editar' plano.pk %}"><i class="ti ti-edit me-1" aria-hidden="true"></i>Editar</button>
+    {% if plano.ativo %}<button type="button" class="btn btn-success btn-sm" data-modelo-modal="1" data-pi-modal-passo="{% url 'parque_informatico_plano_executar' %}?ids={{ plano.pk }}"><i class="ti ti-check me-1" aria-hidden="true"></i>Registar execução</button>{% endif %}
+</div>

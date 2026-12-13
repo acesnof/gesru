@@ -1,0 +1,55 @@
+{% with c='unidade/gestao_parque_informatico/modals/_campo.html' %}
+<form method="post" action="{{ action }}" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="ids" value="{{ ids }}">
+    <input type="hidden" name="materiais" value="{{ materiais }}">
+    <div class="modal-header">
+        <h4 class="modal-title">{{ titulo }}</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body">
+        {% include 'unidade/gestao_parque_informatico/modals/_erros_gerais.html' %}
+        {% if planos %}
+            <div class="table-responsive border rounded mb-3 pi-materiais-escolhidos">
+                <table class="table table-sm table-hover align-middle mb-0 pi-tabela">
+                    <thead class="table-light"><tr><th class="pi-col-sel"><input type="checkbox" class="form-check-input" data-pi-exec-todos aria-label="Marcar todos os planos"></th><th>Material</th><th>Plano</th><th>Prevista</th><th></th></tr></thead>
+                    <tbody>
+                    {% for p in planos %}
+                        <tr data-pi-guia-tr style="cursor: pointer;"{% if p.marcado %} class="table-active"{% endif %}>
+                            <td class="pi-col-sel"><input type="checkbox" class="form-check-input" name="planos" value="{{ p.pk }}" data-pi-guia-linha{% if p.marcado %} checked{% endif %} aria-label="Feito: {{ p.designacao }} de {{ p.material.tipo }} {{ p.material.sn|default_if_none:'' }}"></td>
+                            <td>{% include 'unidade/gestao_parque_informatico/manutencao/_material_curto.html' with mat=p.material %}</td>
+                            <td><span class="fw-semibold">{{ p.designacao }}</span><span class="d-block pi-sub">{{ p.periodicidade_texto }}</span></td>
+                            <td class="text-nowrap">{{ p.data_proxima|date:"d/m/Y"|default:"—" }}</td>
+                            <td>{% include 'unidade/gestao_parque_informatico/manutencao/_situacao_plano.html' %}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if materiais %}<p class="form-text mt-n2 mb-3">Marque os planos que foram feitos. Vêm marcados os que estão em atraso ou a vencer nos próximos 30 dias.</p>{% endif %}
+        {% else %}
+            <div class="border rounded bg-body p-3 mb-3 text-center">
+                <p class="mb-2"><i class="ti ti-calendar-off me-1 text-muted" aria-hidden="true"></i>{% if n_materiais == 0 and materiais %}O material escolhido não tem planos de manutenção ativos.{% else %}Não há planos ativos para registar.{% endif %}</p>
+                {% if materiais %}
+                    <button type="button" class="btn btn-primary btn-sm" data-modelo-modal="1" data-pi-modal-passo="{{ url_plano }}"><i class="ti ti-calendar-repeat me-1" aria-hidden="true"></i>Criar plano</button>
+                    <button type="button" class="btn btn-info btn-sm" data-modelo-modal="1" data-pi-modal-passo="{{ url_inopinada }}"><i class="ti ti-bolt me-1" aria-hidden="true"></i>Registar intervenção inopinada</button>
+                {% endif %}
+            </div>
+        {% endif %}
+        <div class="row g-3">
+            <div class="col-md-4">{% include c with campo=form.data %}</div>
+            <div class="col-md-4">{% include c with campo=form.tecnico %}</div>
+            <div class="col-md-4">{% include c with campo=form.entidade_externa %}</div>
+            <div class="col-12">{% include c with campo=form.descricao %}</div>
+            <div class="col-md-6">{% include c with campo=form.novo_estado %}</div>
+            <div class="col-md-6">{% include c with campo=form.nova_situacao %}</div>
+        </div>
+        <p class="form-text mb-0 mt-2"><i class="ti ti-info-circle me-1" aria-hidden="true"></i>Fica no histórico de cada material e a próxima data de cada plano passa a contar a partir desta data.</p>
+    </div>
+    <div class="modal-footer">
+        <span class="pa-modal-footer-note small text-muted"><span class="text-danger">*</span> campos obrigatórios</span>
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        {% if planos %}<button type="submit" class="btn btn-success btn-sm" data-modelo-modal="1"><i class="ti ti-check me-1" aria-hidden="true"></i>Registar execução</button>{% endif %}
+    </div>
+</form>
+{% endwith %}

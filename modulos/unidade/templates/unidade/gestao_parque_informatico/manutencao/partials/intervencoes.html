@@ -1,0 +1,38 @@
+<table class="table table-sm table-hover align-middle mb-0 pi-tabela">
+    <thead class="table-light">
+    <tr>
+        <th>Data</th>
+        <th>Material</th>
+        <th>Assunto</th>
+        <th>Tipo</th>
+        <th>Origem</th>
+        <th>Técnico / entidade</th>
+        <th class="pi-acoes"><span class="visually-hidden">Ações</span></th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for i in intervencoes %}
+        <tr data-pi-linha data-ano="{{ i.data|date:'Y' }}" data-origem="{% if i.plano_id %}plano{% else %}inopinada{% endif %}" data-tipo="{{ i.tipo }}">
+            <td class="text-nowrap fw-semibold">{{ i.data|date:"d/m/Y" }}</td>
+            <td>{% include 'unidade/gestao_parque_informatico/manutencao/_material_curto.html' with mat=i.material %}</td>
+            <td style="min-width: 14rem;">
+                <span class="d-block fw-semibold">{{ i.titulo }}</span>
+                {% if i.descricao %}<span class="d-block pi-sub text-truncate" style="max-width: 28rem;" title="{{ i.descricao }}">{{ i.descricao }}</span>{% endif %}
+            </td>
+            <td class="text-nowrap">{{ i.get_tipo_display }}</td>
+            <td>{% if i.plano_id %}<span class="badge badge-soft-primary" title="{{ i.plano.designacao }} · {{ i.plano.periodicidade_texto }}"><i class="ti ti-calendar-repeat me-1" aria-hidden="true"></i>Plano</span>{% else %}<span class="badge badge-soft-info"><i class="ti ti-bolt me-1" aria-hidden="true"></i>Inopinada</span>{% endif %}</td>
+            <td>{% if i.tecnico %}{% include 'unidade/gestao_parque_informatico/partials/_pessoa.html' with p=i.tecnico %}{% endif %}{% if i.entidade_externa %}<span class="d-block pi-sub">{{ i.entidade_externa }}</span>{% endif %}{% if not i.tecnico and not i.entidade_externa %}<span class="text-muted">—</span>{% endif %}</td>
+            <td class="pi-acoes">
+                <a href="{% url 'parque_informatico_material_historico' i.material_id %}" target="_blank" rel="noopener" class="btn btn-outline-dark btn-icon btn-sm" title="Histórico do material" aria-label="Histórico do material"><i class="ti ti-history" aria-hidden="true"></i></a>
+                <button type="button" class="btn btn-primary btn-icon btn-sm" data-pi-modal="{% url 'parque_informatico_intervencao_editar' i.pk %}" data-pi-modal-tamanho="lg" title="Editar" aria-label="Editar intervenção"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-danger btn-icon btn-sm" data-pi-modal="{% url 'parque_informatico_intervencao_apagar' i.pk %}" title="Apagar" aria-label="Apagar intervenção"><i class="ti ti-trash" aria-hidden="true"></i></button>
+            </td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="7" class="pi-vazio"><i class="ti ti-list-check" aria-hidden="true"></i>Ainda não há intervenções registadas.</td></tr>
+    {% endfor %}
+    {% if intervencoes %}
+        <tr data-pi-sem-resultados hidden><td colspan="7" class="pi-vazio"><i class="ti ti-search-off" aria-hidden="true"></i>Nenhuma intervenção corresponde aos filtros.</td></tr>
+    {% endif %}
+    </tbody>
+</table>

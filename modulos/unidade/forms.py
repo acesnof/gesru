@@ -202,8 +202,8 @@ class MaterialInformaticoForm(forms.ModelForm):
             "observacoes",
         ]
         widgets = {
-            "data_aumento": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
-            "data_proposta_abate": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "data_aumento": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "class": "form-control"}),
+            "data_proposta_abate": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "class": "form-control"}),
             "observacoes": forms.TextInput(attrs={"class": "form-control"}),
             "nr_proposta_abate": forms.TextInput(attrs={"class": "form-control"}),
             "marca": forms.TextInput(attrs={"class": "form-control"}),
@@ -214,9 +214,10 @@ class MaterialInformaticoForm(forms.ModelForm):
             "disco_1": forms.TextInput(attrs={"class": "form-control"}),
             "disco_2": forms.TextInput(attrs={"class": "form-control"}),
             "quantidade": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
-            "tipo": forms.Select(attrs={"class": "form-control"}),
-            "estado": forms.Select(attrs={"class": "form-control"}),
-            "situacao_atual": forms.Select(attrs={"class": "form-control"}),
+            "tipo": forms.Select(attrs={"class": "form-select"}),
+            "estado": forms.Select(attrs={"class": "form-select"}),
+            "situacao_atual": forms.Select(attrs={"class": "form-select"}),
+            "carga": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
 
 
@@ -233,8 +234,9 @@ class DistribuicaoMaterialInformaticoForm(forms.ModelForm):
         widgets = {
             "pessoa_atribuicao": forms.Select(attrs={"class": "form-control select2"}),
             "local_atribuicao": forms.Select(attrs={"class": "form-control select2"}),
-            "data_atribuicao": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "data_atribuicao": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "class": "form-control"}),
             "observacoes": forms.TextInput(attrs={"class": "form-control"}),
+            "em_falta": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -337,7 +339,7 @@ class GuiaEntregaForm(forms.ModelForm):
     numero_guia = forms.CharField(
         required=True,
         label="N.º Guia",
-        widget=forms.TextInput(attrs={"class": "form-control input-sm", "placeholder": "Ex: 01/2026"})
+        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Ex: 01/2026"})
     )
 
     class Meta:
@@ -345,6 +347,7 @@ class GuiaEntregaForm(forms.ModelForm):
         fields = ["pessoa", "arquivado"]
         widgets = {
             "pessoa": forms.Select(attrs={"class": "form-control select2"}),
+            "arquivado": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -387,6 +390,177 @@ class GuiaEntregaForm(forms.ModelForm):
         val = self.cleaned_data["numero_guia"]
         m = _NUM_RE.match(val)
         return int(m.group(1)), int(m.group(2))
+
+
+# =========================================================
+# Parque Informático — Manutenção
+# =========================================================
+
+from django.utils import timezone
+import copy
+from .models import IntervencaoMaterialInformatico, PlanoManutencaoMaterialInformatico
+
+def _pessoas_ativas_parque():
+    return (
+        PessoaVinculada.objects.filter(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
+            user__pessoa_vinculada_identificacao__em_formacao=False,
+            user__pessoa_vinculada_colocacao__subunidade__isnull=False,
+            conta_administrativa=False,
+        )
+        .select_related(
+            "user",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+        )
+        .order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+    )
+
+
+GRUPO_TECNICOS_PARQUE = "CCS Secção de Comunicações e Sistemas de Informação"
+
+
+def _pessoa_curta(p):
+    """'SCh Tm FILIPE FONSECA / CCS'"""
+    subunidade = getattr(getattr(getattr(p.user, "pessoa_vinculada_colocacao", None), "subunidade", None), "abreviatura_interna", "")
+    return p.posto_forma_arma_primeiro_e_ultimo_nome + (f" / {subunidade}" if subunidade else "")
+
+
+class _MaterialEscolha(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, m):
+        marca_modelo = " / ".join(x for x in [m.marca, m.modelo] if x and x != "None")
+        partes = [m.tipo or "", marca_modelo, f"S/N: {m.sn}" if m.sn and m.sn != "None" else ""]
+        return " — ".join(p for p in partes if p)
+
+
+def _campo_tecnico(campo, atual_id=None):
+    """Técnicos: pessoal ativo, com subunidade, da Secção de Comunicações e Sistemas de Informação."""
+    filtro = Q(user__groups__name=GRUPO_TECNICOS_PARQUE)
+    if atual_id:  # manter o técnico já escolhido, mesmo que tenha saído da secção
+        filtro |= Q(pk=atual_id)
+    campo.queryset = _pessoas_ativas_parque().filter(filtro).distinct()
+    campo.label_from_instance = _pessoa_curta
+    campo.empty_label = "Escolher…"
+    campo.widget.attrs.update({"class": "form-control select2", "data-placeholder": "Escolher…"})
+
+
+def _campo_materiais():
+    return _MaterialEscolha(
+        queryset=MaterialInformatico.objects.order_by("tipo", "marca", "modelo", "sn"),
+        label="Material",
+        widget=forms.SelectMultiple(attrs={"class": "form-control select2", "data-placeholder": "Escolher material…"}),
+        error_messages={"required": "Escolha pelo menos um material."},
+    )
+
+
+_DATA = {"type": "date", "class": "form-control"}
+
+
+class _AtualizarMaterialMixin(forms.Form):
+    """Campos opcionais para atualizar o estado/situação do material depois da intervenção."""
+    MANTER = [("", "Manter")]
+    novo_estado = forms.ChoiceField(label="Estado do material", required=False, choices=MANTER + list(MaterialInformatico.ESTADO_PI),
+                                    widget=forms.Select(attrs={"class": "form-select"}))
+    nova_situacao = forms.ChoiceField(label="Situação do material", required=False, choices=MANTER + list(MaterialInformatico.SITUACAO_ATUAL_PI),
+                                      widget=forms.Select(attrs={"class": "form-select"}))
+
+    def atualizar_material(self, materiais):
+        alteracoes = {campo: self.cleaned_data[chave] for campo, chave in (("estado", "novo_estado"), ("situacao_atual", "nova_situacao")) if self.cleaned_data.get(chave)}
+        if not alteracoes:
+            return
+        for material in materiais:  # save() para ficar no auditlog
+            for campo, valor in alteracoes.items():
+                setattr(material, campo, valor)
+            material.save(update_fields=list(alteracoes))
+
+
+class PlanoManutencaoForm(forms.ModelForm):
+    """Criar (para um ou vários materiais: um plano por material) ou editar um plano de manutenção."""
+
+    class Meta:
+        model = PlanoManutencaoMaterialInformatico
+        fields = ["designacao", "tipo", "periodicidade_meses", "data_primeira", "tecnico", "observacoes", "ativo"]
+        widgets = {
+            "designacao": forms.TextInput(attrs={"class": "form-control", "placeholder": "Ex.: Limpeza interna, substituição da pasta térmica…"}),
+            "tipo": forms.Select(attrs={"class": "form-select"}),
+            "periodicidade_meses": forms.NumberInput(attrs={"class": "form-control", "min": 1, "max": 120, "placeholder": "Ex.: 12"}),
+            "data_primeira": forms.DateInput(format="%Y-%m-%d", attrs=_DATA),
+            "observacoes": forms.Textarea(attrs={"class": "form-control", "rows": 2}),
+            "ativo": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _campo_tecnico(self.fields["tecnico"], self.instance.tecnico_id)
+        self.fields["periodicidade_meses"].widget.attrs["max"] = 120
+        if not self.instance.pk:
+            self.fields["materiais"] = _campo_materiais()
+            self.order_fields(["materiais"])
+            del self.fields["ativo"]
+
+    def clean_periodicidade_meses(self):
+        p = self.cleaned_data.get("periodicidade_meses")
+        if p is not None and not 1 <= p <= 120:
+            raise ValidationError("Indique entre 1 e 120 meses (ou deixe vazio para uma manutenção única).")
+        return p
+
+
+class ExecucaoPlanoForm(_AtualizarMaterialMixin):
+    """Registar a execução de um ou vários planos (cria uma intervenção por plano)."""
+    data = forms.DateField(label="Data em que foi feita", widget=forms.DateInput(format="%Y-%m-%d", attrs=_DATA))
+    descricao = forms.CharField(label="Trabalho realizado", required=False,
+                                widget=forms.Textarea(attrs={"class": "form-control", "rows": 3, "placeholder": "Opcional: o que foi feito, peças, observações…"}))
+    tecnico = forms.ModelChoiceField(label="Técnico", required=False, queryset=PessoaVinculada.objects.none())
+    entidade_externa = forms.CharField(label="Entidade externa", required=False, max_length=255,
+                                       widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Empresa / fornecedor (se aplicável)"}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _campo_tecnico(self.fields["tecnico"])
+        self.order_fields(["data", "tecnico", "entidade_externa", "descricao", "novo_estado", "nova_situacao"])
+
+    def clean_data(self):
+        data = self.cleaned_data["data"]
+        if data > timezone.localdate():
+            raise ValidationError("A data não pode ser futura: registe a execução depois de feita.")
+        return data
+
+
+class IntervencaoForm(forms.ModelForm):
+    """Intervenção inopinada (criar para um ou vários materiais) ou editar qualquer intervenção."""
+
+    class Meta:
+        model = IntervencaoMaterialInformatico
+        fields = ["tipo", "titulo", "data", "descricao", "tecnico", "entidade_externa"]
+        widgets = {
+            "tipo": forms.Select(attrs={"class": "form-select"}),
+            "titulo": forms.TextInput(attrs={"class": "form-control", "placeholder": "Ex.: Não liga, substituição da fonte, ecrã partido…"}),
+            "data": forms.DateInput(format="%Y-%m-%d", attrs=_DATA),
+            "descricao": forms.Textarea(attrs={"class": "form-control", "rows": 3, "placeholder": "Problema, diagnóstico, o que foi feito…"}),
+            "entidade_externa": forms.TextInput(attrs={"class": "form-control", "placeholder": "Empresa / fornecedor (se aplicável)"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _campo_tecnico(self.fields["tecnico"], self.instance.tecnico_id)
+        if not self.instance.pk:
+            self.fields["materiais"] = _campo_materiais()
+            self.fields["tipo"].initial = "CORRETIVA"
+            self.fields["data"].initial = timezone.localdate()
+            for nome, campo in _AtualizarMaterialMixin.base_fields.items():
+                self.fields[nome] = copy.deepcopy(campo)
+            self.order_fields(["materiais"])
+        elif self.instance.plano_id:  # execução de um plano: o tipo e o assunto vêm do plano
+            self.fields["tipo"].disabled = True
+            self.fields["titulo"].disabled = True
+
+    def clean_data(self):
+        data = self.cleaned_data["data"]
+        if data > timezone.localdate():
+            raise ValidationError("A data não pode ser futura.")
+        return data
+
+    atualizar_material = _AtualizarMaterialMixin.atualizar_material
 
 
 # =========================================================

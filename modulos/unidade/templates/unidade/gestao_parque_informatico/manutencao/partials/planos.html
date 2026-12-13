@@ -1,0 +1,52 @@
+<table class="table table-sm table-hover align-middle mb-0 pi-tabela pi-selecionavel">
+    <thead class="table-light">
+    <tr>
+        <th class="pi-col-sel"><input type="checkbox" class="form-check-input" data-pi-sel-todas aria-label="Selecionar todos os planos ativos visíveis"></th>
+        <th>Material</th>
+        <th>Plano</th>
+        <th>Periodicidade</th>
+        <th>Última execução</th>
+        <th>Próxima</th>
+        <th>Situação</th>
+        <th>Técnico</th>
+        <th class="pi-acoes"><span class="visually-hidden">Ações</span></th>
+    </tr>
+    <tr class="pi-filtros">
+        <th></th>
+        <th></th>
+        <th><select multiple data-pi-coluna="2" aria-label="Filtrar por plano"></select></th>
+        <th><select multiple data-pi-coluna="3" aria-label="Filtrar por periodicidade"></select></th>
+        <th></th><th></th><th></th>
+        <th><select multiple data-pi-coluna="7" aria-label="Filtrar por técnico"></select></th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for p in planos %}
+        <tr data-pi-linha data-situacao="{{ p.situacao }}" data-tipo="{{ p.tipo }}"{% if p.situacao == 'atraso' %} class="table-danger"{% elif not p.ativo %} class="text-muted"{% endif %}>
+            <td class="pi-col-sel">{% if p.ativo %}<input type="checkbox" class="form-check-input" value="{{ p.pk }}" data-pi-sel aria-label="Selecionar {{ p.designacao }} de {{ p.material.tipo }} {{ p.material.sn|default_if_none:'' }}">{% endif %}</td>
+            <td>{% include 'unidade/gestao_parque_informatico/manutencao/_material_curto.html' with mat=p.material %}</td>
+            <td data-pi-valor="{{ p.designacao }}">
+                <button type="button" class="btn btn-link btn-sm p-0 fw-semibold text-decoration-none text-start" data-pi-modal="{% url 'parque_informatico_plano_detalhe' p.pk %}" data-pi-modal-tamanho="lg">{{ p.designacao }}</button>
+                <span class="d-block pi-sub">{{ p.get_tipo_display }}</span>
+            </td>
+            <td class="text-nowrap">{% if p.periodicidade_meses %}<i class="ti ti-repeat text-muted me-1" aria-hidden="true"></i>{% endif %}{{ p.periodicidade_texto }}</td>
+            <td class="text-nowrap">{{ p.data_ultima|date:"d/m/Y"|default:"—" }}</td>
+            <td class="text-nowrap fw-semibold">{{ p.data_proxima|date:"d/m/Y"|default:"—" }}</td>
+            <td>{% include 'unidade/gestao_parque_informatico/manutencao/_situacao_plano.html' %}</td>
+            <td data-pi-valor="{% if p.tecnico %}{% include 'unidade/gestao_parque_informatico/partials/_pessoa.html' with p=p.tecnico em_linha=True %}{% endif %}">{% if p.tecnico %}{% include 'unidade/gestao_parque_informatico/partials/_pessoa.html' with p=p.tecnico %}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+            <td class="pi-acoes">
+                {% if p.ativo %}<button type="button" class="btn btn-success btn-icon btn-sm" data-pi-modal="{% url 'parque_informatico_plano_executar' %}?ids={{ p.pk }}" title="Registar execução" aria-label="Registar execução de {{ p.designacao }}"><i class="ti ti-check" aria-hidden="true"></i></button>{% endif %}
+                <a href="{% url 'parque_informatico_material_historico' p.material_id %}" target="_blank" rel="noopener" class="btn btn-outline-dark btn-icon btn-sm" title="Histórico do material" aria-label="Histórico do material"><i class="ti ti-history" aria-hidden="true"></i></a>
+                <button type="button" class="btn btn-primary btn-icon btn-sm" data-pi-modal="{% url 'parque_informatico_plano_editar' p.pk %}" data-pi-modal-tamanho="lg" title="Editar plano" aria-label="Editar {{ p.designacao }}"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-danger btn-icon btn-sm" data-pi-modal="{% url 'parque_informatico_plano_apagar' p.pk %}" title="Apagar plano" aria-label="Apagar {{ p.designacao }}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+            </td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="9" class="pi-vazio"><i class="ti ti-calendar-repeat" aria-hidden="true"></i>Ainda não há planos de manutenção. Selecione material no Parque Informático e use «Plano de manutenção», ou «Novo plano».</td></tr>
+    {% endfor %}
+    {% if planos %}
+        <tr data-pi-sem-resultados hidden><td colspan="9" class="pi-vazio"><i class="ti ti-search-off" aria-hidden="true"></i>Nenhum plano corresponde aos filtros.</td></tr>
+    {% endif %}
+    </tbody>
+</table>

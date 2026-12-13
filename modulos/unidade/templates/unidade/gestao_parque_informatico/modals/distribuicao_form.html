@@ -1,63 +1,33 @@
-<div class="modal-header">
-    <h4 class="modal-title">{{ titulo }}</h4>
-    <button type="button" class="close" data-bs-dismiss="modal"><span>&times;</span></button>
-</div>
-
-<div class="modal-body">
-    <form method="post" action="{% url 'parque_informatico_distribuicao_editar' dist_id %}">
-        {% csrf_token %}
-
-        <div class="row">
-            <div class="col-sm-6">
-                <label>Pessoa - Atribuição</label>
-                {{ form.pessoa_atribuicao }}
+{% with c='unidade/gestao_parque_informatico/modals/_campo.html' %}
+<form method="post" action="{{ action }}" novalidate>
+    {% csrf_token %}
+    {% if ids %}<input type="hidden" name="ids" value="{{ ids }}">{% endif %}
+    <div class="modal-header">
+        <h4 class="modal-title">{{ titulo }}</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body">
+        {% include 'unidade/gestao_parque_informatico/modals/_lista_material.html' %}
+        {% include 'unidade/gestao_parque_informatico/modals/_erros_gerais.html' %}
+        <div class="row g-3">
+            <div class="col-md-6">{% include c with campo=form.pessoa_atribuicao %}</div>
+            <div class="col-md-6">
+                <label class="form-label" for="{{ form.local_atribuicao.id_for_label }}">Local/Função - Atribuição</label>
+                <div class="d-flex gap-1">
+                    <div class="flex-grow-1 min-w-0">{{ form.local_atribuicao }}</div>
+                    <a href="{% url 'parque_informatico_locais_index' %}" target="_blank" rel="noopener" class="btn btn-light btn-icon" title="Gerir locais/funções (separador novo)" aria-label="Gerir locais/funções"><i class="ti ti-plus" aria-hidden="true"></i></a>
+                </div>
+                {% for erro in form.local_atribuicao.errors %}<div class="invalid-feedback d-block">{{ erro }}</div>{% endfor %}
             </div>
-            <div class="col-sm-6">
-                <label>Local - Atribuição</label>
-                {{ form.local_atribuicao }}
-            </div>
+            <div class="col-md-4">{% include c with campo=form.data_atribuicao %}</div>
+            <div class="col-md-4">{% include c with campo=form.em_falta %}</div>
+            <div class="col-12">{% include c with campo=form.observacoes %}</div>
         </div>
-
-        <div class="row" style="margin-top:8px;">
-            <div class="col-sm-4">
-                <label>Data da Atribuição</label>
-                {{ form.data_atribuicao }}
-            </div>
-            <div class="col-sm-4" style="padding-top:24px;">
-                <label>Guia de Entrega</label>
-                {{ form.guia_entrega }}
-            </div>
-            <div class="col-sm-4" style="padding-top:24px;">
-                <label>Em falta</label>
-                {{ form.em_falta }}
-            </div>
-        </div>
-
-        <div class="row" style="margin-top:8px;">
-            <div class="col-sm-12">
-                <label>Observações</label>
-                {{ form.observacoes }}
-            </div>
-        </div>
-
-        {% if form.errors %}
-            <div class="alert alert-danger" style="margin-top:10px;">{{ form.errors }}</div>
-        {% endif %}
-
-        <div class="modal-footer">
-            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Fechar</button>
-            <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>{{ btn_texto }}</button>
-        </div>
-
-        {% if ident_itens %}
-            <div style="border-top: 1px solid rgba(0,0,0,0.1); padding-top: 10px;">
-                <small class="text-muted"><strong>Material:</strong></small>
-                <ul style="margin-top: 6px; margin-bottom: 0;">
-                    {% for t in ident_itens %}
-                        <li><small>{{ t }}</small></li>
-                    {% endfor %}
-                </ul>
-            </div>
-        {% endif %}
-    </form>
-</div>
+    </div>
+    <div class="modal-footer">
+        <span class="pa-modal-footer-note small text-muted"><span class="text-danger">*</span> campos obrigatórios</span>
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm" data-modelo-modal="1"><i class="ti ti-{% if botao == 'Atribuir' %}arrow-right{% else %}device-floppy{% endif %} me-1" aria-hidden="true"></i>{{ botao }}</button>
+    </div>
+</form>
+{% endwith %}
