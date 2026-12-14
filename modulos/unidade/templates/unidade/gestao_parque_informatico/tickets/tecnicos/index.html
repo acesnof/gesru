@@ -1,0 +1,81 @@
+{% extends 'unidade/layout.html' %}
+{% load static %}
+
+{% block content %}
+    {% include 'unidade/gestao_parque_informatico/_estilos.html' %}
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
+        {% include 'unidade/gestao_parque_informatico/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+
+        <div class="content-page">
+            <div class="unidade-conteudo container-fluid">
+                {% include 'titulo_pagina.html' with titulo_pagina='Gestão Técnicos' %}
+
+                <div class="pi-resumo" role="group" aria-label="Resumo dos técnicos">
+                    <button type="button" class="pi-tile" data-pi-atalho="em_funcoes" aria-pressed="false">
+                        <span class="pi-icone bg-success-subtle text-success"><i class="ti ti-user-check" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ em_funcoes }}</span><span class="pi-lbl">Em funções</span></span>
+                    </button>
+                    <button type="button" class="pi-tile" data-pi-atalho="a_iniciar" aria-pressed="false">
+                        <span class="pi-icone bg-info-subtle text-info"><i class="ti ti-calendar-plus" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ a_iniciar }}</span><span class="pi-lbl">A iniciar funções</span></span>
+                    </button>
+                    <button type="button" class="pi-tile" data-pi-atalho="terminado" aria-pressed="false">
+                        <span class="pi-icone bg-light text-muted"><i class="ti ti-user-off" aria-hidden="true"></i></span>
+                        <span><span class="pi-num d-block">{{ terminados }}</span><span class="pi-lbl">Funções terminadas</span></span>
+                    </button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Técnicos da SCSI</h2>
+                            <p class="text-muted small mb-0">Quem pode ser atribuído aos tickets e às manutenções · {{ em_funcoes }} em funções</p>
+                        </div>
+                        {% include 'unidade/gestao_parque_informatico/_navegacao.html' with ativo='tickets' %}
+                    </div>
+                    <div class="card-body py-3">
+                        <div class="pi-barra unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='pi-pesquisa' pesquisa_placeholder='Nome, subunidade, observações…' only %}
+                            <label class="visually-hidden" for="pi-filtro-situacao">Situação</label>
+                            <select id="pi-filtro-situacao" class="form-select form-select-sm" data-pi-filtro="situacao">
+                                <option value="">Todas as situações</option>
+                                <option value="em_funcoes">Em funções</option>
+                                <option value="a_iniciar">A iniciar funções</option>
+                                <option value="terminado">Funções terminadas</option>
+                            </select>
+                            <button type="button" id="pi-limpar" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1"><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
+                            <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status"><strong id="pi-contador" class="me-1">0</strong> registos</span>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                                <a href="{% url 'tickets_informatica_gestao' %}" class="btn btn-light btn-sm"><i class="ti ti-arrow-left me-1" aria-hidden="true"></i>Tickets</a>
+                                <button type="button" class="btn btn-primary btn-sm" data-pi-modal="{% url 'tecnico_scsi_adicionar' %}"><i class="ti ti-user-plus me-1" aria-hidden="true"></i>Adicionar técnico</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="pi-tabela" class="table-responsive">
+                        <div class="pi-vazio"><span class="spinner-border spinner-border-sm me-1"></span>A carregar…</div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    {% include 'unidade/gestao_parque_informatico/_scripts.html' %}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const situacao = document.getElementById('pi-filtro-situacao');
+            const atalhos = [...document.querySelectorAll('[data-pi-atalho]')];
+            const tabela = PI.tabela({
+                contentor: '#pi-tabela', pesquisa: '#pi-pesquisa', contador: '#pi-contador', limpar: '#pi-limpar',
+                url: () => "{% url 'tecnicos_scsi_tabela' %}",
+                aoAplicar: () => atalhos.forEach(a => a.setAttribute('aria-pressed', String(a.dataset.piAtalho === situacao.value))),
+            });
+            atalhos.forEach(a => a.addEventListener('click', () => {
+                situacao.value = situacao.value === a.dataset.piAtalho ? '' : a.dataset.piAtalho;
+                tabela.aplicar();
+            }));
+            tabela.carregar();
+        });
+    </script>
+{% endblock content %}

@@ -433,12 +433,20 @@ class _MaterialEscolha(forms.ModelMultipleChoiceField):
         return " — ".join(p for p in partes if p)
 
 
+def tecnicos_scsi_em_funcoes(data=None):
+    """Técnicos da SCSI (Gestão Técnicos) em funções na data: pessoal ativo, com subunidade."""
+    from .models import TecnicoSCSI
+    return _pessoas_ativas_parque().filter(TecnicoSCSI.filtro_em_funcoes(data, "periodos_tecnico_scsi__")).distinct()
+
+
 def _campo_tecnico(campo, atual_id=None):
-    """Técnicos: pessoal ativo, com subunidade, da Secção de Comunicações e Sistemas de Informação."""
-    filtro = Q(user__groups__name=GRUPO_TECNICOS_PARQUE)
-    if atual_id:  # manter o técnico já escolhido, mesmo que tenha saído da secção
-        filtro |= Q(pk=atual_id)
-    campo.queryset = _pessoas_ativas_parque().filter(filtro).distinct()
+    """Técnicos: os da lista de técnicos da SCSI em funções (Tickets > Gestão Técnicos)."""
+    ids = list(tecnicos_scsi_em_funcoes().values_list("pk", flat=True))
+    if atual_id:  # manter o técnico já escolhido, mesmo que tenha terminado funções
+        ids.append(atual_id)
+    campo.queryset = PessoaVinculada.objects.filter(pk__in=ids).select_related(
+        "user", "user__pessoa_vinculada_identificacao", "user__pessoa_vinculada_colocacao__subunidade",
+    ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
     campo.label_from_instance = _pessoa_curta
     campo.empty_label = "Escolher…"
     campo.widget.attrs.update({"class": "form-control select2", "data-placeholder": "Escolher…"})
@@ -1599,7 +1607,7 @@ class GastosContadorForm(forms.ModelForm):
 
     class Meta:
         model = GastosContador
-        fields = ['nome', 'numero', 'localizacao', 'ordem', 'horas', 'limite_normal', 'limite_reduzido', 'observacoes']
+        fields = ['nome', 'numero', 'localizacao', 'ordem', 'horas', 'limite_normal', 'limite_reduzido', 'limite_noite_normal', 'limite_noite_reduzido', 'observacoes']
         widgets = {
             'nome': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off', 'placeholder': 'Ex.: Contador geral'}),
             'numero': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
@@ -1607,21 +1615,24 @@ class GastosContadorForm(forms.ModelForm):
             'ordem': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
             'limite_normal': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01', 'placeholder': 'm³'}),
             'limite_reduzido': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01', 'placeholder': 'm³'}),
+            'limite_noite_normal': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01', 'placeholder': 'm³'}),
+            'limite_noite_reduzido': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'step': '0.01', 'placeholder': 'm³'}),
             'observacoes': forms.TextInput(attrs={'class': 'form-control', 'autocomplete': 'off'}),
         }
 
+    CAMPOS_LIMITE = ('limite_normal', 'limite_reduzido', 'limite_noite_normal', 'limite_noite_reduzido')
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if self.instance.tipo != GastosContador.AGUA:  # os limites/alertas só se aplicam à água
-            del self.fields['limite_normal']
-            del self.fields['limite_reduzido']
-        else:
-            self.fields['limite_normal'].label += ' (m³)'
-            self.fields['limite_reduzido'].label += ' (m³)'
+        for campo in self.CAMPOS_LIMITE:
+            if self.instance.tipo != GastosContador.AGUA:  # os limites/alertas só se aplicam à água
+                del self.fields[campo]
+            else:
+                self.fields[campo].label += ' (m³)'
 
     def clean(self):
         dados = super().clean()
-        for campo in ('limite_normal', 'limite_reduzido'):
+        for campo in self.CAMPOS_LIMITE:
             if dados.get(campo) is not None and dados[campo] < 0:
                 self.add_error(campo, 'O limite não pode ser negativo.')
         return dados
@@ -1715,3 +1726,55 @@ class TicketInformaticaForm(forms.ModelForm):
         self.fields["prioridade"].choices = [c for c in TicketInformatica.PRIORIDADES if c[0] != "URGENTE"]
         self.fields["prioridade"].help_text = "A SCSI pode ajustar a prioridade."
         self.order_fields(self.Meta.fields)
+
+
+# =========================================================
+# Técnicos da SCSI
+# =========================================================
+from .models import TecnicoSCSI
+
+
+class TecnicoSCSIForm(forms.ModelForm):
+    """Período de funções de um técnico da SCSI. Ao acrescentar, só pessoal ativo e com subunidade."""
+
+    class Meta:
+        model = TecnicoSCSI
+        fields = ["pessoa", "data_inicio", "data_fim", "observacoes"]
+        widgets = {
+            "data_inicio": forms.DateInput(format="%Y-%m-%d", attrs=_DATA),
+            "data_fim": forms.DateInput(format="%Y-%m-%d", attrs=_DATA),
+            "observacoes": forms.TextInput(attrs={"class": "form-control", "placeholder": "Opcional: área, especialidade, motivo do fim…"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        campo = self.fields["pessoa"]
+        if self.instance.pk:  # a pessoa não muda: termina-se o período e cria-se outro
+            campo.disabled = True
+            campo.queryset = PessoaVinculada.objects.filter(pk=self.instance.pessoa_id)
+        else:
+            campo.queryset = _pessoas_ativas_parque()
+            campo.help_text = "Só pessoal na situação Ativo e com subunidade atribuída."
+            self.fields["data_inicio"].initial = timezone.localdate()
+        campo.label_from_instance = _pessoa_curta
+        campo.empty_label = "Escolher…"
+        campo.error_messages["invalid_choice"] = "Só pode escolher pessoal na situação Ativo e com subunidade atribuída."
+        campo.widget.attrs.update({"class": "form-control select2", "data-placeholder": "Escolher…"})
+        self.fields["data_fim"].help_text = "Deixe vazio enquanto estiver em funções."
+
+    def clean(self):
+        dados = super().clean()
+        pessoa, inicio, fim = dados.get("pessoa"), dados.get("data_inicio"), dados.get("data_fim")
+        if inicio and fim and fim < inicio:
+            self.add_error("data_fim", "O fim de funções não pode ser anterior ao início.")
+            return dados
+        if pessoa and inicio:
+            sobrepostos = TecnicoSCSI.objects.filter(pessoa=pessoa).exclude(pk=self.instance.pk).filter(
+                Q(data_fim__isnull=True) | Q(data_fim__gte=inicio))
+            if fim:
+                sobrepostos = sobrepostos.filter(data_inicio__lte=fim)
+            outro = sobrepostos.first()
+            if outro:
+                periodo = f"de {outro.data_inicio:%d/%m/%Y} a {outro.data_fim:%d/%m/%Y}" if outro.data_fim else f"desde {outro.data_inicio:%d/%m/%Y}, sem fim"
+                raise ValidationError(f"Esta pessoa já é técnico nesse período ({periodo}). Altere esse registo em vez de criar outro.")
+        return dados

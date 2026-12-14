@@ -1,0 +1,90 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+
+{% block content %}
+    {% include 'unidade/gestao_viaturas/_estilos.html' %}
+    <div class="wrapper unidade-layout unidade-acoes-coerentes">
+        {% include 'barra_lateral/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            {% include 'unidade/gestao_auto/_cabecalho.html' %}
+
+            <div class="container-fluid">
+                <div class="gv-resumo" aria-label="Resumo">
+                    <div class="gv-tile">
+                        <span class="gv-icone bg-primary-subtle text-primary"><i class="ti ti-parking" aria-hidden="true"></i></span>
+                        <span><span class="gv-num d-block">{{ totais.parques }}</span><span class="gv-lbl">Parque{{ totais.parques|pluralize }} auto</span></span>
+                    </div>
+                    <div class="gv-tile">
+                        <span class="gv-icone bg-dark-subtle text-dark"><i class="ti ti-car" aria-hidden="true"></i></span>
+                        <span><span class="gv-num d-block">{{ totais.viaturas }}</span><span class="gv-lbl">Viaturas nos parques</span></span>
+                    </div>
+                    <div class="gv-tile">
+                        <span class="gv-icone bg-success-subtle text-success"><i class="ti ti-shield-check" aria-hidden="true"></i></span>
+                        <span><span class="gv-num d-block">{{ totais.ecosf }}</span><span class="gv-lbl">ECOSF</span></span>
+                    </div>
+                    <div class="gv-tile">
+                        <span class="gv-icone bg-info-subtle text-info"><i class="ti ti-building" aria-hidden="true"></i></span>
+                        <span><span class="gv-num d-block">{{ totais.cf }}</span><span class="gv-lbl">Componente Fixa (CF)</span></span>
+                    </div>
+                    {% if gestor %}
+                        <a class="gv-tile text-decoration-none" href="{% url 'unidade_gestao_viaturas' %}" title="Atribuir na Gestão Viaturas (Logística)">
+                            <span class="gv-icone bg-warning-subtle text-warning"><i class="ti ti-parking-off" aria-hidden="true"></i></span>
+                            <span><span class="gv-num d-block">{{ totais.sem_parque }}</span><span class="gv-lbl">Viaturas sem parque</span></span>
+                        </a>
+                    {% endif %}
+                </div>
+
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Parques auto</h2>
+                            <small class="text-muted">{% if gestor %}Todos os parques criados pela Secção Logística{% else %}Parques em que está nomeado como chefe ou funcionário{% endif %}</small>
+                        </div>
+                        {% if gestor %}
+                            <a href="{% url 'unidade_gestao_viaturas_administracao' %}#parques" class="btn btn-soft-dark btn-sm"><i class="ti ti-settings me-1" aria-hidden="true"></i>Gerir parques</a>
+                            <a href="{% url 'unidade_gestao_viaturas' %}" class="btn btn-light btn-sm"><i class="ti ti-car me-1" aria-hidden="true"></i>Gestão Viaturas</a>
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+                        <div class="gv-parques">
+                            {% for parque in parques %}
+                                <article class="gv-parque">
+                                    <a class="gv-parque-planta" href="{% url 'unidade_gestao_auto_parque' parque.pk %}" title="Abrir {{ parque.nome }}">
+                                        {% if parque.planta %}
+                                            <img src="{{ parque.planta.url }}" alt="Planta do {{ parque.nome }}" loading="lazy">
+                                        {% else %}
+                                            <div class="gv-sem-planta"><i class="ti ti-map-off" aria-hidden="true"></i>Sem planta</div>
+                                        {% endif %}
+                                        <span class="badge bg-primary">{{ parque.abreviatura }}</span>
+                                    </a>
+                                    <div class="gv-parque-corpo">
+                                        <div class="d-flex align-items-start gap-2 mb-3">
+                                            <h3 class="h6 fw-bold mb-0 me-auto"><a class="gv-parque-titulo" href="{% url 'unidade_gestao_auto_parque' parque.pk %}">{{ parque.nome }}</a></h3>
+                                            {% if parque.funcao %}<span class="badge badge-soft-primary">{{ parque.funcao }}</span>{% endif %}
+                                        </div>
+                                        <dl class="mb-0">
+                                            <dt>Chefe</dt>
+                                            <dd>{% if parque.chefe %}<i class="ti ti-user-star me-1 text-primary" aria-hidden="true"></i>{{ parque.chefe.identificacao_ordem_servico }}{% else %}<span class="text-muted">Não definido</span>{% endif %}</dd>
+                                            <dt>Pessoal</dt>
+                                            <dd class="mb-0">{{ parque.pessoal.all|length }} funcionário{{ parque.pessoal.all|length|pluralize }}</dd>
+                                        </dl>
+                                    </div>
+                                    <div class="gv-parque-rodape">
+                                        <span class="badge badge-soft-dark"><i class="ti ti-car me-1" aria-hidden="true"></i>{{ parque.n_viaturas }}</span>
+                                        <span class="badge badge-soft-success">ECOSF {{ parque.n_ecosf }}</span>
+                                        <span class="badge badge-soft-info me-auto">CF {{ parque.n_cf }}</span>
+                                        <a href="{% url 'unidade_gestao_auto_parque' parque.pk %}" class="btn btn-primary btn-sm"><i class="ti ti-arrow-right me-1" aria-hidden="true"></i>Abrir</a>
+                                    </div>
+                                </article>
+                            {% empty %}
+                                <div class="gv-vazio border rounded" style="grid-column: 1 / -1;"><i class="ti ti-parking" aria-hidden="true"></i>Ainda não há parques auto.{% if gestor %} Crie-os em <a href="{% url 'unidade_gestao_viaturas_administracao' %}#parques">Gestão Viaturas › Administração</a>.{% endif %}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+{% endblock content %}

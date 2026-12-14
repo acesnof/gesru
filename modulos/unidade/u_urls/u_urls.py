@@ -1,5 +1,5 @@
 from django.urls import path
-from modulos.unidade.v_views import views_unidade_atividades_pendentes, views_unidade_cadeia_comando, views_unidade_gestao_alojamentos, views_unidade_gestao_eventos_tarefas, views_unidade_gestao_parque_informatico as v, views_unidade_gestao_parque_informatico_manutencao as vm, views_unidade_tickets_informatica as vt, views_unidade_passar, views_unidade_passar_expediente, views_unidade_passar_gastos, views_unidade_passar_limpezas, views_unidade_pgmun, views_unidade_requisicoes, views_unidade_reuniao_comando, views_unidade_servico_diario, views_unidade_lista_telefonica, views_unidade_gestao_viaturas as gv
+from modulos.unidade.v_views import views_unidade_atividades_pendentes, views_unidade_cadeia_comando, views_unidade_gestao_alojamentos, views_unidade_gestao_eventos_tarefas, views_unidade_gestao_parque_informatico as v, views_unidade_gestao_parque_informatico_manutencao as vm, views_unidade_tickets_informatica as vt, views_unidade_passar, views_unidade_passar_expediente, views_unidade_passar_gastos, views_unidade_passar_limpezas, views_unidade_pgmun, views_unidade_requisicoes, views_unidade_reuniao_comando, views_unidade_servico_diario, views_unidade_lista_telefonica, views_unidade_gestao_viaturas as gv, views_unidade_gestao_auto as ga
 
 urlpatterns = [
 
@@ -78,6 +78,8 @@ urlpatterns = [
     path('gestao_viaturas/administracao/parques/adicionar/', gv.unidade_gestao_viaturas_parque_adicionar, name='unidade_gestao_viaturas_parque_adicionar'),
     path('gestao_viaturas/administracao/parques/<int:pk>/editar/', gv.unidade_gestao_viaturas_parque_editar, name='unidade_gestao_viaturas_parque_editar'),
     path('gestao_viaturas/administracao/parques/<int:pk>/apagar/', gv.unidade_gestao_viaturas_parque_apagar, name='unidade_gestao_viaturas_parque_apagar'),
+    path('gestao_auto/', ga.unidade_gestao_auto, name='unidade_gestao_auto'),
+    path('gestao_auto/parques/<int:pk>/', ga.unidade_gestao_auto_parque, name='unidade_gestao_auto_parque'),
     path('gestao_parque_informatico/', v.unidade_gestao_parque_informatico, name='unidade_gestao_parque_informatico'),
     path('gestao_parque_informatico/dashboard/', v.unidade_gestao_parque_informatico_dashboard, name='unidade_gestao_parque_informatico_dashboard'),
     path('gestao_parque_informatico/distribuicao/', v.unidade_gestao_parque_informatico_distribuicao, name='unidade_gestao_parque_informatico_distribuicao'),
@@ -123,6 +125,11 @@ urlpatterns = [
     path('tickets_informatica/<int:pk>/intervencao/', vt.ticket_intervencao, name='ticket_informatica_intervencao'),
     path('gestao_parque_informatico/tickets/', vt.tickets_informatica_gestao, name='tickets_informatica_gestao'),
     path('gestao_parque_informatico/tickets/tabela/', vt.tickets_informatica_gestao_tabela, name='tickets_informatica_gestao_tabela'),
+    path('gestao_parque_informatico/tickets/tecnicos/', vt.tecnicos_scsi, name='tecnicos_scsi'),
+    path('gestao_parque_informatico/tickets/tecnicos/tabela/', vt.tecnicos_scsi_tabela, name='tecnicos_scsi_tabela'),
+    path('gestao_parque_informatico/tickets/tecnicos/adicionar/', vt.tecnico_scsi_adicionar, name='tecnico_scsi_adicionar'),
+    path('gestao_parque_informatico/tickets/tecnicos/<int:pk>/editar/', vt.tecnico_scsi_editar, name='tecnico_scsi_editar'),
+    path('gestao_parque_informatico/tickets/tecnicos/<int:pk>/apagar/', vt.tecnico_scsi_apagar, name='tecnico_scsi_apagar'),
     path('gestao_parque_informatico/manutencao/', vm.unidade_gestao_parque_informatico_manutencao, name='unidade_gestao_parque_informatico_manutencao'),
     path('gestao_parque_informatico/manutencao/planos/tabela/', vm.parque_informatico_manutencao_planos_tabela, name='parque_informatico_manutencao_planos_tabela'),
     path('gestao_parque_informatico/manutencao/intervencoes/tabela/', vm.parque_informatico_manutencao_intervencoes_tabela, name='parque_informatico_manutencao_intervencoes_tabela'),

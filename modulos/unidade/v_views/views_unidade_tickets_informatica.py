@@ -19,8 +19,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from ..forms import IntervencaoForm, TicketInformaticaForm, _campo_tecnico
-from ..models import IntervencaoMaterialInformatico, PessoaVinculada, TicketInformatica as Ticket, TicketInformaticaEvento as Evento
+from ..forms import IntervencaoForm, TecnicoSCSIForm, TicketInformaticaForm, _campo_tecnico, tecnicos_scsi_em_funcoes
+from ..models import IntervencaoMaterialInformatico, PessoaVinculada, TecnicoSCSI, TicketInformatica as Ticket, TicketInformaticaEvento as Evento
 from .views_unidade_gestao_parque_informatico import joins_pessoa, ok
 
 T = "unidade/tickets_informatica/"
@@ -266,7 +266,7 @@ def totais_tickets(hoje=None):
 def tickets_informatica_gestao(request):
     return render(request, "unidade/gestao_parque_informatico/tickets/index.html", {
         "totais": totais_tickets(), "estados": Ticket.ESTADOS, "categorias": Ticket.CATEGORIAS,
-        "eu": pessoa_do(request.user),
+        "eu": pessoa_do(request.user), "tecnicos": tecnicos_scsi_em_funcoes(),
     })
 
 
@@ -396,3 +396,82 @@ def ticket_intervencao(request, pk):
     return JsonResponse({"success": False, "html": render_to_string(
         "unidade/gestao_parque_informatico/manutencao/modals/intervencao_form.html",
         {"form": form, "titulo": f"Intervenção · {ticket.referencia}", "action": action, "ticket": ticket}, request=request)})
+
+
+# ---------------------------------------------------------------------
+# Gestão Técnicos (lista de técnicos da SCSI, com início e fim de funções)
+# ---------------------------------------------------------------------
+TT = "unidade/gestao_parque_informatico/tickets/tecnicos/"
+
+
+def _modal_tecnico(request, template, contexto):
+    return JsonResponse({"success": False, "html": render_to_string(TT + "modals/" + template, contexto, request=request)})
+
+
+@_gestao
+def tecnicos_scsi(request):
+    periodos = TecnicoSCSI.objects.all()
+    hoje = timezone.localdate()
+    return render(request, TT + "index.html", {
+        "em_funcoes": periodos.filter(TecnicoSCSI.filtro_em_funcoes(hoje)).values("pessoa").distinct().count(),
+        "a_iniciar": periodos.filter(data_inicio__gt=hoje).count(),
+        "terminados": periodos.filter(data_fim__lt=hoje).count(),
+    })
+
+
+@_gestao
+@require_GET
+def tecnicos_scsi_tabela(request):
+    periodos = list(TecnicoSCSI.objects.select_related("pessoa", *joins_pessoa("pessoa")))
+    contagens = {
+        linha["tecnico"]: linha for linha in Ticket.objects.exclude(tecnico=None).values("tecnico").annotate(
+            abertos=Count("id", filter=Q(estado__in=Ticket.ESTADOS_ABERTOS)),
+            resolvidos=Count("id", filter=Q(estado__in=("RESOLVIDO", "FECHADO"))),
+        )
+    }
+    ordem = {"em_funcoes": 0, "a_iniciar": 1, "terminado": 2}
+    for p in periodos:
+        c = contagens.get(p.pessoa_id, {})
+        p.abertos, p.resolvidos = c.get("abertos", 0), c.get("resolvidos", 0)
+        identificacao = getattr(p.pessoa.user, "pessoa_vinculada_identificacao", None)
+        p.antiguidade = getattr(identificacao, "codigo_antiguidade_relativa", None) or 10 ** 9
+    periodos.sort(key=lambda p: (ordem[p.situacao], p.antiguidade, -p.data_inicio.toordinal()))
+    html = render_to_string(TT + "partials/tabela.html", {"periodos": periodos}, request=request)
+    return JsonResponse({"html": html})
+
+
+@_gestao
+def tecnico_scsi_adicionar(request):
+    form = TecnicoSCSIForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        tecnico = form.save(commit=False)
+        tecnico.criado_por = request.user
+        tecnico.save()
+        return ok()
+    return _modal_tecnico(request, "form.html", {"form": form, "titulo": "Novo técnico", "action": reverse("tecnico_scsi_adicionar")})
+
+
+@_gestao
+def tecnico_scsi_editar(request, pk):
+    tecnico = get_object_or_404(TecnicoSCSI.objects.select_related("pessoa", *joins_pessoa("pessoa")), pk=pk)
+    form = TecnicoSCSIForm(request.POST or None, instance=tecnico)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        return ok()
+    return _modal_tecnico(request, "form.html", {"form": form, "tecnico": tecnico, "titulo": "Editar técnico", "action": reverse("tecnico_scsi_editar", args=[pk])})
+
+
+@_gestao
+def tecnico_scsi_apagar(request, pk):
+    tecnico = get_object_or_404(TecnicoSCSI.objects.select_related("pessoa", *joins_pessoa("pessoa")), pk=pk)
+    if request.method == "POST":
+        tecnico.delete()
+        return ok()
+    return JsonResponse({"success": False, "html": render_to_string("unidade/gestao_parque_informatico/modals/apagar.html", {
+        "titulo": "Apagar técnico",
+        "action": reverse("tecnico_scsi_apagar", args=[pk]),
+        "pergunta": "Apagar este registo da lista de técnicos?",
+        "detalhes": [tecnico.pessoa.posto_forma_arma_primeiro_e_ultimo_nome,
+                     f"Início: {tecnico.data_inicio:%d/%m/%Y}" + (f" · Fim: {tecnico.data_fim:%d/%m/%Y}" if tecnico.data_fim else "")],
+        "aviso": "Os tickets e as intervenções já atribuídos mantêm-se. Se deixou de ser técnico, prefira indicar o fim de funções: fica o histórico.",
+    }, request=request)})

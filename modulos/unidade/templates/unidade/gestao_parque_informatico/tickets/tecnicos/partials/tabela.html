@@ -1,0 +1,40 @@
+<table class="table table-sm table-hover align-middle mb-0 pi-tabela">
+    <thead class="table-light">
+    <tr>
+        <th>Técnico</th>
+        <th>Início de funções</th>
+        <th>Fim de funções</th>
+        <th>Situação</th>
+        <th class="text-center">Tickets em aberto</th>
+        <th class="text-center">Tickets resolvidos</th>
+        <th>Observações</th>
+        <th class="pi-acoes"><span class="visually-hidden">Ações</span></th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for t in periodos %}
+        <tr data-pi-linha data-situacao="{{ t.situacao }}">
+            <td>{% include 'unidade/gestao_parque_informatico/partials/_pessoa.html' with p=t.pessoa %}</td>
+            <td class="text-nowrap">{{ t.data_inicio|date:"d/m/Y" }}</td>
+            <td class="text-nowrap">{% if t.data_fim %}{{ t.data_fim|date:"d/m/Y" }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+            <td>
+                {% if t.situacao == 'em_funcoes' %}<span class="badge bg-success-subtle text-success"><i class="ti ti-user-check me-1" aria-hidden="true"></i>Em funções</span>
+                {% elif t.situacao == 'a_iniciar' %}<span class="badge bg-info-subtle text-info"><i class="ti ti-calendar-plus me-1" aria-hidden="true"></i>A iniciar</span>
+                {% else %}<span class="badge bg-light text-muted"><i class="ti ti-user-off me-1" aria-hidden="true"></i>Terminado</span>{% endif %}
+            </td>
+            <td class="text-center">{% if t.abertos %}<span class="badge bg-primary">{{ t.abertos }}</span>{% else %}<span class="text-muted">0</span>{% endif %}</td>
+            <td class="text-center">{{ t.resolvidos }}</td>
+            <td class="small text-muted">{{ t.observacoes }}</td>
+            <td class="pi-acoes">
+                <button type="button" class="btn btn-primary btn-icon btn-sm" data-pi-modal="{% url 'tecnico_scsi_editar' t.pk %}" title="Editar" aria-label="Editar {{ t.pessoa.posto_forma_arma_primeiro_e_ultimo_nome }}"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-danger btn-icon btn-sm" data-pi-modal="{% url 'tecnico_scsi_apagar' t.pk %}" title="Apagar" aria-label="Apagar {{ t.pessoa.posto_forma_arma_primeiro_e_ultimo_nome }}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+            </td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="8" class="pi-vazio"><i class="ti ti-users" aria-hidden="true"></i>Ainda não há técnicos. Acrescente-os para poder atribuir tickets e manutenções.</td></tr>
+    {% endfor %}
+    {% if periodos %}
+        <tr data-pi-sem-resultados hidden><td colspan="8" class="pi-vazio"><i class="ti ti-search-off" aria-hidden="true"></i>Nenhum técnico corresponde aos filtros.</td></tr>
+    {% endif %}
+    </tbody>
+</table>

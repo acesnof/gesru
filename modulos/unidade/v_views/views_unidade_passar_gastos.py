@@ -141,8 +141,11 @@ def analise_agua(desde, ate, contador_ids=None):
 
     - gasto_24h: 1.ª contagem do dia − 1.ª contagem do dia anterior (= gasto do dia anterior);
     - gasto_noite: 1.ª contagem do dia − última contagem do dia anterior (ex.: 23h/06h);
-    - alerta: gasto_24h acima do limite do contador. O limite (normal/reduzido) é o do dia anterior,
-      que é o dia a que corresponde o gasto (o gasto de domingo mede-se na 1.ª contagem de segunda).
+    - alerta_24h: gasto_24h acima do limite diário do contador;
+    - alerta_noite: gasto_noite acima do limite noturno do contador;
+    - alerta: qualquer um dos dois.
+    Os limites (normal/reduzido) são os do dia anterior, que é o dia a que corresponde o gasto (o gasto de
+    domingo mede-se na 1.ª contagem de segunda; a noite de domingo para segunda conta como domingo).
     Devolve {(contador_id, dia): {...}}; 'pk' é a 1.ª contagem do dia (a linha onde se mostra a análise).
     """
     qs = GastosContagem.objects.filter(contador__tipo=GastosContador.AGUA, data__range=(desde - timedelta(days=1), ate))
@@ -151,8 +154,9 @@ def analise_agua(desde, ate, contador_ids=None):
     por_dia = defaultdict(list)
     for pk, contador_id, dia, leitura in qs.order_by('contador_id', 'data', 'hora').values_list('pk', 'contador_id', 'data', 'leitura'):
         por_dia[(contador_id, dia)].append((pk, leitura))
-    limites = {c.pk: (c.limite_normal, c.limite_reduzido)
-               for c in GastosContador.objects.filter(pk__in={c for c, _ in por_dia}).only('limite_normal', 'limite_reduzido')}
+    limites = {c.pk: ((c.limite_normal, c.limite_reduzido), (c.limite_noite_normal, c.limite_noite_reduzido))
+               for c in GastosContador.objects.filter(pk__in={c for c, _ in por_dia}).only(
+                   'limite_normal', 'limite_reduzido', 'limite_noite_normal', 'limite_noite_reduzido')}
     reduzido = _dias_reduzidos(desde - timedelta(days=1), ate)
     analise = {}
     for (contador_id, dia), leituras in por_dia.items():
@@ -162,15 +166,23 @@ def analise_agua(desde, ate, contador_ids=None):
             continue
         primeira = leituras[0][1]
         dia_reduzido = reduzido(ontem)
-        limite = limites[contador_id][1 if dia_reduzido else 0]
+        limite = limites[contador_id][0][1 if dia_reduzido else 0]
+        limite_noite = limites[contador_id][1][1 if dia_reduzido else 0]
         gasto_24h = primeira - anteriores[0][1]
+        gasto_noite = primeira - anteriores[-1][1]
+        alerta_24h = limite is not None and gasto_24h > limite
+        # só há período noturno com mais de uma contagem no dia anterior
+        alerta_noite = limite_noite is not None and len(anteriores) > 1 and gasto_noite > limite_noite
         analise[(contador_id, dia)] = {
             'pk': leituras[0][0],
             'gasto_24h': gasto_24h,
-            'gasto_noite': primeira - anteriores[-1][1],
+            'gasto_noite': gasto_noite,
             'limite': limite,
+            'limite_noite': limite_noite,
             'reduzido': dia_reduzido,
-            'alerta': limite is not None and gasto_24h > limite,
+            'alerta_24h': alerta_24h,
+            'alerta_noite': alerta_noite,
+            'alerta': alerta_24h or alerta_noite,
         }
     return analise
 

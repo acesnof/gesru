@@ -106,6 +106,13 @@ class GastosContador(models.Model):
     limite_reduzido = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True,
                                           verbose_name='Limite diário — atividade reduzida',
                                           help_text='Fins de semana e feriados. Vazio: sem alerta.')
+    # Água: alerta do período noturno (última contagem de um dia → 1.ª contagem do dia seguinte)
+    limite_noite_normal = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True,
+                                              verbose_name='Limite noturno — atividade normal',
+                                              help_text='Noites de dias úteis. Gasto entre a última contagem de um dia e a 1.ª do dia seguinte. Vazio: sem alerta.')
+    limite_noite_reduzido = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True,
+                                                verbose_name='Limite noturno — atividade reduzida',
+                                                help_text='Noites de fins de semana e feriados. Vazio: sem alerta.')
 
     @property
     def horas_ordenadas(self):
@@ -3148,6 +3155,20 @@ class ViaturaParqueAuto(models.Model):
     def __str__(self):
         return f'{self.abreviatura} - {self.nome}'
 
+    @staticmethod
+    def gere_todos(user):
+        """Secção Logística e administradores veem e gerem todos os parques."""
+        return user.is_authenticated and user.groups.filter(name__in=['ADMIN Administradores', 'EM Secção Logística', 'EM SecLog Logística']).exists()
+
+    @classmethod
+    def visiveis_para(cls, user):
+        """Parques que o utilizador pode ver: todos (SecLog/administradores) ou aqueles de que é chefe ou funcionário."""
+        if not user.is_authenticated:
+            return cls.objects.none()
+        if cls.gere_todos(user):
+            return cls.objects.all()
+        return cls.objects.filter(Q(chefe__user=user) | Q(pessoal__user=user)).distinct()
+
     def save(self, *args, **kwargs):
         apagar_ficheiro_antigo(self, 'planta')
         reduzir_imagem(self.planta, 2400)
@@ -3338,3 +3359,47 @@ class TicketInformaticaEvento(models.Model):
 
 
 auditlog.register(TicketInformaticaEvento)
+
+
+class TecnicoSCSI(models.Model):
+    """Técnicos da SCSI: quem pode ser atribuído aos tickets e às manutenções do parque informático.
+
+    Cada registo é um período de funções (início e, quando deixa de o ser, fim). Uma pessoa pode ter vários períodos.
+    """
+
+    class Meta:
+        verbose_name = "Técnico da SCSI"
+        verbose_name_plural = "Técnicos da SCSI"
+        ordering = ["-data_inicio", "-id"]
+
+    pessoa = models.ForeignKey(PessoaVinculada, on_delete=models.PROTECT, related_name="periodos_tecnico_scsi", verbose_name="Técnico")
+    data_inicio = models.DateField(verbose_name="Início de funções")
+    data_fim = models.DateField(null=True, blank=True, verbose_name="Fim de funções")
+    observacoes = models.CharField(max_length=255, blank=True, default="", verbose_name="Observações")
+    criado_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="tecnicos_scsi_criados", verbose_name="Criado por")
+    criado_em = models.DateTimeField(auto_now_add=True, verbose_name="Criado em")
+    atualizado_em = models.DateTimeField(auto_now=True, verbose_name="Atualizado em")
+
+    @staticmethod
+    def filtro_em_funcoes(data=None, prefixo=""):
+        """Q dos períodos em funções na data (hoje, por omissão). prefixo: ex. 'periodos_tecnico_scsi__'."""
+        data = data or timezone.localdate()
+        return models.Q(**{f"{prefixo}data_inicio__lte": data}) & (
+            models.Q(**{f"{prefixo}data_fim__isnull": True}) | models.Q(**{f"{prefixo}data_fim__gte": data})
+        )
+
+    @property
+    def situacao(self):
+        """'em_funcoes' | 'a_iniciar' | 'terminado'."""
+        hoje = timezone.localdate()
+        if self.data_inicio > hoje:
+            return "a_iniciar"
+        if self.data_fim and self.data_fim < hoje:
+            return "terminado"
+        return "em_funcoes"
+
+    def __str__(self):
+        return f"{self.pessoa} ({self.data_inicio:%d/%m/%Y} - {self.data_fim:%d/%m/%Y})" if self.data_fim else f"{self.pessoa} (desde {self.data_inicio:%d/%m/%Y})"
+
+
+auditlog.register(TecnicoSCSI)
