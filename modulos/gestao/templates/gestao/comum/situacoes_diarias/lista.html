@@ -215,8 +215,8 @@
                                     <thead>
                                     <tr>
                                         <th class="ident">NIM</th>
-                                        <th class="ident" id="coluna-posto" style="cursor: pointer;">
-                                            Posto <span class="text-navy" id="seta-posto">▲▼</span>
+                                        <th class="ident" data-ordenar="posto" style="cursor: pointer;" title="Ordenar por posto">
+                                            Posto <span class="text-navy" data-seta>▲▼</span>
                                         </th>
                                         <th class="ident">Nome</th>
                                         <th class="ident">FPS</th>
@@ -225,8 +225,12 @@
                                         <th class="passap">Nº</th>
                                         <th class="passap">Situação Diária</th>
                                         <th class="passap">Tipo</th>
-                                        <th class="passap">Início</th>
-                                        <th class="passap">Fim</th>
+                                        <th class="passap" data-ordenar="inicio" style="cursor: pointer;" title="Ordenar por data de início">
+                                            Início <span class="text-navy" data-seta>▲▼</span>
+                                        </th>
+                                        <th class="passap" data-ordenar="fim" style="cursor: pointer;" title="Ordenar por data de fim">
+                                            Fim <span class="text-navy" data-seta>▲▼</span>
+                                        </th>
                                         <th class="passap">Dias</th>
                                         <th title="Autorização dada para gozo da Licença." class="passap situacoes-estado-coluna">Autorização</th>
                                         <th title="Passaporte assinado pela pessoa." class="passap situacoes-estado-coluna">Passaporte</th>
@@ -271,8 +275,8 @@
                                             <td>{{ situacao.id }}</td>
                                             <td>{{ situacao.situacao_diaria.situacao|default_if_none:"" }}</td>
                                             <td>{{ situacao.situacao_diaria.tipo|default_if_none:"" }}</td>
-                                            <td>{{ situacao.data_hora_inicio|date:"d/m/Y H:i" }}</td>
-                                            <td>{{ situacao.data_hora_fim|date:"d/m/Y H:i" }}</td>
+                                            <td data-data="{{ situacao.data_hora_inicio|date:'YmdHi' }}">{{ situacao.data_hora_inicio|date:"d/m/Y H:i" }}</td>
+                                            <td data-data="{{ situacao.data_hora_fim|date:'YmdHi' }}">{{ situacao.data_hora_fim|date:"d/m/Y H:i" }}</td>
                                             <td>
                                                 {% if situacao.total_dias is not None %}
                                                     {{ situacao.total_dias }}
@@ -520,24 +524,39 @@
 
     <script>
         document.addEventListener("DOMContentLoaded", function () {
-            let ordemAscendente = true;
+            // Colunas ordenáveis: índice da célula e forma de obter o valor (null = vazio, fica sempre no fim).
+            const colunasOrdenaveis = {
+                posto: {indice: 1, valor: cel => parseFloat((cel.getAttribute('data-codigo') || '').replace(',', '.')) || 0},
+                inicio: {indice: 9, valor: cel => cel.dataset.data ? Number(cel.dataset.data) : null},
+                fim: {indice: 10, valor: cel => cel.dataset.data ? Number(cel.dataset.data) : null},
+            };
+            const cabecalhos = document.querySelectorAll("#tabela-situacoes th[data-ordenar]");
+            let colunaAtual = null;
+            let ascendente = true;
 
-            document.getElementById("coluna-posto").addEventListener("click", function () {
+            cabecalhos.forEach(th => th.addEventListener("click", function () {
+                const chave = th.dataset.ordenar;
+                const coluna = colunasOrdenaveis[chave];
+                ascendente = colunaAtual === chave ? !ascendente : true;
+                colunaAtual = chave;
+
                 const tbody = document.querySelector("#tabela-situacoes tbody");
                 const linhas = Array.from(tbody.querySelectorAll("tr")).filter(linha => linha.cells.length > 1);
 
                 linhas.sort((a, b) => {
-                    const codigoA = parseFloat(a.cells[1].getAttribute('data-codigo').replace(',', '.')) || 0;
-                    const codigoB = parseFloat(b.cells[1].getAttribute('data-codigo').replace(',', '.')) || 0;
-                    return ordemAscendente ? codigoA - codigoB : codigoB - codigoA;
+                    const va = coluna.valor(a.cells[coluna.indice]);
+                    const vb = coluna.valor(b.cells[coluna.indice]);
+                    if (va === null && vb === null) return 0;
+                    if (va === null) return 1;
+                    if (vb === null) return -1;
+                    return ascendente ? va - vb : vb - va;
                 });
-
                 linhas.forEach(linha => tbody.appendChild(linha));
-                ordemAscendente = !ordemAscendente;
 
-                const seta = document.getElementById("seta-posto");
-                seta.textContent = ordemAscendente ? "▲" : "▼";
-            });
+                cabecalhos.forEach(outro => {
+                    outro.querySelector("[data-seta]").textContent = outro === th ? (ascendente ? "▲" : "▼") : "▲▼";
+                });
+            }));
         });
 
     </script>
