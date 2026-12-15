@@ -1,0 +1,26 @@
+{# Coluna «VP» das listas de Guias de Marcha. Variáveis: guia, rota_vp (nome da rota do formulário), rota_vp_imprimir, pode_criar, rota_vp_apagar (opcional) #}
+{% if guia.via == 'VP' %}
+    {% url rota_vp guia.pk as url_vp %}
+    {% with vp=guia.pedido_vp %}
+        {% if vp %}
+            <div class="d-inline-flex flex-column align-items-start gap-1 text-nowrap">
+                <div class="d-inline-flex gap-1">
+                    <a class="btn btn-primary btn-icon btn-sm" href="{{ url_vp }}" title="{% if vp.pode_ser_alterado %}Editar{% else %}Ver{% endif %} pedido de VP"><i class="ti {% if vp.pode_ser_alterado %}ti-edit{% else %}ti-eye{% endif %}" aria-hidden="true"></i></a>
+                    {% url rota_vp_imprimir guia.pk as url_vp_imprimir %}
+                    <a class="btn btn-info btn-icon btn-sm" href="{{ url_vp_imprimir }}" target="_blank" rel="noopener" title="Imprimir pedido de VP"><i class="ti ti-printer" aria-hidden="true"></i></a>
+                    {% if rota_vp_apagar %}{% url rota_vp_apagar guia.pk as url_vp_apagar %}<button type="button" class="btn btn-danger btn-icon btn-sm js-gm-modal" title="Apagar pedido de VP" data-url="{{ url_vp_apagar }}"><i class="ti ti-trash" aria-hidden="true"></i></button>{% endif %}
+                </div>
+                {% if vp.estado == 'Processado' %}<span class="badge badge-soft-success">Processado</span>
+                {% elif vp.estado == 'Em processamento' %}<span class="badge badge-soft-warning" title="{{ vp.observacoes|default:'' }}">Em processamento</span>
+                {% elif vp.estado == 'Anulado' %}<span class="badge badge-soft-danger" title="{{ vp.observacoes|default:'' }}">Anulado</span>
+                {% else %}<span class="badge badge-soft-info">Aguarda regresso da GM</span>{% endif %}
+            </div>
+        {% elif pode_criar %}
+            <a class="btn btn-soft-primary btn-sm text-nowrap" href="{{ url_vp }}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Pedido VP</a>
+        {% else %}
+            <span class="badge badge-soft-secondary">Sem pedido</span>
+        {% endif %}
+    {% endwith %}
+{% else %}
+    <span class="text-body-secondary">—</span>
+{% endif %}

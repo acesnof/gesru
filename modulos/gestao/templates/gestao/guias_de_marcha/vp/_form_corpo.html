@@ -1,0 +1,307 @@
+{# Pedido de autorização para utilização de VP — corpo partilhado (Área Individual, Secretaria de Comando e subunidades) #}
+{% load static %}
+<style>
+    .vp-pagina { --gm-campo: #fff8d6; --gm-linha: #2f4050; }
+    [data-bs-theme="dark"] .vp-pagina { --gm-campo: rgba(255, 241, 133, .08); --gm-linha: #8391a2; }
+    .vp-faixa { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 0; }
+    .vp-faixa-bloco { display: flex; align-items: center; gap: .65rem; padding: .25rem 1.25rem; min-height: 2.6rem; }
+    .vp-faixa-bloco:first-child { padding-left: 0; }
+    .vp-faixa-bloco + .vp-faixa-bloco { border-left: 1px solid var(--ins-border-color); }
+    .vp-faixa-texto { flex: 1 1 18rem; }
+    .vp-faixa-campos { gap: 1rem; margin-left: auto; padding-right: 0; }
+    .vp-faixa-icone { flex: 0 0 2rem; height: 2rem; border-radius: .5rem; display: grid; place-items: center; background: var(--ins-tertiary-bg, #f1f4f7); color: var(--ins-secondary-color); font-size: 1rem; }
+    @media (max-width: 991.98px) { .vp-faixa-bloco { padding-left: 0; } .vp-faixa-bloco + .vp-faixa-bloco { border-left: 0; } .vp-faixa-campos { margin-left: 0; } }
+    .vp-folha {
+        max-width: 62rem; margin: 0 auto 1.5rem; background: #fff; color: #1d2731; border-radius: .5rem;
+        box-shadow: 0 10px 30px rgba(47, 64, 80, .12); border: 1px solid var(--ins-border-color); padding: 2rem 2.25rem;
+    }
+    [data-bs-theme="dark"] .vp-folha { background: var(--ins-secondary-bg); color: var(--ins-body-color); }
+    .vp-folha-titulo { display: flex; align-items: center; gap: .5rem; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ins-secondary-color); margin: 0 auto .5rem; max-width: 62rem; }
+    .vp-cabecalho { text-align: center; font-weight: 700; line-height: 1.7; margin-bottom: 1.25rem; }
+    .vp-cabecalho .vp-titulo { margin-top: .35rem; font-size: 1.02rem; letter-spacing: .01em; }
+    .vp-seccao { font-weight: 700; text-decoration: underline; margin: 1rem 0 .6rem; }
+    .vp-linha { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-bottom: .6rem; font-size: .86rem; }
+    .vp-caixa { border: 1px solid var(--gm-linha); padding: .3rem .6rem; min-height: 2rem; display: flex; align-items: center; background: var(--ins-tertiary-bg, #f8f9fa); }
+    .vp-linha .vp-flex { flex: 1 1 12rem; min-width: 0; }
+    .vp-pagina .vp-folha .form-control, .vp-pagina .vp-folha .form-select {
+        background-color: var(--gm-campo); border: 0; border-bottom: 1px solid var(--gm-linha); border-radius: 0; min-height: 2.1rem; font-size: .86rem; box-shadow: none;
+    }
+    .vp-pagina .vp-folha .select2-container .select2-selection--single {
+        height: 2.1rem; background-color: var(--gm-campo); border: 0; border-bottom: 1px solid var(--gm-linha); border-radius: 0;
+    }
+    .vp-pagina .vp-folha .select2-container .select2-selection--single .select2-selection__rendered { line-height: 2.1rem; font-size: .86rem; padding-left: .75rem; padding-right: 3rem; }
+    .vp-pagina .vp-folha .select2-container .select2-selection--single .select2-selection__arrow { height: 100%; top: 0; }
+    .vp-pagina .select2-container { width: 100% !important; }
+    .vp-pagina .vp-folha .is-invalid { background-color: #fde2e1 !important; border-bottom: 2px solid var(--ins-danger) !important; background-image: none; }
+    .vp-transportado { display: grid; grid-template-columns: 2rem 1fr 9rem 2rem; gap: .4rem; align-items: center; margin-bottom: .35rem; }
+    .vp-transportado .vp-ordem { font-size: .75rem; color: var(--ins-secondary-color); text-align: right; }
+    .vp-motivos { width: 100%; border-collapse: collapse; font-size: .84rem; }
+    .vp-motivos th, .vp-motivos td { border: 1px solid var(--gm-linha); padding: .45rem .6rem; vertical-align: middle; }
+    /* os estilos gerais das tabelas tiravam linhas (incluindo a de baixo): a moldura é desta tabela */
+    .vp-pagina table.vp-motivos { border: 1px solid var(--gm-linha) !important; }
+    .vp-pagina table.vp-motivos > :is(thead, tbody) > tr > :is(th, td) { border: 1px solid var(--gm-linha) !important; }
+    .vp-motivos th { text-align: center; font-weight: 700; }
+    .vp-motivos td:first-child { width: 4.5rem; text-align: center; }
+    .vp-motivos td:last-child { width: 22%; }
+    .vp-motivos tr.vp-escolhido td { background: var(--ins-primary-bg-subtle, rgba(26, 179, 148, .1)); }
+    .vp-motivos label { cursor: pointer; margin: 0; display: block; }
+    .vp-valor { display: inline-flex; align-items: baseline; gap: .4rem; border-bottom: 1px solid var(--gm-linha); min-width: 9rem; justify-content: center; font-weight: 700; font-size: 1rem; padding: 0 .5rem; }
+    .vp-pagina .btn-icon.btn-sm { width: 1.9rem; height: 1.9rem; padding: 0; }
+    .vp-so-leitura .vp-folha { pointer-events: none; }
+    .vp-so-leitura .vp-folha .form-control, .vp-so-leitura .vp-folha .form-select { background: transparent; }
+    @media (max-width: 767.98px) {
+        .vp-folha { padding: 1rem; }
+        .vp-transportado { grid-template-columns: 1.5rem 1fr 2rem; }
+        .vp-transportado .vp-guia { grid-column: 2 / 3; }
+    }
+</style>
+
+<div class="vp-pagina{% if not editavel %} vp-so-leitura{% endif %}">
+    <form method="post" id="vp-form" novalidate>
+        {% csrf_token %}
+        <div class="card">
+            <div class="card-body py-3">
+                <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                    <div class="me-2">
+                        <h4 class="card-title mb-0">Viatura Própria</h4>
+                        <small class="text-body-secondary">Pedido de autorização para utilização de VP — Guia de Marcha n.º {{ guia.numero_ano }}</small>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                        <a class="btn btn-light btn-sm" href="{{ urls.voltar }}"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>Voltar</a>
+                        <a class="btn btn-soft-info btn-sm" target="_blank" rel="noopener" href="{{ urls.autorizacao }}"><i class="ti ti-file-text me-1" aria-hidden="true"></i>Autorização do proprietário</a>
+                        {% if vp %}
+                            <a class="btn btn-soft-dark btn-sm" target="_blank" rel="noopener" href="{{ urls.imprimir }}"><i class="ti ti-printer me-1" aria-hidden="true"></i>Imprimir</a>
+                            {% if editavel %}<button type="button" class="btn btn-danger btn-sm js-vp-apagar" data-url="{{ urls.apagar }}"><i class="ti ti-trash me-1" aria-hidden="true"></i>Apagar</button>{% endif %}
+                        {% endif %}
+                        {% if editavel %}<button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Gravar</button>{% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="card-body border-top py-2">
+                <div class="vp-faixa small">
+                    <div class="vp-faixa-bloco">
+                        <span class="vp-faixa-icone"><i class="ti ti-building-bank"></i></span>
+                        <div>
+                            <div class="fw-semibold">Dados bancários <span class="text-body-secondary fw-normal">(obrigatórios)</span></div>
+                            <div><b>NIB:</b> {% if outros.numero_identificacao_bancaria %}{{ outros.numero_identificacao_bancaria }}{% else %}<span class="text-danger"><i class="ti ti-alert-triangle"></i> sem NIB no perfil</span>{% endif %}
+                                <span class="text-body-secondary mx-1">·</span>
+                                <b>NIF:</b> {% if outros.numero_identificacao_fiscal %}{{ outros.numero_identificacao_fiscal }}{% else %}<span class="text-danger"><i class="ti ti-alert-triangle"></i> sem NIF no perfil</span>{% endif %}</div>
+                        </div>
+                    </div>
+                    <div class="vp-faixa-bloco vp-faixa-texto">
+                        <span class="vp-faixa-icone"><i class="ti ti-car"></i></span>
+                        <div class="text-body-secondary">Se não for o proprietário da viatura, junte a declaração de autorização de uso assinada pelo proprietário.</div>
+                    </div>
+                    <div class="vp-faixa-bloco vp-faixa-campos">
+                        <div class="form-check form-switch m-0 text-nowrap">{{ form.ida_volta }}<label class="form-check-label" for="gm-vp-ida-volta">Ida e volta</label></div>
+                        <div class="input-group input-group-sm" style="width: 13rem;">
+                            <label class="input-group-text" for="{{ form.nr_gesdoc.id_for_label }}">GesDoc</label>{{ form.nr_gesdoc }}
+                        </div>
+                        {% if form.distancia_manual %}
+                            <div class="input-group input-group-sm" style="width: 13rem;" title="Deixe vazio para usar a distância do destino{% if distancia_destino %} ({{ distancia_destino }} km){% endif %}">
+                                <label class="input-group-text" for="gm-vp-distancia-manual">Distância (km)</label>{{ form.distancia_manual }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if gravado %}<div class="alert alert-success py-2"><i class="ti ti-circle-check me-1"></i>Pedido de VP gravado.</div>{% endif %}
+        {% if vp.estado %}
+            <div class="alert {% if vp.estado == 'Anulado' %}alert-danger{% elif vp.estado == 'Processado' %}alert-success{% else %}alert-warning{% endif %} py-2">
+                <i class="ti ti-info-circle me-1"></i>Pedido <strong>{{ vp.estado|lower }}</strong> na Secção Financeira{% if vp.data_estado %} em {{ vp.data_estado|date:'d/m/Y' }}{% endif %}{% if vp.observacoes %} — {{ vp.observacoes }}{% endif %}.
+                {% if not editavel %}Já não pode ser alterado.{% endif %}
+            </div>
+        {% endif %}
+        {% if form.errors %}
+            <div class="alert alert-danger py-2">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}{% for campo in form %}{% for e in campo.errors %}<div>{{ campo.label }}: {{ e }}</div>{% endfor %}{% endfor %}</div>
+        {% endif %}
+
+        <div class="vp-folha-titulo"><i class="ti ti-file-text"></i>Pedido</div>
+        <div class="vp-folha">
+            <div class="vp-cabecalho">
+                <div>EXÉRCITO PORTUGUÊS</div>
+                <div>COMANDO DAS FORÇAS TERRESTRES</div>
+                <div>REGIMENTO DE TRANSMISSÕES</div>
+                <div class="vp-titulo">PEDIDO DE AUTORIZAÇÃO PARA UTILIZAÇÃO DE VIATURA PRÓPRIA</div>
+            </div>
+
+            <div class="vp-seccao">DADOS DO UTENTE</div>
+            {% with ident=guia.titular.user.pessoa_vinculada_identificacao %}
+                <div class="vp-linha">
+                    <span>Posto:</span><span class="vp-caixa" style="min-width: 6rem;">{{ ident.posto_abreviatura }}</span>
+                    <span>NIM:</span><span class="vp-caixa" style="min-width: 7rem;">{{ guia.titular.user.username }}</span>
+                    <span>Nome:</span><span class="vp-caixa vp-flex">{{ guia.titular.nome }}</span>
+                </div>
+            {% endwith %}
+            <div class="vp-linha">
+                <span>Colocado na U/E/O:</span><span class="vp-caixa vp-flex">Regimento de Transmissões</span>
+                <span>Localidade:</span><span class="vp-caixa" style="min-width: 9rem;">Porto</span>
+            </div>
+            <div class="vp-linha">
+                <span>Desloca-se para:</span><span class="vp-caixa vp-flex">{{ guia.destino }}</span>
+                <span>Localidade:</span><span class="vp-caixa" style="min-width: 9rem;">{{ guia.destino.distancia_vap.destino|default:'—' }}</span>
+            </div>
+            <div class="vp-linha">
+                <label for="{{ form.despacho.id_for_label }}" class="m-0">Despacho que autoriza a marcha:</label>
+                <div class="vp-flex">{{ form.despacho }}</div>
+            </div>
+            <div class="vp-linha">
+                <label for="{{ form.matricula.id_for_label }}" class="m-0">Solicita autorização para utilizar a viatura, matrícula: <span class="text-danger">*</span></label>
+                <div style="width: 11rem;">{{ form.matricula }}</div>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between gap-2 mt-3 mb-2">
+                <div class="small">O utente transporta na sua viatura com direito a transporte nas mesmas condições o(s) seguinte(s) utente(s):
+                    <span class="text-body-secondary">(<span id="vp-contador">0</span>/{{ maximo_transportados }})</span></div>
+                {% if editavel %}<button type="button" class="btn btn-soft-primary btn-sm text-nowrap" id="vp-adicionar"><i class="ti ti-user-plus me-1"></i>Utente</button>{% endif %}
+            </div>
+            <div id="vp-transportados"></div>
+            <p class="small text-body-secondary mb-0" id="vp-sem-transportados">Sem utentes transportados.</p>
+
+            <table class="vp-motivos mt-4">
+                <thead><tr><th>Opção</th><th>Descrição do Motivo</th><th>O Requerente<div class="fw-normal" style="font-size:.65rem">(assinatura)</div></th></tr></thead>
+                <tbody>
+                {% for opcao in form.motivo %}
+                    <tr data-motivo="{{ opcao.data.value }}">
+                        <td>{{ opcao.tag }}</td>
+                        <td><label for="{{ opcao.id_for_label }}">{{ opcao.choice_label }}</label></td>
+                        <td></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="vp-linha mt-4">
+                <span>Valor estimado a abonar:</span>
+                <span class="vp-valor"><span id="vp-valor">—</span> €</span>
+                <span class="small text-body-secondary" id="vp-valor-detalhe"></span>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="modal fade" id="vp-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog"><div class="modal-content"></div></div>
+</div>
+
+{{ pessoas|json_script:'vp-pessoas' }}
+{{ transportados|json_script:'vp-transportados-iniciais' }}
+{{ calculo|json_script:'vp-calculo' }}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const $ = window.jQuery;
+        const temSelect2 = $ && $.fn.select2;
+        const ler = id => JSON.parse(document.getElementById(id).textContent);
+        const pessoas = ler('vp-pessoas');
+        const calculo = ler('vp-calculo');
+        const MAXIMO = {{ maximo_transportados }};
+        const editavel = {{ editavel|yesno:'true,false' }};
+        const form = document.getElementById('vp-form');
+        const lista = document.getElementById('vp-transportados');
+        const motivos = [...form.querySelectorAll('input[name="motivo"]')];
+
+        // ---------- Utentes transportados (pessoa a pessoa) ----------
+        function linhas() { return [...lista.querySelectorAll('.vp-transportado')]; }
+        function atualizar() {
+            const ls = linhas();
+            ls.forEach((l, i) => l.querySelector('.vp-ordem').textContent = (i + 1) + '.');
+            document.getElementById('vp-contador').textContent = ls.length;
+            document.getElementById('vp-sem-transportados').hidden = ls.length > 0;
+            const botao = document.getElementById('vp-adicionar');
+            if (botao) botao.disabled = ls.length >= MAXIMO;
+            calcular();
+        }
+        function adicionar(dados = {}) {
+            if (linhas().length >= MAXIMO) return null;
+            const linha = document.createElement('div');
+            linha.className = 'vp-transportado';
+            linha.innerHTML = '<span class="vp-ordem"></span>';
+            const select = document.createElement('select');
+            select.name = 'transportado_pessoa';
+            select.className = 'form-select';
+            select.append(new Option('', ''));
+            const guia = document.createElement('input');
+            guia.type = 'text';
+            guia.name = 'transportado_guia';
+            guia.maxLength = 50;
+            guia.className = 'form-control vp-guia';
+            guia.placeholder = 'GM n.º (opcional)';
+            guia.value = dados.guia || '';
+            const retirar = document.createElement('button');
+            retirar.type = 'button';
+            retirar.className = 'btn btn-danger btn-icon btn-sm';
+            retirar.title = 'Retirar';
+            retirar.innerHTML = '<i class="ti ti-x" aria-hidden="true"></i>';
+            retirar.addEventListener('click', () => { if (temSelect2) $(select).select2('destroy'); linha.remove(); atualizar(); });
+            linha.append(select, guia, retirar);
+            lista.append(linha);
+            if (temSelect2) {
+                $(select).select2({width: '100%', data: pessoas, placeholder: 'Pesquisar por NIM, posto ou nome...', allowClear: true});
+                if (dados.pessoa) $(select).val(String(dados.pessoa)).trigger('change');
+                // o select2 dispara o «change» do jQuery (não o nativo): o valor estimado atualiza ao escolher ou limpar
+                $(select).on('change select2:clear', () => calcular());
+            } else {
+                pessoas.forEach(p => select.append(new Option(p.text, p.id, false, String(p.id) === String(dados.pessoa))));
+            }
+            atualizar();
+            return select;
+        }
+        ler('vp-transportados-iniciais').forEach(d => adicionar(d));
+        atualizar();
+        document.getElementById('vp-adicionar')?.addEventListener('click', () => {
+            const s = adicionar();
+            if (s && temSelect2) $(s).select2('open');
+        });
+
+        // ---------- Motivo (só um) e valor estimado ----------
+        function calcular() {
+            const escolhido = motivos.find(m => m.checked);
+            form.querySelectorAll('.vp-motivos tr[data-motivo]').forEach(tr => tr.classList.toggle('vp-escolhido', !!escolhido && tr.dataset.motivo === escolhido.value));
+            const manual = parseFloat(document.getElementById('gm-vp-distancia-manual')?.value || '');
+            const km = manual > 0 ? manual : calculo.distancia;
+            const pessoasNoCarro = linhas().filter(l => l.querySelector('select').value).length + 1;
+            const valorKm = escolhido ? calculo.valores[calculo.codigos[escolhido.value]] : null;
+            const ida = document.getElementById('gm-vp-ida-volta').checked;
+            const alvo = document.getElementById('vp-valor');
+            const detalhe = document.getElementById('vp-valor-detalhe');
+            if (!escolhido || valorKm == null || !km) {
+                alvo.textContent = '—';
+                detalhe.textContent = !km ? 'O destino não tem distância definida.' : (!escolhido ? 'Escolha o motivo.' : '');
+                return;
+            }
+            const total = km * pessoasNoCarro * valorKm * (ida ? 2 : 1);
+            alvo.textContent = total.toFixed(2).replace('.', ',');
+            detalhe.textContent = `${km} km × ${pessoasNoCarro} utente(s) × ${String(valorKm.toFixed(2)).replace('.', ',')} €/km${ida ? ' × 2 (ida e volta)' : ''}`;
+        }
+        motivos.forEach(m => m.addEventListener('change', calcular));
+        // permite tirar a escolha clicando outra vez na mesma opção
+        motivos.forEach(m => m.addEventListener('click', () => { if (m.dataset.estava === '1') { m.checked = false; m.dataset.estava = ''; calcular(); } else { motivos.forEach(o => o.dataset.estava = ''); m.dataset.estava = '1'; } }));
+        motivos.forEach(m => { if (m.checked) m.dataset.estava = '1'; });
+        document.getElementById('gm-vp-ida-volta').addEventListener('change', calcular);
+        document.getElementById('gm-vp-distancia-manual')?.addEventListener('input', calcular);
+        lista.addEventListener('change', calcular);
+        calcular();
+
+        if (!editavel) form.querySelectorAll('input, select, textarea').forEach(c => { if (c.name !== 'csrfmiddlewaretoken') c.disabled = true; });
+
+        // ---------- Apagar (modal) ----------
+        const modal = document.getElementById('vp-modal');
+        document.querySelector('.js-vp-apagar')?.addEventListener('click', async function () {
+            try {
+                const r = await fetch(this.dataset.url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                modal.querySelector('.modal-content').innerHTML = (await r.json()).html;
+                bootstrap.Modal.getOrCreateInstance(modal).show();
+            } catch (e) { alert('Não foi possível abrir.'); }
+        });
+        modal.addEventListener('submit', async e => {
+            e.preventDefault();
+            const f = e.target;
+            const r = await fetch(f.action, {method: 'POST', body: new FormData(f), headers: {'X-Requested-With': 'XMLHttpRequest'}});
+            const d = await r.json();
+            if (d.success) location.assign('{{ urls.voltar|escapejs }}');
+            else if (d.html) modal.querySelector('.modal-content').innerHTML = d.html;
+        });
+    });
+</script>

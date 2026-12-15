@@ -1,0 +1,51 @@
+{% url 'comando_secr_cmd_gestao_guias_de_marcha_opcoes' tipo as url_opcoes %}
+<div class="modal-header">
+    <h4 class="modal-title">{{ titulo }}</h4>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+</div>
+<div class="modal-body">
+    <p class="small text-body-secondary">Opções da lista nas Guias de Marcha. Alterar ou apagar uma opção não muda as guias já gravadas.</p>
+    <div class="table-responsive mb-3" style="max-height: 22rem;">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light" style="position: sticky; top: 0;">
+            <tr><th style="width: 4rem;" class="text-center">Ordem</th><th>Opção</th><th class="text-center" style="width: 6rem;">Ações</th></tr>
+            </thead>
+            <tbody>
+            {% for o in opcoes %}
+                <tr{% if editar and editar.pk == o.pk %} class="table-active"{% endif %}>
+                    <td class="text-center">{{ o.ordem }}</td>
+                    <td>{{ o.valor }}</td>
+                    <td class="text-center text-nowrap">
+                        <form method="post" action="{{ url_opcoes }}" class="d-inline">
+                            <input type="hidden" name="pk" value="{{ o.pk }}">
+                            <button type="submit" name="acao" value="editar" class="btn btn-primary btn-icon btn-sm" title="Editar" data-modelo-modal="1"><i class="ti ti-edit"></i></button>
+                        </form>
+                        <form method="post" action="{{ url_opcoes }}" class="d-inline" onsubmit="return confirm('Apagar esta opção? As guias já gravadas mantêm o texto.');">
+                            <input type="hidden" name="pk" value="{{ o.pk }}">
+                            <button type="submit" name="acao" value="apagar" class="btn btn-danger btn-icon btn-sm" title="Apagar" data-modelo-modal="1"><i class="ti ti-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="3" class="text-center text-body-secondary py-3">Sem opções.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <form method="post" action="{{ url_opcoes }}" class="border rounded p-3 bg-light-subtle" data-gm-opcoes>
+        {% if editar %}<input type="hidden" name="pk" value="{{ editar.pk }}">{% endif %}
+        <h6 class="mb-3"><i class="ti {% if editar %}ti-edit{% else %}ti-plus{% endif %} me-1"></i>{% if editar %}Editar opção{% else %}Adicionar opção{% endif %}</h6>
+        <div class="row g-2">
+            <div class="col-md-10"><label class="form-label small mb-1" for="{{ form.valor.id_for_label }}">Opção</label>{{ form.valor }}
+                {% for e in form.valor.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+            <div class="col-md-2"><label class="form-label small mb-1" for="{{ form.ordem.id_for_label }}">Ordem</label>{{ form.ordem }}</div>
+        </div>
+        <div class="d-flex justify-content-end gap-2 mt-3">
+            {% if editar %}<button type="submit" name="acao" value="novo" class="btn btn-light btn-sm" data-modelo-modal="1">Cancelar edição</button>{% endif %}
+            <button type="submit" name="acao" value="gravar" class="btn btn-success btn-sm" data-modelo-modal="1"><i class="ti ti-device-floppy me-1"></i>{% if editar %}Gravar alterações{% else %}Adicionar{% endif %}</button>
+        </div>
+    </form>
+</div>
+<div class="modal-footer">
+    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Fechar</button>
+</div>

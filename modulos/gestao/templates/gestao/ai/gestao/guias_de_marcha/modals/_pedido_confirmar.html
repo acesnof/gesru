@@ -1,0 +1,35 @@
+{# Confirmação de um pedido de Guia de Marcha: titulo, pergunta, pedido, action_url, botao (apagar | efetivar | anulacao | anular | recusar), form (opcional) #}
+<form method="post" action="{{ action_url }}" class="js-gm-modal-form">
+    {% csrf_token %}
+    <div class="modal-header">
+        <h4 class="modal-title">{{ titulo }}</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+    <div class="modal-body">
+        <p>{{ pergunta }}</p>
+        <p class="small text-body-secondary{% if not form %} mb-0{% endif %}">
+            Pedido n.º {{ pedido.numero_ano }} — {{ pedido.titular.nim_posto_forma_arma_nome }}<br>
+            {{ pedido.destino_nome }}, de {{ pedido.data_hora_inicio|date:'d/m/Y H:i' }} a {{ pedido.data_hora_regresso|date:'d/m/Y H:i' }}
+            {% if pedido.anulacao_motivo and botao != 'anulacao' %}<br><strong class="text-body">Motivo do pedido de anulação:</strong> {{ pedido.anulacao_motivo }}{% endif %}
+        </p>
+        {% if form %}
+            <label class="form-label" for="{{ form.texto.id_for_label }}">{{ form.texto.label }}{% if not form.texto.field.required %} <small class="text-body-secondary">(opcional)</small>{% endif %}</label>
+            {{ form.texto }}
+            {% for erro in form.texto.errors %}<div class="invalid-feedback d-block">{{ erro }}</div>{% endfor %}
+        {% endif %}
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancelar</button>
+        {% if botao == 'apagar' %}
+            <button type="submit" class="btn btn-danger btn-sm">Apagar</button>
+        {% elif botao == 'efetivar' %}
+            <button type="submit" class="btn btn-success btn-sm" data-modelo-modal="1"><i class="ti ti-send me-1" aria-hidden="true"></i>Efetivar e enviar</button>
+        {% elif botao == 'anulacao' %}
+            <button type="submit" class="btn btn-warning btn-sm" data-modelo-modal="1"><i class="ti ti-ban me-1" aria-hidden="true"></i>Pedir anulação</button>
+        {% elif botao == 'anular' %}
+            <button type="submit" class="btn btn-danger btn-sm" data-modelo-modal="1"><i class="ti ti-ban me-1" aria-hidden="true"></i>Anular pedido</button>
+        {% elif botao == 'recusar' %}
+            <button type="submit" class="btn btn-warning btn-sm" data-modelo-modal="1"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>Recusar anulação</button>
+        {% endif %}
+    </div>
+</form>

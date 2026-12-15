@@ -1,0 +1,48 @@
+{# Pesquisa rápida, «Limpar filtros» e modais AJAX ({success, html}) das listas das Guias de Marcha. Variável: tabela #}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const campo = document.getElementById('gm-pesquisa');
+        const linhas = [...document.querySelectorAll('#{{ tabela }} tbody tr:not(.gm-vazio)')];
+        const contagem = document.getElementById('gm-contagem');
+        const normalizar = v => (v || '').toLocaleLowerCase('pt').normalize('NFD').replace(/[̀-ͯ]/g, '');
+        const filtrar = () => {
+            const termo = normalizar(campo.value);
+            let n = 0;
+            linhas.forEach(l => { l.hidden = !!termo && !normalizar(l.textContent).includes(termo); n += l.hidden ? 0 : 1; });
+            contagem.textContent = n;
+        };
+        campo.addEventListener('input', filtrar);
+        document.getElementById('gm-limpar').addEventListener('click', () => { campo.value = ''; filtrar(); campo.focus(); });
+
+        const modal = document.getElementById('gm-modal');
+        const conteudo = modal.querySelector('.modal-content');
+        document.addEventListener('click', async e => {
+            const botao = e.target.closest('.js-gm-modal');
+            if (!botao) return;
+            try {
+                const resposta = await fetch(botao.dataset.url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                if (!resposta.ok) throw new Error();
+                conteudo.innerHTML = (await resposta.json()).html;
+                bootstrap.Modal.getOrCreateInstance(modal).show();
+            } catch (erro) {
+                alert('Não foi possível abrir.');
+            }
+        });
+        modal.addEventListener('submit', async e => {
+            const form = e.target;
+            e.preventDefault();
+            form.querySelectorAll('button[type="submit"]').forEach(b => b.disabled = true);
+            try {
+                const resposta = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                if (!resposta.ok) throw new Error();
+                const dados = await resposta.json();
+                if (dados.success) location.reload();
+                else if (dados.html) conteudo.innerHTML = dados.html;
+                else location.reload();
+            } catch (erro) {
+                form.querySelectorAll('button[type="submit"]').forEach(b => b.disabled = false);
+                alert('Não foi possível concluir a operação.');
+            }
+        });
+    });
+</script>

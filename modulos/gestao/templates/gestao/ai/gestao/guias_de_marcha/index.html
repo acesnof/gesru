@@ -1,0 +1,263 @@
+{% extends 'gestao/ai/layout.html' %}
+{% load guias_de_marcha %}
+{% load static %}
+
+{% block ai_estilos %}
+    {% include 'unidade/_modelo_modais.html' %}
+    <style>
+        .gm-barra { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: 1rem 0; }
+        .gm-barra .unidade-campo-pesquisa { flex: 0 1 24rem; min-width: min(100%, 12rem); }
+        .gm-barra .gm-contagem { white-space: nowrap; }
+        .gm-acoes-pagina { display: flex; flex-wrap: wrap; gap: .5rem; margin-left: auto; }
+        .gm-tabela td .btn-icon { width: 1.75rem; height: 1.75rem; padding: 0; }
+        .gm-tabela tr.gm-nova td { background-color: var(--ins-success-bg-subtle, rgba(26, 179, 148, .08)); }
+    </style>
+{% endblock ai_estilos %}
+
+{% block ai_titulo %}
+    {% include 'titulo_pagina.html' with titulo_pagina='Guias de Marcha' %}
+{% endblock ai_titulo %}
+
+{% block ai_conteudo %}
+    <div class="card">
+        <div class="card-header">
+            <h5 class="card-title mb-0">Guias de marcha</h5>
+        </div>
+        <div class="card-body">
+            {% for aviso in avisos %}
+                <div class="alert {% if aviso.tipo == 'guia_gerada' %}alert-success{% elif aviso.tipo == 'pedido_anulado' %}alert-danger{% else %}alert-warning{% endif %} py-2 small d-flex align-items-center gap-2">
+                    <i class="ti {% if aviso.tipo == 'guia_gerada' %}ti-file-check{% else %}ti-info-circle{% endif %} fs-5" aria-hidden="true"></i>
+                    <span>{{ aviso.texto }} <span class="text-body-secondary">({{ aviso.criado_em|date:'d/m/Y H:i' }})</span></span>
+                </div>
+            {% endfor %}
+            <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item">
+                    <a href="#gm-guias" class="nav-link {% if separador != 'pedidos' %}active{% endif %}" data-bs-toggle="tab" role="tab">
+                        <i class="ti ti-file-text me-1" aria-hidden="true"></i>Guias de Marcha
+                        <span class="badge text-bg-light ms-1">{{ guias|length }}</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#gm-pedidos" class="nav-link {% if separador == 'pedidos' %}active{% endif %}" data-bs-toggle="tab" role="tab">
+                        <i class="ti ti-file-pencil me-1" aria-hidden="true"></i>Guias de Marcha (pedidos)
+                        <span class="badge text-bg-light ms-1">{{ pedidos|length }}</span>
+                    </a>
+                </li>
+            </ul>
+
+        <div class="tab-content">
+            {# Guias de Marcha geradas pela Secretaria de Comando (novo sistema) #}
+            <div class="tab-pane {% if separador != 'pedidos' %}active{% endif %}" id="gm-guias" role="tabpanel">
+                <div class="gm-barra">
+                    {% include 'gestao/ai/gestao/guias_de_marcha/_filtro_ano.html' with separador_filtro='guias' %}
+                    {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='gm-pesquisa-guias' %}
+                    <output class="bg-light text-body rounded px-2 py-1 small gm-contagem" role="status"><span data-contagem="gm-tabela-guias">{{ guias|length }}</span> registos</output>
+                    {% include 'gestao/ai/gestao/guias_de_marcha/_acoes.html' %}
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0 gm-tabela" id="gm-tabela-guias" data-pesquisa="gm-pesquisa-guias">
+                        <thead class="table-light">
+                        <tr>
+                            <th scope="col">Número/Ano</th>
+                            <th scope="col">Data início</th>
+                            <th scope="col">Data regresso</th>
+                            <th scope="col">Destino</th>
+                            <th scope="col">Via</th>
+                            <th scope="col">VP</th>
+                            <th scope="col" class="unidade-col-acoes">Ações</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for guia in guias %}
+                            <tr{% if guia.pk in guias_novas %} class="gm-nova"{% endif %}>
+                                <td class="fw-semibold text-nowrap">
+                                    {{ guia.numero_ano }}
+                                    {% if guia.pk in guias_novas %}<span class="badge text-bg-danger ms-1">Nova</span>{% endif %}
+                                </td>
+                                <td class="text-nowrap">{{ guia.data_hora_inicio|gm_data_hora }}</td>
+                                <td class="text-nowrap">{{ guia.data_hora_fim|gm_data_hora }}</td>
+                                <td>{{ guia.destino }}</td>
+                                <td class="text-nowrap">{{ guia|gm_via }}</td>
+                                <td>{% include 'gestao/guias_de_marcha/vp/_celula.html' with rota_vp='area_individual_gestao_guias_de_marcha_vp' rota_vp_imprimir='area_individual_gestao_guias_de_marcha_vp_imprimir' pode_criar=guia.pode_criar_vp %}</td>
+                                <td class="unidade-col-acoes">
+                                    <a class="btn btn-info btn-icon btn-sm" title="Ver / imprimir a Guia de Marcha" target="_blank" rel="noopener"
+                                       href="{% url 'area_individual_gestao_guias_de_marcha_imprimir' guia.pk %}">
+                                        <i class="ti ti-printer" aria-hidden="true"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr class="gm-vazio"><td colspan="7" class="text-center text-body-secondary py-4">Não consta de nenhuma Guia de Marcha do novo sistema em {{ ano }}.</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {# Pedidos: por enviar ou já enviados à Secretaria de Comando (saem daqui quando a GM é gerada) #}
+            <div class="tab-pane {% if separador == 'pedidos' %}active{% endif %}" id="gm-pedidos" role="tabpanel">
+                <div class="gm-barra">
+                    {% include 'gestao/ai/gestao/guias_de_marcha/_filtro_ano.html' with separador_filtro='pedidos' %}
+                    {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='gm-pesquisa-pedidos' %}
+                    <output class="bg-light text-body rounded px-2 py-1 small gm-contagem" role="status"><span data-contagem="gm-tabela-pedidos">{{ pedidos|length }}</span> registos</output>
+                    {% include 'gestao/ai/gestao/guias_de_marcha/_acoes.html' %}
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0 gm-tabela" id="gm-tabela-pedidos" data-pesquisa="gm-pesquisa-pedidos">
+                        <thead class="table-light">
+                        <tr>
+                            <th scope="col">N.º</th>
+                            <th scope="col">Data/hora do pedido</th>
+                            <th scope="col">Em nome de</th>
+                            <th scope="col">Destino</th>
+                            <th scope="col">Início</th>
+                            <th scope="col">Regresso</th>
+                            <th scope="col">Via</th>
+                            <th scope="col" class="text-center">Pessoal</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col" class="unidade-col-acoes">Ações</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for pedido in pedidos %}
+                            <tr>
+                                <td class="fw-semibold text-nowrap">{{ pedido.numero_ano }}</td>
+                                <td class="text-nowrap">{{ pedido.criado_em|gm_data_hora }}</td>
+                                <td>
+                                    {{ pedido.titular.nim_posto_forma_arma_nome }}
+                                    {% if pedido.criado_por_id != request.user.id %}
+                                        <div class="small text-body-secondary">Pedido por {{ pedido.criado_por.pessoa_vinculada.nim_posto_forma_arma_nome|default:pedido.criado_por.username }}</div>
+                                    {% elif pedido.titular.user_id != request.user.id %}
+                                        <div class="small text-body-secondary">Em nome de outra pessoa</div>
+                                    {% endif %}
+                                </td>
+                                <td>{{ pedido.destino_nome }}</td>
+                                <td class="text-nowrap">{{ pedido.data_hora_inicio|gm_data_hora }}</td>
+                                <td class="text-nowrap">{{ pedido.data_hora_regresso|gm_data_hora }}</td>
+                                <td><span title="{{ pedido.get_via_display }}">{{ pedido.via }}</span></td>
+                                <td class="text-center">{{ pedido.total_pessoas }}</td>
+                                <td>
+                                    {% if pedido.estado == 'rascunho' %}
+                                        <span class="badge badge-soft-warning">Pendente de envio</span>
+                                    {% elif pedido.estado == 'gerado' %}
+                                        <span class="badge badge-soft-success">GM {{ pedido.guia.numero_ano|default:'gerada' }}</span>
+                                    {% elif pedido.estado == 'anulado' %}
+                                        <span class="badge badge-soft-danger" title="{{ pedido.anulacao_observacoes|default:'' }}">Anulado</span>
+                                    {% elif pedido.anulacao_pendente %}
+                                        <span class="badge badge-soft-warning" title="{{ pedido.anulacao_motivo }}">Anulação pedida</span>
+                                    {% else %}
+                                        <span class="badge badge-soft-info" title="Enviado em {{ pedido.enviado_em|date:'d/m/Y H:i' }}">Na Secretaria de Comando</span>
+                                        {% if pedido.anulacao_recusada_em %}<div class="small text-body-secondary">Anulação recusada</div>{% endif %}
+                                    {% endif %}
+                                </td>
+                                <td class="unidade-col-acoes">
+                                    <div class="d-inline-flex gap-1">
+                                        <button type="button" class="btn btn-info btn-icon btn-sm js-gm-modal" title="Ver pedido"
+                                                data-url="{% url 'area_individual_gestao_guias_de_marcha_pedido_ver' pedido.pk %}">
+                                            <i class="ti ti-eye" aria-hidden="true"></i>
+                                        </button>
+                                        {% if pedido.pode_ser_alterado and pedido.criado_por_id == request.user.id %}
+                                            <a class="btn btn-primary btn-icon btn-sm" title="Editar pedido"
+                                               href="{% url 'area_individual_gestao_guias_de_marcha_pedido_editar' pedido.pk %}">
+                                                <i class="ti ti-edit" aria-hidden="true"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-danger btn-icon btn-sm js-gm-modal" title="Apagar pedido"
+                                                    data-url="{% url 'area_individual_gestao_guias_de_marcha_pedido_apagar' pedido.pk %}">
+                                                <i class="ti ti-trash" aria-hidden="true"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-success btn-sm js-gm-modal" title="Efetivar e enviar para a Secretaria de Comando"
+                                                    data-url="{% url 'area_individual_gestao_guias_de_marcha_pedido_efetivar' pedido.pk %}">
+                                                <i class="ti ti-send me-1" aria-hidden="true"></i>Efetivar
+                                            </button>
+                                        {% elif pedido.pode_pedir_anulacao and pedido.criado_por_id == request.user.id %}
+                                            <button type="button" class="btn btn-warning btn-sm js-gm-modal" title="Pedir à Secretaria de Comando a anulação do pedido"
+                                                    data-url="{% url 'area_individual_gestao_guias_de_marcha_pedido_anulacao' pedido.pk %}">
+                                                <i class="ti ti-ban me-1" aria-hidden="true"></i>Pedir anulação
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr class="gm-vazio"><td colspan="10" class="text-center text-body-secondary py-4">Não há pedidos de Guia de Marcha em {{ ano }}.</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        </div>
+    </div>
+{% endblock ai_conteudo %}
+
+{% block ai_extras %}
+    <div class="modal fade" id="gm-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content"></div>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Pesquisa rápida e contagem
+            const normalizar = valor => (valor || '').toLocaleLowerCase('pt').normalize('NFD').replace(/[̀-ͯ]/g, '');
+            document.querySelectorAll('table[data-pesquisa]').forEach(tabela => {
+                const campo = document.getElementById(tabela.dataset.pesquisa);
+                const contagem = document.querySelector(`[data-contagem="${tabela.id}"]`);
+                const filtrar = () => {
+                    const termo = normalizar(campo.value);
+                    let visiveis = 0;
+                    tabela.querySelectorAll('tbody tr:not(.gm-vazio)').forEach(linha => {
+                        const mostrar = !termo || normalizar(linha.textContent).includes(termo);
+                        linha.hidden = !mostrar;
+                        visiveis += mostrar ? 1 : 0;
+                    });
+                    if (contagem) contagem.textContent = visiveis;
+                };
+                campo?.addEventListener('input', filtrar);
+                filtrar();
+            });
+
+            // Modais (ver / apagar / efetivar)
+            const modal = document.getElementById('gm-modal');
+            const conteudo = modal.querySelector('.modal-content');
+            const instancia = bootstrap.Modal.getOrCreateInstance(modal);
+
+            document.addEventListener('click', async evento => {
+                const botao = evento.target.closest('.js-gm-modal');
+                if (!botao) return;
+                try {
+                    const resposta = await fetch(botao.dataset.url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                    if (!resposta.ok) throw new Error();
+                    conteudo.innerHTML = (await resposta.json()).html;
+                    instancia.show();
+                } catch (erro) {
+                    alert('Não foi possível abrir o pedido.');
+                }
+            });
+
+            modal.addEventListener('submit', async evento => {
+                const form = evento.target.closest('.js-gm-modal-form');
+                if (!form) return;
+                evento.preventDefault();
+                form.querySelectorAll('button[type="submit"]').forEach(b => b.disabled = true);
+                try {
+                    const resposta = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                    if (!resposta.ok) throw new Error();
+                    const dados = await resposta.json();
+                    if (dados.success) {
+                        const url = new URL(location.href);
+                        url.searchParams.set('separador', 'pedidos');
+                        location.assign(url);
+                    } else if (dados.html) {
+                        conteudo.innerHTML = dados.html;
+                    } else {
+                        location.reload();
+                    }
+                } catch (erro) {
+                    form.querySelectorAll('button[type="submit"]').forEach(b => b.disabled = false);
+                    alert('Não foi possível concluir a operação.');
+                }
+            });
+        });
+    </script>
+{% endblock ai_extras %}

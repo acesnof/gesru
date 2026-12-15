@@ -119,6 +119,11 @@ def em_seclog_financeira_vap_distancias_apagar(request, pk=None):
                                 reverse('em_seclog_financeira_vap_distancias_apagar', kwargs={'pk': pk}), aviso, titulo='Apagar destino')
 
 
+def _filtrar_estado_vap(vap, estado):
+    from modulos.gestao.v_views.views_em_seclog_financeira_vp import filtrar_estado
+    return filtrar_estado(vap, estado)
+
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_seclog_financeira, login_url='/acesso_negado/')
 def em_seclog_financeira_vap(request):
@@ -135,7 +140,7 @@ def em_seclog_financeira_vap(request):
 
     nr_vap_aguarda_gm = GuiasMarchaPedidoVAP.objects.filter(
         Q(data__year=ano_escolhido) &
-        Q(estado="") | Q(estado__isnull=True)
+        (Q(estado="") | Q(estado__isnull=True))
     ).count()
 
     nr_vap_em_processamento = GuiasMarchaPedidoVAP.objects.filter(
@@ -156,7 +161,8 @@ def em_seclog_financeira_vap(request):
     context = {
         'ano_escolhido': ano_escolhido,
         'anos': anos_aplicacao(),
-        'vap': vap.select_related('guia_marcha__para_pedido__distancia_vap'),
+        'vap': _filtrar_estado_vap(vap, request.GET.get('estado', '')).select_related('guia_marcha__para_pedido__distancia_vap'),
+        'estado': request.GET.get('estado', ''),
         'nr_vap_aguarda_gm': nr_vap_aguarda_gm,
         'nr_vap_em_processamento': nr_vap_em_processamento,
         'nr_vap_processado': nr_vap_processado,

@@ -1,0 +1,89 @@
+{% extends 'gestao/comando/layout.html' %}
+
+{% block content %}
+    <div class="wrapper comando-layout unidade-layout unidade-acoes-coerentes">
+        {% include 'gestao/comando/secr_cmd/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            {% include 'titulo_pagina.html' with titulo_pagina='Sinopses' %}
+            <div class="container-fluid">
+                {% for message in messages %}
+                    <div class="alert {% if message.level_tag == 'error' %}alert-danger{% elif message.level_tag == 'warning' %}alert-warning{% else %}alert-success{% endif %} alert-dismissible fade show py-2" role="status">{{ message }}<button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Fechar"></button></div>
+                {% endfor %}
+                <div class="card">
+                    <div class="card-body py-3">
+                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                            <form method="get" class="d-flex align-items-center gap-2">
+                                <div class="input-group input-group-sm" style="width: 9rem;">
+                                    <label class="input-group-text" for="sin-ano">Ano</label>
+                                    <select class="form-select" id="sin-ano" name="ano" onchange="this.form.submit()">
+                                        {% for a in anos %}<option value="{{ a }}"{% if a == ano %} selected{% endif %}>{{ a }}</option>{% endfor %}
+                                    </select>
+                                </div>
+                            </form>
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='gm-pesquisa' pesquisa_placeholder='Pesquisar por número, destino ou guia' %}
+                            <button type="button" class="btn btn-light btn-sm" id="gm-limpar"><i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar filtros</button>
+                            <output class="bg-light text-body rounded px-2 py-1" role="status"><span id="gm-contagem">{{ sinopses|length }}</span>&nbsp;registos</output>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                                <a class="btn btn-soft-danger btn-sm" href="{% url 'comando_secr_cmd_gestao_sinopses' %}"><i class="ti ti-history me-1" aria-hidden="true"></i>Sinopses (antigo)</a>
+                                <div class="dropdown">
+                                    <button type="button" class="btn btn-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar Sinopse</button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><a class="dropdown-item" href="{% url 'comando_secr_cmd_gestao_sinopses_novas_adicionar' 'internas' %}">Para GM Internas</a></li>
+                                        <li><a class="dropdown-item" href="{% url 'comando_secr_cmd_gestao_sinopses_novas_adicionar' 'externas' %}">Para GM Externas</a></li>
+                                        <li><a class="dropdown-item" href="{% url 'comando_secr_cmd_gestao_sinopses_novas_adicionar' 'manual' %}">Manual</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0 comando-tabela-guias" id="gm-tabela">
+                            <thead class="comando-cabecalho-guias">
+                            <tr>
+                                <th>Tipo</th><th>Número</th><th>Data</th><th>GesDoc</th><th>Destino</th><th>Guias de Marcha / Itens</th>
+                                <th>Via a devolver</th><th>Observações</th><th>Estado</th><th scope="col" class="unidade-col-acoes">Ações</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for s in sinopses %}
+                                <tr>
+                                    <td class="text-nowrap">
+                                        {% if s.tipo == 'internas' %}<span class="badge badge-soft-primary">GM Internas</span>
+                                        {% elif s.tipo == 'externas' %}<span class="badge badge-soft-success">GM Externas</span>
+                                        {% else %}<span class="badge badge-soft-warning">Manual</span>{% endif %}
+                                    </td>
+                                    <td class="fw-semibold text-nowrap">{{ s.numero_ano }}</td>
+                                    <td class="text-nowrap">{{ s.data|date:'d/m/Y' }}</td>
+                                    <td class="fw-semibold">{{ s.nr_gesdoc }}</td>
+                                    <td>
+                                        <div class="fw-semibold">{{ s.destino_nome }}</div>
+                                        {% with e=s.endereco %}{% if e %}<small class="text-body-secondary">{{ e }}</small>{% elif s.tipo != 'manual' %}<small class="text-danger">[Sem morada]</small>{% endif %}{% endwith %}
+                                    </td>
+                                    <td class="small">{% for d in s.descricoes %}<div class="text-nowrap">{{ d }}</div>{% endfor %}</td>
+                                    <td class="small">{{ s.via_a_devolver }}</td>
+                                    <td class="small">{{ s.observacoes }}</td>
+                                    <td class="text-nowrap">
+                                        {% if s.recebido %}<span class="badge badge-soft-success">Recebido</span>{% if s.data_recebido %}<div class="small text-body-secondary">em {{ s.data_recebido|date:'d/m/Y' }}</div>{% endif %}
+                                        {% else %}<span class="badge badge-soft-danger">Não recebido</span>{% endif %}
+                                    </td>
+                                    <td class="unidade-col-acoes">
+                                        <a class="btn btn-primary btn-icon btn-sm" title="Editar" href="{% url 'comando_secr_cmd_gestao_sinopses_novas_editar' s.pk %}"><i class="ti ti-edit" aria-hidden="true"></i></a>
+                                        <a class="btn btn-info btn-icon btn-sm" title="Imprimir" target="_blank" rel="noopener" href="{% url 'comando_secr_cmd_gestao_sinopses_novas_imprimir' s.pk %}"><i class="ti ti-printer" aria-hidden="true"></i></a>
+                                        <button type="button" class="btn btn-danger btn-icon btn-sm js-gm-modal" title="Apagar" data-url="{% url 'comando_secr_cmd_gestao_sinopses_novas_apagar' s.pk %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr class="gm-vazio"><td colspan="10" class="text-center text-body-secondary py-4">Sem sinopses em {{ ano }}.</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+    <div class="modal fade" id="gm-modal" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content"></div></div></div>
+    {% include 'gestao/comando/secr_cmd/gestao/guias_de_marcha/_script_lista.html' with tabela='gm-tabela' %}
+{% endblock content %}

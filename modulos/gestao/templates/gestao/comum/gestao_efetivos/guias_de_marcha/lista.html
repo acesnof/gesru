@@ -1,0 +1,126 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load guias_de_marcha %}
+{% load static %}
+
+{% block content %}
+    <style>
+        .gm-cabecalho { --ins-table-bg: #117b66; --ins-table-color: #fff; }
+        #lista_guias_de_marcha_subunidade td { font-size: .75rem; }
+        #lista_guias_de_marcha_subunidade td .btn-icon { width: 1.5rem; height: 1.5rem; padding: 0; }
+        #barra-guias-de-marcha .unidade-campo-pesquisa { flex: 1 1 14rem; max-width: 30rem; }
+    </style>
+
+    <div class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">{{ secretaria.titulo }}</h4>
+                <nav aria-label="Percurso da página"><ol class="breadcrumb m-0 py-0">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    {% include "gestao/comum/pessoas_vinculadas/_percurso_secretaria.html" %}
+                    <li class="breadcrumb-item"><a href="{{ secretaria.url }}gestao_efetivos/">Gestão de Efetivos</a></li>
+                    <li class="breadcrumb-item active"><strong>Guias de Marcha</strong></li>
+                </ol></nav>
+            </div>
+
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title h5 mb-0">Guias de Marcha</h2>
+                        <small class="text-muted">Guias de marcha do pessoal da subunidade e pedidos de Viatura Própria</small>
+                    </div>
+                    <div class="card-body py-3">
+                        <div id="barra-guias-de-marcha" class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                            <form method="get" class="d-flex align-items-center gap-2">
+                                <div class="input-group input-group-sm" style="width: 9rem;">
+                                    <label class="input-group-text" for="ano-guias-de-marcha">Ano</label>
+                                    <select class="form-select" id="ano-guias-de-marcha" name="ano" onchange="this.form.submit()">
+                                        {% for a in anos %}<option value="{{ a }}"{% if a == ano %} selected{% endif %}>{{ a }}</option>{% endfor %}
+                                    </select>
+                                </div>
+                            </form>
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='gm-pesquisa' pesquisa_placeholder='Pesquisar por número, NIM, nome, destino...' %}
+                            <button type="button" class="btn btn-light btn-sm" id="gm-limpar"><i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar filtros</button>
+                            <output class="badge bg-light text-body fs-sm fw-normal" role="status"><span id="gm-contagem">{{ guias|length }}</span>&nbsp;registos</output>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                                <a class="btn btn-soft-dark btn-sm" href="{% url rota_antigas %}"><i class="ti ti-history me-1" aria-hidden="true"></i>GM antigas</a>
+                                <div class="dropdown">
+                                    <button class="btn btn-danger btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="ti ti-plus me-1" aria-hidden="true"></i>Pedido Guia Marcha
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        {% if pode_pedir %}
+                                            <li><a class="dropdown-item" href="{% url 'area_individual_gestao_guias_de_marcha_pedido_adicionar' %}?em_nome=proprio">
+                                                <i class="ti ti-user me-1" aria-hidden="true"></i>Em meu nome</a></li>
+                                        {% endif %}
+                                        <li><a class="dropdown-item" href="{% url 'area_individual_gestao_guias_de_marcha_pedido_adicionar' %}?em_nome=outro">
+                                            <i class="ti ti-users me-1" aria-hidden="true"></i>Em nome de outra pessoa</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table id="gm-tabela" class="table table-hover table-sm align-middle mb-0">
+                            <thead class="gm-cabecalho">
+                            <tr>
+                                <th>Número</th>
+                                <th>GesDoc</th>
+                                <th>Identificação</th>
+                                <th>Destino</th>
+                                <th>Data Marcha</th>
+                                <th>Data Regresso</th>
+                                <th>Publicações</th>
+                                <th>Transporte</th>
+                                <th>VP</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for guia in guias %}
+                                <tr>
+                                    <td class="text-nowrap">
+                                        <a href="{% url rota_imprimir guia.pk %}" target="_blank" rel="noopener" title="Ver / imprimir a Guia de Marcha" class="fw-semibold">{{ guia.numero_ano }}</a>
+                                    </td>
+                                    <td class="fw-semibold">{{ guia.nr_gesdoc }}</td>
+                                    <td title="{{ guia.titular_identificacao }}">{{ guia|gm_identificacao_curta }}{% if guia.total_adicionais %}<span class="d-block small text-body-secondary">Pessoal adicional: {{ guia.total_adicionais }}</span>{% endif %}</td>
+                                    <td>{{ guia.destino }}</td>
+                                    <td class="text-nowrap">{{ guia.data_hora_inicio|gm_data_hora }}</td>
+                                    <td class="text-nowrap">{{ guia.data_hora_fim|gm_data_hora }}</td>
+                                    <td class="text-nowrap">
+                                        {% if guia.publicacao_marcha %}<span class="text-success fw-semibold">Marcha:</span> {{ guia.publicacao_marcha }}{% endif %}
+                                        {% if guia.publicacao_regresso %}<br><span class="text-danger fw-semibold">Regresso:</span> {{ guia.publicacao_regresso }}{% endif %}
+                                    </td>
+                                    <td class="text-nowrap">{{ guia|gm_via }}</td>
+                                    <td>{% include 'gestao/guias_de_marcha/vp/_celula.html' with pode_criar=True %}</td>
+                                </tr>
+                            {% empty %}
+                                <tr class="gm-vazio"><td colspan="9" class="text-center text-body-secondary py-4">Não há Guias de Marcha do novo sistema em {{ ano }}.</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const campo = document.getElementById('gm-pesquisa');
+            const linhas = [...document.querySelectorAll('#gm-tabela tbody tr:not(.gm-vazio)')];
+            const contagem = document.getElementById('gm-contagem');
+            const normalizar = v => (v || '').toLocaleLowerCase('pt').normalize('NFD').replace(/[̀-ͯ]/g, '');
+            const filtrar = () => {
+                const termo = normalizar(campo.value);
+                let n = 0;
+                linhas.forEach(l => { l.hidden = !!termo && !normalizar(l.textContent).includes(termo); n += l.hidden ? 0 : 1; });
+                contagem.textContent = n;
+            };
+            campo.addEventListener('input', filtrar);
+            document.getElementById('gm-limpar').addEventListener('click', () => { campo.value = ''; filtrar(); campo.focus(); });
+        });
+    </script>
+{% endblock content %}

@@ -5708,3 +5708,891 @@ class PessoaVinculadaPedidosAutorizacao(models.Model):
 
 
 auditlog.register(PessoaVinculadaPedidosAutorizacao)
+
+
+# ============================================================
+# Guias de Marcha (novo sistema)
+# Pedidos (Área Individual) -> Guias de Marcha (Secretaria de Comando)
+# ============================================================
+def _gravar_com_numero_anual(obj, save, args, kwargs):
+    """Grava `obj` atribuindo-lhe o número seguinte do seu `ano` (último + 1).
+
+    Se outro registo gravado ao mesmo tempo ficar com o mesmo número, tenta o seguinte."""
+    from django.db import IntegrityError
+    for _tentativa in range(5):
+        ultimo = type(obj).objects.filter(ano=obj.ano).aggregate(m=Max('numero'))['m'] or 0
+        obj.numero = ultimo + 1
+        try:
+            with transaction.atomic():
+                return save(*args, **kwargs)
+        except IntegrityError:
+            continue
+    raise ValidationError('Não foi possível atribuir número. Tente gravar novamente.')
+
+
+class GuiaDeMarchaPedido(models.Model):
+    """Pedido de Guia de Marcha feito na Área Individual.
+
+    Fica «por enviar» até o requerente o efetivar; depois de enviado passa para a
+    Secretaria de Comando, que gera a Guia de Marcha a partir dele (ou o anula)."""
+    ESTADO_RASCUNHO = 'rascunho'
+    ESTADO_ENVIADO = 'enviado'
+    ESTADO_GERADO = 'gerado'
+    ESTADO_ANULADO = 'anulado'
+    ESTADOS = (
+        (ESTADO_RASCUNHO, 'Por enviar'),
+        (ESTADO_ENVIADO, 'Enviado à Secretaria de Comando'),
+        (ESTADO_GERADO, 'Guia de Marcha gerada'),
+        (ESTADO_ANULADO, 'Anulado'),
+    )
+    VIA_VM = 'VM'
+    VIA_VP = 'VP'
+    VIA_MP = 'MP'
+    VIAS = (
+        (VIA_VM, 'VM - Viatura Militar'),
+        (VIA_VP, 'VP - Viatura Própria'),
+        (VIA_MP, 'MP - Meios Próprios'),
+    )
+    CONDUTOR_NOMEADO = 'nomeado'
+    CONDUTOR_A_NOMEAR = 'secr_cmd'
+    CONDUTOR_OPCOES = (
+        (CONDUTOR_NOMEADO, 'Condutor já nomeado'),
+        (CONDUTOR_A_NOMEAR, 'Condutor a nomear pela Secretaria de Comando'),
+    )
+
+    class Meta:
+        ordering = ['-criado_em']
+        verbose_name = 'Guia de Marcha - Pedido'
+        verbose_name_plural = 'Guias de Marcha - Pedidos'
+        constraints = [models.UniqueConstraint(fields=['ano', 'numero'], name='gm_pedido_numero_ano_unico')]
+
+    numero = models.PositiveIntegerField(null=True, blank=True, editable=False, verbose_name='Número')
+    ano = models.PositiveSmallIntegerField(null=True, blank=True, editable=False, db_index=True, verbose_name='Ano')
+
+    titular = models.ForeignKey(PessoaVinculada, related_name='guias_de_marcha_pedidos_titular', on_delete=models.PROTECT,
+                                verbose_name='Em nome de')
+    referencias = models.CharField(max_length=500, null=True, blank=True, verbose_name='Referências/Despacho')
+    destino = models.ForeignKey('administracao.DestinoGuiasMarcha', null=True, blank=True, related_name='guias_de_marcha_pedidos',
+                                on_delete=models.PROTECT, verbose_name='Destino')
+    destino_texto = models.CharField(max_length=255, null=True, blank=True, verbose_name='Destino (manual)')
+    data_hora_inicio = models.DateTimeField(verbose_name='Data/Hora início')
+    data_hora_regresso = models.DateTimeField(verbose_name='Data/Hora regresso (previsão)')
+    a_fim_de = models.CharField(max_length=500, verbose_name='A fim de')
+    via = models.CharField(max_length=2, choices=VIAS, verbose_name='Via a seguir')
+    via_observacoes = models.CharField(max_length=255, null=True, blank=True, verbose_name='Observações da via')
+    condutor_opcao = models.CharField(max_length=10, choices=CONDUTOR_OPCOES, null=True, blank=True, verbose_name='Condutor (VM)')
+    condutor = models.ForeignKey(PessoaVinculada, null=True, blank=True, related_name='guias_de_marcha_pedidos_condutor',
+                                 on_delete=models.PROTECT, verbose_name='Condutor')
+    custo_primeiro_dia = models.DecimalField(max_digits=9, decimal_places=2, null=True, blank=True, verbose_name='1.º dia')
+    custo_dias_intermedios = models.DecimalField(max_digits=9, decimal_places=2, null=True, blank=True, verbose_name='Dias intermédios')
+    custo_ultimo_dia = models.DecimalField(max_digits=9, decimal_places=2, null=True, blank=True, verbose_name='Último dia')
+    custo_total = models.DecimalField(max_digits=9, decimal_places=2, null=True, blank=True, verbose_name='Total')
+    estado = models.CharField(max_length=10, choices=ESTADOS, default=ESTADO_RASCUNHO, db_index=True, verbose_name='Estado')
+    criado_por = models.ForeignKey(User, related_name='guias_de_marcha_pedidos_criados', on_delete=models.PROTECT,
+                                   verbose_name='Pedido por')
+    criado_em = models.DateTimeField(default=timezone.now, editable=False, db_index=True, verbose_name='Data/Hora do pedido')
+    enviado_em = models.DateTimeField(null=True, blank=True, db_index=True, verbose_name='Enviado em')
+    # Anulação: pedida por quem fez o pedido; decidida pela Secretaria de Comando (que também pode anular por iniciativa própria)
+    anulacao_pedida_em = models.DateTimeField(null=True, blank=True, db_index=True, verbose_name='Anulação pedida em')
+    anulacao_motivo = models.CharField(max_length=500, null=True, blank=True, verbose_name='Motivo do pedido de anulação')
+    anulacao_recusada_em = models.DateTimeField(null=True, blank=True, verbose_name='Pedido de anulação recusado em')
+    anulado_em = models.DateTimeField(null=True, blank=True, verbose_name='Anulado em')
+    anulado_por = models.ForeignKey(User, null=True, blank=True, related_name='guias_de_marcha_pedidos_anulados',
+                                    on_delete=models.PROTECT, verbose_name='Anulado por')
+    anulacao_observacoes = models.CharField(max_length=500, null=True, blank=True, verbose_name='Observações da anulação')
+
+    def clean(self):
+        super().clean()
+        tem_destino, tem_texto = bool(self.destino_id), bool((self.destino_texto or '').strip())
+        if tem_destino and tem_texto:
+            raise ValidationError('Escolha um destino da lista ou escreva-o manualmente, não as duas coisas.')
+        if not tem_destino and not tem_texto:
+            raise ValidationError('Indique o destino.')
+        if self.data_hora_inicio and self.data_hora_regresso and self.data_hora_regresso <= self.data_hora_inicio:
+            raise ValidationError('A data/hora de regresso tem de ser posterior à data/hora de início.')
+        if self.via == self.VIA_VM:
+            if not self.condutor_opcao:
+                raise ValidationError('Na Viatura Militar indique se o condutor já está nomeado ou se é a nomear pela Secretaria de Comando.')
+            if self.condutor_opcao == self.CONDUTOR_NOMEADO and not self.condutor_id:
+                raise ValidationError('Escolha o militar que será o condutor.')
+
+    def save(self, *args, **kwargs):
+        # O número só é atribuído ao gravar pela primeira vez: último número do ano + 1 (recomeça em 1 em cada ano).
+        if self.numero:
+            return super().save(*args, **kwargs)
+        self.ano = timezone.localtime(self.criado_em or timezone.now()).year
+        return _gravar_com_numero_anual(self, super().save, args, kwargs)
+
+    @property
+    def numero_ano(self):
+        """'2/26', '67/26'…"""
+        return '{}/{:02d}'.format(self.numero, self.ano % 100) if self.numero and self.ano else ''
+
+    @property
+    def destino_nome(self):
+        return str(self.destino) if self.destino_id else (self.destino_texto or '')
+
+    @property
+    def pode_ser_alterado(self):
+        return self.estado == self.ESTADO_RASCUNHO
+
+    @property
+    def anulacao_pendente(self):
+        """Quem pediu solicitou a anulação e a Secretaria de Comando ainda não decidiu."""
+        return self.estado == self.ESTADO_ENVIADO and self.anulacao_pedida_em is not None and self.anulacao_recusada_em is None
+
+    @property
+    def pode_pedir_anulacao(self):
+        return self.estado == self.ESTADO_ENVIADO and self.anulacao_pedida_em is None
+
+    def __str__(self):
+        return 'Pedido de GM n.º {} - {}'.format(self.numero_ano or self.pk, self.titular)
+
+
+auditlog.register(GuiaDeMarchaPedido)
+
+
+class GuiaDeMarchaPedidoPessoa(models.Model):
+    """Pessoal que consta do pedido. A ordem 0 é sempre o titular."""
+
+    class Meta:
+        ordering = ['pedido', 'ordem']
+        verbose_name = 'Guia de Marcha - Pedido - Pessoa'
+        verbose_name_plural = 'Guias de Marcha - Pedidos - Pessoas'
+        constraints = [models.UniqueConstraint(fields=['pedido', 'pessoa'], name='gm_pedido_pessoa_unica')]
+
+    pedido = models.ForeignKey(GuiaDeMarchaPedido, related_name='pessoas', on_delete=models.CASCADE)
+    pessoa = models.ForeignKey(PessoaVinculada, related_name='guias_de_marcha_pedidos_pessoa', on_delete=models.PROTECT)
+    ordem = models.PositiveSmallIntegerField(default=0)
+    # Identificação à data do pedido (o posto ou a subunidade podem mudar depois)
+    identificacao = models.CharField(max_length=255, blank=True, default='')
+    subunidade = models.CharField(max_length=50, blank=True, default='')
+
+    def __str__(self):
+        return '{} / {}'.format(self.identificacao, self.subunidade) if self.subunidade else self.identificacao
+
+
+auditlog.register(GuiaDeMarchaPedidoPessoa)
+
+
+class GuiaDeMarchaPedidoIndicacao(models.Model):
+    """Outras indicações, numeradas a), b), c)… pela ordem."""
+
+    class Meta:
+        ordering = ['pedido', 'ordem']
+        verbose_name = 'Guia de Marcha - Pedido - Outra indicação'
+        verbose_name_plural = 'Guias de Marcha - Pedidos - Outras indicações'
+
+    pedido = models.ForeignKey(GuiaDeMarchaPedido, related_name='indicacoes', on_delete=models.CASCADE)
+    ordem = models.PositiveSmallIntegerField(default=0)
+    texto = models.CharField(max_length=500)
+
+    @property
+    def letra(self):
+        return '{})'.format(chr(ord('a') + self.ordem)) if self.ordem < 26 else '{})'.format(self.ordem + 1)
+
+    def __str__(self):
+        return '{} {}'.format(self.letra, self.texto)
+
+
+auditlog.register(GuiaDeMarchaPedidoIndicacao)
+
+
+class GuiaDeMarchaAssinante(models.Model):
+    """Quem assina as Guias de Marcha. Só um está «em uso» e é o que aparece por defeito nas guias novas."""
+
+    class Meta:
+        ordering = ['-ativo', 'nome']
+        verbose_name = 'Guia de Marcha - Quem assina'
+        verbose_name_plural = 'Guias de Marcha - Quem assina'
+
+    delegacao = models.CharField(max_length=100, blank=True, default='', verbose_name='Delegação')
+    funcao = models.CharField(max_length=100, verbose_name='Quem é (j)')
+    nome = models.CharField(max_length=200, verbose_name='Nome')
+    posto = models.CharField(max_length=100, verbose_name='Posto')
+    ativo = models.BooleanField(default=False, db_index=True, verbose_name='Em uso')
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            if self.ativo:
+                type(self).objects.exclude(pk=self.pk).filter(ativo=True).update(ativo=False)
+            return super().save(*args, **kwargs)
+
+    @classmethod
+    def em_uso(cls):
+        return cls.objects.filter(ativo=True).first()
+
+    def __str__(self):
+        return '{} — {} ({})'.format(self.funcao, self.nome, self.posto)
+
+
+auditlog.register(GuiaDeMarchaAssinante)
+
+
+class GuiaDeMarcha(models.Model):
+    """Guia de Marcha (novo sistema), gerada pela Secretaria de Comando — a partir de um pedido ou não."""
+    ESTADO_PAGAMENTO_PREDEFINIDO = 'Continua a vencer por esta Unidade.'
+    MESES_DTG = ('JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEC')
+
+    class Meta:
+        ordering = ['-ano', '-numero']
+        verbose_name = 'Guia de Marcha'
+        verbose_name_plural = 'Guias de Marcha'
+        constraints = [models.UniqueConstraint(fields=['ano', 'numero'], name='gm_numero_ano_unico')]
+
+    numero = models.PositiveIntegerField(verbose_name='Número')
+    ano = models.PositiveSmallIntegerField(db_index=True, verbose_name='Ano')
+    pedido = models.OneToOneField(GuiaDeMarchaPedido, null=True, blank=True, related_name='guia', on_delete=models.SET_NULL,
+                                  verbose_name='Pedido de origem')
+    numero_autorizacao = models.CharField(max_length=100, blank=True, default='', verbose_name='Autorização n.º')
+    unidade_superior = models.CharField(max_length=30, default='CFT', verbose_name='CMD')
+    unidade = models.CharField(max_length=30, default='RTm', verbose_name='U/E/O')
+    subunidade = models.CharField(max_length=30, blank=True, default='', verbose_name='SubU/E/O')
+    em_virtude_de = models.CharField(max_length=500, blank=True, default='', verbose_name='Em virtude de (a)')
+    marcha_deste = models.CharField(max_length=200, default='Regimento de Transmissões', verbose_name='Marcha deste (b)')
+    em = models.CharField(max_length=100, default='Porto', verbose_name='em (c)')
+    destino = models.ForeignKey('administracao.DestinoGuiasMarcha', related_name='guias_de_marcha', on_delete=models.PROTECT,
+                                verbose_name='para (b)')
+    a_fim_de = models.CharField(max_length=500, verbose_name='A fim de (d)')
+    titular = models.ForeignKey(PessoaVinculada, related_name='guias_de_marcha_titular', on_delete=models.PROTECT,
+                                verbose_name='o/a (e)')
+    titular_identificacao = models.CharField(max_length=255, blank=True, default='', verbose_name='Identificação do titular')
+    via = models.CharField(max_length=30, verbose_name='pela seguinte via (f)')
+    via_complemento = models.CharField(max_length=255, blank=True, default='', verbose_name='Complemento da via')
+    data_hora_inicio = models.DateTimeField(verbose_name='Data-hora do início da marcha')
+    data_hora_fim = models.DateTimeField(verbose_name='Data-hora previsível de fim da marcha')
+    situacao_administrativa = models.CharField(max_length=255, blank=True, default='', verbose_name='Situação administrativa')
+    estado_pagamento = models.CharField(max_length=255, blank=True, default=ESTADO_PAGAMENTO_PREDEFINIDO,
+                                        verbose_name='Estado de pagamento')
+    guia_transferencia_vencimentos = models.CharField(max_length=255, blank=True, default='',
+                                                      verbose_name='Guia de Transferência de Vencimentos (g)')
+    entidade_suporta_custos = models.CharField(max_length=255, blank=True, default='', verbose_name='Entidade que suporta os custos (h)')
+    atividade_pa = models.CharField(max_length=255, blank=True, default='', verbose_name='Atividade do PA (i)')
+    data = models.DateField(default=timezone.localdate, verbose_name='Data')
+    # Quem assina: cópia do assinante em uso no momento em que a guia é criada (as guias antigas não mudam)
+    assinatura_delegacao = models.CharField(max_length=100, blank=True, default='', verbose_name='Delegação')
+    assinatura_funcao = models.CharField(max_length=100, blank=True, default='', verbose_name='Quem é (j)')
+    assinatura_nome = models.CharField(max_length=200, blank=True, default='', verbose_name='Nome de quem assina')
+    assinatura_posto = models.CharField(max_length=100, blank=True, default='', verbose_name='Posto de quem assina')
+    triplicado = models.BooleanField(default=False, verbose_name='Colocação/Transferência/Curso > 60 dias (triplicado)')
+    # Controlo da Secretaria de Comando (não sai na guia)
+    nr_gesdoc = models.CharField(max_length=50, blank=True, default='', verbose_name='Entrada GesDoc')
+    publicacao_marcha = models.CharField(max_length=50, blank=True, default='', verbose_name='Publicação Marcha')
+    data_publicacao_marcha = models.DateField(null=True, blank=True, verbose_name='Data da publicação da marcha')
+    publicacao_regresso = models.CharField(max_length=50, blank=True, default='', verbose_name='Publicação Regresso')
+    data_publicacao_regresso = models.DateField(null=True, blank=True, verbose_name='Data da publicação do regresso')
+    distribuicao_seccao_pessoal = models.BooleanField(default=False, verbose_name='Distribuição: Secção Pessoal')
+    distribuicao_financeira = models.BooleanField(default=False, verbose_name='Distribuição: Financeira')
+    criado_por = models.ForeignKey(User, related_name='guias_de_marcha_criadas', on_delete=models.PROTECT, verbose_name='Criada por')
+    criado_em = models.DateTimeField(default=timezone.now, editable=False, db_index=True, verbose_name='Criada em')
+    atualizado_em = models.DateTimeField(auto_now=True, verbose_name='Atualizada em')
+
+    def save(self, *args, **kwargs):
+        """O número escolhido (ou o proposto) é usado se estiver livre no ano. Se já estiver ocupado — outra guia
+        gravada entretanto noutro computador, ou um número repetido — grava na mesma, sem erro, com o seguinte livre."""
+        from django.db import IntegrityError
+        if not self.ano:
+            self.ano = timezone.localdate().year
+        if self.numero and not type(self).objects.filter(ano=self.ano, numero=self.numero).exclude(pk=self.pk).exists():
+            try:
+                with transaction.atomic():
+                    return super().save(*args, **kwargs)
+            except IntegrityError:
+                pass  # gravado ao mesmo tempo por outra pessoa: fica com o número seguinte
+        return _gravar_com_numero_anual(self, super().save, args, kwargs)
+
+    @classmethod
+    def proximo_numero(cls, ano=None):
+        ano = ano or timezone.localdate().year
+        return (cls.objects.filter(ano=ano).aggregate(m=Max('numero'))['m'] or 0) + 1
+
+    @classmethod
+    def dtg(cls, valor):
+        """Data-hora no formato militar: 261430NOV26 (dezembro = DEC, como nas guias antigas)."""
+        if not valor:
+            return ''
+        valor = timezone.localtime(valor)
+        return '{:%d%H%M}{}{:%y}'.format(valor, cls.MESES_DTG[valor.month - 1], valor)
+
+    @property
+    def dtg_inicio(self):
+        return self.dtg(self.data_hora_inicio)
+
+    @property
+    def dtg_fim(self):
+        return self.dtg(self.data_hora_fim)
+
+    @property
+    def via_completa(self):
+        return '{} - {}'.format(self.via, self.via_complemento) if self.via_complemento else self.via
+
+    @property
+    def numero_ano(self):
+        return '{}/{}'.format(self.numero, self.ano)
+
+    def pessoas_adicionais(self):
+        return self.pessoas.filter(tipo=GuiaDeMarchaPessoa.TIPO_ADICIONAL)
+
+    def averbamentos(self):
+        return self.pessoas.filter(tipo=GuiaDeMarchaPessoa.TIPO_AVERBAMENTO)
+
+    def folhas_pessoal(self):
+        """Folhas do pessoal adicional (22 linhas cada, como no modelo): tantas quantas as necessárias.
+
+        Cada folha: {'linhas': [...], 'vazias': range(n), 'pagina': n.º da página na cópia}. A 1.ª página é a frente."""
+        por_folha = GuiaDeMarchaPessoa.LINHAS_POR_FOLHA
+        pessoas = list(self.pessoas_adicionais())
+        grupos = [pessoas[i:i + por_folha] for i in range(0, len(pessoas), por_folha)] or [[]]
+        return [{'linhas': g, 'vazias': range(por_folha - len(g)), 'pagina': n + 2, 'primeira': n == 0}
+                for n, g in enumerate(grupos)]
+
+    def utilizadores(self):
+        """Quem consta da guia (titular, pessoal adicional e averbamentos): são estes que a recebem na Área Individual."""
+        ids = {self.titular.user_id} | set(self.pessoas.values_list('pessoa__user_id', flat=True))
+        return User.objects.filter(pk__in=ids)
+
+    def __str__(self):
+        return 'Guia de Marcha {} - {}'.format(self.numero_ano, self.titular)
+
+
+auditlog.register(GuiaDeMarcha)
+
+
+class GuiaDeMarchaPessoa(models.Model):
+    """Pessoal adicional e averbamentos (verso da guia)."""
+    TIPO_ADICIONAL = 'adicional'
+    TIPO_AVERBAMENTO = 'averbamento'
+    TIPOS = ((TIPO_ADICIONAL, 'Pessoal adicional'), (TIPO_AVERBAMENTO, 'Averbamento'))
+    LINHAS_POR_FOLHA = 22  # linhas da tabela do pessoal adicional em cada folha
+    MAXIMO = {TIPO_ADICIONAL: 220, TIPO_AVERBAMENTO: 11}  # o pessoal adicional passa para as folhas que forem precisas
+
+    class Meta:
+        ordering = ['guia', 'tipo', 'ordem']
+        verbose_name = 'Guia de Marcha - Pessoa'
+        verbose_name_plural = 'Guias de Marcha - Pessoas'
+
+    guia = models.ForeignKey(GuiaDeMarcha, related_name='pessoas', on_delete=models.CASCADE)
+    tipo = models.CharField(max_length=12, choices=TIPOS, db_index=True)
+    ordem = models.PositiveSmallIntegerField(default=0)
+    pessoa = models.ForeignKey(PessoaVinculada, related_name='guias_de_marcha_pessoa', on_delete=models.PROTECT)
+    identificacao = models.CharField(max_length=255, blank=True, default='', verbose_name='Identificação (nome completo / subunidade)')
+    nota = models.CharField(max_length=150, blank=True, default='', verbose_name='Nota')
+
+    @property
+    def texto(self):
+        return '{} {}'.format(self.identificacao, self.nota).strip()
+
+    def __str__(self):
+        return self.texto
+
+
+auditlog.register(GuiaDeMarchaPessoa)
+
+
+class GuiaDeMarchaIndicacao(models.Model):
+    """Outras indicações da guia (máximo 5 linhas)."""
+    MAXIMO = 5
+
+    class Meta:
+        ordering = ['guia', 'ordem']
+        verbose_name = 'Guia de Marcha - Outra indicação'
+        verbose_name_plural = 'Guias de Marcha - Outras indicações'
+
+    guia = models.ForeignKey(GuiaDeMarcha, related_name='indicacoes', on_delete=models.CASCADE)
+    ordem = models.PositiveSmallIntegerField(default=0)
+    texto = models.CharField(max_length=255)
+
+    def __str__(self):
+        return self.texto
+
+
+auditlog.register(GuiaDeMarchaIndicacao)
+
+
+class GuiaDeMarchaAviso(models.Model):
+    """Aviso individual (sino do cabeçalho): guia gerada para quem pediu / quem consta da guia, pedido anulado…"""
+    TIPO_GUIA_GERADA = 'guia_gerada'
+    TIPO_PEDIDO_ANULADO = 'pedido_anulado'
+    TIPO_ANULACAO_RECUSADA = 'anulacao_recusada'
+    TIPOS = (
+        (TIPO_GUIA_GERADA, 'Guia de Marcha gerada'),
+        (TIPO_PEDIDO_ANULADO, 'Pedido anulado'),
+        (TIPO_ANULACAO_RECUSADA, 'Pedido de anulação recusado'),
+    )
+
+    class Meta:
+        ordering = ['-criado_em']
+        verbose_name = 'Guia de Marcha - Aviso'
+        verbose_name_plural = 'Guias de Marcha - Avisos'
+
+    user = models.ForeignKey(User, related_name='guias_de_marcha_avisos', on_delete=models.CASCADE)
+    tipo = models.CharField(max_length=20, choices=TIPOS)
+    texto = models.CharField(max_length=300)
+    guia = models.ForeignKey(GuiaDeMarcha, null=True, blank=True, related_name='avisos', on_delete=models.CASCADE)
+    pedido = models.ForeignKey(GuiaDeMarchaPedido, null=True, blank=True, related_name='avisos', on_delete=models.CASCADE)
+    criado_em = models.DateTimeField(default=timezone.now, db_index=True)
+    lido_em = models.DateTimeField(null=True, blank=True, db_index=True)
+
+    def __str__(self):
+        return '{} - {}'.format(self.user, self.texto)
+
+
+class _GuiaDeMarchaCompatVP:
+    """Expõe uma GuiaDeMarcha com os nomes da guia antiga, para os documentos de VP (iguais aos antigos)."""
+
+    def __init__(self, guia):
+        self._guia = guia
+        self.id = guia.id
+        self.individual_pedido = guia.titular
+        self.individual = guia.titular_identificacao
+        self.para = str(guia.destino)
+        self.para_pedido = guia.destino
+        self.em_virtude_de_l1 = guia.em_virtude_de
+        self.data_hora_inicio = guia.data_hora_inicio
+        self.data_hora_fim = guia.data_hora_fim
+        self.data = guia.data
+        self.numero = guia.numero
+        self.ano = guia.ano
+
+
+class GuiaDeMarchaPedidoVP(models.Model):
+    """Pedido de autorização para utilização de Viatura Própria (VP) de uma Guia de Marcha do novo sistema.
+
+    Mesmos campos do antigo pedido de VAP; o pessoal transportado é uma lista (pessoa a pessoa)."""
+    ESTADOS = (
+        ("", ""),
+        ("Em processamento", "Em processamento"),
+        ("Processado", "Processado"),
+        ("Anulado", "Anulado"),
+    )
+    MOTIVOS = (  # opção -> código do ValorKmVAP
+        (1, 'IS'), (2, 'CTC'), (3, 'CTS'), (4, 'CI60'), (5, 'D'), (6, 'CI'),
+    )
+    MAXIMO_TRANSPORTADOS = 6
+
+    class Meta:
+        ordering = ['-id']
+        verbose_name = 'Guia de Marcha - Pedido de VP'
+        verbose_name_plural = 'Guias de Marcha - Pedidos de VP'
+
+    guia = models.OneToOneField(GuiaDeMarcha, related_name='pedido_vp', on_delete=models.CASCADE, verbose_name='Guia de Marcha')
+    despacho = models.CharField(max_length=255, null=True, blank=True, verbose_name='Despacho')
+    matricula = models.CharField(max_length=255, null=True, blank=True, verbose_name='Matrícula')
+    opcao_1 = models.BooleanField(default=False, verbose_name='Opção 1')
+    opcao_2 = models.BooleanField(default=False, verbose_name='Opção 2')
+    opcao_3 = models.BooleanField(default=False, verbose_name='Opção 3')
+    opcao_4 = models.BooleanField(default=False, verbose_name='Opção 4')
+    opcao_5 = models.BooleanField(default=False, verbose_name='Opção 5')
+    opcao_6 = models.BooleanField(default=False, verbose_name='Opção 6')
+    data = models.DateField(default=timezone.localdate, null=True, blank=True, verbose_name='Data')
+    estado = models.CharField(max_length=255, choices=ESTADOS, null=True, blank=True, verbose_name='Estado atual')
+    data_estado = models.DateField(null=True, blank=True, verbose_name='Data do estado')
+    observacoes = models.CharField(max_length=255, null=True, blank=True, verbose_name='Observações')
+    conta_corrente = models.CharField(max_length=255, null=True, blank=True, verbose_name='Conta Corrente')
+    ida_volta = models.BooleanField(default=True, verbose_name='Ida e Volta')
+    data_regresso_gm = models.DateField(null=True, blank=True, verbose_name='Data de Regresso')
+    distancia_manual = models.PositiveIntegerField(null=True, blank=True, verbose_name='Distância (manual)')
+    nr_gesdoc = models.CharField(max_length=255, null=True, blank=True, verbose_name='N.º Entrada GesDoc')
+    criado_por = models.ForeignKey(User, null=True, blank=True, related_name='guias_de_marcha_pedidos_vp', on_delete=models.SET_NULL,
+                                   verbose_name='Criado por')
+    criado_em = models.DateTimeField(default=timezone.now, editable=False, verbose_name='Criado em')
+
+    def __str__(self):
+        return 'VP da Guia de Marcha {}'.format(self.guia.numero_ano)
+
+    @property
+    def pode_ser_alterado(self):
+        """Como nos pedidos de VAP: só enquanto a Financeira não lhe deu estado."""
+        return not self.estado
+
+    @property
+    def opcao(self):
+        for numero, _codigo in self.MOTIVOS:
+            if getattr(self, 'opcao_{}'.format(numero)):
+                return numero
+        return None
+
+    @property
+    def codigo_motivo(self):
+        return dict(self.MOTIVOS).get(self.opcao)
+
+    # --- Compatibilidade com os documentos do pedido de VAP (guia antiga) ---
+    @property
+    def guia_marcha(self):
+        return _GuiaDeMarchaCompatVP(self.guia)
+
+    def _lista_transportados(self):
+        if not hasattr(self, '_cache_transportados'):
+            self._cache_transportados = list(self.transportados.select_related(
+                'pessoa__user__pessoa_vinculada_identificacao').order_by('ordem'))
+        return self._cache_transportados
+
+    def _transportado(self, indice):
+        lista = self._lista_transportados()
+        return lista[indice] if indice < len(lista) else None
+
+    def contar_transportados(self):
+        return len(self._lista_transportados()) + 1
+
+
+for _n in range(1, GuiaDeMarchaPedidoVP.MAXIMO_TRANSPORTADOS + 1):
+    setattr(GuiaDeMarchaPedidoVP, 'transporta_{}'.format(_n),
+            property(lambda self, i=_n - 1: getattr(self._transportado(i), 'pessoa', None)))
+    setattr(GuiaDeMarchaPedidoVP, 'guia_marcha_transporta_{}'.format(_n),
+            property(lambda self, i=_n - 1: getattr(self._transportado(i), 'guia_texto', '') or None))
+
+auditlog.register(GuiaDeMarchaPedidoVP)
+
+
+class GuiaDeMarchaPedidoVPTransportado(models.Model):
+    """Utente transportado na viatura própria, nas mesmas condições."""
+
+    class Meta:
+        ordering = ['pedido', 'ordem']
+        verbose_name = 'Guia de Marcha - Pedido de VP - Transportado'
+        verbose_name_plural = 'Guias de Marcha - Pedidos de VP - Transportados'
+
+    pedido = models.ForeignKey(GuiaDeMarchaPedidoVP, related_name='transportados', on_delete=models.CASCADE)
+    ordem = models.PositiveSmallIntegerField(default=0)
+    pessoa = models.ForeignKey(PessoaVinculada, related_name='guias_de_marcha_vp_transportado', on_delete=models.PROTECT)
+    guia_texto = models.CharField(max_length=50, blank=True, default='', verbose_name='Guia de Marcha do transportado')
+
+    def __str__(self):
+        return str(self.pessoa)
+
+
+auditlog.register(GuiaDeMarchaPedidoVPTransportado)
+
+
+# ============================================================
+# Guias de Marcha (novo sistema) — Requisições de Transporte e Relações de Guias de Marcha
+# (independentes das antigas; mesma mecânica)
+# ============================================================
+class GuiaDeMarchaRequisicaoMotivo(models.Model):
+    class Meta:
+        ordering = ['ordem', 'id']
+        verbose_name = 'Guia de Marcha - Requisição de Transporte - Motivo'
+        verbose_name_plural = 'Guias de Marcha - Requisições de Transporte - Motivos'
+
+    ordem = models.PositiveSmallIntegerField(default=0, verbose_name='Ordem')
+    codigo = models.CharField(max_length=20, blank=True, default='', verbose_name='Código')
+    motivo = models.CharField(max_length=255, verbose_name='Motivo')
+
+    def __str__(self):
+        return self.motivo
+
+
+auditlog.register(GuiaDeMarchaRequisicaoMotivo)
+
+
+class GuiaDeMarchaRequisicaoTransporte(models.Model):
+    """Requisição de Transporte de Pessoal (impresso 611xxx): os mesmos campos da requisição antiga."""
+
+    class Meta:
+        ordering = ['-data', '-requisicao_nr_1']
+        verbose_name = 'Guia de Marcha - Requisição de Transporte'
+        verbose_name_plural = 'Guias de Marcha - Requisições de Transporte'
+
+    exemplar_nr = models.CharField(max_length=2, null=True, blank=True, verbose_name='Exemplar n.º')
+    requisicao_nr_1 = models.PositiveIntegerField(null=True, blank=True, verbose_name='', validators=[MaxValueValidator(999)])
+    requisicao_nr_2 = models.CharField(max_length=1, null=True, blank=True, verbose_name='')
+    requisicao_nr_3 = models.CharField(max_length=1, null=True, blank=True, verbose_name='')
+    requisita_se_a = models.CharField(max_length=255, null=True, blank=True, verbose_name='Requisita-se a:')
+    via_ferea_c1 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_ferea_c2 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_ferea_c3 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_ferea_c4 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_ferea_c5 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_ferea_c6 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_ferea_c7 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_ferea_c8 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_ferea_c9 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c1 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c2 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c3 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c4 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c5 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c6 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c7 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c8 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c9 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c10 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c11 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c12 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c13 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c14 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c15 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c16 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_rodoviaria_c17 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_fluvial_maritima_c1 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_fluvial_maritima_c2 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_fluvial_maritima_c3 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_fluvial_maritima_c4 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_fluvial_maritima_c5 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_fluvial_maritima_c6 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_fluvial_maritima_c7 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_fluvial_maritima_c8 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    via_fluvial_maritima_c9 = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    utente_1 = models.CharField(max_length=255, null=True, blank=True, verbose_name='Utente 1')
+    utente_2 = models.CharField(max_length=255, null=True, blank=True, verbose_name='Utente 2')
+    utente_3 = models.CharField(max_length=255, null=True, blank=True, verbose_name='Utente 3')
+    motivo = models.CharField(max_length=255, null=True, blank=True, verbose_name='Motivo')
+    pessoal = models.BooleanField(default=False, verbose_name='Pessoal')
+    familiar = models.BooleanField(default=False, verbose_name='Familiar')
+    quadro = models.BooleanField(default=False, verbose_name='QP')
+    obrigatorio = models.BooleanField(default=False, verbose_name='SMO')
+    despacho_que_autoriza = models.CharField(max_length=255, null=True, blank=True, verbose_name='Despacho')
+    data = models.DateField(null=True, blank=True, verbose_name='Data')
+    delegacao = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    funcao_quem_assina = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    nome_quem_assina = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    posto_quem_assina = models.CharField(max_length=255, null=True, blank=True, verbose_name='')
+    guia = models.ForeignKey(GuiaDeMarcha, null=True, blank=True, related_name='requisicoes_transporte', on_delete=models.SET_NULL,
+                             verbose_name='Guia de Marcha')
+    criado_por = models.ForeignKey(User, null=True, blank=True, related_name='guias_de_marcha_requisicoes', on_delete=models.SET_NULL)
+    criado_em = models.DateTimeField(default=timezone.now, editable=False)
+
+    def __str__(self):
+        return '[611{}] {}'.format(self.numero_formatado, self.requisita_se_a or '')
+
+    @property
+    def numero_formatado(self):
+        """Os três dígitos do número (ex.: 7 -> «007»), como no impresso 611xxx."""
+        return '{:03d}'.format(self.requisicao_nr_1) if self.requisicao_nr_1 is not None else ''
+
+    # Os mesmos métodos da requisição antiga (usados pelo documento)
+    def nr_primeiro_digito(self):
+        return int(self.numero_formatado[0]) if self.numero_formatado else 0
+
+    def nr_segundo_digito(self):
+        return int(self.numero_formatado[1]) if self.numero_formatado else 0
+
+    def nr_terceiro_digito(self):
+        return int(self.numero_formatado[2]) if self.numero_formatado else 0
+
+    def duplicado_exemplar_nr(self):
+        try:
+            return int(self.exemplar_nr) + 1
+        except (TypeError, ValueError):
+            return ''
+
+    @property
+    def tipos(self):
+        tipos = []
+        if self.via_ferea_c1 or self.via_ferea_c5:
+            tipos.append('Via Férrea')
+        if self.via_rodoviaria_c1 or self.via_rodoviaria_c5 or self.via_rodoviaria_c9:
+            tipos.append('Via Rodoviária')
+        if self.via_fluvial_maritima_c1 or self.via_fluvial_maritima_c5:
+            tipos.append('Via Fluvial ou Marítima')
+        return tipos
+
+    @property
+    def trajetos(self):
+        """Partida/Destino de cada linha preenchida do impresso."""
+        pares = [('via_ferea_c3', 'via_ferea_c4'), ('via_ferea_c7', 'via_ferea_c8'),
+                 ('via_rodoviaria_c3', 'via_rodoviaria_c4'), ('via_rodoviaria_c7', 'via_rodoviaria_c8'),
+                 ('via_rodoviaria_c11', 'via_rodoviaria_c12'),
+                 ('via_fluvial_maritima_c3', 'via_fluvial_maritima_c4'), ('via_fluvial_maritima_c7', 'via_fluvial_maritima_c8')]
+        return ['{} / {}'.format(getattr(self, a) or '', getattr(self, b) or '').strip(' /')
+                for a, b in pares if getattr(self, a) or getattr(self, b)]
+
+    @property
+    def utentes(self):
+        return [u for u in (self.utente_1, self.utente_2, self.utente_3) if u]
+
+
+auditlog.register(GuiaDeMarchaRequisicaoTransporte)
+
+
+class GuiaDeMarchaRelacao(models.Model):
+    """Relação das Guias de Marcha entregues à Secção de Pessoal, à Financeira ou à Financeira (VP)."""
+    DESTINO_SECPES = 'Secção Pessoal'
+    DESTINO_FIN = 'Financeira'
+    DESTINO_FIN_VP = 'Financeira-VP'
+    DESTINOS = ((DESTINO_SECPES, 'Secção Pessoal'), (DESTINO_FIN, 'Financeira'), (DESTINO_FIN_VP, 'Financeira-VP'))
+
+    class Meta:
+        ordering = ['-ano', '-numero']
+        verbose_name = 'Guia de Marcha - Relação'
+        verbose_name_plural = 'Guias de Marcha - Relações'
+        constraints = [models.UniqueConstraint(fields=['ano', 'numero'], name='gm_relacao_numero_ano_unico')]
+
+    numero = models.PositiveIntegerField(null=True, blank=True, verbose_name='Número')
+    ano = models.PositiveSmallIntegerField(db_index=True, verbose_name='Ano')
+    destino = models.CharField(max_length=20, choices=DESTINOS, verbose_name='Destino')
+    guias = models.ManyToManyField(GuiaDeMarcha, related_name='relacoes', verbose_name='Guias de Marcha')
+    criado_por = models.ForeignKey(User, null=True, blank=True, related_name='guias_de_marcha_relacoes', on_delete=models.SET_NULL)
+    criado_em = models.DateTimeField(default=timezone.now, editable=False, verbose_name='Criada em')
+
+    def save(self, *args, **kwargs):
+        if not self.ano:
+            self.ano = timezone.localdate().year
+        if self.numero:
+            return super().save(*args, **kwargs)
+        return _gravar_com_numero_anual(self, super().save, args, kwargs)
+
+    @property
+    def numero_ano(self):
+        return '{}/{}'.format(self.numero, self.ano)
+
+    def __str__(self):
+        return 'Relação {} - {}'.format(self.numero_ano, self.destino)
+
+
+auditlog.register(GuiaDeMarchaRelacao)
+
+
+class GuiaDeMarchaOpcao(models.Model):
+    """Opções editáveis das Guias de Marcha: Entidade que suporta os custos (h) e Atividade do PA (i)."""
+    TIPO_ENTIDADE = 'entidade'
+    TIPO_ATIVIDADE = 'atividade'
+    TIPOS = ((TIPO_ENTIDADE, 'Entidade que suporta os custos (h)'), (TIPO_ATIVIDADE, 'Atividade do PA (i)'))
+
+    class Meta:
+        ordering = ['tipo', 'ordem', 'valor']
+        verbose_name = 'Guia de Marcha - Opção'
+        verbose_name_plural = 'Guias de Marcha - Opções'
+        constraints = [models.UniqueConstraint(fields=['tipo', 'valor'], name='gm_opcao_tipo_valor_unica')]
+
+    tipo = models.CharField(max_length=10, choices=TIPOS, db_index=True, verbose_name='Lista')
+    valor = models.CharField(max_length=255, verbose_name='Opção')
+    ordem = models.PositiveSmallIntegerField(default=0, verbose_name='Ordem')
+
+    def __str__(self):
+        return self.valor
+
+
+auditlog.register(GuiaDeMarchaOpcao)
+
+
+# ====================================================================== Sinopses (novo sistema)
+class Sinopse(models.Model):
+    """Sinopse da Secretaria de Comando (novo sistema, independente das sinopses antigas).
+
+    Um só modelo para os três tipos: Guias de Marcha Internas (novas), Guias de Marcha Externas e Manual.
+    O número é anual e partilhado pelos três tipos (N/AAAA)."""
+    TIPO_INTERNAS = 'internas'
+    TIPO_EXTERNAS = 'externas'
+    TIPO_MANUAL = 'manual'
+    TIPOS = ((TIPO_INTERNAS, 'GM Internas'), (TIPO_EXTERNAS, 'GM Externas'), (TIPO_MANUAL, 'Manual'))
+    MAXIMO_ITENS = 10
+
+    class Meta:
+        ordering = ['-ano', '-numero']
+        verbose_name = 'Sinopse'
+        verbose_name_plural = 'Sinopses'
+        constraints = [models.UniqueConstraint(fields=['ano', 'numero'], name='sinopse_numero_ano_unico')]
+
+    tipo = models.CharField(max_length=10, choices=TIPOS, db_index=True, verbose_name='Tipo')
+    numero = models.PositiveIntegerField(verbose_name='Número')
+    ano = models.PositiveSmallIntegerField(db_index=True, verbose_name='Ano')
+    data = models.DateField(verbose_name='Data')
+    nr_gesdoc = models.CharField(max_length=255, blank=True, default='', verbose_name='N.º Entrada GesDoc')
+    destino = models.ForeignKey(DestinoGuiasMarcha, null=True, blank=True, on_delete=models.PROTECT, related_name='sinopses',
+                                verbose_name='Destino')
+    # Sinopse manual: destino escrito à mão
+    destino_texto = models.CharField(max_length=255, blank=True, default='', verbose_name='Destino')
+    morada = models.CharField(max_length=255, blank=True, default='', verbose_name='Morada')
+    codigo_postal = models.CharField(max_length=8, blank=True, default='', verbose_name='Código Postal')
+    localidade = models.CharField(max_length=255, blank=True, default='', verbose_name='Localidade')
+    via_a_devolver = models.CharField(max_length=255, blank=True, default='', verbose_name='Devolver depois de assinada pela seguinte via')
+    observacoes = models.CharField(max_length=255, blank=True, default='', verbose_name='Observações')
+    outras_indicacoes = models.TextField(blank=True, default='', verbose_name='Outras indicações')
+    guias_internas = models.ManyToManyField('GuiaDeMarcha', blank=True, related_name='sinopses', verbose_name='Guias de Marcha Internas')
+    guias_externas = models.ManyToManyField(GuiasMarchaExternas, blank=True, related_name='sinopses_novas',
+                                            verbose_name='Guias de Marcha Externas')
+    recebido = models.BooleanField(default=False, verbose_name='Recebido')
+    data_recebido = models.DateField(null=True, blank=True, verbose_name='Data de Recebido')
+    criado_por = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return 'Sinopse n.º {}'.format(self.numero_ano)
+
+    @property
+    def numero_ano(self):
+        return '{:02d}/{}'.format(self.numero or 0, self.ano)
+
+    @property
+    def destino_nome(self):
+        return self.destino_texto if self.tipo == self.TIPO_MANUAL else (self.destino.nome if self.destino else '')
+
+    @property
+    def endereco(self):
+        if self.tipo != self.TIPO_MANUAL:
+            return (self.destino.morada_completa() or '') if self.destino else ''
+        texto = self.morada
+        if self.codigo_postal:
+            texto += ', {}'.format(self.codigo_postal)
+        if self.localidade:
+            texto += ' - {}'.format(self.localidade)
+        return texto
+
+    @staticmethod
+    def numeros_ocupados(ano):
+        """Números já usados no ano: os desta versão e os das sinopses antigas (não se repetem números)."""
+        ocupados = set(Sinopse.objects.filter(ano=ano).values_list('numero', flat=True))
+        for modelo in (GuiasMarchaInternasSinopses, GuiasMarchaExternasSinopses, SinopsesManuais):
+            for numero in modelo.objects.filter(data__year=ano).values_list('numero', flat=True):
+                try:
+                    ocupados.add(int(str(numero or '').split('/', 1)[0].strip()))
+                except ValueError:
+                    pass
+        return ocupados
+
+    @classmethod
+    def proximo_numero(cls, ano=None):
+        ano = ano or timezone.localdate().year
+        return max(cls.numeros_ocupados(ano) or {0}) + 1
+
+    def save(self, *args, **kwargs):
+        """O número escolhido é usado se estiver livre no ano; se já estiver ocupado (outra sinopse gravada entretanto,
+        nesta ou na versão antiga), grava na mesma, sem erro, com o número seguinte livre."""
+        from django.db import IntegrityError
+        if not self.ano:
+            self.ano = (self.data or timezone.localdate()).year
+        for _tentativa in range(6):
+            ocupados = Sinopse.numeros_ocupados(self.ano)
+            if self.pk:
+                ocupados.discard(type(self).objects.filter(pk=self.pk).values_list('numero', flat=True).first())
+            if not self.numero or self.numero in ocupados:
+                self.numero = max(ocupados or {0}) + 1
+            try:
+                with transaction.atomic():
+                    return super().save(*args, **kwargs)
+            except IntegrityError:
+                self.numero = None
+        raise ValidationError('Não foi possível atribuir número. Tente gravar novamente.')
+
+    def guias(self):
+        if self.tipo == self.TIPO_INTERNAS:
+            return self.guias_internas.all()
+        if self.tipo == self.TIPO_EXTERNAS:
+            return self.guias_externas.all()
+        return []
+
+
+auditlog.register(Sinopse)
+
+
+class SinopseItem(models.Model):
+    """Linhas da sinopse manual: quantidade, descrição e observações."""
+
+    class Meta:
+        ordering = ['sinopse', 'ordem', 'pk']
+        verbose_name = 'Sinopse - Item'
+        verbose_name_plural = 'Sinopses - Itens'
+
+    sinopse = models.ForeignKey(Sinopse, on_delete=models.CASCADE, related_name='itens')
+    ordem = models.PositiveSmallIntegerField(default=0)
+    quantidade = models.CharField(max_length=255, blank=True, default='', verbose_name='Quantidade')
+    descricao = models.CharField(max_length=255, verbose_name='Descrição')
+    observacoes = models.CharField(max_length=255, blank=True, default='', verbose_name='Observações')
+
+    def __str__(self):
+        return self.descricao
+
+
+auditlog.register(SinopseItem)

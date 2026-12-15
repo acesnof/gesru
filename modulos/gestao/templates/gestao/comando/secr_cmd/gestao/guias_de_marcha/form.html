@@ -1,0 +1,795 @@
+{% extends 'gestao/comando/layout.html' %}
+{% load static %}
+
+{% block content %}
+    <style>
+        .gm-pagina { --gm-campo: #fff8d6; --gm-linha: #2f4050; }
+        .gm-pagina .gm-barra .form-check { margin: 0; }
+        .gm-controlo .gm-ctl-gesdoc { width: 17rem; }
+        .gm-controlo .gm-ctl-pub { width: 21rem; }
+        .gm-controlo .gm-ctl-pub .gm-data-simples { flex: 0 0 6.6rem; }
+        @media (max-width: 575.98px) { .gm-controlo .gm-ctl-gesdoc, .gm-controlo .gm-ctl-pub { width: 100%; } }
+        .gm-pagina .gm-pedido-origem summary { cursor: pointer; list-style: none; }
+        .gm-pagina .gm-pedido-origem summary::-webkit-details-marker { display: none; }
+        .gm-pagina .gm-pedido-origem[open] summary .ti-chevron-down { transform: rotate(180deg); }
+
+        /* Folha da guia (editável) */
+        .gm-folha-edicao {
+            max-width: 62rem; margin: 0 auto 1.5rem; background: #fff; color: #1d2731; border-radius: .5rem;
+            box-shadow: 0 10px 30px rgba(47, 64, 80, .12); border: 1px solid var(--ins-border-color); padding: 1.75rem 2rem;
+        }
+        [data-bs-theme="dark"] .gm-folha-edicao { background: var(--ins-secondary-bg); color: var(--ins-body-color); }
+        .gm-folha-titulo { display: flex; align-items: center; gap: .5rem; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ins-secondary-color); margin: 0 auto .5rem; max-width: 62rem; }
+        .gm-cab { display: grid; grid-template-columns: 27% 1fr 27%; border: 2px solid var(--gm-linha); margin-bottom: .6rem; }
+        .gm-cab > div { padding: .75rem; }
+        .gm-cab > div + div { border-left: 1px solid var(--gm-linha); }
+        .gm-cab-brasao { text-align: center; font-size: .66rem; font-weight: 700; }
+        .gm-cab-brasao img { height: 44px; display: block; margin: 0 auto .25rem; }
+        .gm-cab-centro { text-align: center; }
+        .gm-cab-centro .gm-titulo { font-size: 1.15rem; font-weight: 700; letter-spacing: .02em; }
+        .gm-num { display: inline-flex; align-items: center; gap: .4rem; margin-top: .5rem; font-weight: 700; }
+        .gm-num input { width: 5.5rem; }
+        .gm-cab-unid > div { display: grid; grid-template-columns: 4.6rem 1fr; align-items: center; gap: .35rem; margin-bottom: .3rem; font-size: .78rem; font-weight: 700; }
+        .gm-corpo { border: 2px solid var(--gm-linha); padding: 1rem 1.1rem; }
+        .gm-linha { display: grid; grid-template-columns: minmax(9rem, max-content) 1fr; align-items: center; gap: .3rem .75rem; margin-bottom: .55rem; }
+        .gm-linha > label, .gm-linha > .gm-rot { font-size: .82rem; white-space: nowrap; margin: 0; }
+        .gm-linha-dupla { grid-template-columns: minmax(9rem, max-content) 1fr max-content 14rem; }
+        .gm-folga { margin-top: 1.1rem; }
+        .gm-doc-input, .gm-pagina .gm-folha-edicao .form-control, .gm-pagina .gm-folha-edicao .form-select {
+            background-color: var(--gm-campo); border: 0; border-bottom: 1px solid var(--gm-linha); border-radius: 0;
+            min-height: 2.1rem; font-size: .85rem; box-shadow: none;
+        }
+        .gm-pagina .gm-folha-edicao .form-control:focus, .gm-pagina .gm-folha-edicao .form-select:focus { background-color: #fff3b0; border-bottom-color: var(--ins-primary); }
+        .gm-pagina .gm-folha-edicao .is-invalid, .gm-pagina .gm-folha-edicao .is-invalid + .select2-container .select2-selection--single {
+            background-color: #fde2e1 !important; border-bottom: 2px solid var(--ins-danger) !important; background-image: none;
+        }
+        .gm-pagina .gm-folha-edicao .gm-erro-campo { color: var(--ins-danger); font-size: .75rem; margin-top: .15rem; }
+        [data-bs-theme="dark"] .gm-pagina { --gm-campo: rgba(255, 241, 133, .08); --gm-linha: #8391a2; }
+        .gm-pagina .gm-folha-edicao .select2-container .select2-selection--single {
+            height: 2.1rem; background-color: var(--gm-campo); border: 0; border-bottom: 1px solid var(--gm-linha); border-radius: 0;
+        }
+        .gm-pagina .gm-folha-edicao .select2-container .select2-selection--single .select2-selection__rendered { line-height: 2.1rem; font-size: .85rem; padding-left: .75rem; padding-right: 3rem; }
+        .gm-pagina .gm-folha-edicao .select2-container .select2-selection--single .select2-selection__arrow { height: 100%; top: 0; }
+        .gm-pagina .select2-container { width: 100% !important; }
+        .gm-destino-linha { display: flex; gap: .5rem; align-items: center; min-width: 0; }
+        .gm-destino-linha > .gm-destino-campo { flex: 1; min-width: 0; }
+        .gm-manual { font-size: .75rem; }
+        .gm-via { display: grid; grid-template-columns: 12rem 1fr; gap: .5rem; }
+        .gm-extenso { font-size: .82rem; color: var(--ins-secondary-color); }
+        /* A data fica na coluna da assinatura, centrada pelo mesmo eixo (como na impressão) */
+        .gm-quartel { display: grid; grid-template-columns: 15rem 1fr; gap: 1.5rem; margin: 1.4rem 0 1rem; font-size: .9rem; }
+        .gm-quartel-centro { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem; }
+        .gm-quartel-centro .gm-extenso { font-size: .72rem; }
+        .gm-quartel input { width: 9rem; }
+        .gm-fundo { display: grid; grid-template-columns: 15rem 1fr; gap: 1.5rem; align-items: end; }
+        .gm-refeicoes { border: 1px solid var(--gm-linha); padding: .5rem .6rem; font-size: .66rem; text-align: center; display: flex; gap: .5rem; align-items: center; opacity: .8; }
+        .gm-refeicoes .gm-qr { flex: 0 0 3.6rem; height: 3.6rem; border: 1px dashed var(--ins-secondary-color); display: grid; place-items: center; font-size: .55rem; color: var(--ins-secondary-color); }
+        .gm-assinatura { text-align: center; position: relative; padding: .75rem; border: 1px dashed transparent; border-radius: .5rem; }
+        .gm-assinatura:hover { border-color: var(--ins-border-color); }
+        .gm-assinatura .gm-ass-ferramentas { display: flex; gap: .4rem; justify-content: center; margin-bottom: .6rem; }
+        .gm-assinatura .gm-ass-ferramentas .form-select { max-width: 24rem; }
+        .gm-ass-linha { border-bottom: 1px solid var(--gm-linha); margin: 1.6rem auto .3rem; }
+        .gm-ass-nome { font-size: .82rem; }
+        /* Botão Copiar fora da folha, do lado esquerdo (como na edição das guias antigas) */
+        .gm-copiar-nomes { position: absolute; top: 0; right: calc(100% + 12px); white-space: nowrap; }
+        @media (max-width: 1399.98px) { .gm-copiar-nomes { position: static; margin-bottom: .75rem; } }
+        .gm-lista-titulo { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 0 0 .5rem; }
+        .gm-lista-titulo h6 { margin: 0; font-size: .82rem; font-weight: 700; }
+        .gm-linha-pessoa { display: grid; grid-template-columns: 2rem 1fr 13rem 2rem; gap: .4rem; align-items: center; margin-bottom: .35rem; }
+        .gm-linha-pessoa .gm-ordem { font-size: .75rem; color: var(--ins-secondary-color); text-align: right; }
+        .gm-linha-indicacao { display: grid; grid-template-columns: 1fr 2rem; gap: .4rem; margin-bottom: .35rem; }
+        /* Campos de duas linhas: mesma letra e largura da linha impressa, para a quebra ficar onde vai ficar na guia */
+        .gm-pagina .gm-folha-edicao textarea.gm-duas-linhas-campo {
+            font: 9.6pt/1.55 "Open Sans", "Segoe UI", Arial, sans-serif; resize: none; overflow: hidden; height: auto; white-space: pre-wrap;
+        }
+        .gm-pagina .gm-folha-edicao .gm-indicacoes-campo { font: 9.6pt "Open Sans", "Segoe UI", Arial, sans-serif; }
+        .gm-aviso-texto { font-size: .72rem; color: var(--ins-warning-text-emphasis, #b7791f); margin-top: .15rem; }
+        .gm-quebra-folha { margin: 1.25rem 0 .75rem; }
+        .gm-linha-indicacao .gm-linha-cheia { font-size: .72rem; color: var(--ins-warning-text-emphasis, #b7791f); margin-top: .15rem; }
+        /* Averbamentos: separados do pessoal e com espaço próprio, mesmo vazios (como na folha impressa) */
+        .gm-averbamentos-titulo { margin-top: 1.75rem; padding-top: .9rem; border-top: 1px dashed var(--ins-border-color, #cfd6de); }
+        .gm-averbamentos-area { min-height: 8rem; }
+        .gm-averbamentos-area > .gm-vazio-lista { display: flex; align-items: center; justify-content: center; min-height: 7rem;
+            border: 1px dashed var(--ins-border-color, #cfd6de); border-radius: .4rem; }
+        .gm-vazio-lista { font-size: .78rem; color: var(--ins-secondary-color); padding: .4rem 0; }
+        .gm-pagina .btn-icon.btn-sm { width: 1.9rem; height: 1.9rem; padding: 0; }
+        @media (max-width: 767.98px) {
+            .gm-folha-edicao { padding: 1rem; }
+            .gm-cab { grid-template-columns: 1fr; }
+            .gm-cab > div + div { border-left: 0; border-top: 1px solid var(--gm-linha); }
+            .gm-linha, .gm-linha-dupla, .gm-fundo, .gm-via, .gm-quartel { grid-template-columns: 1fr; }
+            .gm-quartel-centro { grid-column: 1; }
+            .gm-linha > label, .gm-linha > .gm-rot { white-space: normal; }
+            .gm-linha-pessoa { grid-template-columns: 1.5rem 1fr 2rem; }
+            .gm-linha-pessoa .gm-nota { grid-column: 2 / 3; }
+        }
+    </style>
+
+    <div class="wrapper comando-layout unidade-layout unidade-acoes-coerentes">
+        {% include 'gestao/comando/secr_cmd/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            {% include 'titulo_pagina.html' with titulo_pagina='Guia de Marcha' %}
+            <div class="container-fluid gm-pagina">
+                <form method="post" id="gm-form" novalidate>
+                    {% csrf_token %}
+
+                    <div class="card">
+                        <div class="card-body py-3">
+                            <div class="unidade-barra-pesquisa gm-barra d-flex flex-wrap align-items-center gap-2">
+                                <div class="me-2">
+                                    <h4 class="card-title mb-0">
+                                        {% if guia %}Guia de Marcha n.º {{ guia.numero_ano }}{% elif pedido %}Gerar Guia de Marcha{% else %}Nova Guia de Marcha{% endif %}
+                                    </h4>
+                                    <small class="text-body-secondary">
+                                        {% if pedido %}A partir do pedido n.º {{ pedido.numero_ano }} de {{ pedido.criado_por.pessoa_vinculada.nim_posto_forma_arma_nome|default:pedido.criado_por.username }}{% else %}Sem pedido de origem{% endif %}
+                                    </small>
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                                    <a class="btn btn-light btn-sm" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha' %}?ano={{ ano }}"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>Voltar à lista das Guias de Marcha</a>
+                                    {% if guia %}
+                                        <a class="btn btn-soft-dark btn-sm" target="_blank" rel="noopener" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_imprimir' guia.pk %}"><i class="ti ti-printer me-1" aria-hidden="true"></i>Imprimir</a>
+                                    {% endif %}
+                                    <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Gravar</button>
+                                </div>
+                            </div>
+                        </div>
+                        {# Controlo da Secretaria de Comando (como nas GM antigas; não sai na guia) #}
+                        <div class="card-body border-top py-2 gm-controlo">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <div class="input-group input-group-sm gm-ctl-gesdoc">
+                                    <label class="input-group-text" for="{{ form.nr_gesdoc.id_for_label }}">Entrada GesDoc</label>{{ form.nr_gesdoc }}
+                                </div>
+                                <div class="input-group input-group-sm gm-ctl-pub">
+                                    <label class="input-group-text" for="{{ form.publicacao_marcha.id_for_label }}">Pub. Marcha</label>{{ form.publicacao_marcha }}{{ form.data_publicacao_marcha }}
+                                </div>
+                                <div class="input-group input-group-sm gm-ctl-pub">
+                                    <label class="input-group-text" for="{{ form.publicacao_regresso.id_for_label }}">Pub. Regresso</label>{{ form.publicacao_regresso }}{{ form.data_publicacao_regresso }}
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center gap-3 ms-xxl-auto small">
+                                    <div class="form-check form-switch m-0">
+                                        {{ form.triplicado }}
+                                        <label class="form-check-label" for="gm-triplicado" title="Sai em triplicado, com «PUBLICAR EM O.S.»">Colocação/Transf./Curso &gt; 60 dias</label>
+                                    </div>
+                                    <span class="vr"></span>
+                                    <span class="fw-semibold text-uppercase text-body-secondary">Distribuição</span>
+                                    <div class="form-check m-0">{{ form.distribuicao_seccao_pessoal }}<label class="form-check-label" for="{{ form.distribuicao_seccao_pessoal.id_for_label }}">Secção Pessoal</label></div>
+                                    <div class="form-check m-0">{{ form.distribuicao_financeira }}<label class="form-check-label" for="{{ form.distribuicao_financeira.id_for_label }}">Financeira</label></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if numero_ocupado %}
+                        <div class="alert alert-warning py-2 d-flex align-items-center gap-2"><i class="ti ti-info-circle fs-5"></i>O n.º {{ numero_ocupado }}/{{ guia.ano }} já estava atribuído a outra guia: esta Guia de Marcha ficou com o n.º {{ guia.numero_ano }}.</div>
+                    {% endif %}
+                    {% if gravada %}
+                        <div class="alert alert-success py-2 d-flex align-items-center gap-2"><i class="ti ti-circle-check fs-5"></i>Guia de Marcha gravada. Quem pediu e quem consta da guia já foi avisado na Área Individual.</div>
+                    {% endif %}
+                    {% if form.errors %}
+                        <div class="alert alert-danger py-2">
+                            <strong>Não foi possível gravar. Reveja os campos assinalados a vermelho na guia:</strong>
+                            <ul class="mb-0 mt-1 ps-3">
+                                {% for erro in form.non_field_errors %}<li>{{ erro }}</li>{% endfor %}
+                                {% for campo in form %}{% for erro in campo.errors %}<li><a href="#{{ campo.id_for_label }}" class="alert-link gm-ir-campo" data-campo="{{ campo.id_for_label }}">{{ campo.label }}</a> — {{ erro }}</li>{% endfor %}{% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+
+                    {% if pedido %}
+                        <details class="card gm-pedido-origem" {% if not guia %}open{% endif %}>
+                            <summary class="card-body py-2 d-flex align-items-center gap-2">
+                                <i class="ti ti-file-pencil text-primary" aria-hidden="true"></i>
+                                <strong>Pedido n.º {{ pedido.numero_ano }}</strong>
+                                <span class="text-body-secondary small">feito em {{ pedido.criado_em|date:'d/m/Y H:i' }}</span>
+                                <i class="ti ti-chevron-down ms-auto" aria-hidden="true"></i>
+                            </summary>
+                            <div class="card-body pt-0">{% include 'gestao/guias_de_marcha/_pedido_detalhe.html' %}</div>
+                        </details>
+                    {% endif %}
+
+                    {# ======================= FRENTE ======================= #}
+                    <div class="gm-folha-titulo"><i class="ti ti-file-text"></i><span id="gm-titulo-frente">Pág. 1/2</span></div>
+                    <div class="gm-folha-edicao">
+                        <div class="gm-cab">
+                            <div class="gm-cab-brasao"><img src="{% static 'img/icones/sr_c.png' %}" alt="">MINISTÉRIO DA DEFESA NACIONAL<br>EXÉRCITO PORTUGUÊS</div>
+                            <div class="gm-cab-centro">
+                                <div class="gm-titulo">GUIA DE MARCHA</div>
+                                <div class="gm-num">N.º {{ form.numero }} / {{ ano }}</div>
+                                {% if not guia %}<div class="small text-body-secondary mt-1">Número seguinte proposto; pode ser alterado.</div>{% endif %}
+                                <div class="d-flex align-items-center gap-2 mt-2 small fw-semibold justify-content-center">Autorização n.º: <span style="width:11rem">{{ form.numero_autorizacao }}</span></div>
+                            </div>
+                            <div class="gm-cab-unid">
+                                <div><span>CMD</span>{{ form.unidade_superior }}</div>
+                                <div><span>U/E/O</span>{{ form.unidade }}</div>
+                                <div><span>SubU/E/O</span>{{ form.subunidade }}</div>
+                            </div>
+                        </div>
+
+                        <div class="gm-corpo">
+                            <div class="gm-linha"><label for="{{ form.em_virtude_de.id_for_label }}">Em virtude de (a)</label><div>{{ form.em_virtude_de }}</div></div>
+                            <div class="gm-linha gm-linha-dupla">
+                                <label for="{{ form.marcha_deste.id_for_label }}">Marcha deste (b)</label>{{ form.marcha_deste }}
+                                <label for="{{ form.em.id_for_label }}" class="ms-lg-2">em (c)</label>{{ form.em }}
+                            </div>
+                            <div class="gm-linha">
+                                <label for="gm-destino">para (b)</label>
+                                <div>
+                                    <div class="gm-destino-linha">
+                                        <div class="gm-destino-campo">{{ form.destino }}</div>
+                                        <button type="button" class="btn btn-success btn-sm text-nowrap" id="gm-destino-novo"
+                                                data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_destino_adicionar' %}"
+                                                data-nome="{{ pedido.destino_texto|default:'' }}">
+                                            <i class="ti ti-plus me-1" aria-hidden="true"></i>Destino
+                                        </button>
+                                    </div>
+                                    {% if pedido.destino_texto %}
+                                        <div class="gm-manual mt-1"><span class="badge badge-soft-warning"><i class="ti ti-pencil me-1"></i>Destino escrito no pedido:</span> <strong>{{ pedido.destino_texto }}</strong> <span class="text-body-secondary">— escolha-o na lista ou crie-o com «+ Destino».</span></div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="gm-linha"><label for="{{ form.a_fim_de.id_for_label }}">A fim de (d)</label><div>{{ form.a_fim_de }}</div></div>
+                            <div class="gm-linha"><label for="gm-titular">o/a (e)</label><div>{{ form.titular }}</div></div>
+                            <div class="gm-linha">
+                                <label for="gm-via">pela seguinte via (f)</label>
+                                <div class="gm-via">{{ form.via }}{{ form.via_complemento }}</div>
+                            </div>
+
+                            <div class="gm-linha gm-folga"><label for="{{ form.data_hora_inicio.id_for_label }}">DATA-HORA DO INÍCIO DA MARCHA:</label>
+                                <div class="d-flex align-items-center gap-2">{{ form.data_hora_inicio }}<span class="gm-extenso text-nowrap" data-dtg-de="{{ form.data_hora_inicio.id_for_label }}"></span></div></div>
+                            <div class="gm-linha"><label for="{{ form.data_hora_fim.id_for_label }}">DATA-HORA PREVISÍVEL DE FIM DA MARCHA:</label>
+                                <div class="d-flex align-items-center gap-2">{{ form.data_hora_fim }}<span class="gm-extenso text-nowrap" data-dtg-de="{{ form.data_hora_fim.id_for_label }}"></span></div></div>
+                            <div class="gm-linha"><label for="{{ form.situacao_administrativa.id_for_label }}">SITUAÇÃO ADMINISTRATIVA:</label>{{ form.situacao_administrativa }}</div>
+                            <div class="gm-linha gm-folga"><label for="{{ form.estado_pagamento.id_for_label }}">- Estado de pagamento</label>{{ form.estado_pagamento }}</div>
+                            <div class="gm-linha"><label for="{{ form.guia_transferencia_vencimentos.id_for_label }}">- Guia de Transferência de Vencimentos (g)</label>{{ form.guia_transferencia_vencimentos }}</div>
+                            <div class="gm-linha gm-folga"><label for="{{ form.entidade_suporta_custos.id_for_label }}">ENTIDADE QUE SUPORTA OS CUSTOS (h):</label>
+                                <div class="d-flex align-items-center gap-2"><div class="flex-grow-1" style="min-width:0">{{ form.entidade_suporta_custos }}</div>
+                                    <button type="button" class="btn btn-success btn-icon btn-sm js-gm-opcoes" title="Gerir as opções desta lista" data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_opcoes' 'entidade' %}"><i class="ti ti-edit"></i></button></div></div>
+                            <div class="gm-linha"><label for="{{ form.atividade_pa.id_for_label }}">ATIVIDADE DO PA (i):</label>
+                                <div class="d-flex align-items-center gap-2"><div class="flex-grow-1" style="min-width:0">{{ form.atividade_pa }}</div>
+                                    <button type="button" class="btn btn-success btn-icon btn-sm js-gm-opcoes" title="Gerir as opções desta lista" data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_opcoes' 'atividade' %}"><i class="ti ti-edit"></i></button></div></div>
+
+                            <div class="gm-folga">
+                                <div class="gm-lista-titulo">
+                                    <h6>OUTRAS INDICAÇÕES: <span class="text-body-secondary fw-normal small">(<span data-contador="indicacoes">0</span>/{{ maximos.indicacoes }})</span></h6>
+                                    <button type="button" class="btn btn-soft-primary btn-sm" data-adicionar="indicacoes"><i class="ti ti-plus me-1"></i>Linha</button>
+                                </div>
+                                <div id="gm-lista-indicacoes"></div>
+                            </div>
+
+                            <div class="gm-quartel">
+                                <div class="gm-quartel-centro">
+                                    <span>Quartel no <span data-espelho="{{ form.em.id_for_label }}">{{ form.em.value }}</span>,</span>
+                                    {{ form.data }}
+                                    <span class="gm-extenso" id="gm-data-extenso"></span>
+                                </div>
+                            </div>
+
+                            <div class="gm-fundo">
+                                <div class="gm-refeicoes">
+                                    <div><b>Horário das refeições</b><br>U/E/O<br>1ª Refeição das 07h30 às 08h00<br>2ª Refeição das 12h35 às 13h30<br>3ª Refeição das 19h00 às 20h00</div>
+                                    <div class="gm-qr">QR</div>
+                                </div>
+                                <div class="gm-assinatura">
+                                    <div class="gm-ass-ferramentas">
+                                        {{ form.assinante }}
+                                        <button type="button" class="btn btn-success btn-icon btn-sm" id="gm-assinantes-gerir" title="Gerir quem assina"
+                                                data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_assinantes' %}"><i class="ti ti-edit"></i></button>
+                                    </div>
+                                    {% if guia and not form.assinante.value %}
+                                        <div data-assinatura-gravada>
+                                            {% if guia.assinatura_delegacao %}<div>{{ guia.assinatura_delegacao }}</div>{% endif %}
+                                            <div>{{ guia.assinatura_funcao }}</div>
+                                            <div class="gm-ass-linha" style="width:80%"></div><div class="gm-ass-linha" style="width:50%"></div>
+                                            <div class="gm-ass-nome">{{ guia.assinatura_nome }}</div><div class="gm-ass-nome">{{ guia.assinatura_posto }}</div>
+                                        </div>
+                                    {% endif %}
+                                    <div id="gm-assinatura-previa"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {# ======================= PESSOAL ADICIONAL (uma folha por cada 22 pessoas, como na impressão) ======================= #}
+                    <div id="gm-verso">
+                    <div class="gm-folha-titulo" data-folha-titulo="1"><i class="ti ti-file-text"></i><span>Pág. 2/2</span></div>
+                    <div class="gm-folha-edicao position-relative" data-folha="1">
+                        <button type="button" class="btn btn-light btn-sm gm-copiar-nomes" id="gm-copiar-adicionais" disabled
+                                title="Copiar o pessoal adicional (uma linha por militar)"><i class="ti ti-copy me-1" aria-hidden="true"></i>Copiar</button>
+                        <div class="gm-corpo">
+                            <div class="gm-lista-titulo">
+                                <h6>Pessoal adicional: <span class="text-body-secondary fw-normal small">(<span data-contador="adicional">0</span> · <span data-folhas-adicional>1 folha</span> de 22 linhas)</span></h6>
+                                <button type="button" class="btn btn-soft-primary btn-sm" data-adicionar="adicional"><i class="ti ti-user-plus me-1"></i>Pessoa</button>
+                            </div>
+                            <div class="gm-linhas-folha" id="gm-lista-adicional"></div>
+
+                            <div class="gm-lista-titulo gm-averbamentos-titulo">
+                                <h6>Averbamentos: <span class="text-body-secondary fw-normal small">(<span data-contador="averbamento">0</span>/{{ maximos.averbamento }})</span></h6>
+                                <button type="button" class="btn btn-soft-primary btn-sm" data-adicionar="averbamento"><i class="ti ti-user-plus me-1"></i>Pessoa</button>
+                            </div>
+                            <div id="gm-lista-averbamento" class="gm-averbamentos-area"></div>
+                            <div class="small text-body-secondary mt-2">A identificação é NIM, posto, nome completo e / subunidade; a nota (opcional) fica a seguir, por exemplo «(conduz VM)».</div>
+                        </div>
+                    </div>
+                    </div>
+                    <template id="gm-modelo-folha">
+                        <div class="gm-folha-titulo gm-quebra-folha"><i class="ti ti-file-text"></i><span></span></div>
+                        <div class="gm-folha-edicao">
+                            <div class="gm-corpo">
+                                <div class="gm-lista-titulo"><h6>Pessoal adicional (continuação):</h6>
+                                    <button type="button" class="btn btn-soft-primary btn-sm" data-adicionar="adicional"><i class="ti ti-user-plus me-1"></i>Pessoa</button></div>
+                                <div class="gm-linhas-folha"></div>
+                                <div class="gm-lista-titulo gm-averbamentos-titulo"><h6>Averbamentos:</h6>
+                                    <button type="button" class="btn btn-soft-primary btn-sm" data-adicionar="averbamento" title="Os averbamentos ficam na primeira folha do pessoal"><i class="ti ti-user-plus me-1"></i>Pessoa</button></div>
+                                <div class="gm-averbamentos-area"><p class="gm-vazio-lista mb-0">Os averbamentos ficam na primeira folha do pessoal (Pág. 2).</p></div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <div class="d-flex justify-content-end gap-2 mb-4" style="max-width:62rem;margin:0 auto">
+                        <a class="btn btn-light btn-sm" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha' %}?ano={{ ano }}"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>Voltar à lista das Guias de Marcha</a>
+                        <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1"></i>Gravar</button>
+                    </div>
+                </form>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="gm-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content"></div></div>
+    </div>
+
+    {{ pessoas|json_script:'gm-pessoas' }}
+    {{ adicionais|json_script:'gm-adicionais' }}
+    {{ averbamentos|json_script:'gm-averbamentos' }}
+    {{ indicacoes|json_script:'gm-indicacoes' }}
+    {{ maximos|json_script:'gm-maximos' }}
+    {{ assinantes|json_script:'gm-assinantes' }}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const $ = window.jQuery;
+            const ler = id => JSON.parse(document.getElementById(id).textContent);
+            const pessoas = ler('gm-pessoas');
+            const maximos = ler('gm-maximos');
+            let assinantes = ler('gm-assinantes');
+            const modal = document.getElementById('gm-modal');
+            const conteudoModal = modal.querySelector('.modal-content');
+            const instanciaModal = bootstrap.Modal.getOrCreateInstance(modal);
+            const csrf = document.querySelector('#gm-form [name=csrfmiddlewaretoken]').value;
+            const temSelect2 = $ && $.fn.select2;
+
+            // ---------- Erros: ir ao campo ----------
+            const irCampo = id => {
+                const campo = document.getElementById(id);
+                if (!campo) return;
+                const alvo = campo.nextElementSibling?.classList.contains('select2-container') ? campo.nextElementSibling : campo;
+                alvo.scrollIntoView({behavior: 'smooth', block: 'center'});
+                setTimeout(() => (temSelect2 && campo.classList.contains('select2-hidden-accessible')) ? $(campo).select2('open') : campo.focus(), 350);
+            };
+            document.querySelectorAll('.gm-ir-campo').forEach(l => l.addEventListener('click', e => { e.preventDefault(); irCampo(l.dataset.campo); }));
+
+            // ---------- Destino, titular, via, entidade, atividade ----------
+            if (temSelect2) {
+                $('#gm-destino').select2({width: '100%', placeholder: 'Escolha o destino...'});
+                $('#gm-titular').select2({width: '100%', placeholder: 'Escolha a pessoa...'});
+            }
+            // SubU/E/O: preenchida com a subunidade da pessoa escolhida em «o/a (e)» (ex.: «CCS/BTm»)
+            const campoSubunidade = document.getElementById('{{ form.subunidade.id_for_label }}');
+            const subunidadeDe = id => {
+                const p = pessoas.find(x => String(x.id) === String(id));
+                const partes = p ? p.text.split(' / ') : [];
+                return partes.length > 1 ? partes[partes.length - 1].trim() : '';
+            };
+            const aoMudarTitular = () => {
+                const sub = subunidadeDe(document.getElementById('gm-titular').value);
+                if (sub && campoSubunidade) campoSubunidade.value = sub;
+            };
+            if (temSelect2) $('#gm-titular').on('change', aoMudarTitular);
+            else document.getElementById('gm-titular').addEventListener('change', aoMudarTitular);
+            if (campoSubunidade) {
+                // vazia, ou com a abreviatura cortada que se gravava antes («CCS» em vez de «CCS/BTm»): põe a completa
+                const completa = subunidadeDe(document.getElementById('gm-titular').value);
+                if (!campoSubunidade.value || (completa && completa.split('/')[0] === campoSubunidade.value)) aoMudarTitular();
+            }
+            if (temSelect2) {
+                $('.gm-select2-livre').select2({width: '100%', tags: true, allowClear: true, placeholder: 'Escolha da lista ou escreva'});
+            }
+
+            // ---------- Datas ----------
+            const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEC'];
+            const MESES_EXT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+            const dois = n => String(n).padStart(2, '0');
+            const lerData = texto => {
+                const m = (texto || '').match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?$/);
+                return m ? {d: +m[1], m: +m[2], a: +m[3], h: m[4], min: m[5]} : null;
+            };
+            const atualizarDtg = campo => {
+                const alvo = document.querySelector(`[data-dtg-de="${campo.id}"]`);
+                const d = lerData(campo.value);
+                if (alvo) alvo.textContent = d && d.h ? `${dois(d.d)}${d.h}${d.min}${MESES[d.m - 1]}${String(d.a).slice(2)}` : '';
+            };
+            const atualizarExtenso = () => {
+                const d = lerData(document.getElementById('gm-data').value);
+                document.getElementById('gm-data-extenso').textContent = d ? `${dois(d.d)} de ${MESES_EXT[d.m - 1]} de ${d.a}` : '';
+            };
+            if (window.flatpickr) {
+                flatpickr('.gm-data-hora', {dateFormat: 'd/m/Y H:i', enableTime: true, time_24hr: true, allowInput: true, minuteIncrement: 15,
+                    onChange: (_d, _t, inst) => atualizarDtg(inst.input)});
+                flatpickr('#gm-data', {dateFormat: 'd/m/Y', allowInput: true, onChange: atualizarExtenso});
+                flatpickr('.gm-data-simples', {dateFormat: 'd/m/Y', allowInput: true});
+            }
+            document.querySelectorAll('.gm-data-hora').forEach(c => { atualizarDtg(c); c.addEventListener('input', () => atualizarDtg(c)); });
+            document.getElementById('gm-data').addEventListener('input', atualizarExtenso);
+            atualizarExtenso();
+            document.querySelectorAll('[data-espelho]').forEach(alvo => {
+                const origem = document.getElementById(alvo.dataset.espelho);
+                origem?.addEventListener('input', () => alvo.textContent = origem.value);
+            });
+
+            // ---------- Listas: pessoal adicional, averbamentos e outras indicações ----------
+            // Pessoal adicional: as linhas distribuem-se por folhas de 22, como na impressão
+            const POR_FOLHA = 22;
+            const verso = document.getElementById('gm-verso');
+            const modeloFolha = document.getElementById('gm-modelo-folha');
+            function linhasAdicionais() { return [...verso.querySelectorAll('.gm-linha-pessoa[data-tipo="adicional"]')]; }
+            function distribuirFolhas() {
+                const linhas = linhasAdicionais();
+                const precisas = Math.max(1, Math.ceil(linhas.length / POR_FOLHA));
+                let folhas = [...verso.querySelectorAll('.gm-folha-edicao')];
+                while (folhas.length < precisas) {
+                    verso.append(modeloFolha.content.cloneNode(true));
+                    folhas = [...verso.querySelectorAll('.gm-folha-edicao')];
+                }
+                linhas.forEach((linha, i) => folhas[Math.floor(i / POR_FOLHA)].querySelector('.gm-linhas-folha').append(linha));
+                folhas.slice(precisas).forEach(folha => { folha.previousElementSibling.remove(); folha.remove(); });
+                const total = precisas + 1;
+                document.getElementById('gm-titulo-frente').textContent = 'Pág. 1/' + total;
+                [...verso.querySelectorAll('.gm-folha-titulo span')].forEach((s, i) => s.textContent = 'Pág. ' + (i + 2) + '/' + total);
+                return linhas;
+            }
+
+            function atualizarLista(tipo) {
+                const lista = document.getElementById('gm-lista-' + tipo);
+                const linhas = tipo === 'adicional' ? distribuirFolhas() : [...lista.querySelectorAll(':scope > div')];
+                linhas.forEach((linha, i) => { const o = linha.querySelector('.gm-ordem'); if (o) o.textContent = (i + 1) + '.'; });
+                document.querySelector(`[data-contador="${tipo}"]`).textContent = linhas.length;
+                if (tipo === 'adicional') {
+                    const folhas = Math.max(1, Math.ceil(linhas.length / 22));
+                    document.querySelector('[data-folhas-adicional]').textContent = folhas + (folhas === 1 ? ' folha' : ' folhas');
+                }
+                document.querySelectorAll(`[data-adicionar="${tipo}"]`).forEach(b => b.disabled = linhas.length >= maximos[tipo]);
+                let vazio = lista.querySelector('.gm-vazio-lista');
+                if (!linhas.length && !vazio) {
+                    lista.insertAdjacentHTML('beforeend', '<p class="gm-vazio-lista mb-0">Sem linhas.</p>');
+                } else if (linhas.length && vazio) vazio.remove();
+            }
+
+            function botaoRetirar() {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'btn btn-danger btn-icon btn-sm';
+                b.title = 'Retirar';
+                b.innerHTML = '<i class="ti ti-x" aria-hidden="true"></i>';
+                return b;
+            }
+
+            function adicionarPessoa(tipo, dados = {}) {
+                let lista = document.getElementById('gm-lista-' + tipo);
+                const existentes = tipo === 'adicional' ? linhasAdicionais().length : lista.querySelectorAll(':scope > div').length;
+                if (existentes >= maximos[tipo]) return;
+                if (tipo === 'adicional') lista = [...verso.querySelectorAll('.gm-linhas-folha')].pop();
+                const linha = document.createElement('div');
+                linha.className = 'gm-linha-pessoa';
+                linha.dataset.tipo = tipo;
+                const ordem = document.createElement('span');
+                ordem.className = 'gm-ordem';
+                const select = document.createElement('select');
+                select.name = tipo + '_pessoa';
+                select.className = 'form-select';
+                select.append(new Option('', ''));
+                const nota = document.createElement('input');
+                nota.type = 'text';
+                nota.name = tipo + '_nota';
+                nota.maxLength = 150;
+                nota.className = 'form-control gm-nota';
+                nota.placeholder = 'Nota (opcional)';
+                nota.value = dados.nota || '';
+                const retirar = botaoRetirar();
+                retirar.addEventListener('click', () => { if (temSelect2) $(select).select2('destroy'); linha.remove(); atualizarLista(tipo); });
+                linha.append(ordem, select, nota, retirar);
+                lista.append(linha);
+                if (temSelect2) {
+                    $(select).select2({width: '100%', data: pessoas, placeholder: 'Pesquisar por NIM, posto ou nome...', allowClear: true});
+                    if (dados.pessoa) $(select).val(String(dados.pessoa)).trigger('change');
+                } else {
+                    pessoas.forEach(p => select.append(new Option(p.text, p.id, false, String(p.id) === String(dados.pessoa))));
+                }
+                atualizarLista(tipo);
+                return select;
+            }
+
+            // Medição com a letra da impressão (9,6 pt) e a largura útil da linha impressa
+            const reguaTexto = document.createElement('canvas').getContext('2d');
+            reguaTexto.font = '9.6pt "Open Sans", "Segoe UI", Arial, sans-serif';
+            const MM = 96 / 25.4;
+            const LARGURA_LINHA = 183 * MM * 0.97;  // folga: a letra no ecrã pode ser ligeiramente mais larga do que a medida
+            const larguraTexto = t => reguaTexto.measureText(t).width;
+            const RETICENCIAS = ' (...)';
+
+            // Parte o texto em linhas (por palavras) com as larguras dadas; devolve {linhas, resto}
+            function partir(texto, larguras) {
+                const palavras = texto.split(/\s+/).filter(Boolean);
+                const linhas = [];
+                let atual = '';
+                let i = 0;
+                for (; i < palavras.length; i++) {
+                    const largura = larguras[Math.min(linhas.length, larguras.length - 1)];
+                    const tentativa = atual ? atual + ' ' + palavras[i] : palavras[i];
+                    if (larguraTexto(tentativa) <= largura) { atual = tentativa; continue; }
+                    if (!atual) {  // palavra maior do que a linha: corta-a e o resto segue como palavra seguinte
+                        let p = palavras[i];
+                        while (p.length > 1 && larguraTexto(p) > largura) p = p.slice(0, -1);
+                        palavras.splice(i, 1, p, palavras[i].slice(p.length));
+                        atual = p;
+                        continue;
+                    }
+                    linhas.push(atual);
+                    atual = '';
+                    if (linhas.length === larguras.length) break;
+                    i--;  // volta a tentar a palavra na linha seguinte
+                }
+                if (atual && linhas.length < larguras.length) linhas.push(atual);
+                return {linhas, resto: palavras.slice(i).join(' ')};
+            }
+            // Corta o texto para caber na largura com « (...)» no fim
+            function comReticencias(texto, largura) {
+                let t = texto.trimEnd();
+                while (t && larguraTexto(t + RETICENCIAS) > largura) t = t.slice(0, -1);
+                return t.trimEnd() + RETICENCIAS;
+            }
+
+            // «Em virtude de (a)» e «A fim de (d)»: duas linhas, partidas onde a guia as parte; se não couber, « (...)»
+            function ajustarDuasLinhas(campo, colado) {
+                const rotulo = larguraTexto(campo.dataset.rotulo) + 4.4 * MM;
+                const larguras = [LARGURA_LINHA - rotulo, LARGURA_LINHA];
+                const corrido = campo.value.replace(/\s*\n\s*/g, ' ');
+                let {linhas, resto} = partir(corrido, larguras);
+                if (resto) {
+                    if (colado) linhas[1] = comReticencias(linhas[1] + ' ' + resto, larguras[1]);
+                    const aviso = campo.parentElement.querySelector('.gm-aviso-texto');
+                    if (aviso) aviso.hidden = false;
+                } else {
+                    const aviso = campo.parentElement.querySelector('.gm-aviso-texto');
+                    if (aviso) aviso.hidden = true;
+                }
+                // mantém o espaço acabado de escrever no fim (senão não se conseguia escrever a palavra seguinte)
+                const novo = linhas.join('\n') + (!resto && /\s$/.test(corrido) && linhas.length ? ' ' : '');
+                if (novo !== campo.value) {
+                    const pos = Math.min(campo.selectionStart ?? novo.length, novo.length);
+                    campo.value = novo;
+                    campo.setSelectionRange(pos, pos);
+                }
+            }
+            document.querySelectorAll('.gm-duas-linhas-campo').forEach(campo => {
+                const aviso = document.createElement('div');
+                aviso.className = 'gm-aviso-texto';
+                aviso.hidden = true;
+                aviso.textContent = 'Chegou ao fim das duas linhas da guia: o que passar não cabe (fica « (...)» no fim).';
+                campo.after(aviso);
+                campo.addEventListener('input', e => ajustarDuasLinhas(campo, e.inputType === 'insertFromPaste'));
+                campo.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+                ajustarDuasLinhas(campo, true);
+            });
+
+            // Outras indicações: quando a linha enche, o texto passa para a seguinte (criada se preciso), até 5; na 5.ª, « (...)»
+            function camposIndicacoes() { return [...document.querySelectorAll('#gm-lista-indicacoes input[name="indicacoes"]')]; }
+            function limitarLinha(campo, mover = true) {
+                const {linhas, resto} = partir(campo.value, [LARGURA_LINHA]);
+                if (!resto) return;
+                const noFim = mover && document.activeElement === campo && campo.selectionStart >= campo.value.length;
+                campo.value = linhas[0] || '';
+                const campos = camposIndicacoes();
+                let seguinte = campos[campos.indexOf(campo) + 1] || adicionarIndicacao();
+                if (!seguinte) {  // já tem as 5 linhas
+                    campo.value = comReticencias(campo.value + ' ' + resto, LARGURA_LINHA);
+                    return;
+                }
+                seguinte.value = (resto + ' ' + seguinte.value).trim();
+                limitarLinha(seguinte, mover);
+                if (noFim) { seguinte.focus(); const p = Math.min(resto.length, seguinte.value.length); seguinte.setSelectionRange(p, p); }
+            }
+
+            function adicionarIndicacao(texto = '') {
+                const lista = document.getElementById('gm-lista-indicacoes');
+                if (lista.querySelectorAll(':scope > div').length >= maximos.indicacoes) return;
+                const linha = document.createElement('div');
+                linha.className = 'gm-linha-indicacao';
+                const campo = document.createElement('input');
+                campo.type = 'text';
+                campo.name = 'indicacoes';
+                campo.maxLength = 255;
+                campo.className = 'form-control gm-indicacoes-campo';
+                campo.value = texto;
+                campo.addEventListener('input', () => limitarLinha(campo));
+                campo.addEventListener('keydown', e => {
+                    // Enter numa linha passa para a seguinte (cria-a se ainda houver lugar)
+                    if (e.key !== 'Enter') return;
+                    e.preventDefault();
+                    const seguinte = linha.nextElementSibling?.querySelector('input') || adicionarIndicacao();
+                    seguinte?.focus();
+                });
+                const retirar = botaoRetirar();
+                retirar.addEventListener('click', () => { linha.remove(); atualizarLista('indicacoes'); });
+                const coluna = document.createElement('div');
+                coluna.append(campo);
+                linha.append(coluna, retirar);
+                lista.append(linha);
+                atualizarLista('indicacoes');
+                return campo;
+            }
+
+            ler('gm-adicionais').forEach(d => adicionarPessoa('adicional', d));
+            ler('gm-averbamentos').forEach(d => adicionarPessoa('averbamento', d));
+            ler('gm-indicacoes').forEach(t => adicionarIndicacao(t));
+            camposIndicacoes().forEach(c => limitarLinha(c, false));
+            ['adicional', 'averbamento', 'indicacoes'].forEach(atualizarLista);
+            document.addEventListener('click', evento => {
+                const botao = evento.target.closest('[data-adicionar]');
+                if (!botao || botao.disabled) return;
+                const tipo = botao.dataset.adicionar;
+                const campo = tipo === 'indicacoes' ? adicionarIndicacao() : adicionarPessoa(tipo);
+                if (campo && tipo !== 'indicacoes') campo.closest('.gm-linha-pessoa')?.scrollIntoView({block: 'center'});
+                if (campo && tipo !== 'indicacoes' && temSelect2) $(campo).select2('open');
+                else campo?.focus();
+            });
+
+            const primeiroErro = document.querySelector('.gm-ir-campo');
+            if (primeiroErro) setTimeout(() => irCampo(primeiroErro.dataset.campo), 200);
+
+            // ---------- Modais (novo destino / quem assina) ----------
+            async function abrirModal(url) {
+                const resposta = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                if (!resposta.ok) throw new Error();
+                const dados = await resposta.json();
+                conteudoModal.innerHTML = dados.html;
+                instanciaModal.show();
+                return dados;
+            }
+
+            const botaoDestino = document.getElementById('gm-destino-novo');
+            botaoDestino.addEventListener('click', () => {
+                const url = new URL(botaoDestino.dataset.url, location.href);
+                if (botaoDestino.dataset.nome) url.searchParams.set('nome', botaoDestino.dataset.nome);
+                abrirModal(url).catch(() => alert('Não foi possível abrir o formulário do destino.'));
+            });
+
+            // Assinatura: pré-visualização do assinante escolhido
+            const campoAssinante = document.getElementById('gm-assinante');
+            const previa = document.getElementById('gm-assinatura-previa');
+            const texto = v => { const s = document.createElement('div'); s.textContent = v; return s; };
+            function desenharAssinatura() {
+                const escolhido = assinantes.find(a => String(a.id) === campoAssinante.value);
+                document.querySelector('[data-assinatura-gravada]')?.toggleAttribute('hidden', !!escolhido);
+                previa.innerHTML = '';
+                if (!escolhido) return;
+                if (escolhido.delegacao) previa.append(texto(escolhido.delegacao));
+                previa.append(texto(escolhido.funcao));
+                previa.insertAdjacentHTML('beforeend', '<div class="gm-ass-linha" style="width:80%"></div><div class="gm-ass-linha" style="width:50%"></div>');
+                const nome = texto(escolhido.nome); nome.className = 'gm-ass-nome';
+                const posto = texto(escolhido.posto); posto.className = 'gm-ass-nome';
+                previa.append(nome, posto);
+            }
+            let primeiraVez = true;
+            function atualizarOpcoesAssinantes() {
+                const atual = campoAssinante.value;
+                const ativo = assinantes.find(a => a.ativo);
+                campoAssinante.innerHTML = '';
+                campoAssinante.append(new Option('— Manter a assinatura gravada / sem assinante —', ''));
+                assinantes.forEach(a => campoAssinante.append(new Option(a.text + (a.ativo ? '  (em uso)' : ''), a.id)));
+                const manter = assinantes.some(a => String(a.id) === atual);
+                // Na abertura respeita o que vem do servidor (numa guia gravada, a assinatura dela); depois, o assinante em uso
+                campoAssinante.value = manter || (primeiraVez && atual === '') ? atual : (ativo ? ativo.id : '');
+                primeiraVez = false;
+                desenharAssinatura();
+            }
+            campoAssinante.addEventListener('change', desenharAssinatura);
+            atualizarOpcoesAssinantes();
+
+            document.getElementById('gm-assinantes-gerir').addEventListener('click', function () {
+                abrirModal(this.dataset.url).then(d => { assinantes = d.assinantes; }).catch(() => alert('Não foi possível abrir a gestão de quem assina.'));
+            });
+
+            // Listas editáveis (Entidade (h) e Atividade do PA (i)): abrir o modal e atualizar a lista sem perder o escolhido
+            document.querySelectorAll('.js-gm-opcoes').forEach(b => b.addEventListener('click', () =>
+                abrirModal(b.dataset.url).catch(() => alert('Não foi possível abrir as opções.'))));
+            function atualizarListaOpcoes(campo, valores) {
+                const select = document.querySelector(`select[name="${campo}"]`);
+                if (!select) return;
+                const atual = select.value;
+                select.innerHTML = '';
+                select.append(new Option('', ''));
+                valores.forEach(v => select.append(new Option(v, v)));
+                if (atual && !valores.includes(atual)) select.append(new Option(atual, atual));
+                select.value = atual;
+                if (temSelect2) $(select).trigger('change.select2');
+            }
+
+            // ---------- Copiar o pessoal adicional para a área de transferência ----------
+            // Uma linha por militar, como nas guias antigas: «- NIM - Posto NOME / Subunidade» (+ nota, se houver)
+            const botaoCopiar = document.getElementById('gm-copiar-adicionais');
+            function nomesAdicionais() {
+                return linhasAdicionais().map(linha => {
+                    const select = linha.querySelector('select');
+                    const p = pessoas.find(x => String(x.id) === String(select.value));
+                    if (!p) return null;
+                    const espaco = p.text.indexOf(' ');
+                    const texto = espaco > 0 ? '- ' + p.text.slice(0, espaco) + ' - ' + p.text.slice(espaco + 1) : '- ' + p.text;
+                    const nota = linha.querySelector('.gm-nota')?.value.trim();
+                    return nota ? texto + ' ' + nota : texto;
+                }).filter(Boolean);
+            }
+            function atualizarBotaoCopiar() { botaoCopiar.disabled = nomesAdicionais().length === 0; }
+            async function copiarTexto(texto) {
+                if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(texto);
+                const area = document.createElement('textarea');
+                area.value = texto; area.style.position = 'fixed'; area.style.opacity = '0';
+                document.body.append(area); area.select();
+                try { if (!document.execCommand('copy')) throw new Error(); } finally { area.remove(); }
+            }
+            botaoCopiar.addEventListener('click', async () => {
+                const nomes = nomesAdicionais();
+                if (!nomes.length) return;
+                const original = botaoCopiar.innerHTML;
+                try {
+                    await copiarTexto(nomes.join(String.fromCharCode(10)));
+                    botaoCopiar.innerHTML = '<i class="ti ti-check me-1"></i>Copiado';
+                } catch (e) {
+                    botaoCopiar.innerHTML = '<i class="ti ti-x me-1"></i>Erro';
+                }
+                setTimeout(() => botaoCopiar.innerHTML = original, 1500);
+            });
+            verso.addEventListener('change', () => setTimeout(atualizarBotaoCopiar));
+            verso.addEventListener('click', () => setTimeout(atualizarBotaoCopiar));
+            if (temSelect2) $(verso).on('change select2:select select2:clear', 'select', () => setTimeout(atualizarBotaoCopiar));
+            atualizarBotaoCopiar();
+
+            // Formulários dentro do modal
+            modal.addEventListener('submit', async evento => {
+                const form = evento.target;
+                evento.preventDefault();
+                const dados = new FormData(form);
+                if (evento.submitter?.name) dados.append(evento.submitter.name, evento.submitter.value);
+                if (!dados.has('csrfmiddlewaretoken')) dados.append('csrfmiddlewaretoken', csrf);
+                try {
+                    const resposta = await fetch(form.action, {method: 'POST', body: dados, headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                    if (!resposta.ok) throw new Error();
+                    const json = await resposta.json();
+                    if (form.matches('[data-gm-destino]')) {
+                        if (json.success) {
+                            const opcao = new Option(json.nome, json.id, true, true);
+                            document.getElementById('gm-destino').append(opcao);
+                            if (temSelect2) $('#gm-destino').trigger('change');
+                            instanciaModal.hide();
+                        } else conteudoModal.innerHTML = json.html;
+                        return;
+                    }
+                    if (json.campo) {  // listas de opções: o modal mantém-se aberto
+                        conteudoModal.innerHTML = json.html;
+                        atualizarListaOpcoes(json.campo, json.opcoes);
+                        return;
+                    }
+                    // Quem assina: o modal mantém-se aberto, com a lista atualizada
+                    conteudoModal.innerHTML = json.html;
+                    assinantes = json.assinantes;
+                    const ativo = assinantes.find(a => a.ativo);
+                    if (dados.get('acao') === 'ativar' && ativo) campoAssinante.value = ativo.id;
+                    atualizarOpcoesAssinantes();
+                } catch (erro) {
+                    alert('Não foi possível concluir a operação.');
+                }
+            });
+        });
+    </script>
+{% endblock content %}

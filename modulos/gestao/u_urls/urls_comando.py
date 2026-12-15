@@ -1,6 +1,6 @@
 from django.urls import path
 from modulos.gestao.v_views import views_comando_gac_multimedia
-from modulos.gestao.v_views import views_comando, views_comando_seccmd, views_comando_seccmd_guias_marcha_internas, views_comando_seccmd_guias_marcha_externas, views_comando_seccmd_escalas_servico, views_comando_seccmd_sinopses, views_comando_cmdt_dashboard, views_comando_2cmdt_dashboard, views_comando_gac
+from modulos.gestao.v_views import views_comando, views_comando_seccmd, views_comando_seccmd_guias_marcha_internas, views_comando_seccmd_guias_marcha_externas, views_comando_seccmd_guias_de_marcha, views_comando_seccmd_escalas_servico, views_comando_seccmd_sinopses, views_comando_cmdt_dashboard, views_comando_2cmdt_dashboard, views_comando_gac
 
 urlpatterns = [
 
@@ -62,6 +62,28 @@ urlpatterns = [
     path('comando/secr_cmd/gestao/guias_marcha/externas/seccao_formacao/arquivo/', views_comando_seccmd_guias_marcha_externas.comando_secr_cmd_gestao_guias_marcha_externas_seccao_formacao_arquivo, name='comando_secr_cmd_gestao_guias_marcha_externas_seccao_formacao_arquivo'),
     path('comando/secr_cmd/gestao/guias_marcha/externas/seccao_formacao/arquivo/editar/', views_comando_seccmd_guias_marcha_externas.comando_secr_cmd_gestao_guias_marcha_externas_seccao_formacao_arquivo_editar, name='comando_secr_cmd_gestao_guias_marcha_externas_seccao_formacao_arquivo_editar'),
     path('comando/secr_cmd/gestao/guias_marcha/externas/seccao_formacao/editar/', views_comando_seccmd_guias_marcha_externas.comando_secr_cmd_gestao_guias_marcha_externas_seccao_formacao_editar, name='comando_secr_cmd_gestao_guias_marcha_externas_seccao_formacao_editar'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha, name='comando_secr_cmd_gestao_guias_de_marcha'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/adicionar/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_adicionar, name='comando_secr_cmd_gestao_guias_de_marcha_adicionar'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/<int:pk>/editar/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_editar, name='comando_secr_cmd_gestao_guias_de_marcha_editar'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/<int:pk>/imprimir/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_imprimir, name='comando_secr_cmd_gestao_guias_de_marcha_imprimir'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/<int:pk>/apagar/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_apagar, name='comando_secr_cmd_gestao_guias_de_marcha_apagar'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/<int:pk>/vp/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_vp, name='comando_secr_cmd_gestao_guias_de_marcha_vp'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/<int:pk>/vp/apagar/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_vp_apagar, name='comando_secr_cmd_gestao_guias_de_marcha_vp_apagar'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/<int:pk>/vp/imprimir/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_vp_imprimir, name='comando_secr_cmd_gestao_guias_de_marcha_vp_imprimir'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/<int:pk>/vp/autorizacao/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_vp_autorizacao, name='comando_secr_cmd_gestao_guias_de_marcha_vp_autorizacao'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/destinos/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_destinos, name='comando_secr_cmd_gestao_guias_de_marcha_destinos'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/destinos/<int:pk>/editar/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_destinos_editar, name='comando_secr_cmd_gestao_guias_de_marcha_destinos_editar'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/destinos/<int:pk>/apagar/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_destinos_apagar, name='comando_secr_cmd_gestao_guias_de_marcha_destinos_apagar'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/distancias/adicionar/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_distancias_adicionar, name='comando_secr_cmd_gestao_guias_de_marcha_distancias_adicionar'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/distancias/<int:pk>/editar/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_distancias_editar, name='comando_secr_cmd_gestao_guias_de_marcha_distancias_editar'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/distancias/<int:pk>/apagar/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_distancias_apagar, name='comando_secr_cmd_gestao_guias_de_marcha_distancias_apagar'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/destinos/adicionar/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_destino_adicionar, name='comando_secr_cmd_gestao_guias_de_marcha_destino_adicionar'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/assinantes/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_assinantes, name='comando_secr_cmd_gestao_guias_de_marcha_assinantes'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/pedidos/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_pedidos, name='comando_secr_cmd_gestao_guias_de_marcha_pedidos'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/pedidos/<int:pk>/ver/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_pedidos_ver, name='comando_secr_cmd_gestao_guias_de_marcha_pedidos_ver'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/pedidos/<int:pk>/gerar/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_pedidos_gerar, name='comando_secr_cmd_gestao_guias_de_marcha_pedidos_gerar'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/pedidos/<int:pk>/anular/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_pedidos_anular, name='comando_secr_cmd_gestao_guias_de_marcha_pedidos_anular'),
+    path('comando/secr_cmd/gestao/guias_de_marcha/pedidos/<int:pk>/recusar_anulacao/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_pedidos_recusar_anulacao, name='comando_secr_cmd_gestao_guias_de_marcha_pedidos_recusar_anulacao'),
     path('comando/secr_cmd/gestao/guias_marcha/internas/', views_comando_seccmd_guias_marcha_internas.comando_secr_cmd_gestao_guias_marcha_internas, name='comando_secr_cmd_gestao_guias_marcha_internas'),
     path('comando/secr_cmd/gestao/guias_marcha/internas/<int:pk>/apagar/', views_comando_seccmd_guias_marcha_internas.comando_secr_cmd_gestao_guias_marcha_internas_apagar, name='comando_secr_cmd_gestao_guias_marcha_internas_apagar'),
     path('comando/secr_cmd/gestao/guias_marcha/internas/<int:pk>/editar/', views_comando_seccmd_guias_marcha_internas.comando_secr_cmd_gestao_guias_marcha_internas_editar, name='comando_secr_cmd_gestao_guias_marcha_internas_editar'),
@@ -148,4 +170,37 @@ urlpatterns = [
     path('get-subunidade/', views_comando_seccmd_guias_marcha_internas.get_subunidade, name='get_subunidade'),
     path('previsao/<str:dia_str>/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_previsao_pdf, name='comando_secrcmd_gestao_escalas_servico_previsao_pdf'),
 
+]
+
+# Guias de Marcha (novo sistema) — Requisições de Transporte e Relações de Guias de Marcha
+from modulos.gestao.v_views import views_comando_seccmd_guias_de_marcha_requisicoes as _gm_req  # noqa: E402
+_b = 'comando/secr_cmd/gestao/guias_de_marcha/'
+_n = 'comando_secr_cmd_gestao_guias_de_marcha_'
+urlpatterns += [
+    path(_b + 'requisicoes/', _gm_req.comando_secr_cmd_gestao_guias_de_marcha_requisicoes, name=_n + 'requisicoes'),
+    path(_b + 'requisicoes/adicionar/', _gm_req.comando_secr_cmd_gestao_guias_de_marcha_requisicoes_adicionar, name=_n + 'requisicoes_adicionar'),
+    path(_b + 'requisicoes/<int:pk>/editar/', _gm_req.comando_secr_cmd_gestao_guias_de_marcha_requisicoes_editar, name=_n + 'requisicoes_editar'),
+    path(_b + 'requisicoes/<int:pk>/imprimir/', _gm_req.comando_secr_cmd_gestao_guias_de_marcha_requisicoes_imprimir, name=_n + 'requisicoes_imprimir'),
+    path(_b + 'requisicoes/<int:pk>/apagar/', _gm_req.comando_secr_cmd_gestao_guias_de_marcha_requisicoes_apagar, name=_n + 'requisicoes_apagar'),
+    path(_b + 'relacoes/', _gm_req.comando_secr_cmd_gestao_guias_de_marcha_relacoes, name=_n + 'relacoes'),
+    path(_b + 'relacoes/adicionar/<str:destino>/', _gm_req.comando_secr_cmd_gestao_guias_de_marcha_relacoes_adicionar, name=_n + 'relacoes_adicionar'),
+    path(_b + 'relacoes/<int:pk>/editar/', _gm_req.comando_secr_cmd_gestao_guias_de_marcha_relacoes_editar, name=_n + 'relacoes_editar'),
+    path(_b + 'relacoes/<int:pk>/apagar/', _gm_req.comando_secr_cmd_gestao_guias_de_marcha_relacoes_apagar, name=_n + 'relacoes_apagar'),
+    path(_b + 'relacoes/<int:pk>/imprimir/', _gm_req.comando_secr_cmd_gestao_guias_de_marcha_relacoes_imprimir, name=_n + 'relacoes_imprimir'),
+]
+urlpatterns += [
+    path('comando/secr_cmd/gestao/guias_de_marcha/opcoes/<str:tipo>/', views_comando_seccmd_guias_de_marcha.comando_secr_cmd_gestao_guias_de_marcha_opcoes,
+         name='comando_secr_cmd_gestao_guias_de_marcha_opcoes'),
+]
+
+# Sinopses (novo sistema)
+from modulos.gestao.v_views import views_comando_seccmd_sinopses_novas  # noqa: E402
+
+urlpatterns += [
+    path('comando/secr_cmd/gestao/sinopses_novas/', views_comando_seccmd_sinopses_novas.comando_secr_cmd_gestao_sinopses_novas, name='comando_secr_cmd_gestao_sinopses_novas'),
+    path('comando/secr_cmd/gestao/sinopses_novas/adicionar/<str:tipo>/', views_comando_seccmd_sinopses_novas.comando_secr_cmd_gestao_sinopses_novas_adicionar, name='comando_secr_cmd_gestao_sinopses_novas_adicionar'),
+    path('comando/secr_cmd/gestao/sinopses_novas/guias/', views_comando_seccmd_sinopses_novas.comando_secr_cmd_gestao_sinopses_novas_guias, name='comando_secr_cmd_gestao_sinopses_novas_guias'),
+    path('comando/secr_cmd/gestao/sinopses_novas/<int:pk>/editar/', views_comando_seccmd_sinopses_novas.comando_secr_cmd_gestao_sinopses_novas_editar, name='comando_secr_cmd_gestao_sinopses_novas_editar'),
+    path('comando/secr_cmd/gestao/sinopses_novas/<int:pk>/apagar/', views_comando_seccmd_sinopses_novas.comando_secr_cmd_gestao_sinopses_novas_apagar, name='comando_secr_cmd_gestao_sinopses_novas_apagar'),
+    path('comando/secr_cmd/gestao/sinopses_novas/<int:pk>/imprimir/', views_comando_seccmd_sinopses_novas.comando_secr_cmd_gestao_sinopses_novas_imprimir, name='comando_secr_cmd_gestao_sinopses_novas_imprimir'),
 ]

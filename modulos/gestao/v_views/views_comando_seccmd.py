@@ -8,7 +8,7 @@ from modulos.administracao.forms import *
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
 from modulos.permissoes import admin_comando_secr_cmd
-from modulos.pessoas.vinculadas.models import AnulacaoLicencaSecretaria, PessoaVinculadaSituacaoDiariaIndividual
+from modulos.pessoas.vinculadas.models import AnulacaoLicencaSecretaria, GuiaDeMarchaPedido, PessoaVinculadaSituacaoDiariaIndividual
 from django.db.models import Q
 from django.utils import timezone
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -35,6 +35,14 @@ def comando_secr_cmd_dashboard(request):
         .order_by('-ano', '-numero')
     )
     total_guias_atrasadas = guias_atrasadas.count()
+
+    # 🔹 GUIAS INTERNAS (NOVO) SEM PUBLICAÇÃO DO REGRESSO EM O.S.
+    from modulos.pessoas.vinculadas.models import GuiaDeMarcha
+    gm_novas_atrasadas = list(
+        GuiaDeMarcha.objects.filter(data_hora_fim__lt=hoje)
+        .filter(Q(publicacao_regresso='') | Q(publicacao_regresso__isnull=True) | Q(data_publicacao_regresso__isnull=True))
+        .select_related('titular', 'destino').order_by('-ano', '-numero')
+    )
 
     # 🔹 GUIAS EXTERNAS NÃO CONCLUÍDAS
     guias_externas_pendentes = (
@@ -75,8 +83,17 @@ def comando_secr_cmd_dashboard(request):
     ]
     total_registros_inop = len(registros_inop)
 
+    # 🔹 GUIAS DE MARCHA (NOVO SISTEMA): pedidos acabados de chegar e pedidos de anulação por decidir
+    gm_pedidos = list(
+        GuiaDeMarchaPedido.objects.filter(estado=GuiaDeMarchaPedido.ESTADO_ENVIADO)
+        .select_related('titular', 'destino', 'criado_por__pessoa_vinculada').order_by('-criado_em')
+    )
+    gm_pedidos_anulacao = [p for p in gm_pedidos if p.anulacao_pendente]
+    gm_pedidos_novos = [p for p in gm_pedidos if not p.anulacao_pendente]
+
     context = {
         'guias_atrasadas': guias_atrasadas,
+        'gm_novas_atrasadas': gm_novas_atrasadas,
         'total_guias_atrasadas': total_guias_atrasadas,
         'guias_externas_pendentes': guias_externas_pendentes,
         'total_guias_externas_pendentes': total_guias_externas_pendentes,
@@ -84,6 +101,9 @@ def comando_secr_cmd_dashboard(request):
         'total_guias_formacao_pendentes': total_guias_formacao_pendentes,
         'registros_inop': registros_inop,
         'total_registros_inop': total_registros_inop,
+        'gm_pedidos_novos': gm_pedidos_novos,
+        'gm_pedidos_anulacao': gm_pedidos_anulacao,
+        'total_pedidos_gm': len(gm_pedidos_novos) + len(gm_pedidos_anulacao),
     }
     return render(request, 'gestao/comando/secr_cmd/index.html', context)
 

@@ -96,6 +96,22 @@
             background-color: #85b4bd;
         }
 
+        .btn-gm-novo {
+            background-color: #2f7d6d;
+        }
+
+        .btn-gm-novo:hover {
+            background-color: #3a9180;
+        }
+
+        .btn-pedidos-gm {
+            background-color: #d9786f;
+        }
+
+        .btn-pedidos-gm:hover {
+            background-color: #e08b83;
+        }
+
         .btn-licencas-anuladas {
             background-color: #6e6593;
         }
@@ -424,36 +440,17 @@
                                         <div class="card-body">
                                             <div class="row">
                                                 <div class="col-lg-12">
-
                                                     <div class="acessos-container">
-                                                        <section class="acessos-grupo">
-                                                            <h6 class="acessos-grupo-titulo"><i class="fas fa-cog me-1"></i> Administração</h6>
-                                                            <div class="acessos-grid acessos-grid-admin">
-                                                                <div class="admin-dropdown">
-                                                                    <button class="dropdown-btn" type="button" onclick="toggleDropdown()">
-                                                                        Opções de Administração <i class="fas fa-chevron-down"></i>
-                                                                    </button>
-                                                                    <div id="dropdownMenu" class="dropdown-menu">
-                                                                        <a class="dropdown-itemm" href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/nomes/cmdt/editar/" target="_blank">Nome do Comandante</a>
-                                                                        <a class="dropdown-itemm" href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/nomes/2cmdt/editar/" target="_blank">Nome do 2º Comandante</a>
-                                                                        <div class="dropdown-dividerr"></div>
-                                                                        <a class="dropdown-itemm" href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/destinos/" target="_blank">Lista dos Destinos (GM)</a>
-                                                                        <a class="dropdown-itemm" href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/destinos/distancias/" target="_blank">Distâncias Destinos (VP)</a>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </section>
-
                                                         <section class="acessos-grupo">
                                                             <h6 class="acessos-grupo-titulo"><i class="fas fa-route me-1"></i> Guias de Marcha</h6>
                                                             <div class="acessos-grid">
-                                                                <button class="btn btn-internas btn-sm" type="button" onclick="window.open('/gestao/comando/secr_cmd/gestao/guias_marcha/internas/','_blank');">GM Internas</button>
+                                                                <button class="btn btn-pedidos-gm btn-sm" type="button" onclick="window.open('{% url 'comando_secr_cmd_gestao_guias_de_marcha_pedidos' %}','_blank');">Pedidos de Guia de Marcha{% if total_pedidos_gm %} <span class="badge bg-white text-danger ms-1">{{ total_pedidos_gm }}</span>{% endif %}</button>
+                                                                <button class="btn btn-gm-novo btn-sm" type="button" onclick="window.open('{% url 'comando_secr_cmd_gestao_guias_de_marcha' %}','_blank');">GM Internas</button>
                                                                 <button class="btn btn-externas btn-sm" type="button" onclick="window.open('/gestao/comando/secr_cmd/gestao/guias_marcha/externas/','_blank');">GM Externas</button>
-                                                                <button class="btn btn-requisicao btn-sm" type="button" onclick="window.open('/gestao/comando/secr_cmd/gestao/guias_marcha/internas/requisicao_transporte/adicionar/','_blank');">Requisição Transporte</button>
-                                                                <button class="btn btn-sinopses btn-sm" type="button" onclick="window.open('/gestao/comando/secr_cmd/gestao/sinopses/','_blank');">Sinopses</button>
+                                                                <button class="btn btn-requisicao btn-sm" type="button" onclick="window.open('{% url 'comando_secr_cmd_gestao_guias_de_marcha_requisicoes' %}','_blank');">Requisição Transporte</button>
+                                                                <button class="btn btn-sinopses btn-sm acessos-span-2" type="button" onclick="window.open('{% url 'comando_secr_cmd_gestao_sinopses_novas' %}','_blank');">Sinopses</button>
                                                             </div>
                                                         </section>
-
                                                         <section class="acessos-grupo">
                                                             <h6 class="acessos-grupo-titulo"><i class="fas fa-calendar-alt me-1"></i> Escalas de Serviço</h6>
                                                             <div class="acessos-grid">
@@ -492,11 +489,17 @@
                                         <div class="card-body">
                                             <div class="row">
                                                 <div class="col-sm-12">
-                                                    {% if guias_atrasadas or guias_externas_pendentes or guias_formacao_pendentes or registros_inop %}
+                                                    {% if guias_atrasadas or gm_novas_atrasadas or guias_externas_pendentes or guias_formacao_pendentes or registros_inop or total_pedidos_gm %}
                                                         <div class="tabs-container">
                                                             <ul class="nav nav-tabs" role="tablist">
-                                                                <li><a class="nav-link active" data-bs-toggle="tab" href="#tab-1">
-                                                                    {% if guias_atrasadas %}
+
+                                                                <li><a class="nav-link active" data-bs-toggle="tab" href="#tab-gm-pedidos">
+                                                                    {% if total_pedidos_gm %}
+                                                                        <img src="{% static 'img/gifs/alert-circle.gif' %}" width="15px" height="15px">
+                                                                    {% endif %} Pedidos
+                                                                </a></li>
+                                                                <li><a class="nav-link" data-bs-toggle="tab" href="#tab-gm-novo">
+                                                                    {% if gm_novas_atrasadas %}
                                                                         <img src="{% static 'img/gifs/alert-circle.gif' %}" width="15px" height="15px">
                                                                     {% endif %} GM Internas
                                                                 </a></li>
@@ -518,9 +521,14 @@
                                                                         <img src="{% static 'img/gifs/alert-circle.gif' %}" width="15px" height="15px">
                                                                     {% endif %} Registo Escala
                                                                 </a></li>
+                                                                <li><a class="nav-link" data-bs-toggle="tab" href="#tab-1">
+                                                                    {% if guias_atrasadas %}
+                                                                        <img src="{% static 'img/gifs/alert-circle.gif' %}" width="15px" height="15px">
+                                                                    {% endif %} GM Internas (antigo)
+                                                                </a></li>
                                                             </ul>
                                                             <div class="tab-content">
-                                                                <div role="tabpanel" id="tab-1" class="tab-pane active">
+                                                                <div role="tabpanel" id="tab-1" class="tab-pane">
                                                                     <div class="panel-body">
                                                                         {% if guias_atrasadas %}
                                                                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
@@ -735,6 +743,77 @@
                                                                         {% endif %}
                                                                     </div>
                                                                 </div>
+                                                                <div role="tabpanel" id="tab-gm-novo" class="tab-pane">
+                                                                    <div class="panel-body">
+                                                                        {% if gm_novas_atrasadas %}
+                                                                            <table class="tabela-guias-marcha">
+                                                                                <thead>
+                                                                                <tr><th colspan="5" class="cabecalho">GUIAS DE MARCHA SEM PUBLICAÇÃO EM O.S. DEPOIS DO REGRESSO | TOTAL: {{ gm_novas_atrasadas|length }}</th></tr>
+                                                                                <tr><th class="col-numero">NÚMERO</th><th class="col-identificacao">NIM - POSTO - NOME</th><th class="col-destino">DESTINO</th><th class="col-data">DATA REGRESSO</th><th class="col-acao"></th></tr>
+                                                                                </thead>
+                                                                                <tbody>
+                                                                                {% for guia in gm_novas_atrasadas %}
+                                                                                    <tr>
+                                                                                        <td>{{ guia.numero_ano }}</td>
+                                                                                        <td>{{ guia.titular_identificacao }}</td>
+                                                                                        <td>{{ guia.destino }}</td>
+                                                                                        <td>{{ guia.data_hora_fim|date:"d/m/Y H:i" }}</td>
+                                                                                        <td class="col-acao"><a title="Editar a Guia de Marcha" target="_blank" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_editar' guia.pk %}"><span class="fas fa-square-pen fa-2x text-navy"></span></a></td>
+                                                                                    </tr>
+                                                                                {% endfor %}
+                                                                                </tbody>
+                                                                            </table>
+                                                                        {% else %}
+                                                                            <p style="text-align: center;"><i class="fa-solid fa-check fa-2x text-navy"></i> Sem alertas!</p>
+                                                                        {% endif %}
+                                                                    </div>
+                                                                </div>
+                                                                <div role="tabpanel" id="tab-gm-pedidos" class="tab-pane active">
+                                                                    <div class="panel-body">
+                                                                        {% if total_pedidos_gm %}
+                                                                            {% if gm_pedidos_anulacao %}
+                                                                                <table class="tabela-guias-marcha mb-3">
+                                                                                    <thead>
+                                                                                    <tr><th colspan="5" class="cabecalho">PEDIDOS DE ANULAÇÃO POR DECIDIR | TOTAL: {{ gm_pedidos_anulacao|length }}</th></tr>
+                                                                                    <tr><th class="col-numero">N.º</th><th class="col-identificacao">EM NOME DE</th><th class="col-destino">MOTIVO</th><th class="col-data">PEDIDA EM</th><th class="col-acao"></th></tr>
+                                                                                    </thead>
+                                                                                    <tbody>
+                                                                                    {% for p in gm_pedidos_anulacao %}
+                                                                                        <tr>
+                                                                                            <td>{{ p.numero_ano }}</td>
+                                                                                            <td>{{ p.titular.nim_posto_forma_arma_nome }}</td>
+                                                                                            <td>{{ p.anulacao_motivo }}</td>
+                                                                                            <td>{{ p.anulacao_pedida_em|date:"d/m/Y H:i" }}</td>
+                                                                                            <td class="col-acao"><a title="Abrir os pedidos" target="_blank" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_pedidos' %}"><span class="fas fa-square-pen fa-2x text-navy"></span></a></td>
+                                                                                        </tr>
+                                                                                    {% endfor %}
+                                                                                    </tbody>
+                                                                                </table>
+                                                                            {% endif %}
+                                                                            {% if gm_pedidos_novos %}
+                                                                                <table class="tabela-guias-marcha">
+                                                                                    <thead>
+                                                                                    <tr><th colspan="5" class="cabecalho">PEDIDOS DE GUIA DE MARCHA POR GERAR | TOTAL: {{ gm_pedidos_novos|length }}</th></tr>
+                                                                                    <tr><th class="col-numero">N.º</th><th class="col-identificacao">EM NOME DE</th><th class="col-destino">DESTINO</th><th class="col-data">INÍCIO</th><th class="col-acao"></th></tr>
+                                                                                    </thead>
+                                                                                    <tbody>
+                                                                                    {% for p in gm_pedidos_novos %}
+                                                                                        <tr>
+                                                                                            <td>{{ p.numero_ano }}</td>
+                                                                                            <td>{{ p.titular.nim_posto_forma_arma_nome }}</td>
+                                                                                            <td>{{ p.destino_nome }}</td>
+                                                                                            <td>{{ p.data_hora_inicio|date:"d/m/Y H:i" }}</td>
+                                                                                            <td class="col-acao"><a title="Gerar a Guia de Marcha" target="_blank" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_pedidos_gerar' p.pk %}"><span class="fas fa-square-pen fa-2x text-navy"></span></a></td>
+                                                                                        </tr>
+                                                                                    {% endfor %}
+                                                                                    </tbody>
+                                                                                </table>
+                                                                            {% endif %}
+                                                                        {% else %}
+                                                                            <p style="text-align: center;"><i class="fa-solid fa-check fa-2x text-navy"></i> Sem alertas!</p>
+                                                                        {% endif %}
+                                                                    </div>
+                                                                </div>
                                                                 <div role="tabpanel" id="tab-4" class="tab-pane">
                                                                     <div class="panel-body">
                                                                         {% if registros_inop %}
@@ -796,18 +875,6 @@
 </div>
 
 <script>
-    function toggleDropdown() {
-        const menu = document.getElementById("dropdownMenu");
-        menu.classList.toggle("show");
-    }
-
-    window.addEventListener("click", function (e) {
-        const button = document.querySelector(".dropdown-btn");
-        const menu = document.getElementById("dropdownMenu");
-        if (!button.contains(e.target) && !menu.contains(e.target)) {
-            menu.classList.remove("show");
-        }
-    });
 </script>
 
 <!-- Mainly scripts -->

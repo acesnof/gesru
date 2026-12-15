@@ -1,0 +1,109 @@
+{% extends 'gestao/comando/layout.html' %}
+{% load guias_de_marcha %}
+
+{% block content %}
+    <style>
+        #gm-tabela tbody tr { cursor: pointer; }
+        #gm-tabela tbody tr.table-active td { background-color: var(--ins-primary-bg-subtle, rgba(26, 179, 148, .1)); }
+        #gm-tabela .gm-col-check { width: 3rem; text-align: center; }
+    </style>
+    <div class="wrapper comando-layout unidade-layout unidade-acoes-coerentes">
+        {% include 'gestao/comando/secr_cmd/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            {% include 'titulo_pagina.html' with titulo_pagina='Relação de Guias de Marcha' %}
+            <div class="container-fluid">
+                {% for message in messages %}
+                    <div class="alert {% if message.level_tag == 'error' %}alert-danger{% else %}alert-success{% endif %} py-2" role="status">{{ message }}</div>
+                {% endfor %}
+                <form method="post" id="rel-form" novalidate>
+                    {% csrf_token %}
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="card-title h5 mb-0">{% if relacao %}Relação n.º {{ relacao.numero_ano }}{% else %}Nova relação{% endif %} — Distribuição para a {{ destino }}</h2>
+                            <small class="text-muted">{% if destino == 'Financeira-VP' %}Guias de Marcha em Viatura Própria{% else %}Guias de Marcha com a distribuição «{{ destino }}» marcada{% endif %} ainda sem relação{% if relacao %} e as desta relação{% endif %}</small>
+                        </div>
+                        <div class="card-body py-3">
+                            <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                                {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='gm-pesquisa' pesquisa_placeholder='Pesquisar por número, identificação ou destino' %}
+                                <button type="button" class="btn btn-light btn-sm" id="gm-limpar"><i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar filtros</button>
+                                <output class="bg-light text-body rounded px-2 py-1" role="status"><span id="gm-contagem">{{ guias|length }}</span>&nbsp;registos · <span id="rel-selecionadas">0</span> selecionada(s)</output>
+                                <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                                    <a class="btn btn-light btn-sm" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_relacoes' %}"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>Voltar à lista das Relações</a>
+                                    <button type="submit" class="btn btn-primary btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Gravar</button>
+                                </div>
+                            </div>
+                            <div class="alert alert-danger py-2 mt-3 mb-0" id="rel-aviso" hidden>Selecione pelo menos uma Guia de Marcha.</div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover table-sm align-middle mb-0 comando-tabela-guias" id="gm-tabela">
+                                <thead class="comando-cabecalho-guias">
+                                <tr>
+                                    <th>Número</th><th>GesDoc</th><th>Identificação</th><th>Destino</th><th>Data Marcha</th><th>Data Regresso</th>
+                                    <th>{% if destino == 'Financeira-VP' %}Pedido VP{% else %}Distribuição{% endif %}</th>
+                                    <th class="gm-col-check"><input type="checkbox" class="form-check-input" id="rel-todas" title="Selecionar / desselecionar todas" aria-label="Selecionar todas"></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for g in guias %}
+                                    <tr{% if g.pk in selecionadas %} class="table-active"{% endif %}>
+                                        <td class="fw-semibold text-nowrap">{{ g.numero_ano }}</td>
+                                        <td>{{ g.nr_gesdoc }}</td>
+                                        <td title="{{ g.titular_identificacao }}">{{ g|gm_identificacao_curta }}</td>
+                                        <td>{{ g.destino }}</td>
+                                        <td class="text-nowrap">{{ g.data_hora_inicio|gm_data_hora }}</td>
+                                        <td class="text-nowrap">{{ g.data_hora_fim|gm_data_hora }}</td>
+                                        <td>
+                                            {% if destino == 'Financeira-VP' %}
+                                                {% if g.pedido_vp %}<span class="badge badge-soft-success">Sim</span>{% else %}<span class="badge badge-soft-warning">Sem pedido</span>{% endif %}
+                                            {% else %}
+                                                {% if g.distribuicao_seccao_pessoal %}<div>Secção Pessoal</div>{% endif %}
+                                                {% if g.distribuicao_financeira %}<div>Financeira</div>{% endif %}
+                                            {% endif %}
+                                        </td>
+                                        <td class="gm-col-check"><input type="checkbox" class="form-check-input rel-check" name="guias_selecionadas" value="{{ g.pk }}"{% if g.pk in selecionadas %} checked{% endif %} aria-label="Selecionar a guia {{ g.numero_ano }}"></td>
+                                    </tr>
+                                {% empty %}
+                                    <tr class="gm-vazio"><td colspan="8" class="text-center text-body-secondary py-4">Não há Guias de Marcha por relacionar para a {{ destino }}.</td></tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+    <div class="modal fade" id="gm-modal" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content"></div></div></div>
+    {% include 'gestao/comando/secr_cmd/gestao/guias_de_marcha/_script_lista.html' with tabela='gm-tabela' %}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabela = document.getElementById('gm-tabela');
+            const todas = document.getElementById('rel-todas');
+            const checks = () => [...tabela.querySelectorAll('.rel-check')];
+            const visiveis = () => checks().filter(c => !c.closest('tr').hidden);
+            function atualizar() {
+                checks().forEach(c => c.closest('tr').classList.toggle('table-active', c.checked));
+                const v = visiveis(), m = v.filter(c => c.checked).length;
+                todas.checked = v.length > 0 && m === v.length;
+                todas.indeterminate = m > 0 && m < v.length;
+                document.getElementById('rel-selecionadas').textContent = checks().filter(c => c.checked).length;
+            }
+            // clicar na linha marca/desmarca a guia
+            tabela.querySelector('tbody').addEventListener('click', e => {
+                const linha = e.target.closest('tr');
+                const c = linha?.querySelector('.rel-check');
+                if (!c) return;
+                if (e.target !== c) c.checked = !c.checked;
+                atualizar();
+            });
+            todas.addEventListener('change', () => { visiveis().forEach(c => c.checked = todas.checked); atualizar(); });
+            document.getElementById('gm-pesquisa').addEventListener('input', () => setTimeout(atualizar));
+            document.getElementById('rel-form').addEventListener('submit', e => {
+                if (!checks().some(c => c.checked)) { e.preventDefault(); document.getElementById('rel-aviso').hidden = false; }
+            });
+            atualizar();
+        });
+    </script>
+{% endblock content %}

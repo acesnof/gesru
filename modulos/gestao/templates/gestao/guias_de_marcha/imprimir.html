@@ -1,0 +1,193 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    {% include "favicon.html" %}
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia de Marcha {{ guia.numero_ano }}</title>
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/vendors.min.css' %}" media="screen">
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/app.min.css' %}" media="screen">
+    <style>
+        /* Medidas tiradas do Modelo D1 PAD 045-01 (A4, 210 × 297 mm) */
+        @page { size: A4 portrait; margin: 0; }
+        :root { --gm-tinta: #1a1a1a; --gm-linha: #222; --gm-fundo: #dfe4ea; }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; background: var(--gm-fundo); }
+        body { font-family: "Open Sans", "Segoe UI", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+
+        /* ---------- Barra (só no ecrã) ---------- */
+        .gm-barra {
+            position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem;
+            padding: .7rem 1.25rem; background: rgba(255, 255, 255, .96); backdrop-filter: blur(6px);
+            border-bottom: 1px solid #d7dde4; box-shadow: 0 4px 16px rgba(31, 45, 61, .08);
+        }
+        .gm-barra-titulo { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+        .gm-barra-icone { width: 2.25rem; height: 2.25rem; border-radius: .6rem; display: grid; place-items: center; background: #e7f6f2; color: #1ab394; font-size: 1.2rem; }
+        .gm-barra-titulo h1 { font-size: 1rem; margin: 0; font-weight: 700; color: #2f4050; white-space: nowrap; }
+        .gm-barra-titulo small { display: block; color: #8492a6; font-size: .75rem; }
+        .gm-copias-nav { position: absolute; left: 50%; transform: translateX(-50%); display: inline-flex; padding: .2rem; background: #f1f4f7; border-radius: .6rem; gap: .2rem; }
+        .gm-copias-nav a { padding: .3rem .75rem; border-radius: .45rem; font-size: .78rem; font-weight: 600; color: #5d6b7c; text-decoration: none; }
+        .gm-copias-nav a:hover { background: #fff; color: #1ab394; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+        .gm-barra-acoes { display: flex; gap: .5rem; margin-left: auto; }
+
+        .gm-paginas { padding: 1.5rem 1rem 3rem; }
+        .gm-pagina-ecra { width: 210mm; margin: 0 auto 2rem; scroll-margin-top: 5rem; }
+        .gm-etiqueta { display: flex; align-items: center; gap: .45rem; margin: 0 0 .45rem 2px; font-size: .72rem; font-weight: 600; color: #5d6b7c; text-transform: uppercase; letter-spacing: .06em; }
+        .gm-etiqueta-copia { padding: .12rem .5rem; border-radius: 1rem; background: #2f4050; color: #fff; letter-spacing: .04em; }
+
+        /* ---------- Folha ---------- */
+        .gm-folha {
+            position: relative; width: 210mm; height: 297mm; padding: 12mm 8mm 10mm 8mm; overflow: hidden;
+            background: #fff; color: var(--gm-tinta); font-size: 9.6pt; line-height: 1.2;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 12px 32px rgba(31, 45, 61, .16);
+        }
+        .gm-conteudo { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+        .gm-marca-agua {
+            position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; pointer-events: none;
+            font-size: 58pt; font-weight: 700; letter-spacing: .04em; white-space: nowrap; transform: rotate(-32deg);
+            color: rgba(0, 0, 0, .11) !important; -webkit-text-fill-color: rgba(0, 0, 0, .11) !important;
+        }
+
+        /* Cabeçalho */
+        .gm-cabecalho { width: 100%; height: 23.5mm; border-collapse: collapse; border: 1px solid var(--gm-linha); table-layout: fixed; }
+        .gm-cabecalho td { border-left: 1px solid var(--gm-linha); vertical-align: middle; padding: 0 2.5mm; }
+        .gm-cab-brasao { width: 28%; text-align: center; font-size: 6.3pt; font-weight: 700; line-height: 1.35; border-left: 0 !important; }
+        .gm-cab-brasao img { display: block; height: 9.5mm; margin: 0 auto 1.2mm; }
+        .gm-cab-titulo { text-align: center; }
+        .gm-titulo { font-size: 12.5pt; font-weight: 600; letter-spacing: .01em; }
+        .gm-numero { display: flex; justify-content: center; align-items: flex-end; gap: 1.5mm; margin-top: 2.4mm; font-size: 9.5pt; }
+        .gm-autorizacao { display: flex; justify-content: center; align-items: flex-end; gap: 2mm; margin-top: 3mm; font-size: 7.2pt; }
+        .gm-sub { display: inline-block; min-width: 13mm; padding: 0 1.5mm .3mm; border-bottom: 1px solid var(--gm-linha); text-align: center; font-weight: 400; }
+        .gm-sub-largo { min-width: 34mm; }
+        .gm-cab-unidades { width: 25.5%; font-size: 8.4pt; }
+        .gm-cab-unidades div { display: flex; align-items: flex-end; gap: 2mm; padding: .9mm 0; }
+        .gm-cab-unidades b { flex: 0 0 15mm; }
+        .gm-cab-unidades .gm-sub { flex: 1; text-align: left; padding-left: 1mm; }
+
+        /* Corpo */
+        .gm-moldura { flex: 1; display: flex; flex-direction: column; margin-top: 1.3mm; border: 1px solid var(--gm-linha); min-height: 0; }
+        .gm-corpo { flex: 1; display: flex; flex-direction: column; padding: 3.2mm 1mm 2mm 2.4mm; min-height: 0; }
+        .gm-l { display: flex; align-items: flex-end; gap: 1.6mm; min-height: 5.3mm; }
+        .gm-r { white-space: nowrap; }
+        .gm-v { flex: 1; min-width: 0; border-bottom: 1px solid var(--gm-linha); padding: 0 1.2mm .25mm; min-height: 4.6mm; overflow-wrap: anywhere; }
+        .gm-v-em { flex: 0 0 37%; }
+        /* Campo de duas linhas: o texto continua na linha de baixo (largura toda) e, se não couber, acaba em «(...)» */
+        .gm-duas-linhas {
+            --gm-altura-linha: 5.3mm;
+            height: calc(var(--gm-altura-linha) * 2); line-height: var(--gm-altura-linha); overflow: hidden; overflow-wrap: anywhere;
+            background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--gm-altura-linha) - 1px),
+                var(--gm-linha) calc(var(--gm-altura-linha) - 1px), var(--gm-linha) var(--gm-altura-linha));
+        }
+        .gm-duas-linhas .gm-r {
+            display: inline-block; height: var(--gm-altura-linha); vertical-align: top;
+            padding-right: 2.8mm; background: #fff;  /* tapa a linha debaixo do rótulo, como no modelo */
+        }
+        .gm-duas-linhas .gm-texto { padding-left: .2mm; }
+        .gm-duas-linhas .gm-r, .gm-duas-linhas .gm-texto { position: relative; top: .55mm; }  /* texto assente na linha */
+        .gm-ml { margin-left: 2mm; }
+        .gm-mt-2 { margin-top: 2.6mm; }
+        .gm-mt-6 { margin-top: 8.5mm; }
+        .gm-mt-8 { margin-top: 10mm; }
+        .gm-indicacoes { margin-top: 10mm; flex: 1; min-height: 20mm; }
+        .gm-indicacoes ul { list-style: none; margin: 1.5mm 0 0; padding: 0 0 0 3mm; }
+        .gm-indicacoes li + li { margin-top: 1mm; }
+        /* A data e a assinatura partilham a mesma coluna (centradas pelo mesmo eixo) */
+        .gm-quartel { display: grid; grid-template-columns: 37% 1fr 5mm; margin: 0 0 9mm; font-size: 10pt; }
+        .gm-quartel > span { grid-column: 2; text-align: center; }
+        .gm-fecho { display: grid; grid-template-columns: 37% 1fr 5mm; align-items: end; }
+        .gm-refeicoes { display: flex; align-items: center; gap: 2.2mm; margin: 0 0 2mm 9.5mm; padding: 1.6mm 2mm 1.6mm 2.6mm; border: 1px solid var(--gm-linha); width: max-content; min-width: 52mm; }
+        .gm-refeicoes-texto { display: flex; flex-direction: column; align-items: center; font-size: 5.9pt; line-height: 1.4; flex: 1; }
+        .gm-refeicoes-texto b { font-size: 6.2pt; }
+        .gm-refeicoes-texto b, .gm-refeicoes-texto span { white-space: nowrap; }  /* uma refeição por linha, no ecrã e na impressão */
+        .gm-refeicoes-linha { display: block; width: 100%; border-bottom: 1px solid var(--gm-linha); margin-top: 2.6mm; }
+        .gm-qr { flex: 0 0 15mm; height: 15mm; border: 1px dashed #b3bcc7; border-radius: 1px; }
+        .gm-assinatura { text-align: center; font-size: 9.6pt; padding-bottom: 1mm; }
+        .gm-assinatura > div:first-child { margin-top: 0; }
+        .gm-ass-linha { border-bottom: 1px solid var(--gm-linha); margin-left: auto; margin-right: auto; }
+        .gm-ass-linha-longa { width: 71mm; margin-top: 9mm; }
+        .gm-ass-linha-curta { width: 42mm; margin-top: 9mm; margin-bottom: 1.4mm; }
+        .gm-ass-nome { font-size: 7.6pt; line-height: 1.55; }
+        .gm-selo { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 6pt; align-self: center; white-space: nowrap; margin-bottom: 6mm; }
+
+        .gm-notas { display: grid; grid-template-columns: 38% 62%; border-top: 1px solid var(--gm-linha); padding: 1.4mm 2mm .5mm 4.5mm; font-size: 5.6pt; line-height: 1.45; }
+        .gm-notas ol { list-style: none; margin: 0; padding: 0; }
+        .gm-notas ol:last-child { display: flex; flex-direction: column; }
+        .gm-notas b { font-weight: 400; display: inline-block; width: 3.4mm; }
+        /* Junto à linha de baixo da moldura, como no modelo */
+        .gm-copia { margin-top: auto; padding-top: .9mm; text-align: right; font-weight: 700; font-size: 5.9pt; line-height: 1.2; }
+
+        /* Verso */
+        .gm-pessoal { width: 100%; border-collapse: collapse; font-size: 8.4pt; }
+        .gm-pessoal th, .gm-pessoal td { border-bottom: 1px solid var(--gm-linha); height: 6.6mm; padding: 0 4mm; vertical-align: middle; }
+        .gm-pessoal th { font-weight: 400; text-align: center; height: 7mm; }
+        .gm-pessoal-colunas th { height: 5mm; }
+        .gm-pessoal-colunas th + th { border-left: 1px solid var(--gm-linha); }
+        .gm-averbamentos { flex: 1; padding: 2.6mm 4mm; font-size: 8.4pt; }
+        .gm-averbamentos-titulo { text-align: center; margin-bottom: 4mm; }
+        .gm-averbamento + .gm-averbamento { margin-top: 1.6mm; }
+
+        @media (max-width: 1100px) {
+            .gm-copias-nav { position: static; transform: none; }
+        }
+        @media (max-width: 860px) {
+            .gm-paginas { zoom: .5; }
+        }
+        @media print {
+            html, body { background: #fff; }
+            .gm-barra, .gm-etiqueta { display: none !important; }
+            .gm-paginas { padding: 0; zoom: 1; }
+            .gm-pagina-ecra { margin: 0; }
+            .gm-folha { box-shadow: none; break-after: page; page-break-after: always; }
+            .gm-pagina-ecra:last-child .gm-folha { break-after: auto; page-break-after: auto; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+<header class="gm-barra">
+    <div class="gm-barra-titulo">
+        <span class="gm-barra-icone"><i class="ti ti-route"></i></span>
+        <div>
+            <h1>Guia de Marcha n.º {{ guia.numero_ano }}</h1>
+            <small>{{ guia.titular_identificacao }} · {{ guia.destino }}</small>
+        </div>
+    </div>
+    <nav class="gm-copias-nav" aria-label="Cópias">
+        <a href="#copia-original">Original</a>
+        <a href="#copia-duplicado">Duplicado</a>
+        {% if guia.triplicado %}<a href="#copia-triplicado">Triplicado</a>{% endif %}
+    </nav>
+    <div class="gm-barra-acoes">
+        {% if editar_url %}<a class="btn btn-light btn-sm" href="{{ editar_url }}"><i class="ti ti-edit me-1"></i>Editar</a>{% endif %}
+        {% if voltar_url %}<a class="btn btn-light btn-sm" href="{{ voltar_url }}"><i class="ti ti-arrow-left me-1"></i>Voltar</a>{% endif %}
+        <button type="button" class="btn btn-success btn-sm" onclick="window.print()"><i class="ti ti-printer me-1"></i>Imprimir</button>
+    </div>
+</header>
+
+<main class="gm-paginas">
+    {% include 'gestao/guias_de_marcha/_copia.html' with copia='ORIGINAL' %}
+    {% include 'gestao/guias_de_marcha/_copia.html' with copia='DUPLICADO' %}
+    {% if guia.triplicado %}
+        {% include 'gestao/guias_de_marcha/_copia.html' with copia='TRIPLICADO' marca_agua='PUBLICAR EM O.S.' %}
+    {% endif %}
+</main>
+<script>
+    // Campos de duas linhas: se o texto não couber, corta no fim da 2.ª linha e acaba em « (...)»
+    document.querySelectorAll('.gm-duas-linhas').forEach(caixa => {
+        const texto = caixa.querySelector('.gm-texto');
+        const completo = texto.dataset.texto || '';
+        const cabe = () => caixa.scrollHeight <= caixa.clientHeight + 1;
+        if (cabe()) return;
+        let baixo = 0, alto = completo.length;
+        while (baixo < alto) {
+            const meio = Math.ceil((baixo + alto) / 2);
+            texto.textContent = completo.slice(0, meio).trimEnd() + ' (...)';
+            if (cabe()) baixo = meio; else alto = meio - 1;
+        }
+        texto.textContent = completo.slice(0, baixo).trimEnd() + ' (...)';
+        texto.title = completo;
+    });
+</script>
+</body>
+</html>

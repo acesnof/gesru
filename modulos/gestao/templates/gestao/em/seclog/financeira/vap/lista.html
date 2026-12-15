@@ -34,10 +34,11 @@
                 <div class="card">
                     <div class="card-header d-flex flex-wrap align-items-center gap-2">
                         <div class="me-auto">
-                            <h2 class="card-title h5 mb-0">Pedidos de uso de viatura própria</h2>
+                            <h2 class="card-title h5 mb-0">Pedidos de uso de viatura própria<span class="badge bg-danger text-white ms-2 align-middle">Versão antiga</span></h2>
                             <small class="text-muted">Pedidos de autorização para utilização de VP · {{ ano_escolhido }}</small>
                         </div>
                         {% for message in messages %}<span class="badge badge-soft-success fs-xs"><i class="ti ti-check me-1" aria-hidden="true"></i>{{ message }}</span>{% endfor %}
+                        <a href="{% url 'em_seclog_financeira_vp' %}" class="btn btn-success btn-sm"><i class="ti ti-arrow-left me-1" aria-hidden="true"></i>Pedidos VP (versão atual)</a>
                         <a href="/gestao/em/seclog/financeira/vap/distancias/" class="btn btn-soft-secondary btn-sm"><i class="ti ti-route me-1" aria-hidden="true"></i>Distâncias</a>
                         <a href="/gestao/em/seclog/financeira/vap/valor_km/" class="btn btn-soft-secondary btn-sm"><i class="ti ti-currency-euro me-1" aria-hidden="true"></i>Valor por km</a>
                     </div>
@@ -51,11 +52,22 @@
 
                         <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3" data-sf-pesquisa="#lista_financeira_vap">
                             <form method="get" class="m-0">
+                                <input type="hidden" name="estado" value="{{ estado }}">
                                 <select class="form-select form-select-sm" name="get_ano" style="width: auto; min-height: 32px;" aria-label="Ano" onchange="this.form.submit();">
                                     {% for a in anos %}<option value="{{ a }}"{% if a|stringformat:"s" == ano_escolhido|stringformat:"s" %} selected{% endif %}>{{ a }}</option>{% endfor %}
                                 </select>
                             </form>
                             <div style="flex: 1 1 18rem; max-width: 30rem;">{% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_placeholder='Pesquisar por guia, requisitante, destino ou matrícula...' %}</div>
+                            <form method="get" class="m-0">
+                                <input type="hidden" name="get_ano" value="{{ ano_escolhido }}">
+                                <select class="form-select form-select-sm" name="estado" style="width: auto; min-height: 32px;" aria-label="Estado" onchange="this.form.submit();">
+                                    <option value="">Todos os estados</option>
+                                    <option value="aguarda"{% if estado == 'aguarda' %} selected{% endif %}>Aguarda regresso da GM</option>
+                                    <option value="Em processamento"{% if estado == 'Em processamento' %} selected{% endif %}>Em processamento</option>
+                                    <option value="Processado"{% if estado == 'Processado' %} selected{% endif %}>Processado</option>
+                                    <option value="Anulado"{% if estado == 'Anulado' %} selected{% endif %}>Anulado</option>
+                                </select>
+                            </form>
                             <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" data-sf-limpar><i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros</button>
                             <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" style="min-height: 32px;" role="status" data-sf-contador></span>
                         </div>
@@ -102,7 +114,9 @@
                                         <td>{{ vap.guia_marcha.para_pedido.distancia_vap.destino|default:"" }}</td>
                                         <td class="text-nowrap">{{ vap.matricula|default:"" }}</td>
                                         <td class="text-nowrap">
+                                            {% if vap.estado != "Anulado" %}
                                             <a href="/gestao/em/seclog/financeira/vap/{{ vap.id }}/conta_corrente/" target="_blank" rel="noopener" class="btn {% if vap.conta_corrente %}btn-soft-primary{% else %}btn-soft-warning{% endif %} btn-sm" title="Conta Corrente {% if vap.conta_corrente %}N.º {{ vap.conta_corrente }}{% else %}(por validar){% endif %}"><i class="ti ti-file-invoice me-1" aria-hidden="true"></i>{% if vap.conta_corrente %}N.º {{ vap.conta_corrente }}{% else %}Por validar{% endif %}</a>
+                                            {% endif %}
                                         </td>
                                         <td class="text-end">
                                             <button type="button" title="Alterar estado" aria-label="Alterar estado do pedido" class="btn btn-soft-primary btn-icon btn-sm" data-sf-modal="{% url 'em_seclog_financeira_vap_estado' vap.id %}"><i class="ti ti-edit" aria-hidden="true"></i></button>

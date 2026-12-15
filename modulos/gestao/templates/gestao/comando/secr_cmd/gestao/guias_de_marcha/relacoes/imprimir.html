@@ -1,0 +1,102 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    {% include "favicon.html" %}
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relação de Guias de Marcha {{ relacao.numero_ano }} — {{ relacao.destino }}</title>
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/vendors.min.css' %}" media="screen">
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/app.min.css' %}" media="screen">
+    <style>
+        @page { size: A4 portrait; margin: 0; }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; background: #dfe4ea; }
+        body { font-family: "Open Sans", "Segoe UI", Arial, sans-serif; }
+        .rel-barra { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .7rem 1.25rem;
+                     background: #fff; border-bottom: 1px solid #d7dde4; box-shadow: 0 4px 16px rgba(31, 45, 61, .08); }
+        .rel-barra h1 { font-size: 1rem; margin: 0; font-weight: 700; color: #2f4050; }
+        .rel-folha { width: 210mm; min-height: 297mm; margin: 1.5rem auto 2rem; padding: 14mm 12mm; background: #fff; color: #1a1a1a;
+                     box-shadow: 0 12px 32px rgba(31, 45, 61, .16); font-size: 10.5pt; }
+        .rel-topo { display: grid; grid-template-columns: 1fr auto; gap: 4mm; align-items: start; }
+        .rel-cabecalho { text-align: center; }
+        .rel-cabecalho img { height: 16mm; margin-bottom: 2mm; }
+        .rel-cabecalho .rel-un { font-size: 9pt; font-weight: 700; }
+        .rel-cabecalho .rel-sec { font-size: 10.5pt; font-weight: 700; margin-top: 1mm; }
+        .rel-cabecalho .rel-titulo { font-size: 13pt; font-weight: 700; margin: 4mm 0 2mm; }
+        .rel-visto { text-align: center; font-size: 9pt; line-height: 1.8; padding-top: 6mm; }
+        .rel-tabela { width: 100%; border-collapse: collapse; margin-top: 6mm; font-size: 9.5pt; }
+        .rel-tabela th, .rel-tabela td { border: 1px solid #222; padding: 1.6mm 2mm; }
+        .rel-tabela th { text-align: center; font-weight: 700; background: #f2f2f2; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .rel-tabela td.c { text-align: center; white-space: nowrap; }
+        .rel-assinaturas { display: grid; grid-template-columns: 1fr 1fr; gap: 16mm; margin-top: 14mm; text-align: center; font-size: 9.5pt; }
+        .rel-assinaturas h3 { font-size: 12pt; font-weight: 700; margin: 0; }
+        .rel-assinaturas h5 { font-size: 9.5pt; font-weight: 700; margin: 1mm 0 5mm; }
+        .rel-linha { border-bottom: 1px solid #222; margin: 9mm auto 0; }
+        @media print {
+            html, body { background: #fff; }
+            .rel-barra { display: none !important; }
+            .rel-folha { margin: 0; box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+<header class="rel-barra">
+    <div class="me-auto">
+        <h1>Relação de Guias de Marcha n.º {{ relacao.numero_ano }}</h1>
+        <small class="text-body-secondary">{{ relacao.destino }} · {{ guias|length }} guia(s)</small>
+    </div>
+    <a class="btn btn-light btn-sm" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_relacoes' %}?ano={{ relacao.ano }}"><i class="ti ti-arrow-back-up me-1"></i>Voltar à lista das Relações</a>
+    <button type="button" class="btn btn-success btn-sm" onclick="window.print()"><i class="ti ti-printer me-1"></i>Imprimir</button>
+</header>
+
+<main class="rel-folha">
+    <div class="rel-topo">
+        <div class="rel-cabecalho">
+            <img src="{% static 'img/logos/brasao_rtm_sd.png' %}" alt="">
+            <div class="rel-un">REGIMENTO DE TRANSMISSÕES</div>
+            <div class="rel-sec">SECRETARIA DE COMANDO</div>
+            <div class="rel-titulo">
+                {% if relacao.destino == 'Financeira-VP' %}RELAÇÃO DE REQUISIÇÕES DE «VIATURA PRÓPRIA» ENTREGUES À FINANCEIRA
+                {% else %}RELAÇÃO DE GUIAS DE MARCHA ENTREGUES À {{ relacao.destino|upper }}{% endif %}
+            </div>
+            <div><b>N.º:</b> {{ relacao.numero_ano }}</div>
+        </div>
+        <div class="rel-visto">Visto<br>_________<br>_____</div>
+    </div>
+
+    <table class="rel-tabela">
+        <thead>
+        <tr><th style="width: 16%;">GM n.º</th><th>NIM - Posto - Nome</th><th style="width: 18%;">Data/Marcha</th><th style="width: 16%;">n.º da OS</th></tr>
+        </thead>
+        <tbody>
+        {% for guia in guias %}
+            <tr>
+                <td class="c">{{ guia.numero_ano }}</td>
+                <td>{{ guia.titular_identificacao }}</td>
+                <td class="c">{{ guia.dtg_inicio }}</td>
+                <td class="c">{{ guia.publicacao_regresso }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="rel-assinaturas">
+        <div>
+            <h3>ENTREGUE</h3>
+            <h5>SECRETARIA DE COMANDO</h5>
+            Quartel no Porto, ________ de ____________ de ________
+            <div class="rel-linha" style="width: 80%;"></div>
+            <div class="rel-linha" style="width: 50%; margin-top: 7mm;"></div>
+        </div>
+        <div>
+            <h3>RECEBIDO</h3>
+            <h5>{{ recebido }}</h5>
+            Quartel no Porto, ________ de ____________ de ________
+            <div class="rel-linha" style="width: 80%;"></div>
+            <div class="rel-linha" style="width: 50%; margin-top: 7mm;"></div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

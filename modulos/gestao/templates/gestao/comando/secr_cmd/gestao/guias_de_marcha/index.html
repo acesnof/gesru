@@ -1,0 +1,108 @@
+{% extends 'gestao/comando/layout.html' %}
+{% load guias_de_marcha %}
+
+{% block content %}
+    <div class="wrapper comando-layout unidade-layout unidade-acoes-coerentes">
+        {% include 'gestao/comando/secr_cmd/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            {% include 'titulo_pagina.html' with titulo_pagina='Guias de Marcha' %}
+            <div class="container-fluid">
+                {% for message in messages %}
+                    <div class="alert {% if message.level_tag == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show py-2" role="status">{{ message }}<button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Fechar"></button></div>
+                {% endfor %}
+                <div class="card">
+                    <div class="card-body py-3">
+                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                            <form method="get" class="d-flex align-items-center gap-2">
+                                <div class="input-group input-group-sm" style="width: 9rem;">
+                                    <label class="input-group-text" for="gm-ano">Ano</label>
+                                    <select class="form-select" id="gm-ano" name="ano" onchange="this.form.submit()">
+                                        {% for a in anos %}<option value="{{ a }}"{% if a == ano %} selected{% endif %}>{{ a }}</option>{% endfor %}
+                                    </select>
+                                </div>
+                            </form>
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='gm-pesquisa' %}
+                            <button type="button" class="btn btn-light btn-sm" id="gm-limpar"><i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar filtros</button>
+                            <output class="bg-light text-body rounded px-2 py-1" role="status"><span id="gm-contagem">{{ guias|length }}</span>&nbsp;registos</output>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                                <a class="btn btn-soft-danger btn-sm" href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/"><i class="ti ti-history me-1" aria-hidden="true"></i>GM Internas (antigo)</a>
+                                <a class="btn btn-primary btn-sm" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_adicionar' %}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar GM</a>
+                                <a class="btn btn-soft-danger btn-sm" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_pedidos' %}">
+                                    <i class="ti ti-inbox me-1" aria-hidden="true"></i>Pedidos{% if pedidos_por_gerar %} <span class="badge text-bg-danger ms-1">{{ pedidos_por_gerar }}</span>{% endif %}
+                                </a>
+                                <div class="dropdown">
+                                    <button type="button" class="btn btn-light btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="ti ti-bus me-1" aria-hidden="true"></i>Requisição de Transporte</button>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_requisicoes' %}">Lista</a></li>
+                                        <li><a class="dropdown-item" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_requisicoes_adicionar' %}">Adicionar</a></li>
+                                    </ul>
+                                </div>
+                                <a class="btn btn-soft-primary btn-sm" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_relacoes' %}"><i class="ti ti-list me-1" aria-hidden="true"></i>Relação Guias de Marcha</a>
+                                <a class="btn btn-light btn-sm" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_destinos' %}"><i class="ti ti-map-pin me-1" aria-hidden="true"></i>Destinos</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0 comando-tabela-guias" id="gm-tabela">
+                            <thead class="comando-cabecalho-guias">
+                            <tr>
+                                <th scope="col">Número</th>
+                                <th scope="col">GesDoc</th>
+                                <th scope="col">Pedido</th>
+                                <th scope="col">Identificação</th>
+                                <th scope="col">Destino</th>
+                                <th scope="col">Data Marcha</th>
+                                <th scope="col">Data Regresso</th>
+                                <th scope="col">Publicações</th>
+                                <th scope="col">Transporte</th>
+                                <th scope="col">Requisições</th>
+                                <th scope="col">Distribuição Interna</th>
+                                <th scope="col" class="unidade-col-acoes">Ações</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for guia in guias %}
+                                <tr>
+                                    <td class="fw-semibold text-nowrap">{{ guia.numero_ano }}{% if guia.triplicado %} <span class="badge badge-soft-warning" title="Sai em triplicado (PUBLICAR EM O.S.)">3x</span>{% endif %}</td>
+                                    <td class="fw-bold">{{ guia.nr_gesdoc }}</td>
+                                    <td class="text-nowrap">{% if guia.pedido %}<span class="badge badge-soft-info">{{ guia.pedido.numero_ano }}</span>{% else %}<span class="text-body-secondary">—</span>{% endif %}</td>
+                                    <td title="{{ guia.titular_identificacao }}">{{ guia|gm_identificacao_curta }}{% if guia.total_adicionais %}<span class="d-block small text-body-secondary">Pessoal adicional: {{ guia.total_adicionais }}</span>{% endif %}</td>
+                                    <td>{{ guia.destino }}</td>
+                                    <td class="text-nowrap">{{ guia.data_hora_inicio|gm_data_hora }}</td>
+                                    <td class="text-nowrap">{{ guia.data_hora_fim|gm_data_hora }}</td>
+                                    <td class="text-nowrap" style="width: 1%;">
+                                        {% if guia.publicacao_marcha %}<b class="text-success">Marcha:</b> {{ guia.publicacao_marcha }}{% endif %}
+                                        {% if guia.publicacao_regresso %}{% if guia.publicacao_marcha %}<br>{% endif %}<b class="text-danger">Regresso:</b> {{ guia.publicacao_regresso }}{% endif %}
+                                    </td>
+                                    <td class="text-nowrap">{{ guia|gm_via }}</td>
+                                    <td>{% include 'gestao/comando/secr_cmd/gestao/guias_de_marcha/_celula_requisicoes.html' %}</td>
+                                    <td class="text-nowrap">
+                                        {# como na lista antiga: azul quando a guia já está numa relação desse destino, vermelho enquanto não está #}
+                                        {% if guia.distribuicao_seccao_pessoal %}<span class="badge {% if guia.pk in relacionadas.secpes %}text-bg-primary{% else %}text-bg-danger{% endif %}" title="Secção de Pessoal{% if guia.pk in relacionadas.secpes %} — já relacionada{% endif %}">SecPes</span>{% endif %}
+                                        {% if guia.distribuicao_financeira %}<span class="badge {% if guia.pk in relacionadas.fin %}text-bg-primary{% else %}text-bg-danger{% endif %}" title="Financeira{% if guia.pk in relacionadas.fin %} — já relacionada{% endif %}">Fin</span>{% endif %}
+                                        {% if guia.via == 'VP' %}<span class="badge {% if guia.pk in relacionadas.fin_vp %}text-bg-primary{% else %}text-bg-danger{% endif %}" title="Financeira — Viatura Própria{% if guia.pk in relacionadas.fin_vp %} — já relacionada{% endif %}">Fin-VP</span>{% endif %}
+                                    </td>
+                                    <td class="unidade-col-acoes">
+                                        <a class="btn btn-primary btn-icon btn-sm" title="Editar" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_editar' guia.pk %}"><i class="ti ti-edit" aria-hidden="true"></i></a>
+                                        <a class="btn btn-info btn-icon btn-sm" title="Imprimir" target="_blank" rel="noopener" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_imprimir' guia.pk %}"><i class="ti ti-printer" aria-hidden="true"></i></a>
+                                        <button type="button" class="btn btn-danger btn-icon btn-sm js-gm-modal" title="Apagar" data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_apagar' guia.pk %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr class="gm-vazio"><td colspan="12" class="text-center text-body-secondary py-4">Não há Guias de Marcha em {{ ano }}.</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="gm-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog"><div class="modal-content"></div></div>
+    </div>
+    {% include 'gestao/comando/secr_cmd/gestao/guias_de_marcha/_script_lista.html' with tabela='gm-tabela' %}
+{% endblock content %}

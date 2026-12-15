@@ -1,0 +1,106 @@
+{% extends 'gestao/comando/layout.html' %}
+{% load guias_de_marcha %}
+
+{% block content %}
+    <div class="wrapper comando-layout unidade-layout unidade-acoes-coerentes">
+        {% include 'gestao/comando/secr_cmd/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            {% include 'titulo_pagina.html' with titulo_pagina='Pedidos de Guias de Marcha' %}
+            <div class="container-fluid">
+                <div class="card">
+                    <div class="card-body py-3">
+                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='gm-pesquisa' %}
+                            <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+                                <select class="form-select form-select-sm w-auto" name="vista" aria-label="Pedidos a mostrar" onchange="this.form.submit()">
+                                    <option value="por_gerar"{% if vista == 'por_gerar' %} selected{% endif %}>Pedidos por gerar GM</option>
+                                    <option value="global"{% if vista == 'global' %} selected{% endif %}>Lista Pedidos Global</option>
+                                </select>
+                                {% if vista == 'global' %}
+                                    <div class="input-group input-group-sm" style="width: 9rem;">
+                                        <label class="input-group-text" for="ped-ano">Ano</label>
+                                        <select class="form-select" id="ped-ano" name="ano" onchange="this.form.submit()">
+                                            {% for a in anos %}<option value="{{ a }}"{% if a == ano %} selected{% endif %}>{{ a }}</option>{% endfor %}
+                                        </select>
+                                    </div>
+                                {% endif %}
+                            </form>
+                            <button type="button" class="btn btn-light btn-sm" id="gm-limpar"><i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar filtros</button>
+                            <output class="bg-light text-body rounded px-2 py-1" role="status"><span id="gm-contagem">{{ pedidos|length }}</span> registos</output>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                                <a class="btn btn-soft-primary btn-sm" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha' %}"><i class="ti ti-file-text me-1" aria-hidden="true"></i>Guias de Marcha</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0 comando-tabela-guias" id="gm-tabela">
+                            <thead class="comando-cabecalho-guias">
+                            <tr>
+                                <th scope="col">N.º</th>
+                                <th scope="col">Pedido por</th>
+                                <th scope="col">Data/hora do pedido</th>
+                                <th scope="col">Efetivado em</th>
+                                <th scope="col">Em nome de</th>
+                                <th scope="col">Destino</th>
+                                <th scope="col">Início</th>
+                                <th scope="col">Regresso</th>
+                                <th scope="col">Via</th>
+                                <th scope="col" class="text-center">Pessoal</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col" class="unidade-col-acoes">Ações</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for pedido in pedidos %}
+                                <tr{% if pedido.anulacao_pendente %} class="table-warning"{% endif %}>
+                                    <td class="fw-semibold text-nowrap">{{ pedido.numero_ano }}</td>
+                                    <td>{{ pedido.criado_por.pessoa_vinculada.nim_posto_forma_arma_nome|default:pedido.criado_por.username }}</td>
+                                    <td class="text-nowrap">{{ pedido.criado_em|gm_data_hora }}</td>
+                                    <td class="text-nowrap">{{ pedido.enviado_em|gm_data_hora }}</td>
+                                    <td>{{ pedido.titular.nim_posto_forma_arma_nome }}</td>
+                                    <td>{{ pedido.destino_nome }}{% if pedido.destino_texto %} <span class="badge badge-soft-warning" title="Destino escrito à mão no pedido">manual</span>{% endif %}</td>
+                                    <td class="text-nowrap">{{ pedido.data_hora_inicio|gm_data_hora }}</td>
+                                    <td class="text-nowrap">{{ pedido.data_hora_regresso|gm_data_hora }}</td>
+                                    <td><span title="{{ pedido.get_via_display }}">{{ pedido.via }}</span></td>
+                                    <td class="text-center">{{ pedido.total_pessoas }}</td>
+                                    <td>
+                                        {% if pedido.estado == 'gerado' %}<span class="badge badge-soft-success">GM {{ pedido.guia.numero_ano|default:'gerada' }}</span>
+                                        {% elif pedido.estado == 'anulado' %}<span class="badge badge-soft-danger" title="{{ pedido.anulacao_observacoes|default:'' }}">Anulado</span>
+                                        {% elif pedido.anulacao_pendente %}<span class="badge text-bg-warning" title="{{ pedido.anulacao_motivo }}">Anulação pedida</span>
+                                        {% else %}<span class="badge badge-soft-warning">Por gerar</span>{% endif %}
+                                    </td>
+                                    <td class="unidade-col-acoes">
+                                        <button type="button" class="btn btn-info btn-icon btn-sm js-gm-modal" title="Ver pedido"
+                                                data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_pedidos_ver' pedido.pk %}"><i class="ti ti-eye" aria-hidden="true"></i></button>
+                                        {% if pedido.estado == 'enviado' %}
+                                            {% if pedido.anulacao_pendente %}
+                                                <button type="button" class="btn btn-warning btn-icon btn-sm js-gm-modal" title="Recusar a anulação (o pedido mantém-se)"
+                                                        data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_pedidos_recusar_anulacao' pedido.pk %}"><i class="ti ti-arrow-back-up" aria-hidden="true"></i></button>
+                                            {% endif %}
+                                            <button type="button" class="btn btn-danger btn-icon btn-sm js-gm-modal" title="Anular pedido"
+                                                    data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_pedidos_anular' pedido.pk %}"><i class="ti ti-ban" aria-hidden="true"></i></button>
+                                            <a class="btn btn-success btn-sm" title="Gerar a Guia de Marcha a partir deste pedido"
+                                               href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_pedidos_gerar' pedido.pk %}"><i class="ti ti-file-plus me-1" aria-hidden="true"></i>Gerar GM</a>
+                                        {% elif pedido.estado == 'gerado' and pedido.guia %}
+                                            <a class="btn btn-primary btn-icon btn-sm" title="Abrir a Guia de Marcha" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_editar' pedido.guia.pk %}"><i class="ti ti-file-text" aria-hidden="true"></i></a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr class="gm-vazio"><td colspan="12" class="text-center text-body-secondary py-4">{% if vista == 'global' %}Não há pedidos de Guia de Marcha em {{ ano }}.{% else %}Não há pedidos por gerar.{% endif %}</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="gm-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content"></div></div>
+    </div>
+    {% include 'gestao/comando/secr_cmd/gestao/guias_de_marcha/_script_lista.html' with tabela='gm-tabela' %}
+{% endblock content %}

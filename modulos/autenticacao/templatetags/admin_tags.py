@@ -2,7 +2,9 @@ from django import template
 from django.contrib.auth.models import Group
 from django.db.models import Count, Q
 from modulos.administracao.models import FeriadosGlobal
-from modulos.pessoas.vinculadas.models import AnulacaoLicencaSecretaria, PessoaVinculadaPedidosAutorizacao
+from modulos.pessoas.vinculadas.models import (
+    AnulacaoLicencaSecretaria, GuiaDeMarchaAviso, GuiaDeMarchaPedido, PessoaVinculadaPedidosAutorizacao,
+)
 
 register = template.Library()
 
@@ -63,3 +65,23 @@ def pedidos_autorizacao_pendentes(user):
         quem_autoriza=user,
         estado=PessoaVinculadaPedidosAutorizacao.ESTADO_PENDENTE,
     ).count()
+
+
+@register.simple_tag
+def alertas_guias_de_marcha_secretaria():
+    """Secretaria de Comando: pedidos de Guia de Marcha por gerar e pedidos de anulação por decidir (sino do cabeçalho)."""
+    contagens = GuiaDeMarchaPedido.objects.filter(estado=GuiaDeMarchaPedido.ESTADO_ENVIADO).aggregate(
+        anulacao=Count('pk', filter=Q(anulacao_pedida_em__isnull=False, anulacao_recusada_em__isnull=True)),
+        todos=Count('pk'),
+    )
+    contagens['novos'] = contagens['todos'] - contagens['anulacao']
+    contagens['total'] = contagens['todos']
+    return contagens
+
+
+@register.simple_tag
+def avisos_guias_de_marcha(user):
+    """Avisos individuais das Guias de Marcha por ler (guia gerada, pedido anulado, anulação recusada)."""
+    if not getattr(user, 'is_authenticated', False):
+        return []
+    return list(GuiaDeMarchaAviso.objects.filter(user=user, lido_em__isnull=True).order_by('-criado_em')[:20])

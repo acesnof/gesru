@@ -57,3 +57,12 @@ urlpatterns = [
     path('get_niveis_aprovacao/', views_em_seclog_reabastecimento.get_niveis_aprovacao, name='get_niveis_aprovacao'),
 
 ]
+
+# Pedidos de VP das Guias de Marcha (novo sistema)
+from modulos.gestao.v_views import views_em_seclog_financeira_vp  # noqa: E402
+urlpatterns += [
+    path('em/seclog/financeira/vp/', views_em_seclog_financeira_vp.em_seclog_financeira_vp, name='em_seclog_financeira_vp'),
+    path('em/seclog/financeira/vp/<int:pk>/estado/', views_em_seclog_financeira_vp.em_seclog_financeira_vp_estado, name='em_seclog_financeira_vp_estado'),
+    path('em/seclog/financeira/vp/<int:pk>/conta_corrente/', views_em_seclog_financeira_vp.em_seclog_financeira_vp_conta_corrente, name='em_seclog_financeira_vp_conta_corrente'),
+    path('em/seclog/financeira/vp/guia/<int:pk>/imprimir/', views_em_seclog_financeira_vp.em_seclog_financeira_vp_guia_imprimir, name='em_seclog_financeira_vp_guia_imprimir'),
+]

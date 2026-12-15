@@ -1,0 +1,230 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    {% include "favicon.html" %}
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sinopse N.º {{ sinopse.numero_ano }} | {{ sinopse.data|data_militar }} | {{ sinopse.destino_nome }}</title>
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/vendors.min.css' %}" media="screen">
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/app.min.css' %}" media="screen">
+    <style>
+        /* Modelo D7 PAD 045-01 — A4 ao baixo, original e duplicado lado a lado (corta-se ao meio) */
+        @page { size: A4 landscape; margin: 0; }
+        :root { --sn-tinta: #1a1a1a; --sn-linha: #222; --sn-fundo: #dfe4ea; }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; background: var(--sn-fundo); }
+        body { font-family: "Open Sans", "Segoe UI", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+
+        /* ---------- Barra (só no ecrã) ---------- */
+        .sn-barra {
+            position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem;
+            padding: .7rem 1.25rem; background: rgba(255, 255, 255, .96); backdrop-filter: blur(6px);
+            border-bottom: 1px solid #d7dde4; box-shadow: 0 4px 16px rgba(31, 45, 61, .08);
+        }
+        .sn-barra-titulo { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+        .sn-barra-icone { width: 2.25rem; height: 2.25rem; border-radius: .6rem; display: grid; place-items: center; background: #e7f6f2; color: #1ab394; font-size: 1.2rem; }
+        .sn-barra-titulo h1 { font-size: 1rem; margin: 0; font-weight: 700; color: #2f4050; white-space: nowrap; }
+        .sn-barra-titulo small { display: block; color: #8492a6; font-size: .75rem; }
+        .sn-barra-acoes { display: flex; gap: .5rem; margin-left: auto; }
+        .sn-dica { font-size: .75rem; color: #8492a6; }
+
+        .sn-paginas { padding: 1.5rem 1rem 3rem; }
+        .sn-pagina-ecra { width: 297mm; margin: 0 auto; }
+
+        /* ---------- Folha ---------- */
+        .sn-folha {
+            position: relative; width: 297mm; height: 210mm; padding: 8mm 7mm; overflow: hidden; display: grid;
+            grid-template-columns: 1fr 10mm 1fr; background: #fff; color: var(--sn-tinta); font-size: 9.2pt; line-height: 1.25;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 12px 32px rgba(31, 45, 61, .16);
+        }
+        .sn-corte { position: relative; }
+        .sn-corte::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed #9aa5b1; }
+        .sn-corte i { position: absolute; top: -1mm; left: 50%; transform: translateX(-50%) rotate(-90deg); font-size: 9pt; color: #6b7785; background: #fff; }
+        .sn-copia { display: flex; flex-direction: column; min-width: 0; }
+
+        /* Cabeçalho */
+        .sn-cabecalho { width: 100%; height: 25mm; border-collapse: collapse; border: 1px solid var(--sn-linha); table-layout: fixed; }
+        .sn-cabecalho td { border-left: 1px solid var(--sn-linha); vertical-align: middle; padding: 0 2.5mm; }
+        .sn-cab-brasao { width: 34%; text-align: center; font-size: 6.1pt; font-weight: 700; line-height: 1.35; border-left: 0 !important; }
+        .sn-cab-brasao img { display: block; height: 9.5mm; margin: 0 auto 1.2mm; }
+        .sn-cab-titulo { text-align: center; }
+        .sn-titulo { font-size: 12.5pt; font-weight: 600; letter-spacing: .06em; }
+        .sn-numero { display: flex; justify-content: center; align-items: flex-end; gap: 1.5mm; margin-top: 2.4mm; font-size: 9.5pt; }
+        .sn-sub { display: inline-block; min-width: 13mm; padding: 0 1.5mm .3mm; border-bottom: 1px solid var(--sn-linha); text-align: center; font-weight: 400; }
+        .sn-cab-unidades { width: 31%; font-size: 8.2pt; }
+        .sn-cab-unidades div { display: flex; align-items: flex-end; gap: 2mm; padding: .8mm 0; }
+        .sn-cab-unidades b { flex: 0 0 15mm; }
+        .sn-cab-unidades .sn-sub { flex: 1; text-align: left; padding-left: 1mm; }
+
+        /* Corpo */
+        .sn-moldura { flex: 1; display: flex; flex-direction: column; margin-top: 1.3mm; border: 1px solid var(--sn-linha); min-height: 0; }
+        .sn-corpo { flex: 1; display: flex; flex-direction: column; padding: 3mm 3mm 2mm; min-height: 0; }
+        .sn-l { display: flex; align-items: flex-end; gap: 1.6mm; min-height: 5.3mm; }
+        .sn-r { white-space: nowrap; font-weight: 700; }
+        .sn-v { flex: 1; min-width: 0; border-bottom: 1px solid var(--sn-linha); padding: 0 1.2mm .25mm; min-height: 4.6mm; overflow-wrap: anywhere; }
+        .sn-exemplar { display: flex; justify-content: flex-end; font-weight: 700; font-size: 7.5pt; letter-spacing: .05em; margin-bottom: 1mm; }
+
+        .sn-tabela { width: 100%; border-collapse: collapse; margin-top: 3.5mm; font-size: 8.6pt; }
+        .sn-tabela th, .sn-tabela td { border: 1px solid var(--sn-linha); padding: 1.2mm 2mm; vertical-align: middle; }
+        .sn-tabela th { font-weight: 600; text-align: center; background: #f4f6f8; }
+        .sn-tabela td.sn-qtd { text-align: center; width: 19%; }
+        .sn-tabela td.sn-obs { width: 31%; }
+        .sn-tabela ul { margin: .6mm 0 0; padding-left: 4mm; }
+        .sn-tabela .sn-vazia td { height: 6mm; }
+
+        .sn-assinaturas { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; margin-top: 6mm; }
+        .sn-assinaturas h2 { font-size: 9.2pt; font-weight: 700; text-align: center; margin: 0 0 3mm; }
+        .sn-assinaturas .sn-l { margin-top: 2.2mm; }
+        .sn-ass-linha { border-bottom: 1px solid var(--sn-linha); width: 80%; margin: 9mm auto 1mm; }
+        .sn-sel {
+            flex: 1; min-width: 0; border: 0; border-bottom: 1px solid var(--sn-linha); border-radius: 0; padding: 0 1.2mm .25mm;
+            font: inherit; color: inherit; background: #fff8d6; height: auto;
+        }
+        .sn-uma-linha { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+        .sn-devolver { margin-top: auto; padding-top: 4mm; }
+        .sn-outras { margin-top: 2.5mm; }
+        .sn-outras-texto { min-height: 16mm; margin-top: 1mm; white-space: pre-line; border-bottom: 1px solid var(--sn-linha); padding-bottom: .5mm; }
+
+        .sn-notas { display: flex; justify-content: space-between; border-top: 1px solid var(--sn-linha); padding: 1.2mm 3mm .6mm; font-size: 6pt; }
+
+        /* No ecrã, a folha aproveita a largura disponível (na impressão fica sempre em A4) */
+        @media (min-width: 1500px) { .sn-paginas { zoom: 1.2; } }
+        @media (min-width: 1800px) { .sn-paginas { zoom: 1.4; } }
+        @media (max-width: 1200px) { .sn-paginas { zoom: .75; } }
+        @media (max-width: 860px) { .sn-paginas { zoom: .45; } }
+        @media print {
+            html, body { background: #fff; }
+            .sn-barra { display: none !important; }
+            .sn-paginas { padding: 0; zoom: 1; }
+            .sn-pagina-ecra { margin: 0; }
+            .sn-folha { box-shadow: none; }
+            .sn-sel { -webkit-appearance: none; appearance: none; background: none; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+<header class="sn-barra">
+    <div class="sn-barra-titulo">
+        <span class="sn-barra-icone"><i class="ti ti-receipt"></i></span>
+        <div>
+            <h1>Sinopse n.º {{ sinopse.numero_ano }}</h1>
+            <small>{{ sinopse.data|date:'d/m/Y' }} · {{ sinopse.destino_nome }}</small>
+        </div>
+    </div>
+    <span class="sn-dica"><i class="ti ti-info-circle me-1"></i>Escolha quem expede nos campos a amarelo (o duplicado acompanha).</span>
+    <div class="sn-barra-acoes">
+        <button type="button" class="btn btn-danger btn-sm" onclick="window.close();"><i class="ti ti-x me-1"></i>Fechar</button>
+        <a class="btn btn-light btn-sm" href="{% url 'comando_secr_cmd_gestao_sinopses_novas_editar' sinopse.pk %}"><i class="ti ti-edit me-1"></i>Editar</a>
+        <button type="button" class="btn btn-success btn-sm" onclick="window.print()"><i class="ti ti-printer me-1"></i>Imprimir</button>
+    </div>
+</header>
+
+<main class="sn-paginas">
+    <div class="sn-pagina-ecra">
+        <section class="sn-folha">
+            {% for copia in copias %}
+                {% if not forloop.first %}<div class="sn-corte" aria-hidden="true"><i class="ti ti-scissors"></i></div>{% endif %}
+                <div class="sn-copia">
+                    <table class="sn-cabecalho">
+                        <tr>
+                            <td class="sn-cab-brasao"><img src="{% static 'img/icones/sr_c.png' %}" alt="">MINISTÉRIO DA DEFESA NACIONAL<br>EXÉRCITO PORTUGUÊS</td>
+                            <td class="sn-cab-titulo">
+                                <div class="sn-titulo">SINOPSE</div>
+                                <div class="sn-numero"><span>N.º</span><span class="sn-sub">{{ sinopse.numero_ano }}</span></div>
+                            </td>
+                            <td class="sn-cab-unidades">
+                                <div><b>CMD</b><span class="sn-sub">CFT</span></div>
+                                <div><b>U/E/O</b><span class="sn-sub">RTm</span></div>
+                                <div><b>SubU/E/O</b><span class="sn-sub">SecrCmd</span></div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <div class="sn-moldura">
+                        <div class="sn-corpo">
+                            <div class="sn-exemplar">{{ copia }}</div>
+                            <div class="sn-l"><span class="sn-r">DESTINO:</span><span class="sn-v">{{ sinopse.destino_nome }}</span></div>
+                            <div class="sn-l"><span class="sn-r">ENDEREÇO:</span><span class="sn-v">{{ sinopse.endereco }}</span></div>
+
+                            <table class="sn-tabela">
+                                <thead><tr><th>Quantidades</th><th>Descrição</th><th>Observações</th></tr></thead>
+                                <tbody>
+                                {% if sinopse.tipo == 'manual' %}
+                                    {% for q, d, o in itens %}
+                                        <tr><td class="sn-qtd">{{ q }}</td><td>{{ d }}</td><td class="sn-obs">{{ o }}</td></tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td class="sn-qtd">{{ guias|length }}</td>
+                                        <td><b>{% if guias|length == 1 %}Guia de Marcha:{% else %}Guias de Marcha:{% endif %}</b>
+                                            <ul>{% for g in guias %}<li>{{ g }}</li>{% endfor %}</ul></td>
+                                        <td class="sn-obs">{{ sinopse.observacoes }}</td>
+                                    </tr>
+                                {% endif %}
+                                </tbody>
+                            </table>
+                            {% if sinopse.tipo == 'manual' and sinopse.observacoes %}
+                                <div class="sn-l"><span class="sn-r">Observações:</span><span class="sn-v">{{ sinopse.observacoes }}</span></div>
+                            {% endif %}
+
+                            <div class="sn-assinaturas">
+                                <div>
+                                    <h2>Expedição</h2>
+                                    <div class="sn-l"><span class="sn-r">Data:</span><span class="sn-v">{{ sinopse.data|date:'j \d\e F \d\e Y' }}</span></div>
+                                    <div class="sn-l"><span class="sn-r">O/A (a):</span>
+                                        <select class="sn-sel sn-sinc" data-campo="funcao" aria-label="Função">
+                                            <option></option>
+                                            <option>Chefe da Secretaria de Comando</option>
+                                            <option>P/ Chefe da Secretaria de Comando</option>
+                                        </select></div>
+                                    <div class="sn-ass-linha"></div>
+                                    <div class="sn-l"><span class="sn-r">Nome:</span>
+                                        <select class="sn-sel sn-sinc" data-campo="nome" aria-label="Nome">
+                                            <option></option>
+                                            {% for e in expedidores %}<option data-posto="{{ e.posto }}">{{ e.nome }}</option>{% endfor %}
+                                        </select></div>
+                                    <div class="sn-l"><span class="sn-r">Posto:</span>
+                                        <select class="sn-sel sn-sinc" data-campo="posto" aria-label="Posto">
+                                            <option></option>
+                                            {% for p in postos %}<option>{{ p }}</option>{% endfor %}
+                                        </select></div>
+                                </div>
+                                <div>
+                                    <h2>Receção</h2>
+                                    <div class="sn-l"><span class="sn-r">Data:</span><span class="sn-v"></span></div>
+                                    <div class="sn-l"><span class="sn-r">O/A (a):</span><span class="sn-v"></span></div>
+                                    <div class="sn-ass-linha"></div>
+                                    <div class="sn-l"><span class="sn-r">Nome:</span><span class="sn-v"></span></div>
+                                    <div class="sn-l"><span class="sn-r">Posto:</span><span class="sn-v"></span></div>
+                                </div>
+                            </div>
+
+                            <div class="sn-devolver">
+                                <div>Devolver depois de assinada pela seguinte via:</div>
+                                <div class="sn-l"><span class="sn-v">{{ sinopse.via_a_devolver }}</span></div>
+                                <div class="sn-outras"><span class="sn-r">OUTRAS INDICAÇÕES:</span>
+                                    <div class="sn-outras-texto">{{ sinopse.outras_indicacoes }}</div></div>
+                            </div>
+                        </div>
+                        <div class="sn-notas"><span>a) Função</span><span>Modelo D7 PAD 045-01 Documentação Militar</span></div>
+                    </div>
+                </div>
+            {% endfor %}
+        </section>
+    </div>
+</main>
+<script>
+    // O original e o duplicado ficam sempre iguais; ao escolher o nome, o posto acompanha
+    document.querySelectorAll('.sn-sinc').forEach(sel => sel.addEventListener('change', () => {
+        const iguais = (campo, valor) => document.querySelectorAll(`.sn-sinc[data-campo="${campo}"]`).forEach(o => o.value = valor);
+        iguais(sel.dataset.campo, sel.value);
+        if (sel.dataset.campo === 'nome') {
+            const posto = sel.selectedOptions[0]?.dataset.posto;
+            if (posto) iguais('posto', posto);
+        }
+    }));
+</script>
+</body>
+</html>

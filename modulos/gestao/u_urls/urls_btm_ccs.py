@@ -179,3 +179,7 @@ urlpatterns = [
     path('btm/ccs/secretaria/situacoes_diarias/passaporte_licenca_manual/', views_btm_ccs.btm_ccs_situacoes_diarias_passaporte_licenca_manual, name='btm_ccs_situacoes_diarias_passaporte_licenca_manual'),
 
 ]
+
+# Guias de Marcha (novo sistema) e pedidos de VP da subunidade
+from modulos.gestao.v_views.views_subunidades_guias_de_marcha import padroes_url as _padroes_guias_de_marcha  # noqa: E402
+urlpatterns += _padroes_guias_de_marcha('btm_ccs')

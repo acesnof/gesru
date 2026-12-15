@@ -794,6 +794,14 @@ def unidade_gastos_validacao(request):
         registos = registos.filter(data__year=ano) if area == 'impressoes' else registos.filter(data__year=ano, data__month=mes)
     ordem = {'impressoes': ('-data', '-pk'), 'gas': ('-data', 'deposito__ordem', '-pk')}.get(area, ('-data', '-hora', 'contador__ordem'))
     registos = _pessoas(*registos.order_by(*ordem))
+    if area != 'impressoes' and registos:
+        # dia da semana por baixo da data: fins de semana e feriados (FeriadosGlobal) a vermelho
+        from modulos.administracao.models import FeriadosGlobal
+        datas = {r.data for r in registos}
+        feriados = dict(FeriadosGlobal.objects.filter(data__in=datas).values_list('data', 'descricao'))
+        for r in registos:
+            r.feriado = (feriados[r.data] or '') if r.data in feriados else None
+            r.dia_reduzido = r.data.weekday() >= 5 or r.data in feriados
     if area in ('agua', 'luz'):
         _diferencas(registos)
     rotulo_noite = ''

@@ -1,0 +1,73 @@
+{% extends 'gestao/comando/layout.html' %}
+
+{% block content %}
+    <div class="wrapper comando-layout unidade-layout unidade-acoes-coerentes">
+        {% include 'gestao/comando/secr_cmd/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            {% include 'titulo_pagina.html' with titulo_pagina='Requisições de Transporte' %}
+            <div class="container-fluid">
+                {% for message in messages %}
+                    <div class="alert {% if message.level_tag == 'error' %}alert-danger{% else %}alert-success{% endif %} py-2" role="status">{{ message }}</div>
+                {% endfor %}
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title h5 mb-0">Requisições de Transporte de Pessoal</h2>
+                    </div>
+                    <div class="card-body py-3">
+                        <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2">
+                            <form method="get" class="d-flex align-items-center gap-2">
+                                <div class="input-group input-group-sm" style="width: 9rem;">
+                                    <label class="input-group-text" for="rt-ano">Ano</label>
+                                    <select class="form-select" id="rt-ano" name="ano" onchange="this.form.submit()">
+                                        {% for a in anos %}<option value="{{ a }}"{% if a == ano %} selected{% endif %}>{{ a }}</option>{% endfor %}
+                                    </select>
+                                </div>
+                            </form>
+                            {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='gm-pesquisa' pesquisa_placeholder='Pesquisar por número, utente, partida ou destino' %}
+                            <button type="button" class="btn btn-light btn-sm" id="gm-limpar"><i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar filtros</button>
+                            <output class="bg-light text-body rounded px-2 py-1" role="status"><span id="gm-contagem">{{ requisicoes|length }}</span>&nbsp;registos</output>
+                            <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                                <a class="btn btn-light btn-sm" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha' %}"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>Guias de Marcha</a>
+                                <a class="btn btn-soft-danger btn-sm" href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/requisicao_transporte/"><i class="ti ti-history me-1" aria-hidden="true"></i>Requisições (antigo)</a>
+                                <a class="btn btn-primary btn-sm" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_requisicoes_adicionar' %}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm align-middle mb-0 comando-tabela-guias" id="gm-tabela">
+                            <thead class="comando-cabecalho-guias">
+                            <tr><th>N.º</th><th>Data</th><th>Guia de Marcha</th><th>Tipo</th><th>Utente</th><th>Partida/Destino</th><th>Motivo</th><th class="unidade-col-acoes">Ações</th></tr>
+                            </thead>
+                            <tbody>
+                            {% for r in requisicoes %}
+                                <tr>
+                                    <td class="fw-semibold text-nowrap">611{% if r.requisicao_nr_1 is not None %}{{ r.numero_formatado }}{% else %}<span class="text-danger">___</span>{% endif %}</td>
+                                    <td class="text-nowrap">{{ r.data|date:'d/m/Y' }}</td>
+                                    <td class="text-nowrap">{% if r.guia %}<a class="fw-semibold" target="_blank" rel="noopener" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_imprimir' r.guia_id %}" title="Ver a Guia de Marcha">{{ r.guia.numero_ano }}</a>{% else %}<span class="text-body-secondary">—</span>{% endif %}</td>
+                                    <td>{% for t in r.tipos %}<div>{{ t }}</div>{% empty %}—{% endfor %}</td>
+                                    <td>{% for u in r.utentes %}<div>{{ u }}</div>{% empty %}—{% endfor %}</td>
+                                    <td>{% for t in r.trajetos %}<div>{{ t }}</div>{% empty %}—{% endfor %}</td>
+                                    <td class="small">{{ r.motivo|default:'—' }}</td>
+                                    <td class="unidade-col-acoes">
+                                        <a class="btn btn-primary btn-icon btn-sm" title="Editar" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_requisicoes_editar' r.pk %}"><i class="ti ti-edit" aria-hidden="true"></i></a>
+                                        <a class="btn btn-info btn-icon btn-sm" title="Imprimir" target="_blank" rel="noopener" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_requisicoes_imprimir' r.pk %}"><i class="ti ti-printer" aria-hidden="true"></i></a>
+                                        <button type="button" class="btn btn-danger btn-icon btn-sm js-gm-modal" title="Apagar" data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_requisicoes_apagar' r.pk %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr class="gm-vazio"><td colspan="8" class="text-center text-body-secondary py-4">Sem requisições de transporte em {{ ano }}.</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+    <div class="modal fade" id="gm-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog"><div class="modal-content"></div></div>
+    </div>
+    {% include 'gestao/comando/secr_cmd/gestao/guias_de_marcha/_script_lista.html' with tabela='gm-tabela' %}
+{% endblock content %}

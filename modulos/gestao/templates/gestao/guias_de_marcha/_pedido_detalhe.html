@@ -1,0 +1,72 @@
+{# Detalhe de um pedido de Guia de Marcha (novo sistema). Partilhado pela Área Individual e pela Secretaria de Comando. #}
+<style>
+    .gm-detalhe { --gm-rotulo: 11rem; }
+    .gm-detalhe .gm-linha { display: grid; grid-template-columns: var(--gm-rotulo) 1fr; gap: .25rem 1rem; padding: .45rem 0; border-bottom: 1px dashed var(--ins-border-color); }
+    .gm-detalhe .gm-linha:last-of-type { border-bottom: 0; }
+    .gm-detalhe .gm-rotulo { font-size: .72rem; font-weight: 600; text-transform: uppercase; color: var(--ins-secondary-color); padding-top: .1rem; }
+    .gm-detalhe ol.gm-lista { margin: 0; padding-left: 1.4rem; }
+    .gm-detalhe ol.gm-indicacoes { list-style: lower-alpha; }
+    .gm-detalhe ol.gm-indicacoes li::marker { content: counter(list-item, lower-alpha) ") "; }
+    .gm-detalhe .gm-custos { max-width: 22rem; }
+    @media (max-width: 575.98px) { .gm-detalhe .gm-linha { grid-template-columns: 1fr; } }
+</style>
+<div class="gm-detalhe">
+    <div class="d-flex flex-wrap justify-content-between gap-2 mb-2 small text-body-secondary">
+        <span>Pedido n.º <strong class="text-body">{{ pedido.numero_ano }}</strong>, feito em <strong class="text-body">{{ pedido.criado_em|date:'d/m/Y H:i:s' }}</strong>
+            por {{ pedido.criado_por.pessoa_vinculada.nim_posto_forma_arma_nome|default:pedido.criado_por.username }}</span>
+        <span>
+            {% if pedido.estado == 'rascunho' %}<span class="badge badge-soft-warning">Por enviar</span>
+            {% elif pedido.estado == 'enviado' %}<span class="badge badge-soft-info">Efetivado em {{ pedido.enviado_em|date:'d/m/Y H:i:s' }}</span>
+            {% elif pedido.estado == 'anulado' %}<span class="badge badge-soft-danger">Anulado em {{ pedido.anulado_em|date:'d/m/Y H:i' }}</span>
+            {% else %}<span class="badge badge-soft-success">Guia de Marcha gerada{% if pedido.guia %} — n.º {{ pedido.guia.numero_ano }}{% endif %}</span>{% endif %}
+        </span>
+    </div>
+    {% if pedido.anulacao_pedida_em or pedido.estado == 'anulado' %}
+        <div class="alert {% if pedido.estado == 'anulado' %}alert-danger{% elif pedido.anulacao_recusada_em %}alert-secondary{% else %}alert-warning{% endif %} py-2 small mb-2">
+            {% if pedido.anulacao_pedida_em %}
+                <div><strong>Anulação pedida em {{ pedido.anulacao_pedida_em|date:'d/m/Y H:i' }}</strong>{% if pedido.anulacao_motivo %}: {{ pedido.anulacao_motivo }}{% endif %}</div>
+            {% endif %}
+            {% if pedido.anulacao_recusada_em %}<div>Pedido de anulação recusado pela Secretaria de Comando em {{ pedido.anulacao_recusada_em|date:'d/m/Y H:i' }}{% if pedido.anulacao_observacoes %}: {{ pedido.anulacao_observacoes }}{% endif %}</div>{% endif %}
+            {% if pedido.estado == 'anulado' %}<div>Anulado pela Secretaria de Comando em {{ pedido.anulado_em|date:'d/m/Y H:i' }}{% if pedido.anulacao_observacoes %}: {{ pedido.anulacao_observacoes }}{% endif %}</div>{% endif %}
+        </div>
+    {% endif %}
+    <div class="gm-linha">
+        <div class="gm-rotulo">Identificação</div>
+        <ol class="gm-lista">
+            {% for linha in pedido.pessoas.all %}
+                <li>{{ linha.identificacao }}{% if linha.subunidade %} / {{ linha.subunidade }}{% endif %}</li>
+            {% endfor %}
+        </ol>
+    </div>
+    <div class="gm-linha"><div class="gm-rotulo">Referências/Despacho</div><div class="text-break">{{ pedido.referencias|default:'—' }}</div></div>
+    <div class="gm-linha"><div class="gm-rotulo">Destino</div><div>{{ pedido.destino_nome }}</div></div>
+    <div class="gm-linha"><div class="gm-rotulo">Data/Hora início</div><div>{{ pedido.data_hora_inicio|date:'d/m/Y H:i' }}</div></div>
+    <div class="gm-linha"><div class="gm-rotulo">Data/Hora regresso</div><div>{{ pedido.data_hora_regresso|date:'d/m/Y H:i' }} <small class="text-body-secondary">(previsão)</small></div></div>
+    <div class="gm-linha"><div class="gm-rotulo">A fim de</div><div class="text-break">{{ pedido.a_fim_de|linebreaksbr }}</div></div>
+    <div class="gm-linha"><div class="gm-rotulo">Via a seguir</div><div>{{ pedido.get_via_display }}{% if pedido.via_observacoes %} — {{ pedido.via_observacoes }}{% endif %}
+        {% if pedido.via == 'VM' and pedido.condutor_opcao %}
+            <div class="small mt-1">
+                {% if pedido.condutor_opcao == 'nomeado' %}Condutor já nomeado: <strong>{{ pedido.condutor.nim_posto_forma_arma_nome }}</strong>
+                {% else %}<strong>Condutor a nomear pela Secretaria de Comando</strong>{% endif %}
+            </div>
+        {% endif %}</div></div>
+    <div class="gm-linha">
+        <div class="gm-rotulo">Outras indicações</div>
+        {% with indicacoes=pedido.indicacoes.all %}
+            {% if indicacoes %}
+                <ol class="gm-lista gm-indicacoes">{% for indicacao in indicacoes %}<li class="text-break">{{ indicacao.texto }}</li>{% endfor %}</ol>
+            {% else %}<span class="text-body-secondary">—</span>{% endif %}
+        {% endwith %}
+    </div>
+    <div class="gm-linha">
+        <div class="gm-rotulo">Custos associados</div>
+        <table class="table table-sm table-bordered mb-0 gm-custos">
+            <tbody>
+            <tr><th scope="row" class="fw-normal">1.º dia</th><td class="text-end">{{ pedido.custo_primeiro_dia|default_if_none:'—' }}</td></tr>
+            <tr><th scope="row" class="fw-normal">Dias intermédios</th><td class="text-end">{{ pedido.custo_dias_intermedios|default_if_none:'—' }}</td></tr>
+            <tr><th scope="row" class="fw-normal">Último dia</th><td class="text-end">{{ pedido.custo_ultimo_dia|default_if_none:'—' }}</td></tr>
+            <tr class="table-light"><th scope="row">Total</th><td class="text-end fw-semibold">{{ pedido.custo_total|default_if_none:'—' }}</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>

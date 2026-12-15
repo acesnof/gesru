@@ -1,5 +1,5 @@
 from django.urls import path
-from modulos.gestao.v_views import views_ai
+from modulos.gestao.v_views import views_ai, views_ai_guias_de_marcha
 
 urlpatterns = [
 
@@ -31,6 +31,18 @@ urlpatterns = [
     path('area_individual/gestao/guias_marcha/<int:pkk>/imprimir/', views_ai.area_individual_gestao_guias_marcha_imprimir, name='area_individual_gestao_guias_marcha_imprimir'),
     path('area_individual/gestao/guias_marcha/<int:pkk>/vap/adicionar/', views_ai.area_individual_gestao_guias_marcha_vap_adicionar, name='area_individual_gestao_guias_marcha_vap_adicionar'),
     path('area_individual/gestao/guias_marcha/<int:pkk>/vap/autorizacao_proprietario/', views_ai.area_individual_gestao_guias_marcha_vap_autorizacao_proprietario, name='area_individual_gestao_guias_marcha_vap_autorizacao_proprietario'),
+    path('area_individual/gestao/guias_de_marcha/', views_ai_guias_de_marcha.area_individual_gestao_guias_de_marcha, name='area_individual_gestao_guias_de_marcha'),
+    path('area_individual/gestao/guias_de_marcha/<int:pk>/imprimir/', views_ai_guias_de_marcha.area_individual_gestao_guias_de_marcha_imprimir, name='area_individual_gestao_guias_de_marcha_imprimir'),
+    path('area_individual/gestao/guias_de_marcha/<int:pk>/vp/', views_ai_guias_de_marcha.area_individual_gestao_guias_de_marcha_vp, name='area_individual_gestao_guias_de_marcha_vp'),
+    path('area_individual/gestao/guias_de_marcha/<int:pk>/vp/apagar/', views_ai_guias_de_marcha.area_individual_gestao_guias_de_marcha_vp_apagar, name='area_individual_gestao_guias_de_marcha_vp_apagar'),
+    path('area_individual/gestao/guias_de_marcha/<int:pk>/vp/imprimir/', views_ai_guias_de_marcha.area_individual_gestao_guias_de_marcha_vp_imprimir, name='area_individual_gestao_guias_de_marcha_vp_imprimir'),
+    path('area_individual/gestao/guias_de_marcha/<int:pk>/vp/autorizacao/', views_ai_guias_de_marcha.area_individual_gestao_guias_de_marcha_vp_autorizacao, name='area_individual_gestao_guias_de_marcha_vp_autorizacao'),
+    path('area_individual/gestao/guias_de_marcha/pedidos/adicionar/', views_ai_guias_de_marcha.area_individual_gestao_guias_de_marcha_pedido_adicionar, name='area_individual_gestao_guias_de_marcha_pedido_adicionar'),
+    path('area_individual/gestao/guias_de_marcha/pedidos/<int:pk>/editar/', views_ai_guias_de_marcha.area_individual_gestao_guias_de_marcha_pedido_editar, name='area_individual_gestao_guias_de_marcha_pedido_editar'),
+    path('area_individual/gestao/guias_de_marcha/pedidos/<int:pk>/ver/', views_ai_guias_de_marcha.area_individual_gestao_guias_de_marcha_pedido_ver, name='area_individual_gestao_guias_de_marcha_pedido_ver'),
+    path('area_individual/gestao/guias_de_marcha/pedidos/<int:pk>/apagar/', views_ai_guias_de_marcha.area_individual_gestao_guias_de_marcha_pedido_apagar, name='area_individual_gestao_guias_de_marcha_pedido_apagar'),
+    path('area_individual/gestao/guias_de_marcha/pedidos/<int:pk>/efetivar/', views_ai_guias_de_marcha.area_individual_gestao_guias_de_marcha_pedido_efetivar, name='area_individual_gestao_guias_de_marcha_pedido_efetivar'),
+    path('area_individual/gestao/guias_de_marcha/pedidos/<int:pk>/anulacao/', views_ai_guias_de_marcha.area_individual_gestao_guias_de_marcha_pedido_anulacao, name='area_individual_gestao_guias_de_marcha_pedido_anulacao'),
     path('area_individual/gestao/guias_marcha/lista/', views_ai.area_individual_gestao_guias_marcha, name='area_individual_gestao_guias_marcha'),
     path('area_individual/gestao/guias_marcha/vap/<int:pkk>/apagar/', views_ai.area_individual_gestao_guias_marcha_vap_apagar, name='area_individual_gestao_guias_marcha_vap_apagar'),
     path('area_individual/gestao/guias_marcha/vap/<int:pkk>/editar/', views_ai.area_individual_gestao_guias_marcha_vap_editar, name='area_individual_gestao_guias_marcha_vap_editar'),

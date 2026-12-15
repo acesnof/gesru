@@ -1,0 +1,256 @@
+{% extends 'gestao/comando/layout.html' %}
+
+{% block content %}
+    <style>
+        /* Campos editáveis a amarelo-claro, como nas Guias de Marcha */
+        #sin-form :is(input[type="text"], input[type="number"], input:not([type]), select, textarea, .form-control):not(.sin-check),
+        #sin-form .select2-container .select2-selection--single { background-color: #fff8d6 !important; }
+        #sin-form :is(input, select, textarea):focus { background-color: #fff3b0 !important; }
+        [data-bs-theme="dark"] #sin-form :is(input[type="text"], input[type="number"], select, textarea, .form-control) { background-color: rgba(255, 241, 133, .1) !important; }
+        #sin-form .select2-container .select2-selection--single { height: calc(1.5em + .75rem + 2px); display: flex; align-items: center; }
+        #sin-form .select2-container .select2-selection__arrow { height: 100%; }
+        .sin-seccao { border: 1px solid var(--ins-border-color, #dee2e6); border-radius: .5rem; padding: 1rem; margin-top: 1rem; }
+        .sin-seccao > h6 { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ins-secondary-color, #6c757d); margin-bottom: .75rem; }
+        #sin-guias tbody tr { cursor: pointer; }
+        #sin-guias tbody tr.table-active td { background-color: var(--ins-primary-bg-subtle, rgba(26, 179, 148, .1)); }
+        #sin-guias .sin-col-check { width: 3rem; text-align: center; }
+        #sin-guias-caixa { max-height: 26rem; overflow: auto; }
+        #sin-itens td { padding: .25rem; }
+        #sin-itens .sin-col-n { width: 2rem; text-align: right; color: var(--ins-secondary-color, #6c757d); }
+    </style>
+    <div class="wrapper comando-layout unidade-layout unidade-acoes-coerentes">
+        {% include 'gestao/comando/secr_cmd/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            {% include 'titulo_pagina.html' with titulo_pagina='Sinopses' %}
+            <div class="container-fluid">
+                <form method="post" id="sin-form" novalidate>
+                    {% csrf_token %}
+                    <div class="card">
+                        <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                            <div class="me-auto">
+                                <h2 class="card-title h5 mb-0">{{ titulo }}{% if sinopse %} — n.º {{ sinopse.numero_ano }}{% endif %}</h2>
+                                <small class="text-muted">{% if sinopse %}Editar a sinopse{% else %}Nova sinopse{% endif %}</small>
+                            </div>
+                            <a class="btn btn-light btn-sm" href="{% url 'comando_secr_cmd_gestao_sinopses_novas' %}{% if sinopse %}?ano={{ sinopse.ano }}{% endif %}"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>Voltar à lista das Sinopses</a>
+                            {% if sinopse %}<a class="btn btn-info btn-sm" target="_blank" rel="noopener" href="{% url 'comando_secr_cmd_gestao_sinopses_novas_imprimir' sinopse.pk %}"><i class="ti ti-printer me-1" aria-hidden="true"></i>Imprimir</a>{% endif %}
+                            <button type="submit" class="btn btn-success btn-sm"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Gravar</button>
+                        </div>
+                        <div class="card-body">
+                            {% if form.errors %}
+                                <div class="alert alert-danger py-2">
+                                    {% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}
+                                    {% for campo in form %}{% for e in campo.errors %}<div><b>{{ campo.label }}:</b> {{ e }}</div>{% endfor %}{% endfor %}
+                                </div>
+                            {% endif %}
+
+                            <div class="row g-3">
+                                <div class="col-sm-4 col-lg-2">
+                                    <label class="form-label" for="{{ form.numero.id_for_label }}">Número</label>
+                                    <div class="input-group">{{ form.numero }}<span class="input-group-text">/ {% if sinopse %}{{ sinopse.ano }}{% else %}{% now 'Y' %}{% endif %}</span></div>
+                                    {% if not sinopse %}<div class="form-text">Número seguinte proposto; pode ser alterado.</div>{% endif %}
+                                </div>
+                                <div class="col-sm-4 col-lg-2">
+                                    <label class="form-label" for="{{ form.data.id_for_label }}">Data</label>{{ form.data }}
+                                </div>
+                                <div class="col-sm-4 col-lg-2">
+                                    <label class="form-label" for="{{ form.nr_gesdoc.id_for_label }}">Entrada GesDoc</label>{{ form.nr_gesdoc }}
+                                </div>
+                                {% if manual %}
+                                    <div class="col-lg-6">
+                                        <label class="form-label" for="{{ form.destino_texto.id_for_label }}">Destino</label>{{ form.destino_texto }}
+                                    </div>
+                                    <div class="col-lg-6">
+                                        <label class="form-label" for="{{ form.morada.id_for_label }}">Morada</label>{{ form.morada }}
+                                    </div>
+                                    <div class="col-sm-4 col-lg-2">
+                                        <label class="form-label" for="{{ form.codigo_postal.id_for_label }}">Código postal</label>{{ form.codigo_postal }}
+                                    </div>
+                                    <div class="col-sm-8 col-lg-4">
+                                        <label class="form-label" for="{{ form.localidade.id_for_label }}">Localidade</label>{{ form.localidade }}
+                                    </div>
+                                {% else %}
+                                    <div class="col-lg-6">
+                                        <label class="form-label" for="sin-destino">Destino</label>{{ form.destino }}
+                                        <div class="form-text" id="sin-morada"></div>
+                                    </div>
+                                {% endif %}
+                                <div class="col-lg-6">
+                                    <label class="form-label" for="{{ form.via_a_devolver.id_for_label }}">Devolver depois de assinada pela seguinte via</label>{{ form.via_a_devolver }}
+                                </div>
+                                <div class="col-lg-6">
+                                    <label class="form-label" for="{{ form.observacoes.id_for_label }}">Observações</label>{{ form.observacoes }}
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="{{ form.outras_indicacoes.id_for_label }}">Outras indicações</label>{{ form.outras_indicacoes }}
+                                </div>
+                            </div>
+
+                            {% if manual %}
+                                <div class="sin-seccao">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <h6 class="mb-0 me-auto">Linhas da sinopse <span class="text-body-secondary fw-normal">(máx. {{ maximo_itens }})</span></h6>
+                                        <button type="button" class="btn btn-soft-primary btn-sm" id="sin-mais"><i class="ti ti-plus me-1" aria-hidden="true"></i>Linha</button>
+                                    </div>
+                                    <table class="table table-sm align-middle mb-0" id="sin-itens">
+                                        <thead class="table-light"><tr><th class="sin-col-n">#</th><th style="width: 9rem;">Quantidade</th><th>Descrição</th><th style="width: 30%;">Observações</th><th style="width: 1%;"></th></tr></thead>
+                                        <tbody>
+                                        {% for i in form.itens %}
+                                            <tr>
+                                                <td class="sin-col-n"></td>
+                                                <td><input type="text" class="form-control form-control-sm" name="item_quantidade" value="{{ i.quantidade }}" maxlength="255" aria-label="Quantidade"></td>
+                                                <td><input type="text" class="form-control form-control-sm" name="item_descricao" value="{{ i.descricao }}" maxlength="255" aria-label="Descrição"></td>
+                                                <td><input type="text" class="form-control form-control-sm" name="item_observacoes" value="{{ i.observacoes }}" maxlength="255" aria-label="Observações"></td>
+                                                <td><button type="button" class="btn btn-danger btn-icon btn-sm sin-remover" title="Remover a linha"><i class="ti ti-x" aria-hidden="true"></i></button></td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                    <template id="sin-linha">
+                                        <tr>
+                                            <td class="sin-col-n"></td>
+                                            <td><input type="text" class="form-control form-control-sm" name="item_quantidade" maxlength="255" aria-label="Quantidade"></td>
+                                            <td><input type="text" class="form-control form-control-sm" name="item_descricao" maxlength="255" aria-label="Descrição"></td>
+                                            <td><input type="text" class="form-control form-control-sm" name="item_observacoes" maxlength="255" aria-label="Observações"></td>
+                                            <td><button type="button" class="btn btn-danger btn-icon btn-sm sin-remover" title="Remover a linha"><i class="ti ti-x" aria-hidden="true"></i></button></td>
+                                        </tr>
+                                    </template>
+                                </div>
+                            {% else %}
+                                <div class="sin-seccao">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                        <h6 class="mb-0 me-auto">Guias de Marcha do destino · <span id="sin-n-selecionadas">0</span> selecionada(s)</h6>
+                                        <div class="btn-group btn-group-sm" role="group" aria-label="Período">
+                                            <input type="radio" class="btn-check sin-check" name="sin-periodo" id="sin-periodo-ano" value="0" checked>
+                                            <label class="btn btn-outline-primary" for="sin-periodo-ano">{% now 'Y' %}</label>
+                                            <input type="radio" class="btn-check sin-check" name="sin-periodo" id="sin-periodo-todas" value="1">
+                                            <label class="btn btn-outline-primary" for="sin-periodo-todas">Todos os anos</label>
+                                        </div>
+                                    </div>
+                                    <div id="sin-guias-caixa" class="border rounded">
+                                        <table class="table table-sm table-hover align-middle mb-0" id="sin-guias">
+                                            <thead class="table-light" style="position: sticky; top: 0; z-index: 1;">
+                                            <tr><th>Guia de Marcha</th><th style="width: 8rem;">{% if tipo == 'internas' %}Data Marcha{% else %}Apresentação{% endif %}</th><th style="width: 12rem;">Noutra sinopse</th>
+                                                <th class="sin-col-check"><input type="checkbox" class="form-check-input sin-check" id="sin-todas" title="Selecionar / desselecionar todas" aria-label="Selecionar todas"></th></tr>
+                                            </thead>
+                                            <tbody><tr><td colspan="4" class="text-center text-body-secondary py-3">Escolha o destino.</td></tr></tbody>
+                                        </table>
+                                    </div>
+                                    <div id="sin-guias-escolhidas"></div>
+                                </div>
+                            {% endif %}
+
+                            <div class="sin-seccao d-flex flex-wrap align-items-center gap-3">
+                                <div class="form-check form-switch mb-0">
+                                    {{ form.recebido }}
+                                    <label class="form-check-label" for="sin-recebido">Recebida (devolvida assinada)</label>
+                                </div>
+                                <div class="input-group input-group-sm" style="width: 16rem;">
+                                    <label class="input-group-text" for="{{ form.data_recebido.id_for_label }}">Data de receção</label>{{ form.data_recebido }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+    {{ form.guias_escolhidas|json_script:'sin-escolhidas' }}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const temSelect2 = !!(window.jQuery && jQuery.fn.select2);
+            if (window.flatpickr) flatpickr('.sin-data', {dateFormat: 'd/m/Y', allowInput: true});
+            const recebido = document.getElementById('sin-recebido');
+            const dataRecebido = document.getElementById('{{ form.data_recebido.id_for_label }}');
+            recebido.addEventListener('change', () => {
+                if (recebido.checked && !dataRecebido.value) {
+                    const h = new Date();
+                    dataRecebido.value = [h.getDate(), h.getMonth() + 1].map(n => String(n).padStart(2, '0')).join('/') + '/' + h.getFullYear();
+                }
+            });
+
+            {% if manual %}
+            // ---------- Linhas da sinopse manual
+            const corpo = document.querySelector('#sin-itens tbody');
+            const maximo = {{ maximo_itens }};
+            const numerar = () => {
+                [...corpo.rows].forEach((r, n) => r.cells[0].textContent = (n + 1) + '.');
+                document.getElementById('sin-mais').disabled = corpo.rows.length >= maximo;
+            };
+            const nova = () => { if (corpo.rows.length < maximo) { corpo.append(document.getElementById('sin-linha').content.cloneNode(true)); numerar(); } };
+            document.getElementById('sin-mais').addEventListener('click', () => { nova(); corpo.rows[corpo.rows.length - 1].querySelector('[name=item_quantidade]').focus(); });
+            corpo.addEventListener('click', e => {
+                if (!e.target.closest('.sin-remover')) return;
+                e.target.closest('tr').remove();
+                if (!corpo.rows.length) nova();
+                numerar();
+            });
+            if (!corpo.rows.length) nova();
+            numerar();
+            {% else %}
+            // ---------- Guias de Marcha do destino
+            const destino = document.getElementById('sin-destino');
+            const corpo = document.querySelector('#sin-guias tbody');
+            const todas = document.getElementById('sin-todas');
+            const escolhidas = new Set(JSON.parse(document.getElementById('sin-escolhidas').textContent));
+            const moradas = {{ moradas|default:'{}'|safe }};
+            const urlGuias = "{% url 'comando_secr_cmd_gestao_sinopses_novas_guias' %}";
+            const periodo = () => document.querySelector('input[name=sin-periodo]:checked').value;
+            const esta = '{% if sinopse %}{{ sinopse.numero_ano }}{% endif %}';
+            const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+            function atualizar() {
+                const checks = [...corpo.querySelectorAll('.sin-guia')];
+                checks.forEach(c => { c.closest('tr').classList.toggle('table-active', c.checked); c.checked ? escolhidas.add(+c.value) : escolhidas.delete(+c.value); });
+                const m = checks.filter(c => c.checked).length;
+                todas.checked = checks.length > 0 && m === checks.length;
+                todas.indeterminate = m > 0 && m < checks.length;
+                document.getElementById('sin-n-selecionadas').textContent = escolhidas.size;
+            }
+            async function carregar(primeira) {
+                const id = destino.value;
+                document.getElementById('sin-morada').textContent = moradas[id] || '';
+                if (!id) { corpo.innerHTML = '<tr><td colspan="4" class="text-center text-body-secondary py-3">Escolha o destino.</td></tr>'; escolhidas.clear(); atualizar(); return; }
+                if (!primeira) escolhidas.clear();  // mudou o destino: as guias escolhidas eram de outro destino
+                corpo.innerHTML = '<tr><td colspan="4" class="text-center text-body-secondary py-3">A carregar…</td></tr>';
+                let dados;
+                try {
+                    const r = await fetch(`${urlGuias}?tipo={{ tipo }}&destino=${id}&todas=${periodo()}`);
+                    dados = (await r.json()).guias;
+                } catch (e) { corpo.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-3">Não foi possível carregar as guias.</td></tr>'; return; }
+                // ao editar, se houver guias escolhidas de outros anos, mostra todos os anos
+                if (primeira && periodo() === '0' && [...escolhidas].some(g => !dados.some(d => d.id === g))) {
+                    document.getElementById('sin-periodo-todas').checked = true;
+                    return carregar(true);
+                }
+                corpo.innerHTML = dados.length ? dados.map(g => {
+                    const outras = g.sinopses.filter(s => s !== esta);
+                    return `<tr><td>${esc(g.texto)}</td><td class="text-nowrap">${esc(g.data)}</td>
+                        <td>${outras.map(s => `<span class="badge badge-soft-warning me-1">Sinopse ${esc(s)}</span>`).join('')}</td>
+                        <td class="sin-col-check"><input type="checkbox" class="form-check-input sin-guia sin-check" value="${g.id}"${escolhidas.has(g.id) ? ' checked' : ''} aria-label="Selecionar"></td></tr>`;
+                }).join('') : '<tr><td colspan="4" class="text-center text-body-secondary py-3">Não há Guias de Marcha deste destino' + (periodo() === '0' ? ' em {% now "Y" %}' : '') + '.</td></tr>';
+                atualizar();
+            }
+            corpo.addEventListener('click', e => {
+                const c = e.target.closest('tr')?.querySelector('.sin-guia');
+                if (!c) return;
+                if (e.target !== c) c.checked = !c.checked;
+                atualizar();
+            });
+            todas.addEventListener('change', () => { corpo.querySelectorAll('.sin-guia').forEach(c => c.checked = todas.checked); atualizar(); });
+            document.querySelectorAll('input[name=sin-periodo]').forEach(r => r.addEventListener('change', () => carregar(true)));
+            if (temSelect2) {
+                $(destino).select2({width: '100%', placeholder: 'Escolha o destino...'});
+                $(destino).on('change', () => carregar(false));
+            } else destino.addEventListener('change', () => carregar(false));
+            document.getElementById('sin-form').addEventListener('submit', () => {
+                const caixa = document.getElementById('sin-guias-escolhidas');
+                caixa.innerHTML = '';
+                escolhidas.forEach(g => { const i = document.createElement('input'); i.type = 'hidden'; i.name = 'guias'; i.value = g; caixa.append(i); });
+            });
+            carregar(true);
+            {% endif %}
+        });
+    </script>
+{% endblock content %}

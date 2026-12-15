@@ -1,0 +1,166 @@
+{% extends 'gestao/comando/layout.html' %}
+
+{% block content %}
+    <style>
+        .gm-destinos .unidade-barra-pesquisa .unidade-campo-pesquisa { flex: 1 1 14rem; max-width: 30rem; }
+        .gm-destinos td .btn-icon { width: 1.75rem; height: 1.75rem; padding: 0; }
+    </style>
+    <div class="wrapper comando-layout unidade-layout unidade-acoes-coerentes">
+        {% include 'gestao/comando/secr_cmd/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div class="content-page">
+            {% include 'titulo_pagina.html' with titulo_pagina='Destinos' %}
+            <div class="container-fluid gm-destinos">
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <h2 class="card-title h5 mb-0">Destinos das Guias de Marcha</h2>
+                            <small class="text-muted">Destinos e distâncias (as distâncias servem para o cálculo dos pedidos de VP)</small>
+                        </div>
+                        <a class="btn btn-light btn-sm" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha' %}"><i class="ti ti-arrow-back-up me-1" aria-hidden="true"></i>Guias de Marcha</a>
+                    </div>
+                    <div class="card-body">
+                        <ul class="nav nav-tabs" role="tablist">
+                            <li class="nav-item"><a href="#gm-separador-destinos" class="nav-link{% if separador != 'distancias' %} active{% endif %}" data-bs-toggle="tab" role="tab">
+                                <i class="ti ti-map-pin me-1" aria-hidden="true"></i>Destinos <span class="badge text-bg-light ms-1">{{ destinos|length }}</span></a></li>
+                            <li class="nav-item"><a href="#gm-separador-distancias" class="nav-link{% if separador == 'distancias' %} active{% endif %}" data-bs-toggle="tab" role="tab">
+                                <i class="ti ti-route me-1" aria-hidden="true"></i>Distâncias dos Destinos <span class="badge text-bg-light ms-1">{{ distancias|length }}</span></a></li>
+                        </ul>
+
+                        <div class="tab-content">
+                            {# ---------------- Destinos ---------------- #}
+                            <div class="tab-pane{% if separador != 'distancias' %} active{% endif %}" id="gm-separador-destinos" role="tabpanel">
+                                <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 py-3">
+                                    {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='gm-pesquisa-destinos' pesquisa_placeholder='Pesquisar destino, morada ou localidade' %}
+                                    <button type="button" class="btn btn-light btn-sm" data-limpar="gm-pesquisa-destinos"><i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar filtros</button>
+                                    <output class="bg-light text-body rounded px-2 py-1" role="status"><span data-contagem="gm-tabela-destinos">{{ destinos|length }}</span>&nbsp;registos</output>
+                                    <div class="ms-lg-auto">
+                                        <button type="button" class="btn btn-primary btn-sm js-gm-modal" data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_destino_adicionar' %}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar destino</button>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-hover table-sm align-middle mb-0 comando-tabela-guias" id="gm-tabela-destinos" data-pesquisa="gm-pesquisa-destinos">
+                                        <thead class="comando-cabecalho-guias">
+                                        <tr><th>Destino</th><th>Morada</th><th>Localidade</th><th>Distância (VAP/VP)</th><th class="unidade-col-acoes">Ações</th></tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for d in destinos %}
+                                            <tr>
+                                                <td class="fw-semibold">{{ d.nome }}</td>
+                                                <td>{{ d.morada_completa|default:d.morada|default:'—' }}</td>
+                                                <td>{{ d.localidade|default:'—' }}</td>
+                                                <td>{% if d.distancia_vap %}{{ d.distancia_vap.destino }} <span class="badge badge-soft-info">{{ d.distancia_vap.distancia }} km</span>{% else %}<span class="badge badge-soft-warning">Sem distância</span>{% endif %}</td>
+                                                <td class="unidade-col-acoes">
+                                                    <button type="button" class="btn btn-primary btn-icon btn-sm js-gm-modal" title="Editar" data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_destinos_editar' d.pk %}"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                                    <button type="button" class="btn btn-danger btn-icon btn-sm js-gm-modal" title="Apagar" data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_destinos_apagar' d.pk %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                                </td>
+                                            </tr>
+                                        {% empty %}
+                                            <tr class="gm-vazio"><td colspan="5" class="text-center text-body-secondary py-4">Sem destinos.</td></tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            {# ---------------- Distâncias ---------------- #}
+                            <div class="tab-pane{% if separador == 'distancias' %} active{% endif %}" id="gm-separador-distancias" role="tabpanel">
+                                <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 py-3">
+                                    {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='gm-pesquisa-distancias' pesquisa_placeholder='Pesquisar localidade' %}
+                                    <button type="button" class="btn btn-light btn-sm" data-limpar="gm-pesquisa-distancias"><i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar filtros</button>
+                                    <output class="bg-light text-body rounded px-2 py-1" role="status"><span data-contagem="gm-tabela-distancias">{{ distancias|length }}</span>&nbsp;registos</output>
+                                    <div class="ms-lg-auto">
+                                        <button type="button" class="btn btn-primary btn-sm js-gm-modal" data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_distancias_adicionar' %}"><i class="ti ti-plus me-1" aria-hidden="true"></i>Adicionar distância</button>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-hover table-sm align-middle mb-0 comando-tabela-guias" id="gm-tabela-distancias" data-pesquisa="gm-pesquisa-distancias">
+                                        <thead class="comando-cabecalho-guias">
+                                        <tr><th>Localidade</th><th class="text-end">Distância (km)</th><th class="text-center">Destinos associados</th><th class="unidade-col-acoes">Ações</th></tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for d in distancias %}
+                                            <tr>
+                                                <td class="fw-semibold">{{ d.destino }}</td>
+                                                <td class="text-end">{{ d.distancia|default:'—' }}</td>
+                                                <td class="text-center">{{ d.total_destinos }}</td>
+                                                <td class="unidade-col-acoes">
+                                                    <button type="button" class="btn btn-primary btn-icon btn-sm js-gm-modal" title="Editar" data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_distancias_editar' d.pk %}"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                                    <button type="button" class="btn btn-danger btn-icon btn-sm js-gm-modal" title="Apagar" data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_distancias_apagar' d.pk %}"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                                                </td>
+                                            </tr>
+                                        {% empty %}
+                                            <tr class="gm-vazio"><td colspan="4" class="text-center text-body-secondary py-4">Sem distâncias.</td></tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="gm-modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg"><div class="modal-content"></div></div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const $ = window.jQuery;
+            const normalizar = v => (v || '').toLocaleLowerCase('pt').normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+            // Pesquisa rápida e contagem em cada separador
+            document.querySelectorAll('table[data-pesquisa]').forEach(tabela => {
+                const campo = document.getElementById(tabela.dataset.pesquisa);
+                const contagem = document.querySelector(`[data-contagem="${tabela.id}"]`);
+                const linhas = [...tabela.querySelectorAll('tbody tr:not(.gm-vazio)')];
+                const filtrar = () => {
+                    const termo = normalizar(campo.value);
+                    let n = 0;
+                    linhas.forEach(l => { l.hidden = !!termo && !normalizar(l.textContent).includes(termo); n += l.hidden ? 0 : 1; });
+                    contagem.textContent = n;
+                };
+                campo.addEventListener('input', filtrar);
+                document.querySelector(`[data-limpar="${campo.id}"]`).addEventListener('click', () => { campo.value = ''; filtrar(); campo.focus(); });
+            });
+
+            // Modais AJAX (adicionar / editar / apagar): {success, html}
+            const modal = document.getElementById('gm-modal');
+            const conteudo = modal.querySelector('.modal-content');
+            const separadorAtivo = () => document.querySelector('#gm-separador-distancias.active') ? 'distancias' : 'destinos';
+            function preparar() {
+                if ($ && $.fn.select2) $(conteudo).find('select').filter((_, s) => s.options.length > 8).select2({width: '100%', dropdownParent: $(modal)});
+            }
+            document.addEventListener('click', async e => {
+                const botao = e.target.closest('.js-gm-modal');
+                if (!botao) return;
+                try {
+                    const r = await fetch(botao.dataset.url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                    conteudo.innerHTML = (await r.json()).html;
+                    bootstrap.Modal.getOrCreateInstance(modal).show();
+                    preparar();
+                } catch (erro) { alert('Não foi possível abrir.'); }
+            });
+            modal.addEventListener('submit', async e => {
+                e.preventDefault();
+                const form = e.target;
+                form.querySelectorAll('button[type="submit"]').forEach(b => b.disabled = true);
+                try {
+                    const r = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                    const dados = await r.json();
+                    if (dados.success) {
+                        const url = new URL(location.href);
+                        url.searchParams.set('separador', separadorAtivo());
+                        location.assign(url);
+                    } else if (dados.html) { conteudo.innerHTML = dados.html; preparar(); }
+                } catch (erro) {
+                    form.querySelectorAll('button[type="submit"]').forEach(b => b.disabled = false);
+                    alert('Não foi possível concluir a operação.');
+                }
+            });
+        });
+    </script>
+{% endblock content %}
