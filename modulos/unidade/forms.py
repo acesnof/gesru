@@ -1314,12 +1314,12 @@ class PASSARExpedienteForm(forms.ModelForm):
                 'rows': 3,
                 'placeholder': 'Descrição / informação complementar'
             }),
-            'data_hora_inicio': forms.TextInput(attrs={
+            'data_hora_inicio': forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={
                 'class': 'form-control passar-input js-passar-datetime',
                 'placeholder': 'dd/mm/aaaa hh:mm',
                 'autocomplete': 'off'
             }),
-            'data_hora_fim': forms.TextInput(attrs={
+            'data_hora_fim': forms.DateTimeInput(format='%d/%m/%Y %H:%M', attrs={
                 'class': 'form-control passar-input js-passar-datetime',
                 'placeholder': 'dd/mm/aaaa hh:mm',
                 'autocomplete': 'off'

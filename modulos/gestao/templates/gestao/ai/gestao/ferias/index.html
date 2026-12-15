@@ -308,6 +308,75 @@
         .fer-tabela tr.fer-anulada td { background: rgba(0, 0, 0, .06); color: var(--ins-secondary-color); }
         .fer-talao { display: inline-block; min-width: 3.5rem; padding: .125rem .375rem; border-radius: .25rem; font-weight: 600; text-align: center; background: rgba(var(--fer-rgb, 108, 117, 125), .14); }
     </style>
+    <style>
+        .f2-tipo { cursor: pointer; transition: box-shadow .15s, transform .15s; position: relative; }
+        .f2-tipo:hover { box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .08); }
+        .f2-tipo.f2-ativo { box-shadow: 0 0 0 2px var(--fer-cor); background: #fff; }
+        .f2-tipo.f2-ativo::after { content: "\ea5e"; font-family: "tabler-icons"; position: absolute; top: .5rem; right: .75rem; color: var(--fer-cor); font-size: 1.125rem; }
+        .f2-tipo.f2-esgotado { opacity: .5; cursor: not-allowed; }
+        .f2-pagina .fer-saldos { grid-template-columns: repeat(4, minmax(11.5rem, 1fr)); gap: .5rem; }
+        .f2-cartoes { flex: 0 1 auto; }
+        .f2-cartoes > .row { margin: 0; }
+        .f2-cartoes > .row > [class*="col"] { padding: 0; }
+        .f2-cartoes p.small { text-align: right; margin-bottom: .25rem !important; }
+        .f2-pagina .fer-saldo-num { gap: 0; }
+        .f2-pagina .fer-saldo-num strong { line-height: 1.1; }
+        .f2-pagina .f2-ordem-aviso { display: none; }
+        .f2-pagina .fer-saldo { padding: .5rem .625rem; gap: .25rem; }
+        .f2-pagina .fer-saldo-titulo { font-size: .6875rem; }
+        .f2-pagina .fer-saldo-num strong { font-size: .9375rem; }
+        .f2-pagina .fer-saldo-num span { font-size: .625rem; }
+        .f2-cal .cal-table td, .f2-cal .cal-table th { font-size: .8125rem; height: 1.75rem; }
+        .f2-cal .cal-month-title { font-size: .875rem; padding: .25rem 0; }
+        .f2-ordem-aviso { font-size: .625rem; color: var(--ins-secondary-color); line-height: 1.2; }
+        .f2-esquerda { min-width: 20rem; flex-basis: 0; }
+        .f2-esquerda .f2-painel { height: 100%; padding: .5rem .75rem; }
+        .f2-mensagem { transition: opacity .6s ease; }
+        .f2-mensagem.f2-sair { opacity: 0; }
+        .f2-resumo { background: #fff; border: 1px solid var(--ins-border-color); border-left: 3px solid var(--ins-primary); border-radius: .5rem; padding: .5rem .875rem; box-shadow: 0 .125rem .375rem rgba(0, 0, 0, .04); }
+        .f2-esquerda .f2-resumo dt { font-size: .5625rem; }
+        .f2-esquerda .f2-resumo dd { font-size: .75rem; }
+        #f2-r-cont { visibility: hidden; }
+        #f2-r-cont.f2-visivel { visibility: visible; }
+        .f2-esquerda .f2-resumo .badge { font-size: .625rem; }
+        .f2-resumo.f2-vazio dd { color: var(--ins-secondary-color); font-weight: 400; }
+        .f2-resumo dd { white-space: nowrap; }
+        .f2-resumo .f2-hora { display: block; font-size: .625rem; font-weight: 700; line-height: 1.2; }
+        /* barra fixa de alertas: uma só linha, altura constante (texto completo no title) */
+        /* resumo e alertas lado a lado; os alertas ocupam o espaço livre à direita, com a altura do resumo */
+        .f2-esquerda .f2-painel { display: flex; flex-direction: column; gap: .5rem; }
+        .f2-esquerda .f2-resumo { display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 1.25rem; }
+        .f2-linha-acoes { display: flex; align-items: stretch; gap: .5rem; height: 2.5rem; }
+        .f2-linha-acoes .btn { align-self: center; white-space: nowrap; }
+        .f2-resumo .f2-r-dias-caixa { padding-left: 1rem; border-left: 1px solid var(--ins-border-color); }
+        .f2-esquerda .f2-resumo #f2-r-dias { font-size: 1.5rem; font-weight: 700; line-height: 1; color: var(--ins-primary); }
+        .f2-resumo.f2-vazio #f2-r-dias { color: var(--ins-secondary-color) !important; font-weight: 400 !important; }
+        .f2-resumo.f2-provisorio #f2-r-dias { color: var(--ins-warning); }
+        .f2-alertas { flex: 1 1 0; min-width: 0; display: flex; align-items: center; overflow: hidden; border: 1px solid var(--ins-border-color); border-left: 3px solid var(--ins-border-color); border-radius: .5rem; padding: .375rem .75rem; font-size: .6875rem; color: var(--ins-secondary-color); background: #fff; transition: background-color .2s, border-color .2s, color .2s; }
+        .f2-alertas span:last-child { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+        .f2-alertas .badge { margin-right: .375rem; }
+        .f2-alertas.f2-perigo { background: rgba(var(--ins-danger-rgb), .08); border-color: rgba(var(--ins-danger-rgb), .25); border-left-color: var(--ins-danger); color: var(--ins-danger); }
+        .f2-alertas.f2-aviso { background: rgba(var(--ins-warning-rgb), .1); border-color: rgba(var(--ins-warning-rgb), .3); border-left-color: var(--ins-warning); color: var(--ins-body-color); }
+        .f2-cal .cal-table td { transition: background-color .12s ease, color .12s ease; }
+        .f2-cal-acoes { position: absolute; z-index: 1060; display: none; gap: .25rem; padding: .25rem; background: #fff; border: 1px solid var(--ins-border-color); border-radius: .5rem; box-shadow: 0 .5rem 1.25rem rgba(0, 0, 0, .15); }
+        .f2-cal-acoes.f2-visivel { display: flex; }
+        .f2-cal-acoes .f2-cal-talao { align-self: center; font-size: .6875rem; font-weight: 600; padding: 0 .375rem; color: var(--ins-secondary-color); }
+        .cal-table td.f2-hover-periodo { box-shadow: inset 0 0 0 2px var(--ins-primary); }
+        .f2-painel { border: 1px dashed var(--ins-border-color); border-radius: .5rem; padding: .75rem 1rem; background: var(--ins-tertiary-bg, #f6f7fb); }
+        .f2-passos { display: grid; gap: .125rem; font-size: .6875rem; line-height: 1.35; color: var(--ins-secondary-color); }
+        .f2-passos b { color: var(--ins-body-color); }
+        .cal-table td.f2-editando { box-shadow: inset 0 0 0 2px var(--ins-warning); }
+        .f2-resumo.f2-provisorio { border-style: dashed; border-left-style: solid; border-left-color: var(--ins-warning); }
+        .f2-resumo dt { font-size: .6875rem; text-transform: uppercase; color: var(--ins-secondary-color); font-weight: 600; margin: 0; }
+        .f2-resumo dd { font-size: .9375rem; font-weight: 600; margin: 0; }
+        .cal-table td.f2-clicavel { cursor: pointer; }
+        .cal-table td.f2-clicavel:hover { outline: 2px solid var(--ins-primary); outline-offset: -2px; }
+        .cal-table td.f2-ocupado { background-image: repeating-linear-gradient(45deg, rgba(0,0,0,.06) 0 3px, transparent 3px 6px); cursor: not-allowed; }
+        .cal-table td.f2-ocupado.f2-com-acoes { cursor: pointer; }
+        .cal-table td.f2-ocupado.f2-com-acoes:hover { outline: 2px solid var(--ins-primary); outline-offset: -2px; }
+        .cal-table td.f2-sel { background: rgba(var(--ins-primary-rgb), .25) !important; color: var(--ins-body-color) !important; }
+        .cal-table td.f2-sel-extremo { background: var(--ins-primary) !important; color: #fff !important; font-weight: 700; }
+    </style>
 {% endblock ai_estilos %}
 {% block ai_titulo %}
     {% include 'titulo_pagina.html' with titulo_pagina='Férias' %}
@@ -317,9 +386,9 @@
         <div class="card-header d-flex flex-wrap align-items-center gap-2">
             <div class="me-auto">
                 <h2 class="card-title h5 mb-0">Férias {{ ano_escolhido }}</h2>
-                <small class="text-muted">Planeamento das férias</small>
+                <small class="text-muted">Marcação de férias no calendário</small>
             </div>
-            {% for message in messages %}<span class="badge badge-soft-success fs-xs"><i class="ti ti-check me-1" aria-hidden="true"></i>{{ message }}</span>{% endfor %}
+            {% for message in messages %}<span class="btn btn-soft-success btn-sm pe-none f2-mensagem" role="status"><i class="ti ti-check me-1" aria-hidden="true"></i>{{ message }}</span>{% endfor %}
             <form method="get" class="input-group input-group-sm m-0" style="width: auto;">
                 <label class="input-group-text" for="fer-ano">Ano</label>
                 <select id="fer-ano" class="form-select form-select-sm" name="ano" onchange="this.form.submit()">
@@ -327,7 +396,34 @@
                 </select>
             </form>
         </div>
-        <div class="card-body">
+        <div class="card-body f2-pagina">
+            <div class="f2-cal">
+                    <div class="cal-year-wrap">
+                        <div class="d-flex flex-wrap align-items-stretch gap-3 mb-2">
+                            <div class="f2-esquerda flex-grow-1">
+            {% if ferias_cal_militar and prazo_aberto %}
+                                <div class="f2-painel" id="f2-painel" data-simular="{% url 'area_individual_gestao_ferias_simular' %}" data-marcar="{% url 'area_individual_gestao_ferias_marcar' %}" data-ano="{{ ano_escolhido }}">
+                                    {% csrf_token %}
+                                    {# resumo e barra de alertas sempre presentes e com altura fixa: o calendário não se mexe #}
+                                    <dl class="f2-resumo f2-vazio mb-0" id="f2-resumo">
+                                        <div><dt>Tipo</dt><dd id="f2-r-tipo">—</dd></div>
+                                        <div><dt>Início</dt><dd id="f2-r-inicio">—</dd></div>
+                                        <div><dt>Apresentação</dt><dd id="f2-r-fim">—</dd></div>
+                                        <div class="f2-r-dias-caixa"><dt>Dias úteis</dt><dd id="f2-r-dias">—</dd></div>
+                                        <div class="ms-auto align-self-center"><span class="badge badge-soft-info" id="f2-r-cont">Continuação Licença</span></div>
+                                    </dl>
+                                    <div class="f2-linha-acoes">
+                                        <div class="f2-alertas" id="f2-erros" role="status" aria-live="polite"></div>
+                                        <button type="button" class="btn btn-light btn-sm" id="f2-limpar"><i class="ti ti-eraser me-1" aria-hidden="true"></i>Limpar</button>
+                                        <button type="button" class="btn btn-light btn-sm" id="f2-cancelar-edicao" hidden><i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar edição</button>
+                                        <button type="button" class="btn btn-primary btn-sm" id="f2-confirmar" disabled><i class="ti ti-calendar-check me-1" aria-hidden="true"></i>Confirmar marcação</button>
+                                    </div>
+                                </div>
+                            {% elif not ferias_cal_militar %}
+                                <div class="alert alert-light border small mb-0"><i class="ti ti-info-circle me-1 text-primary" aria-hidden="true"></i>A marcação no calendário está disponível, para já, apenas para militares.</div>
+                            {% endif %}
+                            </div>
+                            <div class="f2-cartoes">
             <div class="row">
                 {% for intervalo_marcacao in intervalo_marcacao %}
                     {% if intervalo_marcacao.data_hora_fim > agora %}
@@ -335,7 +431,7 @@
                             <p class="small mb-2"><i class="ti ti-clock me-1 text-muted" aria-hidden="true"></i>Data limite para marcação: <strong>{{ intervalo_marcacao.data_hora_fim|date:'d/m/Y' }}</strong></p>
                             <div class="fer-saldos">
                                 {% if stats.faam.total > 0 %}
-                                    <div class="fer-saldo fer-saldo-faa">
+                                    <div class="fer-saldo fer-saldo-faa f2-tipo{% if not stats.faam.por_planear %} f2-esgotado{% endif %}" data-f2-tipo="faam" data-f2-saldo="{{ stats.faam.por_planear }}" role="button" tabindex="0" aria-pressed="false">
                                         <div class="fer-saldo-titulo">Férias ano anterior{% if stats.faam.overplanned %} <i class="ti ti-alert-triangle text-danger" title="Planeamento diferente do direito anual" aria-label="Planeamento diferente do direito anual"></i>{% endif %}</div>
                                         <div class="fer-saldo-num">
                                             <div><strong>{{ stats.faam.total }}</strong><span>Total</span></div>
@@ -343,11 +439,10 @@
                                             <div><strong>{{ stats.faam.por_planear }}</strong><span>Por planear</span></div>
                                             <div><strong>{{ stats.faam.gozadas }}</strong><span>Gozadas</span></div>
                                         </div>
-                                        <a class="btn btn-soft-primary btn-sm w-100" href="/gestao/area_individual/gestao/ferias/ano_anterior/{% if user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral != 'Militar' %}civis/{% endif %}adicionar/"><i class="ti ti-calendar-plus me-1" aria-hidden="true"></i>Planear</a>
                                     </div>
                                 {% endif %}
                                 {% if stats.ftsm.total > 0 %}
-                                    <div class="fer-saldo fer-saldo-fts">
+                                    <div class="fer-saldo fer-saldo-fts f2-tipo{% if not stats.ftsm.por_planear %} f2-esgotado{% endif %}" data-f2-tipo="ftsm" data-f2-saldo="{{ stats.ftsm.por_planear }}" role="button" tabindex="0" aria-pressed="false">
                                         <div class="fer-saldo-titulo">Férias tempo serviço{% if stats.ftsm.overplanned %} <i class="ti ti-alert-triangle text-danger" title="Planeamento diferente do direito anual" aria-label="Planeamento diferente do direito anual"></i>{% endif %}</div>
                                         <div class="fer-saldo-num">
                                             <div><strong>{{ stats.ftsm.total }}</strong><span>Total</span></div>
@@ -355,11 +450,10 @@
                                             <div><strong>{{ stats.ftsm.por_planear }}</strong><span>Por planear</span></div>
                                             <div><strong>{{ stats.ftsm.gozadas }}</strong><span>Gozadas</span></div>
                                         </div>
-                                        <a class="btn btn-soft-primary btn-sm w-100" href="/gestao/area_individual/gestao/ferias/tempo_servico/{% if user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral != 'Militar' %}civis/{% endif %}adicionar/"><i class="ti ti-calendar-plus me-1" aria-hidden="true"></i>Planear</a>
                                     </div>
                                 {% endif %}
                                 {% if stats.facm.total > 0 %}
-                                    <div class="fer-saldo fer-saldo-fac">
+                                    <div class="fer-saldo fer-saldo-fac f2-tipo{% if not stats.facm.por_planear %} f2-esgotado{% endif %}" data-f2-tipo="facm" data-f2-saldo="{{ stats.facm.por_planear }}" role="button" tabindex="0" aria-pressed="false">
                                         <div class="fer-saldo-titulo">Férias ano corrente{% if stats.facm.overplanned %} <i class="ti ti-alert-triangle text-danger" title="Planeamento diferente do direito anual" aria-label="Planeamento diferente do direito anual"></i>{% endif %}</div>
                                         <div class="fer-saldo-num">
                                             <div><strong>{{ stats.facm.total }}</strong><span>Total</span></div>
@@ -367,11 +461,10 @@
                                             <div><strong>{{ stats.facm.por_planear }}</strong><span>Por planear</span></div>
                                             <div><strong>{{ stats.facm.gozadas }}</strong><span>Gozadas</span></div>
                                         </div>
-                                        <a class="btn btn-soft-primary btn-sm w-100" href="/gestao/area_individual/gestao/ferias/ano_corrente/{% if user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral != 'Militar' %}civis/{% endif %}adicionar/"><i class="ti ti-calendar-plus me-1" aria-hidden="true"></i>Planear</a>
                                     </div>
                                 {% endif %}
                                 {% if stats.fout.total > 0 %}
-                                    <div class="fer-saldo fer-saldo-fto">
+                                    <div class="fer-saldo fer-saldo-fto f2-tipo{% if not stats.fout.por_planear %} f2-esgotado{% endif %}" data-f2-tipo="fout" data-f2-saldo="{{ stats.fout.por_planear }}" role="button" tabindex="0" aria-pressed="false">
                                         <div class="fer-saldo-titulo">Férias tipo outras{% if stats.fout.overplanned %} <i class="ti ti-alert-triangle text-danger" title="Planeamento diferente do direito anual" aria-label="Planeamento diferente do direito anual"></i>{% endif %}</div>
                                         <div class="fer-saldo-num">
                                             <div><strong>{{ stats.fout.total }}</strong><span>Total</span></div>
@@ -379,13 +472,20 @@
                                             <div><strong>{{ stats.fout.por_planear }}</strong><span>Por planear</span></div>
                                             <div><strong>{{ stats.fout.gozadas }}</strong><span>Gozadas</span></div>
                                         </div>
-                                        <a class="btn btn-soft-primary btn-sm w-100" href="/gestao/area_individual/gestao/ferias/outros/{% if user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral != 'Militar' %}civis/{% endif %}adicionar/"><i class="ti ti-calendar-plus me-1" aria-hidden="true"></i>Planear</a>
                                     </div>
                                 {% endif %}
                             </div>
                             {% if not stats.faam.total and not stats.ftsm.total and not stats.facm.total and not stats.fout.total %}
                                 <div class="text-muted mt-2">
                                     Não existem férias autorizadas neste ano.
+                                </div>
+                            {% endif %}
+                            {% if ferias_cal_militar and prazo_aberto and ferias_cal_tipos %}
+                                {# explicação ajustada aos tipos de férias que o militar tem neste ano #}
+                                <div class="f2-passos mt-2">
+                                    <span><b>1.</b> Escolha o tipo de férias (clique num cartão){% if ferias_cal_tipos|length > 1 %}, pela ordem: {% for t in ferias_cal_tipos %}<b>{{ t.curto }}</b>{% if not forloop.last %} → {% endif %}{% endfor %}{% endif %}</span>
+                                    <span><b>2.</b> Clique no primeiro dia e depois no último (um só dia: dois cliques no mesmo dia; botão direito cancela)</span>
+                                    <span><b>3.</b> Confirme a marcação</span>
                                 </div>
                             {% endif %}
                         </div>
@@ -397,11 +497,8 @@
                     {% endif %}
                 {% endfor %}
             </div>
-            <hr class="my-3">
-            <div class="row g-4">
-                <div class="col-xl-6">
-                    <div class="cal-year-wrap">
-                        <h3 class="fer-seccao"><i class="ti ti-calendar me-1 text-primary" aria-hidden="true"></i>Calendário {{ calendario_ano.year }}</h3>
+                            </div>
+                        </div>
                         <div class="row cal-grid">
                             {% for m in calendario_ano.months %}
                                 <div class="col-lg-2 col-md-4 col-sm-6 cal-month-col">
@@ -435,7 +532,9 @@
                                                                 {% endif %}
                                                                 {% if d.is_today %} cal-today{% endif %}
                                                             {% endif %}
+                                                            {% if d.in_month and not d.is_holiday and not d.is_sat and not d.is_sun %} f2-clicavel{% endif %}
                                                         "
+                                                                {% if d.in_month %}data-f2-data="{{ d.date|date:'Y-m-d' }}"{% endif %}
                                                                 {% if d.is_holiday %}
                                                             title="{% for h in d.holidays %}{{ h.descricao }}{% if not forloop.last %} | {% endif %}{% endfor %}"
                                                                 {% endif %}
@@ -455,8 +554,9 @@
                             {% endfor %}
                         </div>
                     </div>
-                </div>
-                <div class="col-xl-6">
+            </div>
+                            <hr class="my-3">
+            <div>
                     <h3 class="fer-seccao"><i class="ti ti-list-details me-1 text-primary" aria-hidden="true"></i>Planeamento</h3>
                     <div class="table-responsive">
                         <table class="table table-sm table-hover align-middle mb-0 fer-tabela">
@@ -474,7 +574,7 @@
                             </thead>
                             <tbody>
                             {% for licencas_ferias in licencas_ferias %}
-                                <tr {% if licencas_ferias.anulado %}class="fer-anulada" title="Licença Anulada{% if licencas_ferias.anulado_motivo %}: {{ licencas_ferias.anulado_motivo }}{% endif %}"{% endif %}>
+                                <tr data-f2-licenca="{{ licencas_ferias.id }}" {% if licencas_ferias.anulado %}class="fer-anulada" title="Licença Anulada{% if licencas_ferias.anulado_motivo %}: {{ licencas_ferias.anulado_motivo }}{% endif %}"{% endif %}>
                                     {# Talão + cor por tipo #}
                                     {% if licencas_ferias.artigo.codigo_artigo == "FAAM" or licencas_ferias.artigo.codigo_artigo == "FAAC" %}
                                         <td style="--fer-rgb: 235, 101, 52;">
@@ -550,9 +650,11 @@
                                             <span class="badge badge-soft-danger">Não</span>
                                         {% endif %}
                                     </td>
-                                    <td class="text-end text-nowrap">
-                                        {% if not licencas_ferias.anulado and prazo_aberto and licencas_ferias.edit_url %}
-                                            <a title="Editar" aria-label="Editar" class="btn btn-soft-primary btn-icon btn-sm" href="{{ licencas_ferias.edit_url }}"><i class="ti ti-edit" aria-hidden="true"></i></a>
+                                    <td class="text-end text-nowrap f2-acoes-linha">
+                                        {% if licencas_ferias.f2_editavel %}
+                                            <button type="button" title="Editar no calendário" aria-label="Editar no calendário" class="btn btn-soft-primary btn-icon btn-sm" data-f2-editar="{{ licencas_ferias.id }}" data-f2-editar-tipo="{{ licencas_ferias.f2_chave }}" data-f2-editar-url="{% url 'area_individual_gestao_ferias_editar' licencas_ferias.id %}"><i class="ti ti-edit" aria-hidden="true"></i></button>
+                                        {% endif %}
+                                        {% if not licencas_ferias.anulado and prazo_aberto and licencas_ferias.delete_url %}
                                             <button type="button" title="Apagar" aria-label="Apagar" class="btn btn-soft-danger btn-icon btn-sm" data-sf-modal="{{ licencas_ferias.delete_url }}"><i class="ti ti-trash" aria-hidden="true"></i></button>
                                         {% endif %}
                                         {% if licencas_ferias.anulado %}
@@ -571,9 +673,287 @@
                             <div class="small text-muted mt-2"><span class="d-inline-block align-middle me-1 rounded" style="width: 1rem; height: 1rem; background: rgba(0, 0, 0, .12);"></span>Licença anulada</div>
                         {% endif %}
                     </div>
-                </div>
             </div>
         </div>
     </div>
     <script src="{% static 'gestao/js/secform.js' %}?v=4" defer></script>
+    {{ ferias_cal_ocupados|json_script:'f2-ocupados' }}
+    {{ ferias_cal_bloqueios|json_script:'f2-bloqueios' }}
+    <script>
+        // mensagem de sucesso: desaparece ao fim de 5 segundos (fade out)
+        document.querySelectorAll('.f2-mensagem').forEach(m => setTimeout(() => {
+            m.classList.add('f2-sair');
+            m.addEventListener('transitionend', () => m.remove(), {once: true});
+        }, 5000));
+    </script>
+    <script>
+        // botão direito num período marcado: mostra os botões da linha do Planeamento (mesmas regras)
+        document.addEventListener('DOMContentLoaded', () => {
+            const ocupados = JSON.parse(document.getElementById('f2-ocupados').textContent);
+            const barra = document.createElement('div');
+            barra.className = 'f2-cal-acoes';
+            document.body.appendChild(barra);
+            let atual = null;
+            const linha = id => document.querySelector(`tr[data-f2-licenca="${id}"]`);
+            function marcar(id, sim) {
+                document.querySelectorAll('td[data-f2-data]').forEach(td => {
+                    const o = ocupados[td.dataset.f2Data];
+                    td.classList.toggle('f2-hover-periodo', !!sim && !!o && String(o.id) === String(id));
+                });
+            }
+            function fechar() { barra.classList.remove('f2-visivel'); if (atual) marcar(atual, false); atual = null; }
+            function abrir(td, id) {
+                const tr = linha(id);
+                const acoes = tr && tr.querySelector('.f2-acoes-linha');
+                if (!acoes || !acoes.querySelector('a, button')) return fechar();
+                if (atual !== id) {
+                    if (atual) marcar(atual, false);
+                    atual = id;
+                    barra.replaceChildren();
+                    const talao = document.createElement('span');
+                    talao.className = 'f2-cal-talao'; talao.textContent = 'Talão ' + id;
+                    barra.appendChild(talao);
+                    acoes.querySelectorAll('a, button').forEach(orig => {
+                        const copia = orig.cloneNode(true);
+                        copia.removeAttribute('data-sf-modal');
+                        copia.addEventListener('click', e => { e.preventDefault(); fechar(); orig.click(); });
+                        barra.appendChild(copia);
+                    });
+                    marcar(id, true);
+                }
+                const r = td.getBoundingClientRect();
+                barra.classList.add('f2-visivel');
+                barra.style.left = (window.scrollX + r.left + r.width / 2 - barra.offsetWidth / 2) + 'px';
+                barra.style.top = (window.scrollY + r.top - barra.offsetHeight - 6) + 'px';
+            }
+            // dias de períodos com ações (linha no Planeamento com botões): cursor de mão, clicáveis com qualquer botão
+            const temAcoes = id => { const tr = linha(id); return !!(tr && tr.querySelector('.f2-acoes-linha a, .f2-acoes-linha button')); };
+            document.querySelectorAll('td[data-f2-data]').forEach(td => {
+                const o = ocupados[td.dataset.f2Data];
+                if (o && temAcoes(o.id)) { td.classList.add('f2-com-acoes'); td.dataset.f2Dica = 'Clique para ver as ações do talão ' + o.id; }
+            });
+            // botão esquerdo sobre um período marcado (fora da escolha de dias) também abre o popup
+            document.addEventListener('click', e => {
+                const td = e.target.closest('td.f2-com-acoes');
+                if (!td || td.classList.contains('f2-clicavel')) return;
+                abrir(td, String(ocupados[td.dataset.f2Data].id));
+            });
+            // botão direito sobre um período marcado: abre os botões fixos junto ao dia (fica preso à página)
+            document.addEventListener('contextmenu', e => {
+                const td = e.target.closest('td[data-f2-data]');
+                const o = td && ocupados[td.dataset.f2Data];
+                if (!o || !linha(o.id)) return;
+                e.preventDefault();
+                e.stopImmediatePropagation();  // não cancela a escolha de dias em curso
+                abrir(td, String(o.id));
+            });
+            // clicar fora do popup (ou Esc) fecha-o
+            document.addEventListener('mousedown', e => {
+                if (barra.classList.contains('f2-visivel') && !e.target.closest('.f2-cal-acoes')) fechar();
+            });
+            document.addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); });
+            window.addEventListener('resize', fechar);
+        });
+    </script>
+    <script>
+        // Férias: escolher o tipo + 1.º e último dia; o servidor calcula início (toque de ordem), apresentação, dias e continuação.
+        document.addEventListener('DOMContentLoaded', () => {
+            const painel = document.getElementById('f2-painel');
+            if (!painel) return;
+            // dias ocupados por outras situações: não clicáveis, com a situação no título
+            const ocupados = JSON.parse(document.getElementById('f2-ocupados').textContent);
+            // ordem obrigatória: tipos com tipos anteriores por planear ficam bloqueados (com o motivo)
+            const bloqueios = JSON.parse(document.getElementById('f2-bloqueios').textContent);
+            document.querySelectorAll('[data-f2-tipo]').forEach(c => {
+                const motivo = bloqueios[c.dataset.f2Tipo];
+                if (motivo && !c.classList.contains('f2-esgotado')) {
+                    c.classList.add('f2-esgotado', 'f2-ordem');
+                    c.title = motivo;
+                    c.insertAdjacentHTML('beforeend', '<div class="f2-ordem-aviso"><i class="ti ti-lock me-1"></i>' + motivo + '</div>');
+                }
+            });
+            const clicaveisBase = new Set([...document.querySelectorAll('td.f2-clicavel[data-f2-data]')].map(td => td.dataset.f2Data));
+            let editar = null;  // {id, tipo, url}
+            function aplicarOcupados() {
+                document.querySelectorAll('td[data-f2-data]').forEach(td => {
+                    const d = td.dataset.f2Data, o = ocupados[d];
+                    const daLicenca = editar && o && String(o.id) === String(editar.id);
+                    const livre = clicaveisBase.has(d) && (!o || daLicenca);
+                    td.classList.toggle('f2-clicavel', livre);
+                    td.classList.toggle('f2-ocupado', !!o && !daLicenca);
+                    td.classList.toggle('f2-editando', !!daLicenca);
+                    td.title = o && !daLicenca ? o.s + (td.dataset.f2Dica ? ' — ' + td.dataset.f2Dica : '') : '';
+                });
+            }
+            aplicarOcupados();
+            const csrf = painel.querySelector('[name=csrfmiddlewaretoken]').value;
+            const confirmar = document.getElementById('f2-confirmar');
+            const erros = document.getElementById('f2-erros');
+            const resumo = document.getElementById('f2-resumo');
+            const rTipo = document.getElementById('f2-r-tipo'), rInicio = document.getElementById('f2-r-inicio');
+            const rFim = document.getElementById('f2-r-fim'), rDias = document.getElementById('f2-r-dias'), rCont = document.getElementById('f2-r-cont');
+            const btnLimpar = document.getElementById('f2-limpar'), btnCancelar = document.getElementById('f2-cancelar-edicao');
+            const nomes = {faam: 'Férias do ano anterior', ftsm: 'Férias do tempo de serviço', facm: 'Férias do ano corrente', fout: 'Férias tipo outras'};
+            // inicio = 1.º dia clicado (âncora); fim = dia sob o rato (provisório) ou o último dia clicado
+            let tipo = null, inicio = null, fim = null, aEscolherFim = false;
+            const ordenado = () => { const b = fim || inicio; return inicio <= b ? [inicio, b] : [b, inicio]; };
+
+            // barra fixa de alertas (uma linha, altura constante): erros > modo edição > neutro
+            let alertasAtuais = [];
+            function alertar(lista) {
+                alertasAtuais = (lista || []).filter(Boolean);
+                let classe = '', icone = 'ti-info-circle', texto = 'Sem alertas.';
+                if (alertasAtuais.length) { classe = 'f2-perigo'; icone = 'ti-alert-triangle'; texto = alertasAtuais.join(' · '); }
+                else if (editar) { classe = 'f2-aviso'; icone = 'ti-edit'; texto = `A editar a licença n.º ${editar.id}: clique no novo primeiro dia e depois no último, e confirme.`; }
+                erros.className = 'f2-alertas ' + classe;
+                erros.title = alertasAtuais.length > 1 ? alertasAtuais.join('\n') : texto;
+                erros.replaceChildren();
+                const i = document.createElement('i'); i.className = `ti ${icone} me-1 flex-shrink-0`; erros.appendChild(i);
+                if (alertasAtuais.length > 1) { const n = document.createElement('span'); n.className = 'badge bg-danger flex-shrink-0'; n.textContent = alertasAtuais.length; erros.appendChild(n); }
+                const t = document.createElement('span'); t.textContent = texto; erros.appendChild(t);
+            }
+
+            // células do calendário (uma vez) e dias úteis do ano, para contar os dias sem esperar pelo servidor
+            const celulas = [...document.querySelectorAll('td[data-f2-data]')];
+            const uteis = [...clicaveisBase].sort();
+            const fmt = iso => iso.split('-').reverse().join('/');
+            function pintar() {
+                const [lo, hi] = inicio ? ordenado() : ['', ''];
+                celulas.forEach(td => {
+                    const d = td.dataset.f2Data;
+                    const dentro = !!inicio && d >= lo && d <= hi && td.classList.contains('f2-clicavel');
+                    const extremo = dentro && (d === lo || d === hi);
+                    td.classList.toggle('f2-sel-extremo', extremo);
+                    td.classList.toggle('f2-sel', dentro && !extremo);
+                });
+            }
+            // «dd/mm/aaaa hh:mm» -> data e, por baixo, a hora (mais pequena, a negrito)
+            function dataHora(dd, texto) {
+                const [data, hora] = String(texto).split(' ');
+                dd.textContent = data;
+                if (hora) { const h = document.createElement('span'); h.className = 'f2-hora'; h.textContent = hora; dd.appendChild(h); }
+            }
+            function limparResumo() {
+                [rTipo, rInicio, rFim, rDias].forEach(dd => dd.textContent = '—');
+                rCont.classList.remove('f2-visivel');
+                resumo.classList.add('f2-vazio'); resumo.classList.remove('f2-provisorio');
+            }
+            // resumo imediato: dias úteis e apresentação calculados no browser (mesma regra do servidor)
+            function resumoImediato() {
+                const [lo, hi] = ordenado();
+                rTipo.textContent = nomes[tipo];
+                rDias.textContent = uteis.filter(d => d >= lo && d <= hi).length;
+                const seguinte = uteis.find(d => d > hi);
+                if (seguinte) dataHora(rFim, fmt(seguinte) + ' 08:30');
+                resumo.classList.remove('f2-vazio');
+                resumo.classList.toggle('f2-provisorio', aEscolherFim);
+            }
+            // simulação no servidor (início, continuação e validações): guarda as respostas e ignora as que chegam fora de ordem
+            const cache = new Map();
+            let pedido = 0;
+            async function simular() {
+                const n = ++pedido;
+                confirmar.disabled = true;
+                if (!tipo || !inicio) { limparResumo(); alertar([]); return; }
+                const [lo, hi] = ordenado();
+                const q = new URLSearchParams({tipo, inicio: lo, fim: hi, ano: painel.dataset.ano});
+                if (editar) q.set('editar', editar.id);
+                const chave = q.toString();
+                let r = cache.get(chave);
+                if (!r) {
+                    try {
+                        r = await (await fetch(painel.dataset.simular + '?' + q, {headers: {'X-Requested-With': 'XMLHttpRequest'}})).json();
+                    } catch (e) { if (n === pedido) alertar(['Não foi possível calcular o período.']); return; }
+                    cache.set(chave, r);
+                }
+                if (n !== pedido) return;
+                if (r.inicio) {
+                    rTipo.textContent = nomes[tipo];
+                    dataHora(rInicio, r.inicio);
+                    dataHora(rFim, r.fim);
+                    rDias.textContent = r.dias;
+                    rCont.classList.toggle('f2-visivel', !!r.continuacao);
+                    resumo.classList.remove('f2-vazio');
+                }
+                resumo.classList.toggle('f2-provisorio', aEscolherFim);
+                alertar(r.erros);
+                // só efetiva (e permite confirmar) depois do clique no último dia
+                confirmar.disabled = aEscolherFim || !!(r.erros && r.erros.length) || !r.inicio;
+            }
+            function limpar() { inicio = fim = null; aEscolherFim = false; ultimoRato = null; clearTimeout(esperaRato); pintar(); simular(); }
+
+            document.querySelectorAll('[data-f2-tipo]').forEach(cartao => {
+                const escolher = () => {
+                    if (editar) return;
+                    if (cartao.classList.contains('f2-esgotado')) { alertar([cartao.title || 'Sem dias por planear neste tipo.']); return; }
+                    document.querySelectorAll('[data-f2-tipo]').forEach(c => { c.classList.remove('f2-ativo'); c.setAttribute('aria-pressed', 'false'); });
+                    cartao.classList.add('f2-ativo'); cartao.setAttribute('aria-pressed', 'true');
+                    tipo = cartao.dataset.f2Tipo; simular();
+                };
+                cartao.addEventListener('click', escolher);
+                cartao.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); escolher(); } });
+            });
+            // 1.º clique = primeiro dia; ao passar o rato mostra o período e o total; 2.º clique = último dia (efetiva); novo clique recomeça
+            let esperaRato, ultimoRato = null;
+            document.addEventListener('click', e => {
+                const td = e.target.closest('td.f2-clicavel[data-f2-data]');
+                if (!td) return;
+                if (!tipo) { alertar(['Escolha primeiro o tipo de férias (clique num cartão).']); return; }
+                const d = td.dataset.f2Data;
+                if (!aEscolherFim) { inicio = fim = d; aEscolherFim = true; rInicio.textContent = '…'; rCont.classList.remove('f2-visivel'); }
+                else if (d < inicio) return;  // só para a frente: o 1.º dia clicado é sempre o início
+                else { fim = d; aEscolherFim = false; }
+                clearTimeout(esperaRato); ultimoRato = d;
+                pintar(); resumoImediato(); simular();
+            });
+            document.addEventListener('mouseover', e => {
+                if (!aEscolherFim) return;
+                const td = e.target.closest('td.f2-clicavel[data-f2-data]');
+                if (!td) return;
+                const d = td.dataset.f2Data < inicio ? inicio : td.dataset.f2Data;  // antes do início: fica só o 1.º dia
+                if (d === ultimoRato) return;
+                ultimoRato = fim = d;
+                pintar(); resumoImediato();          // imediato: período pintado, dias úteis e apresentação
+                clearTimeout(esperaRato);
+                esperaRato = setTimeout(simular, 150);  // validações do servidor quando o rato abranda
+            });
+            // botão direito no calendário ou Esc cancelam o 1.º dia clicado
+            document.addEventListener('contextmenu', e => {
+                if (!aEscolherFim || !e.target.closest('.f2-cal')) return;
+                e.preventDefault(); limpar();
+            });
+            document.addEventListener('keydown', e => { if (e.key === 'Escape' && aEscolherFim) limpar(); });
+            btnLimpar.addEventListener('click', limpar);
+            // modo edição: o botão Editar da tabela fixa o tipo e pede o novo período no calendário
+            function sairEdicao() {
+                editar = null;
+                btnCancelar.hidden = true; btnLimpar.hidden = false;
+                confirmar.innerHTML = '<i class="ti ti-calendar-check me-1" aria-hidden="true"></i>Confirmar marcação';
+                aplicarOcupados(); cache.clear(); limpar();
+            }
+            document.querySelectorAll('[data-f2-editar]').forEach(b => b.addEventListener('click', () => {
+                editar = {id: b.dataset.f2Editar, tipo: b.dataset.f2EditarTipo, url: b.dataset.f2EditarUrl};
+                tipo = editar.tipo;
+                document.querySelectorAll('[data-f2-tipo]').forEach(c => { c.classList.toggle('f2-ativo', c.dataset.f2Tipo === tipo); });
+                btnCancelar.hidden = false; btnLimpar.hidden = true;
+                confirmar.innerHTML = '<i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Gravar alteração';
+                aplicarOcupados(); cache.clear(); limpar();
+                document.querySelector('.f2-cal').scrollIntoView({behavior: 'smooth', block: 'start'});
+            }));
+            btnCancelar.addEventListener('click', sairEdicao);
+            alertar([]);
+            confirmar.addEventListener('click', async () => {
+                confirmar.disabled = true;
+                const dados = new FormData();
+                dados.append('csrfmiddlewaretoken', csrf);
+                dados.append('tipo', tipo); dados.append('inicio', inicio); dados.append('fim', fim);
+                if (editar) dados.append('editar', editar.id);
+                const q = new URLSearchParams({ano: painel.dataset.ano});
+                const r = await (await fetch((editar ? editar.url : painel.dataset.marcar) + '?' + q, {method: 'POST', body: dados, headers: {'X-Requested-With': 'XMLHttpRequest'}})).json();
+                if (r.success) { location.reload(); return; }
+                alertar(r.erros && r.erros.length ? r.erros : ['Não foi possível marcar.']);
+                confirmar.disabled = false;
+            });
+        });
+    </script>
 {% endblock ai_conteudo %}

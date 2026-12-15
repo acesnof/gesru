@@ -1,7 +1,9 @@
 """Informação pessoal partilhada pelos detalhes dos perfis de gestão."""
 from functools import wraps
 
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
+
+from django.contrib import messages
 
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseRedirect
 from django.urls import reverse
@@ -64,7 +66,15 @@ def perfil_em_modal(view, *, area):
         if request.method == "POST":
             perfil = request.path.partition("/edicao/")[0] + "/"
             if ajax and resposta.status_code == 302 and resposta.url.startswith(perfil):
-                return HttpResponse(status=204)
+                # A mensagem de sucesso da view é mostrada pelo próprio modal, e não na página seguinte
+                # (só quando o modal o pede; outros ecrãs recarregam a página e mostram-na aí)
+                gravado = HttpResponse(status=204)
+                textos = []
+                if request.headers.get("X-Perfil-Mensagens") == "1":
+                    textos = [str(m) for m in messages.get_messages(request) if m.level == messages.SUCCESS]
+                if textos:
+                    gravado['X-Perfil-Mensagem'] = quote(textos[-1])
+                return gravado
             return resposta
         if ajax or resposta.status_code != 200:
             return resposta

@@ -1,0 +1,369 @@
+{% extends 'gestao/comum/layout.html' %}
+{% load static %}
+{% load perfil_secretaria %}
+{% load admin_tags %}
+
+{% comment %}
+    Lista coletiva de situações (Próximas Licenças, Lançamentos em OS - Início/Apresentação).
+    A tabela, o CSS e o JS são os de gestao/comum/situacoes_diarias/lista.html — manter iguais.
+    As páginas definem os blocos lista_titulo, lista_subtitulo, lista_percurso e lista_acao
+    (segmento do URL de autorizar/verificar, depois de .../licencas/<id>/).
+{% endcomment %}
+
+{% block content %}
+    {% secretaria_da_pagina as secretaria %}
+    <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
+        {% include 'gestao/comum/barra_lateral.html' %}
+        {% include 'cabecalho_principal.html' %}
+        <div id="page-wrapper" class="content-page">
+
+            <div class="page-title-head d-flex flex-wrap align-items-center gap-2">
+                <h4 class="fs-sm fw-bold mb-0 me-auto">{{ secretaria.titulo }}</h4>
+                <nav aria-label="Percurso da página">
+                    <ol class="breadcrumb m-0 py-0">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        {% include "gestao/comum/pessoas_vinculadas/_percurso_secretaria.html" %}
+                        <li class="breadcrumb-item"><a href="{{ secretaria.url }}situacoes_diarias/lista/">Situações Diárias</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">{% block lista_percurso %}{% endblock %}</li>
+                    </ol>
+                </nav>
+            </div>
+
+            <div class="container-fluid">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="card">
+
+                            <div class="card-header">
+                                <h4 class="card-title mb-0">{% block lista_titulo %}{% endblock %}
+                                    <small class="text-muted fw-normal ms-1">{% block lista_subtitulo %}{% endblock %}</small>
+                                </h4>
+                                {% if messages %}
+                                    <div class="messages text-success" role="status">
+                                        {% for message in messages %}{{ message }}{% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="card-body">
+                                <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-2">
+                                    {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='filtro-global' %}
+                                    <a href="{{ request.path }}" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1">
+                                        <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
+                                    </a>
+                                    <span id="contador-situacoes" class="badge bg-light text-body fw-normal" role="status">
+                                        <strong id="total-situacoes">0</strong> registos
+                                    </span>
+                                </div>
+
+                                <style>
+                                    table#tabela-situacoes {
+                                        width: 100%;
+                                        border-collapse: collapse;
+                                        table-layout: auto;
+                                    }
+
+                                    table#tabela-situacoes th,
+                                    table#tabela-situacoes td {
+                                        border: 1px solid var(--ins-border-color);
+                                        padding: 4px;
+                                        font-size: 11px;
+                                        vertical-align: middle;
+                                        height: 25px;
+                                        text-align: center;
+                                    }
+
+                                    /* Apenas o conteúdo da coluna Nome no tbody alinhado à esquerda */
+                                    table#tabela-situacoes tbody td:nth-child(3) {
+                                        text-align: left;
+                                    }
+
+                                    table#tabela-situacoes th {
+                                        font-weight: bold;
+                                    }
+
+                                    #tabela-situacoes th.situacoes-estado-coluna {
+                                        width: 78px;
+                                        min-width: 78px;
+                                        white-space: nowrap;
+                                    }
+
+                                    table#tabela-situacoes tbody tr:hover {
+                                        background-color: rgba(var(--ins-primary-rgb), .06);
+                                    }
+
+                                    #tabela-situacoes .situacoes-acoes {
+                                        display: inline-flex;
+                                        justify-content: flex-end;
+                                        gap: .25rem;
+                                        white-space: nowrap;
+                                    }
+
+                                    .select2-container .select2-selection--single,
+                                    .select2-container--default .select2-selection--multiple,
+                                    .select2-container .select2-dropdown,
+                                    .select2-container--default .select2-results > .select2-results__options {
+                                        font-size: 10px !important;
+                                    }
+
+                                    .filtro-select2 {
+                                        font-size: 10px;
+                                    }
+
+                                    .ident {
+                                        background-color: #e2f5f1;
+                                    }
+
+                                    .passap {
+                                        background-color: #fdeeef;
+                                    }
+                                </style>
+
+                                <div class="table-responsive">
+                                <table class="gestao-comum-tabela table table-sm align-middle mb-0" id="tabela-situacoes">
+                                    <thead>
+                                    <tr>
+                                        <th class="ident">NIM</th>
+                                        <th class="ident" data-ordenar="posto" style="cursor: pointer;" title="Ordenar por posto">
+                                            Posto <span class="text-navy" data-seta>▲▼</span>
+                                        </th>
+                                        <th class="ident">Nome</th>
+                                        <th class="ident">FPS</th>
+                                        <th class="ident">SubUn</th>
+                                        <th class="ident">Situação</th>
+                                        <th class="passap">Nº</th>
+                                        <th class="passap">Situação Diária</th>
+                                        <th class="passap">Tipo</th>
+                                        <th class="passap" data-ordenar="inicio" style="cursor: pointer;" title="Ordenar por data de início">
+                                            Início <span class="text-navy" data-seta>▲▼</span>
+                                        </th>
+                                        <th class="passap" data-ordenar="fim" style="cursor: pointer;" title="Ordenar por data de fim">
+                                            Fim <span class="text-navy" data-seta>▲▼</span>
+                                        </th>
+                                        <th class="passap">Dias</th>
+                                        <th title="Autorização dada para gozo da Licença." class="passap situacoes-estado-coluna">Autorização</th>
+                                        <th title="Passaporte assinado pela pessoa." class="passap situacoes-estado-coluna">Passaporte</th>
+                                        <th title="Lançamento em OS (Início/Apresentação)." class="passap situacoes-estado-coluna">OS <small>(In/Ap)</small></th>
+                                        <th class="passap"></th>
+                                    </tr>
+                                    <tr id="filtro-colunas">
+                                        <th class="ident"><select id="filtro_nim" class="form-control filtro-select2" multiple="multiple"></select></th>
+                                        <th class="ident"><select id="filtro_posto" class="form-control filtro-select2" multiple="multiple"></select></th>
+                                        <th class="ident"><select id="filtro_nome" class="form-control filtro-select2" multiple="multiple"></select></th>
+                                        <th class="ident"><select id="filtro_fms" class="form-control filtro-select2" multiple="multiple"></select></th>
+                                        <th class="ident"><select id="filtro_subun" class="form-control filtro-select2" multiple="multiple"></select></th>
+                                        <th class="ident"><select id="filtro_sit_atual" class="form-control filtro-select2" multiple="multiple"></select></th>
+                                        <th class="passap"><select id="filtro_numero" class="form-control filtro-select2" multiple="multiple"></select></th>
+                                        <th class="passap"><select id="filtro_situacao" class="form-control filtro-select2" multiple="multiple"></select></th>
+                                        <th class="passap"><select id="filtro_tipo" class="form-control filtro-select2" multiple="multiple"></select></th>
+                                        <th class="passap"></th>
+                                        <th class="passap"></th>
+                                        <th class="passap"></th>
+                                        <th class="passap"></th>
+                                        <th class="passap"></th>
+                                        <th class="passap"></th>
+                                        <th class="passap"></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for situacao in pessoas_vinculadas_filter.qs %}
+                                        <tr {% if situacao.anulado %}style="background-color: rgba(255, 0, 0, 0.2);" {% endif %}>
+                                            <td>{{ situacao.user.username }}</td>
+                                            <td data-codigo="{{ situacao.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa|floatformat:3|default_if_none:'999.000' }}"
+                                                data-ordem="{{ situacao.user.pessoa_vinculada_identificacao.posto_categoria_civil.ordem|stringformat:'f'|floatformat:3|default_if_none:'999.000' }}">
+                                                {{ situacao.user.pessoa_vinculada_identificacao.posto_abreviatura|default_if_none:"" }}
+                                            </td>
+                                            <td>{{ situacao.user.pessoa_vinculada.nome|default_if_none:"" }}</td>
+                                            <td data-ordem="{{ situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.ordem|default_if_none:9999 }}">
+                                                {{ situacao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura|default_if_none:"" }}
+                                            </td>
+                                            <td data-ordem="{{ situacao.user.pessoa_vinculada_colocacao.subunidade.ordem|default_if_none:0 }}">
+                                                {{ situacao.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna|default_if_none:"" }}
+                                            </td>
+                                            <td>{{ situacao.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual|default_if_none:"" }}</td>
+                                            <td>{{ situacao.id }}</td>
+                                            <td>{{ situacao.situacao_diaria.situacao|default_if_none:"" }}</td>
+                                            <td>
+                                                {{ situacao.situacao_diaria.tipo|default_if_none:"" }}
+                                                {% if situacao.observacoes %}
+                                                    <span class="text-info fa fa-info-circle" title="{{ situacao.observacoes }}"></span>
+                                                {% endif %}
+                                            </td>
+                                            <td data-data="{{ situacao.data_hora_inicio|date:'YmdHi' }}">{{ situacao.data_hora_inicio|date:"d/m/Y H:i" }}</td>
+                                            <td data-data="{{ situacao.data_hora_fim|date:'YmdHi' }}">{{ situacao.data_hora_fim|date:"d/m/Y H:i" }}</td>
+                                            <td>
+                                                {% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" %}
+                                                    {% if situacao.continuacao_licenca %}
+                                                        {{ situacao.dias_uteis_comeca_proprio_dia }}
+                                                        <span class="text-success fa fa-info-circle" title="Continuação de licença"></span>
+                                                    {% else %}
+                                                        {{ situacao.dias_uteis_comeca_dia_anterior }}
+                                                    {% endif %}
+                                                {% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" %}
+                                                    {{ situacao.dias_uteis_comeca_proprio_dia }}
+                                                {% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" %}
+                                                    {{ situacao.dias_corridos_comeca_proprio_dia }}
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if situacao.situacao_diaria.situacao == "Licença" or situacao.situacao_diaria.situacao == "Dispensa" %}
+                                                    {% if situacao.autorizacao %}<strong style="color: #3db294;">SIM</strong>{% else %}<strong style="color: #e45b68;">NÃO</strong>{% endif %}
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if situacao.situacao_diaria.situacao == "Licença" or situacao.situacao_diaria.situacao == "Dispensa" or situacao.situacao_diaria.codigo_situacao == "CIT1" %}
+                                                    {% if situacao.verificacao %}<strong style="color: #3db294;">SIM</strong>{% else %}<strong style="color: #e45b68;">NÃO</strong>{% endif %}
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if situacao.situacao_diaria.situacao == "Licença" or situacao.situacao_diaria.codigo_situacao == "CIT1" %}{% if situacao.lancamento_os_inicio %}<strong style="color: #3db294;">SIM</strong>{% else %}<strong style="color: #e45b68;">NÃO</strong>{% endif %} / {% if situacao.lancamento_os_apresentacao %}<strong style="color: #3db294;">SIM</strong>{% else %}<strong style="color: #e45b68;">NÃO</strong>{% endif %}{% endif %}
+                                            </td>
+                                            <td class="text-end">
+                                                <div class="situacoes-acoes">
+                                                    <a title="Autorizar/Verificar" data-situacao-modal="autorizar_verificar" data-situacao-modal-largo aria-label="Autorizar/Verificar" class="btn btn-soft-secondary btn-icon btn-sm" href="{{ secretaria.url }}{{ situacao.user_id }}/situacoes_diarias/licencas/{{ situacao.id }}/{% block lista_acao %}{% endblock %}/autorizar_verificar/">
+                                                        <i class="ti ti-check" aria-hidden="true"></i>
+                                                    </a>
+                                                    {% if not estado_marcacao_ferias.estado or situacao.situacao_diaria.codigo_situacao != "L001" or request.user|has_group:'ADMIN Administradores' or request.user|has_group:'EM SecPes Pessoal' %}
+                                                        <a title="Editar" data-situacao-modal="editar" data-situacao-recarregar aria-label="Editar" class="btn btn-soft-success btn-icon btn-sm" href="{{ secretaria.url }}{{ situacao.user_id }}/situacoes_diarias/{{ situacao.id }}/editar/">
+                                                            <i class="ti ti-edit" aria-hidden="true"></i>
+                                                        </a>
+                                                        <a title="Apagar" data-situacao-modal="apagar" data-situacao-modal-padrao data-situacao-recarregar aria-label="Apagar" class="btn btn-soft-danger btn-icon btn-sm" href="{{ secretaria.url }}{{ situacao.user_id }}/situacoes_diarias/{{ situacao.id }}/apagar/">
+                                                            <i class="ti ti-trash" aria-hidden="true"></i>
+                                                        </a>
+                                                    {% endif %}
+                                                    <a title="Situações Individuais" aria-label="Situações Individuais" class="btn btn-soft-primary btn-icon btn-sm" href="{{ secretaria.url }}{{ situacao.user_id }}/situacoes_diarias/individual/lista/">
+                                                        <i class="ti ti-calendar-event" aria-hidden="true"></i>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% empty %}
+                                        <tr>
+                                            <td colspan="16">Nenhuma situação encontrada.</td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            $('.filtro-select2').select2({
+                placeholder: "Filtro...",
+                allowClear: true,
+                width: '100%'
+            });
+
+            function limparTexto(texto) {
+                return texto?.replace(/\s+/g, ' ').trim();
+            }
+
+            // Colunas com filtro: id do select, índice da célula e ordenação das opções (data-ordem ou alfabética).
+            const colunasFiltro = [
+                {id: 'filtro_nim', indice: 0},
+                {id: 'filtro_posto', indice: 1, ordem: cel => parseFloat((cel.dataset.ordem || '999.000').replace(',', '.'))},
+                {id: 'filtro_nome', indice: 2},
+                {id: 'filtro_fms', indice: 3, ordem: cel => parseInt(cel.dataset.ordem) || 9999},
+                {id: 'filtro_subun', indice: 4, ordem: cel => parseInt(cel.dataset.ordem) || 9999},
+                {id: 'filtro_sit_atual', indice: 5},
+                {id: 'filtro_numero', indice: 6},
+                {id: 'filtro_situacao', indice: 7},
+                {id: 'filtro_tipo', indice: 8},
+            ];
+
+            function linhasTabela() {
+                return Array.from(document.querySelectorAll('#tabela-situacoes tbody tr')).filter(row => row.cells.length > 1);
+            }
+
+            function filtrarTabela() {
+                let totalVisiveis = 0;
+                const globalFiltro = limparTexto(document.getElementById('filtro-global').value).toLowerCase();
+                const filtros = colunasFiltro.map(col => ({indice: col.indice, valores: $('#' + col.id).val() || []}));
+
+                linhasTabela().forEach(row => {
+                    const passaFiltros = filtros.every(f =>
+                        f.valores.length === 0 || f.valores.includes(limparTexto(row.cells[f.indice].textContent))
+                    );
+                    const passaFiltroGlobal = globalFiltro === "" || row.textContent.toLowerCase().includes(globalFiltro);
+                    const mostrar = passaFiltros && passaFiltroGlobal;
+
+                    row.style.display = mostrar ? '' : 'none';
+                    if (mostrar) totalVisiveis++;
+                });
+
+                document.getElementById('total-situacoes').textContent = totalVisiveis;
+            }
+
+            function inicializarFiltros() {
+                colunasFiltro.forEach(col => {
+                    const valores = new Map();
+                    linhasTabela().forEach(row => {
+                        const celula = row.cells[col.indice];
+                        const valor = limparTexto(celula.textContent);
+                        if (!valores.has(valor)) valores.set(valor, col.ordem ? col.ordem(celula) : valor);
+                    });
+                    const select = document.getElementById(col.id);
+                    Array.from(valores.entries())
+                        .sort((a, b) => col.ordem ? a[1] - b[1] : (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+                        .forEach(([valor]) => select.appendChild(new Option(valor, valor)));
+                });
+
+                filtrarTabela();
+            }
+
+            $('.filtro-select2').on('change', filtrarTabela);
+            document.getElementById('filtro-global').addEventListener('input', filtrarTabela);
+
+            inicializarFiltros();
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Colunas ordenáveis: índice da célula e forma de obter o valor (null = vazio, fica sempre no fim).
+            const colunasOrdenaveis = {
+                posto: {indice: 1, valor: cel => parseFloat((cel.getAttribute('data-codigo') || '').replace(',', '.')) || 0},
+                inicio: {indice: 9, valor: cel => cel.dataset.data ? Number(cel.dataset.data) : null},
+                fim: {indice: 10, valor: cel => cel.dataset.data ? Number(cel.dataset.data) : null},
+            };
+            const cabecalhos = document.querySelectorAll("#tabela-situacoes th[data-ordenar]");
+            let colunaAtual = null;
+            let ascendente = true;
+
+            cabecalhos.forEach(th => th.addEventListener("click", function () {
+                const chave = th.dataset.ordenar;
+                const coluna = colunasOrdenaveis[chave];
+                ascendente = colunaAtual === chave ? !ascendente : true;
+                colunaAtual = chave;
+
+                const tbody = document.querySelector("#tabela-situacoes tbody");
+                const linhas = Array.from(tbody.querySelectorAll("tr")).filter(linha => linha.cells.length > 1);
+
+                linhas.sort((a, b) => {
+                    const va = coluna.valor(a.cells[coluna.indice]);
+                    const vb = coluna.valor(b.cells[coluna.indice]);
+                    if (va === null && vb === null) return 0;
+                    if (va === null) return 1;
+                    if (vb === null) return -1;
+                    return ascendente ? va - vb : vb - va;
+                });
+                linhas.forEach(linha => tbody.appendChild(linha));
+
+                cabecalhos.forEach(outro => {
+                    outro.querySelector("[data-seta]").textContent = outro === th ? (ascendente ? "▲" : "▼") : "▲▼";
+                });
+            }));
+        });
+    </script>
+
+    {% include 'gestao/comum/situacoes_diarias/acoes/_dialogo.html' %}
+{% endblock content %}

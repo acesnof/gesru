@@ -211,7 +211,7 @@
             font-weight: 900;
             border: none;
             white-space: nowrap;
-            text-align: center;
+            text-align: left;
         }
 
         .passar-table thead tr.passar-filter-row {
@@ -268,7 +268,7 @@
 
         .passar-acao-line {
             display: block;
-            font-weight: 800;
+            font-weight: 400;
             margin-bottom: 2px;
         }
 
@@ -400,18 +400,48 @@
             }
         }
 
-        .passar-entidade-cell {
-            min-width: 265px;
-            max-width: 265px;
-            white-space: nowrap;
-            padding-left: 5px !important;
-            padding-right: 5px !important;
+        /* Campo de pesquisa com o dobro da largura base (12rem → 24rem) */
+        .unidade-controlos-pesquisa .unidade-campo-pesquisa {
+            flex: 0 1 24rem;
+            min-width: min(100%, 12rem);
         }
 
-        .passar-entidade-nome {
+        /* Pesquisa, filtro de data/ano, «Limpar filtros» e contagem na mesma linha */
+        .unidade-barra-pesquisa .unidade-controlos-pesquisa {
+            flex: 1 1 auto;
+            max-width: none;
+        }
+
+        @media (min-width: 992px) {
+            .unidade-barra-pesquisa {
+                flex-wrap: nowrap !important;
+            }
+
+            .unidade-barra-pesquisa .unidade-controlos-pesquisa {
+                flex-wrap: nowrap !important;
+            }
+
+            .unidade-barra-pesquisa > div:last-child {
+                flex: 0 0 auto;
+                flex-wrap: nowrap !important;
+            }
+        }
+
+        /* Assunto ~30% mais largo do que a largura automática (~290px → ~377px) */
+        .passar-table td.passar-col-assunto {
+            min-width: 23.5rem;
+        }
+
+        /* Colunas ajustadas ao conteúdo mais comprido, sem quebrar linha */
+        .passar-table td.passar-col-justa {
+            width: 1%;
             white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+
+        .passar-table td.passar-col-justa .passar-sub-text {
+            cursor: help;
         }
 
         .passar-anexos-cell {
@@ -429,7 +459,7 @@
 
         .passar-anexo-link {
             font-size: 11px;
-            font-weight: 800;
+            font-weight: 400;
             white-space: nowrap;
         }
 
@@ -476,6 +506,19 @@
                         <div class="unidade-barra-pesquisa d-flex flex-wrap align-items-center gap-2 mb-3">
                             <div class="unidade-controlos-pesquisa d-flex flex-wrap align-items-center gap-2">
                                 {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id="passar-pesquisa-rapida" only %}
+                                <div class="input-group input-group-sm w-auto{% if mostrar_todas %} d-none{% endif %}" id="passar-filtro-em-vigor-grupo" style="flex: 0 0 auto; width: auto;" title="Mostra o expediente em vigor nesta data/hora">
+                                    <label class="input-group-text" for="passar-filtro-em-vigor"><i class="ti ti-calendar-clock me-1" aria-hidden="true"></i>Em vigor em</label>
+                                    <input type="text" id="passar-filtro-em-vigor" class="form-control form-control-sm" style="flex: 0 0 auto; width: 11.5rem;" placeholder="dd/mm/aaaa hh:mm" autocomplete="off" value="{{ em_vigor_texto }}">
+                                    <button type="button" id="btn-filtrar-em-vigor" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"><i class="ti ti-filter" aria-hidden="true"></i><span>Filtrar</span></button>
+                                </div>
+                                <div class="input-group input-group-sm w-auto{% if not mostrar_todas %} d-none{% endif %}" id="passar-filtro-ano-grupo" style="flex: 0 0 auto; width: auto;">
+                                    <label class="input-group-text" for="passar-filtro-ano">Ano</label>
+                                    <select id="passar-filtro-ano" class="form-select form-select-sm" style="flex: 0 0 auto; width: 6.5rem;">
+                                        {% for ano in anos %}
+                                            <option value="{{ ano }}"{% if ano == ano_escolhido %} selected{% endif %}>{{ ano }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
                                 <button type="button" id="btn-limpar-pesquisa" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1"><i class="ti ti-eraser" aria-hidden="true"></i><span>Limpar filtros</span></button>
                                 <span class="badge bg-light text-body fs-sm fw-normal text-nowrap gap-1" role="status"><strong id="total-filtrado-browser">{{ total_visiveis }}</strong><span>registos</span></span>
                             </div>
@@ -533,7 +576,12 @@
         }
 
         function passarUrlTabela() {
-            return "{% url 'unidade_passar_expediente_tabela' %}" + (mostrarTodasPASSAR ? "?todas=1" : "");
+            const url = "{% url 'unidade_passar_expediente_tabela' %}";
+            if (!mostrarTodasPASSAR) {
+                const emVigor = ($('#passar-filtro-em-vigor').val() || '').trim();
+                return emVigor ? url + "?em_vigor=" + encodeURIComponent(emVigor) : url;
+            }
+            return url + "?todas=1&ano=" + encodeURIComponent($('#passar-filtro-ano').val() || '');
         }
 
         function substituirFormularioPASSAR(html) {
@@ -693,6 +741,13 @@
             $('#filtro-passar-seccao').val('');
             $('#filtro-passar-acao').val('');
             aplicarPesquisaRapidaPASSAR();
+
+            // Repõe «Em vigor em» na data/hora atual.
+            const campoEmVigor = document.getElementById('passar-filtro-em-vigor');
+            if (campoEmVigor && !mostrarTodasPASSAR) {
+                campoEmVigor._flatpickr ? campoEmVigor._flatpickr.setDate(new Date(), false) : (campoEmVigor.value = '');
+                carregarTabelaPASSAR();
+            }
         });
 
         $(document).on('click', '#btn-recarregar-passar-expedientes', function () {
@@ -706,12 +761,34 @@
                 .toggleClass('ti-filter', mostrarTodasPASSAR)
                 .toggleClass('ti-list', !mostrarTodasPASSAR);
             $(this).children('span').text(mostrarTodasPASSAR ? 'Ver só ativos' : 'Ver todos');
+            $('#passar-filtro-ano-grupo').toggleClass('d-none', !mostrarTodasPASSAR);
+            $('#passar-filtro-em-vigor-grupo').toggleClass('d-none', mostrarTodasPASSAR);
 
             carregarTabelaPASSAR();
         });
 
+        $(document).on('change', '#passar-filtro-ano', carregarTabelaPASSAR);
+
         $(document).ready(function () {
             aplicarPesquisaRapidaPASSAR();
+
+            flatpickr('#passar-filtro-em-vigor', {
+                enableTime: true,
+                time_24hr: true,
+                minuteIncrement: 5,
+                dateFormat: 'd/m/Y H:i',
+                allowInput: true
+            });
+        });
+
+        // Filtro «Em vigor em»: só aplica ao carregar em «Filtrar» (ou Enter).
+        $(document).on('click', '#btn-filtrar-em-vigor', carregarTabelaPASSAR);
+        $(document).on('keydown', '#passar-filtro-em-vigor', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                this._flatpickr?.close();
+                carregarTabelaPASSAR();
+            }
         });
     </script>
 

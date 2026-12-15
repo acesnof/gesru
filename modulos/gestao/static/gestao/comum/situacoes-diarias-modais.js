@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const headers = {'X-Situacao-Modal': '1', 'X-Requested-With': 'XMLHttpRequest'};
     let loading;
     let saving = false;
+    let recarregar = false;
 
     function limparCalendarios() {
         content.querySelectorAll('input').forEach(input => input._flatpickr?.destroy());
@@ -60,6 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
         loading?.abort();
         const request = new AbortController();
         loading = request;
+        recarregar = link.hasAttribute('data-situacao-recarregar');
         modal.classList.toggle('situacao-modal-apagar',
             link.dataset.situacaoModal === 'apagar' && !link.hasAttribute('data-situacao-modal-padrao'));
         modal.classList.toggle('situacao-modal-largo', link.hasAttribute('data-situacao-modal-largo'));
@@ -99,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     modal.classList.remove('situacao-modal-apagar');
                     modal.classList.add('situacao-modal-largo');
                     apresentar(await response.text());
-                } else if (caminho === window.location.pathname ||
+                } else if (recarregar || caminho === window.location.pathname ||
                            (window.location.pathname === caminho + 'global/' && caminho.endsWith('/merito_dispensa/'))) window.location.reload();
                 else window.location.assign(response.url);
                 return;

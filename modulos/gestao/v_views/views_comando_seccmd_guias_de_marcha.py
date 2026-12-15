@@ -47,7 +47,8 @@ def comando_secr_cmd_gestao_guias_de_marcha_pedidos(request):
     if vista == 'global':
         pedidos = pedidos.filter(ano=ano)
     else:
-        pedidos = pedidos.filter(estado=GuiaDeMarchaPedido.ESTADO_ENVIADO)
+        # Por gerar, e também os já gerados com pedido de anulação por decidir
+        pedidos = pedidos.filter(Q(estado=GuiaDeMarchaPedido.ESTADO_ENVIADO) | GuiaDeMarchaPedido.filtro_anulacao_pendente())
     pedidos = (pedidos.select_related('titular', 'destino', 'criado_por__pessoa_vinculada', 'guia')
                .annotate(total_pessoas=Count('pessoas', distinct=True))
                .order_by('-criado_em', '-pk'))
@@ -64,21 +65,24 @@ def comando_secr_cmd_gestao_guias_de_marcha_pedidos_ver(request, pk):
 @secretaria
 def comando_secr_cmd_gestao_guias_de_marcha_pedidos_anular(request, pk):
     """A Secretaria anula o pedido (a pedido de quem o fez ou por iniciativa própria)."""
-    pedido = get_object_or_404(_pedidos_recebidos(), pk=pk, estado=GuiaDeMarchaPedido.ESTADO_ENVIADO)
+    pedido = get_object_or_404(_pedidos_recebidos(), pk=pk, estado__in=GuiaDeMarchaPedido.ESTADOS_ANULAVEIS)
+    guia = getattr(pedido, 'guia', None) if pedido.estado == GuiaDeMarchaPedido.ESTADO_GERADO else None
     form = AnulacaoForm(request.POST or None, obrigatorio=False, rotulo='Observações para quem pediu')
     if request.method == 'POST' and form.is_valid():
         with transaction.atomic():
-            atualizados = GuiaDeMarchaPedido.objects.filter(pk=pedido.pk, estado=GuiaDeMarchaPedido.ESTADO_ENVIADO).update(
+            atualizados = GuiaDeMarchaPedido.objects.filter(pk=pedido.pk, estado__in=GuiaDeMarchaPedido.ESTADOS_ANULAVEIS).update(
                 estado=GuiaDeMarchaPedido.ESTADO_ANULADO, anulado_em=timezone.now(), anulado_por=request.user,
                 anulacao_observacoes=form.cleaned_data['texto'] or None)
             if atualizados:
                 avisar([pedido.criado_por], GuiaDeMarchaAviso.TIPO_PEDIDO_ANULADO,
-                       'O pedido de Guia de Marcha n.º {} ({}) foi anulado pela Secretaria de Comando.'.format(
-                           pedido.numero_ano, pedido.destino_nome), pedido=pedido)
+                       'O pedido de Guia de Marcha n.º {} ({}){} foi anulado pela Secretaria de Comando.'.format(
+                           pedido.numero_ano, pedido.destino_nome,
+                           ' e a Guia de Marcha n.º {}'.format(guia.numero_ano) if guia else ''), pedido=pedido)
         return JsonResponse({'success': bool(atualizados)})
     html = render_to_string(MODAL_CONFIRMAR, {
         'titulo': 'Anular pedido de Guia de Marcha',
-        'pergunta': 'Pretende anular este pedido? Quem o fez é avisado na sua Área Individual.',
+        'pergunta': 'Pretende anular este pedido{}? Quem o fez é avisado na sua Área Individual.'.format(
+            ' e a Guia de Marcha n.º {} (fica assinalada como anulada)'.format(guia.numero_ano) if guia else ''),
         'pedido': pedido, 'form': form, 'botao': 'anular',
         'action_url': reverse('comando_secr_cmd_gestao_guias_de_marcha_pedidos_anular', kwargs={'pk': pk}),
     }, request=request)
@@ -139,7 +143,8 @@ def comando_secr_cmd_gestao_guias_de_marcha(request):
     )
     context = {
         'guias': guias, 'anos': anos, 'ano': ano,
-        'pedidos_por_gerar': GuiaDeMarchaPedido.objects.filter(estado=GuiaDeMarchaPedido.ESTADO_ENVIADO).count(),
+        'pedidos_por_gerar': GuiaDeMarchaPedido.objects.filter(
+            Q(estado=GuiaDeMarchaPedido.ESTADO_ENVIADO) | GuiaDeMarchaPedido.filtro_anulacao_pendente()).count(),
         'relacionadas': _guias_relacionadas_por_destino(),
     }
     return render(request, PASTA + 'index.html', context)
@@ -225,8 +230,9 @@ def comando_secr_cmd_gestao_guias_de_marcha_apagar(request, pk):
     if request.method == 'POST':
         with transaction.atomic():
             if guia.pedido_id:
-                # O pedido volta a ficar por gerar
-                GuiaDeMarchaPedido.objects.filter(pk=guia.pedido_id).update(estado=GuiaDeMarchaPedido.ESTADO_ENVIADO)
+                # O pedido volta a ficar por gerar (um pedido anulado continua anulado)
+                GuiaDeMarchaPedido.objects.filter(pk=guia.pedido_id, estado=GuiaDeMarchaPedido.ESTADO_GERADO).update(
+                    estado=GuiaDeMarchaPedido.ESTADO_ENVIADO)
             guia.delete()
         return JsonResponse({'success': True})
     html = render_to_string('gestao/em/seclog/modals/_apagar.html', {

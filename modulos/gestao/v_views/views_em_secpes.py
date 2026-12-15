@@ -3,7 +3,8 @@ from modulos.gestao.situacoes_diarias_acoes import render_situacao_acao
 from modulos.gestao.situacoes_diarias_varios import atribuicao_varios
 from modulos.gestao.detalhe_pessoa import contexto_detalhe_pessoa, render_justica_perfil
 from modulos.administracao.views.views_ficha_individual import resposta_ficha_individual
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.contrib import messages
 from django.shortcuts import redirect
 from modulos.gestao.listas_utilizadores import pesquisar_utilizadores, resposta_lista_ajax
@@ -2460,6 +2461,36 @@ def em_secpes_pessoal_gestao_efetivos_formacao_academica(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+@require_POST
+def em_secpes_pessoal_gestao_efetivos_formacao_academica_mencao_honrosa(request):
+    """Descarrega em .docx a Menção Honrosa de uma pessoa (a página pede um ficheiro por pessoa)."""
+    from django.utils.http import content_disposition_header
+    from modulos.gestao.services.mencao_honrosa import gerar_mencao_honrosa, nome_ficheiro
+
+    pessoa = (
+        PessoaVinculada.objects
+        .filter(user_id=request.POST.get('pessoa') or 0, conta_administrativa=False)
+        .select_related(
+            "user", "genero",
+            "user__pessoa_vinculada_identificacao__situacao_geral",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "user__pessoa_vinculada_formacao_academica",
+        )
+        .first()
+    ) if (request.POST.get('pessoa') or '').isdigit() else None
+    if not pessoa:
+        return HttpResponseBadRequest('Pessoa inválida.')
+    resposta = HttpResponse(
+        gerar_mencao_honrosa(pessoa),
+        content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    )
+    resposta['Content-Disposition'] = content_disposition_header(True, nome_ficheiro(pessoa))
+    return resposta
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_gestao_efetivos_formacao_academica_estatuto(request):
     feriados_anuais = FeriadosGlobal.objects.all()
 
@@ -4111,6 +4142,7 @@ def em_secpes_situacoes_diarias_proximas_licencas_lista(request):
 
     context = {
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
+        'estado_marcacao_ferias': ControloMarcacaoFerias.objects.filter(id=1).first(),
     }
 
     return render(request,
@@ -4157,7 +4189,7 @@ def em_secpes_situacoes_diarias_proximas_licencas_autorizar_verificar(request, p
         return HttpResponseRedirect(reverse("em_secpes_situacoes_diarias_proximas_licencas_lista"))
 
     context = {
-        "user": user,
+        "user": situacao.user,
         "situacao": situacao,
         "form": form,
 
@@ -4166,9 +4198,8 @@ def em_secpes_situacoes_diarias_proximas_licencas_autorizar_verificar(request, p
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request,
-                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/autorizar_verificar_em_secpes.html',
-                  context)
+    return render_situacao_acao(request, "autorizar_verificar_em_secpes.html", context, area="em_secpes", titulo="Autorizar ou verificar licença",
+                                voltar_url=reverse("em_secpes_situacoes_diarias_proximas_licencas_lista"))
 
 
 # LANÇAMENTOS EM ORDEM DE SERVIÇO
@@ -4202,6 +4233,7 @@ def em_secpes_situacoes_diarias_lancamento_os_inicio_lista(request):
 
     context = {
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
+        'estado_marcacao_ferias': ControloMarcacaoFerias.objects.filter(id=1).first(),
     }
 
     return render(request,
@@ -4248,7 +4280,7 @@ def em_secpes_situacoes_diarias_lancamento_os_inicio_autorizar_verificar(request
         return HttpResponseRedirect(reverse("em_secpes_situacoes_diarias_lancamento_os_inicio_lista"))
 
     context = {
-        "user": user,
+        "user": situacao.user,
         "situacao": situacao,
         "form": form,
 
@@ -4257,9 +4289,8 @@ def em_secpes_situacoes_diarias_lancamento_os_inicio_autorizar_verificar(request
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request,
-                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/inicio/autorizar_verificar_em_secpes.html',
-                  context)
+    return render_situacao_acao(request, "autorizar_verificar_em_secpes.html", context, area="em_secpes", titulo="Lançamento em OS - Início",
+                                voltar_url=reverse("em_secpes_situacoes_diarias_lancamento_os_inicio_lista"))
 
 
 # Lançamento em OS - Apresentação
@@ -4289,6 +4320,7 @@ def em_secpes_situacoes_diarias_lancamento_os_apresentacao_lista(request):
 
     context = {
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
+        'estado_marcacao_ferias': ControloMarcacaoFerias.objects.filter(id=1).first(),
     }
 
     return render(request,
@@ -4335,7 +4367,7 @@ def em_secpes_situacoes_diarias_lancamento_os_apresentacao_autorizar_verificar(r
         return HttpResponseRedirect(reverse("em_secpes_situacoes_diarias_lancamento_os_apresentacao_lista"))
 
     context = {
-        "user": user,
+        "user": situacao.user,
         "situacao": situacao,
         "form": form,
 
@@ -4344,9 +4376,8 @@ def em_secpes_situacoes_diarias_lancamento_os_apresentacao_autorizar_verificar(r
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request,
-                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/apresentacao/autorizar_verificar_em_secpes.html',
-                  context)
+    return render_situacao_acao(request, "autorizar_verificar_em_secpes.html", context, area="em_secpes", titulo="Lançamento em OS - Apresentação",
+                                voltar_url=reverse("em_secpes_situacoes_diarias_lancamento_os_apresentacao_lista"))
 
 
 # INDIVIDUAL - GESTÃO DE LICENÇA PARA FÉRIAS

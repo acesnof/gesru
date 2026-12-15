@@ -6,7 +6,12 @@
     <style>
         .formacao-barra :is(.form-control, .btn, .badge[role="status"]) { min-height: 32px; }
         #tabelaFormacaoAcademica td { font-size: .75rem; }
+        #tabelaFormacaoAcademica .formacao-selecao { width: 1%; }
+        #tabelaFormacaoAcademica tr.formacao-linha { cursor: pointer; }
+        #tabelaFormacaoAcademica tr.formacao-linha:has(.formacao-selecionar:checked) > td { background-color: var(--ins-primary-bg-subtle, rgba(var(--ins-primary-rgb), .08)); }
         #tabelaFormacaoAcademica .formacao-foto { width: 36px; height: 36px; object-fit: cover; border-radius: var(--ins-border-radius, .375rem); }
+        .perfil-mensagem-wrap { position: sticky; top: calc(var(--ins-topbar-height, 70px) + .5rem); z-index: 20; }
+        .perfil-mensagem-wrap:has(#perfil-mensagem[hidden]) { display: none; }
     </style>
 
     <div id="wrapper" class="wrapper unidade-layout unidade-acoes-coerentes gestao-comum">
@@ -23,6 +28,14 @@
                     <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
                     <li class="breadcrumb-item active"><strong>Formação Académica</strong></li>
                 </ol></nav>
+            </div>
+
+            {# Aviso de sucesso depois de gravar no modal de edição #}
+            <div class="container-fluid perfil-mensagem-wrap">
+                <div class="alert alert-success alert-dismissible d-flex align-items-center gap-2 py-2 mb-3" id="perfil-mensagem" role="status" aria-live="polite" hidden>
+                    <i class="ti ti-circle-check fs-5" aria-hidden="true"></i><span data-perfil-mensagem-texto></span>
+                    <button type="button" class="btn-close" aria-label="Fechar" data-perfil-mensagem-fechar></button>
+                </div>
             </div>
 
             <div class="container-fluid">
@@ -44,13 +57,22 @@
                                 <button type="button" class="btn btn-soft-success btn-sm" id="formacaoExportar">
                                     <i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i>Exportar Excel
                                 </button>
+                                <form method="post" action="{% url 'em_secpes_pessoal_gestao_efetivos_formacao_academica_mencao_honrosa' %}" id="formacaoMencaoForm" class="d-inline-flex">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-soft-warning btn-sm" id="formacaoMencao" disabled>
+                                        <i class="ti ti-award me-1" aria-hidden="true"></i>Gerar Menção Honrosa
+                                    </button>
+                                </form>
                             </div>
                         </div>
 
+                        {# Conteúdo atualizado por perfil_detalhe.js depois de gravar no modal #}
+                        <div id="perfil-detalhe-conteudo">
                         <div class="table-responsive">
                             <table id="tabelaFormacaoAcademica" class="table table-sm table-hover align-middle mb-0">
                                 <thead class="table-light">
                                 <tr>
+                                    <th class="formacao-selecao"><input class="form-check-input" type="checkbox" id="formacaoSelecionarTodos" aria-label="Selecionar todas as pessoas visíveis" title="Selecionar / desselecionar visíveis"></th>
                                     <th style="width: 1%;"><span class="visually-hidden">Foto</span></th>
                                     <th>Identificação</th>
                                     <th style="width: 1%;">Subunidade</th>
@@ -62,7 +84,8 @@
                                 {% for pessoa_vinculada in pessoas_vinculadas %}
                                     {% with u=pessoa_vinculada.user %}
                                         {% with ident=u.pessoa_vinculada_identificacao formacao=u.pessoa_vinculada_formacao_academica %}
-                                            <tr class="formacao-linha">
+                                            <tr class="formacao-linha" data-pessoa="{{ u.id }}">
+                                                <td class="formacao-selecao"><input class="form-check-input formacao-selecionar" type="checkbox" value="{{ u.id }}" aria-label="Selecionar {{ pessoa_vinculada.nome }}"></td>
                                                 <td>
                                                     {% if u.pessoa_vinculada_foto.foto %}
                                                         <img class="formacao-foto" src="/mediafiles/{{ u.pessoa_vinculada_foto.foto }}" alt="">
@@ -81,8 +104,8 @@
                                                 </td>
                                                 <td class="text-end text-nowrap">
                                                     <a class="btn btn-soft-primary btn-icon btn-sm" title="Editar formação académica" aria-label="Editar formação académica"
-                                                       href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ u.id }}/edicao/dados_biograficos/formacao_academica/editar/"
-                                                       target="_blank" rel="noopener">
+                                                       href="{% url 'em_secpes_dados_biograficos_formacao_academica_editar' u.id %}"
+                                                       data-editar-perfil="Formação académica">
                                                         <i class="ti ti-school" aria-hidden="true"></i>
                                                     </a>
                                                 </td>
@@ -90,11 +113,12 @@
                                         {% endwith %}
                                     {% endwith %}
                                 {% empty %}
-                                    <tr><td colspan="5" class="text-center text-muted py-3">Sem pessoal.</td></tr>
+                                    <tr><td colspan="6" class="text-center text-muted py-3">Sem pessoal.</td></tr>
                                 {% endfor %}
-                                <tr id="formacaoSemResultados" hidden><td colspan="5" class="text-center text-muted py-3">Ninguém corresponde à pesquisa.</td></tr>
+                                <tr id="formacaoSemResultados" hidden><td colspan="6" class="text-center text-muted py-3">Ninguém corresponde à pesquisa.</td></tr>
                                 </tbody>
                             </table>
+                        </div>
                         </div>
                     </div>
                 </div>
@@ -103,35 +127,128 @@
         </div>
     </div>
 
+    {% include 'gestao/comum/pessoas/_modal_edicao_detalhe.html' %}
+    <script src="{% static 'gestao/comum/perfil_antiguidade.js' %}?v=5" defer></script>
+    <script src="{% static 'gestao/comum/perfil_detalhe.js' %}?v=16" defer></script>
     <script src="{% static 'assets/xlsx.full.min.js' %}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const pesquisa = document.getElementById('formacaoPesquisa');
-            const linhas = Array.from(document.querySelectorAll('#tabelaFormacaoAcademica tr.formacao-linha'));
+            const conteudo = document.getElementById('perfil-detalhe-conteudo');
+            const botaoMencao = document.getElementById('formacaoMencao');
+            const formMencao = document.getElementById('formacaoMencaoForm');
             const normalizar = texto => (texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
-            const textos = linhas.map(linha => normalizar(linha.textContent));
+            // A tabela é substituída depois de gravar no modal: as linhas e a seleção são sempre lidas de novo
+            const selecionadas = new Set();
+            const linhas = () => Array.from(conteudo.querySelectorAll('tr.formacao-linha'));
+            const visiveis = () => linhas().filter(linha => !linha.hidden);
+
+            function atualizarSelecao() {
+                const todos = document.getElementById('formacaoSelecionarTodos');
+                const caixas = visiveis().map(linha => linha.querySelector('.formacao-selecionar'));
+                const marcadas = caixas.filter(caixa => caixa.checked).length;
+                todos.checked = caixas.length > 0 && marcadas === caixas.length;
+                todos.indeterminate = marcadas > 0 && marcadas < caixas.length;
+                botaoMencao.disabled = selecionadas.size === 0 || !!botaoMencao.dataset.aGerar;
+                botaoMencao.lastChild.textContent = selecionadas.size > 1
+                    ? `Gerar Menções Honrosas (${selecionadas.size})` : 'Gerar Menção Honrosa';
+            }
 
             function filtrar() {
                 const termo = normalizar(pesquisa.value);
-                let visiveis = 0;
-                linhas.forEach((linha, i) => {
-                    const mostrar = !termo || textos[i].includes(termo);
+                let total = 0;
+                linhas().forEach(linha => {
+                    const mostrar = !termo || normalizar(linha.textContent).includes(termo);
                     linha.hidden = !mostrar;
-                    if (mostrar) visiveis++;
+                    if (mostrar) total++;
                 });
-                document.getElementById('formacaoSemResultados').hidden = !linhas.length || visiveis > 0;
-                document.getElementById('formacaoTotal').textContent = visiveis + (visiveis === 1 ? ' registo' : ' registos');
+                document.getElementById('formacaoSemResultados').hidden = !linhas().length || total > 0;
+                document.getElementById('formacaoTotal').textContent = total + (total === 1 ? ' registo' : ' registos');
+                atualizarSelecao();
             }
+
+            function reporSelecao() {
+                linhas().forEach(linha => {
+                    linha.querySelector('.formacao-selecionar').checked = selecionadas.has(linha.dataset.pessoa);
+                });
+                filtrar();
+            }
+
+            conteudo.addEventListener('change', evento => {
+                const caixa = evento.target;
+                if (caixa.id === 'formacaoSelecionarTodos') {
+                    visiveis().forEach(linha => {
+                        linha.querySelector('.formacao-selecionar').checked = caixa.checked;
+                        if (caixa.checked) selecionadas.add(linha.dataset.pessoa);
+                        else selecionadas.delete(linha.dataset.pessoa);
+                    });
+                } else if (caixa.classList.contains('formacao-selecionar')) {
+                    if (caixa.checked) selecionadas.add(caixa.value);
+                    else selecionadas.delete(caixa.value);
+                }
+                atualizarSelecao();
+            });
+            // Clicar na linha (fora da caixa e dos botões) também a seleciona
+            conteudo.addEventListener('click', evento => {
+                const linha = evento.target.closest('tr.formacao-linha');
+                if (!linha || evento.target.closest('a, button, input, label')) return;
+                if (window.getSelection()?.toString()) return;
+                const caixa = linha.querySelector('.formacao-selecionar');
+                caixa.checked = !caixa.checked;
+                caixa.dispatchEvent(new Event('change', {bubbles: true}));
+            });
+            new MutationObserver(reporSelecao).observe(conteudo, {childList: true});
+
             pesquisa.addEventListener('input', filtrar);
             document.getElementById('formacaoLimpar').addEventListener('click', () => { pesquisa.value = ''; filtrar(); });
             filtrar();
 
+            // Menção Honrosa: um Word por pessoa selecionada, cada um descarregado para as transferências
+            function nomeDescarga(resposta) {
+                const cabecalho = resposta.headers.get('Content-Disposition') || '';
+                const codificado = cabecalho.match(/filename\*=utf-8''([^;]+)/i);
+                if (codificado) return decodeURIComponent(codificado[1]);
+                return (cabecalho.match(/filename="([^"]+)"/) || [])[1] || 'Mencao_Honrosa.docx';
+            }
+            formMencao.addEventListener('submit', async evento => {
+                evento.preventDefault();
+                if (!selecionadas.size || botaoMencao.dataset.aGerar) return;
+                botaoMencao.dataset.aGerar = '1';
+                botaoMencao.disabled = true;
+                const token = formMencao.querySelector('[name="csrfmiddlewaretoken"]').value;
+                // Pela ordem da tabela (antiguidade)
+                const ids = linhas().map(linha => linha.dataset.pessoa).filter(id => selecionadas.has(id));
+                let falhas = 0;
+                for (const id of ids) {
+                    try {
+                        const dados = new FormData();
+                        dados.append('csrfmiddlewaretoken', token);
+                        dados.append('pessoa', id);
+                        const resposta = await fetch(formMencao.action, {method: 'POST', body: dados});
+                        if (!resposta.ok) throw new Error();
+                        const ligacao = document.createElement('a');
+                        ligacao.href = URL.createObjectURL(await resposta.blob());
+                        ligacao.download = nomeDescarga(resposta);
+                        document.body.appendChild(ligacao);
+                        ligacao.click();
+                        ligacao.remove();
+                        setTimeout(() => URL.revokeObjectURL(ligacao.href), 10000);
+                        await new Promise(fim => setTimeout(fim, 300));
+                    } catch (erro) {
+                        falhas++;
+                    }
+                }
+                delete botaoMencao.dataset.aGerar;
+                atualizarSelecao();
+                if (falhas) alert(`Não foi possível gerar ${falhas} das ${ids.length} menções honrosas.`);
+            });
+
             // Exportar Excel (linhas visíveis)
             document.getElementById('formacaoExportar').addEventListener('click', () => {
                 const dados = [['Identificação', 'Subunidade', 'Formação Académica']];
-                linhas.filter(linha => !linha.hidden).forEach(linha => {
+                visiveis().forEach(linha => {
                     const c = linha.querySelectorAll('td');
-                    dados.push([1, 2, 3].map(i => c[i].innerText.replace(/\s+/g, ' ').trim()));
+                    dados.push([2, 3, 4].map(i => c[i].innerText.replace(/\s+/g, ' ').trim()));
                 });
                 const livro = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(livro, XLSX.utils.aoa_to_sheet(dados), 'Formação Académica');

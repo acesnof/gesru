@@ -1,4 +1,19 @@
 {% extends 'gestao/ai/layout.html' %}
+
+{% block ai_estilos %}
+    <style>
+        .md-barra { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-bottom: 1rem; }
+        .md-barra .unidade-campo-pesquisa { flex: 0 1 24rem; min-width: min(100%, 12rem); }
+        .md-barra .md-contagem { white-space: nowrap; }
+        .md-acoes-pagina { display: flex; flex-wrap: wrap; gap: .5rem; margin-left: auto; }
+        .md-tabela td .btn-icon { width: 1.75rem; height: 1.75rem; padding: 0; }
+        .md-tabela tbody + tbody { border-top-width: 0; }
+        .md-tabela tr.md-periodo td { background-color: var(--ins-light-bg-subtle, rgba(0, 0, 0, .02)); border-top: 0; }
+        .md-tabela tr.md-periodo .md-periodo-info { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; row-gap: .25rem; padding-left: 1.25rem; }
+        .md-tabela tr.md-periodo.md-anulado .md-periodo-info { text-decoration: line-through; opacity: .65; }
+    </style>
+{% endblock ai_estilos %}
+
 {% block ai_titulo %}
     {% include 'titulo_pagina.html' with titulo_pagina='Mérito e Dispensa' %}
 {% endblock %}
@@ -14,17 +29,23 @@
     {% endif %}
 
     <div class="card">
-        <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <h5 class="card-title">{% block merito_titulo_tabela %}Dias concedidos{% endblock %}</h5>
-            {% block merito_navegacao %}
-            <a class="btn btn-soft-primary btn-sm" href="{% url 'area_individual_gestao_merito_dispensa_individual_global' %}">
-                <i class="ti ti-list me-1" aria-hidden="true"></i>Lista Global
-            </a>
-            {% endblock %}
+        <div class="card-header">
+            <h5 class="card-title mb-0">{% block merito_titulo_tabela %}Dias concedidos{% endblock %}</h5>
         </div>
-        <div class="card-body p-0">
+        <div class="card-body">
+            <div class="md-barra">
+                {% include 'unidade/_campo_pesquisa_tabela.html' with pesquisa_id='md-pesquisa' %}
+                <output class="bg-light text-body rounded px-2 py-1 small md-contagem" role="status"><span data-contagem="lista_area_individual_dias_merito_dispensa">{{ registos|length }}</span> registos</output>
+                <div class="md-acoes-pagina">
+                    {% block merito_navegacao %}
+                        <a class="btn btn-soft-primary btn-sm" href="{% url 'area_individual_gestao_merito_dispensa_individual_global' %}">
+                            <i class="ti ti-list me-1" aria-hidden="true"></i>Lista Global
+                        </a>
+                    {% endblock %}
+                </div>
+            </div>
             <div class="table-responsive">
-                <table id="lista_area_individual_dias_merito_dispensa" class="table table-hover align-middle mb-0">
+                <table id="lista_area_individual_dias_merito_dispensa" class="table table-sm table-hover align-middle mb-0 md-tabela" data-pesquisa="md-pesquisa">
                     <thead class="table-light">
                     <tr>
                         <th scope="col">Tipo</th>
@@ -33,11 +54,10 @@
                         <th scope="col">Ordem de serviço</th>
                         <th scope="col">Observações</th>
                         <th scope="col" class="text-center">Dias até expirar</th>
-                        <th scope="col" class="admin-pessoas-col-acoes" aria-label="Ações"></th>
+                        <th scope="col" class="unidade-col-acoes">Ações</th>
                     </tr>
                     </thead>
-                    <tbody>
-                    {% for registo in pessoas_vinculadas_filter.qs %}
+                    {% for registo in registos %}
                         {% if registo.tipo == 'Mérito' %}
                             {% url 'area_individual_gestao_merito_individual_verificacao' registo.id as detalhe_url %}
                         {% elif registo.tipo == 'Mérito - FND' %}
@@ -45,6 +65,7 @@
                         {% else %}
                             {% url 'area_individual_gestao_dispensa_individual_verificacao' registo.id as detalhe_url %}
                         {% endif %}
+                        <tbody class="md-grupo">
                         <tr class="clickable-row" data-href="{{ detalhe_url }}">
                             <td>{{ registo.tipo|default_if_none:'' }}</td>
                             <td>{{ registo.numero_dias|default_if_none:'' }}</td>
@@ -76,18 +97,70 @@
                                     <span class="text-body-secondary">—</span>
                                 {% endif %}
                             </td>
-                            <td class="admin-pessoas-col-acoes text-center">
-                                <a class="btn btn-soft-primary btn-sm" href="{{ detalhe_url }}">
-                                    <i class="ti ti-check" aria-hidden="true"></i>Verificar
+                            <td class="unidade-col-acoes">
+                                <a class="btn btn-primary btn-icon btn-sm" href="{{ detalhe_url }}" title="Verificar" aria-label="Verificar">
+                                    <i class="ti ti-eye" aria-hidden="true"></i>
                                 </a>
                             </td>
                         </tr>
+                        {% for periodo in registo.periodos %}
+                            {% with licenca=periodo.licenca %}
+                                <tr class="md-periodo{% if licenca.anulado %} md-anulado{% endif %}">
+                                    <td colspan="6" class="small">
+                                        <div class="md-periodo-info">
+                                            <span class="fw-semibold">
+                                                <i class="ti ti-corner-down-right text-body-secondary me-1" aria-hidden="true"></i>Passaporte n.º {{ licenca.id }}
+                                            </span>
+                                            <span>{{ licenca.situacao_diaria.situacao|default_if_none:'' }} {{ licenca.situacao_diaria.tipo|default_if_none:'' }}</span>
+                                            <span class="text-nowrap"><span class="text-body-secondary">Início</span> {{ licenca.data_hora_inicio|date:'d/m/Y H:i' }}</span>
+                                            <span class="text-nowrap"><span class="text-body-secondary">Apresentação</span> {{ licenca.data_hora_fim|date:'d/m/Y H:i' }}</span>
+                                            {% if periodo.dias %}<span class="text-nowrap">{{ periodo.dias }} dia{{ periodo.dias|pluralize }}</span>{% endif %}
+                                            {% if licenca.anulado %}<span class="badge badge-soft-danger" title="{{ licenca.anulado_motivo|default:'Licença anulada' }}">Anulada</span>{% endif %}
+                                        </div>
+                                    </td>
+                                    <td class="unidade-col-acoes">
+                                        {% if not licenca.anulado %}
+                                            <a class="btn btn-info btn-icon btn-sm" href="{% url 'area_individual_licenca_ferias_passaporte' licenca.id %}"
+                                               target="_blank" rel="noopener" title="Imprimir passaporte" aria-label="Imprimir passaporte n.º {{ licenca.id }}">
+                                                <i class="ti ti-printer" aria-hidden="true"></i>
+                                            </a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endwith %}
+                        {% endfor %}
+                        </tbody>
                     {% empty %}
-                        <tr><td colspan="7" class="text-center text-body-secondary">Sem registos.</td></tr>
+                        <tbody>
+                        <tr class="md-vazio"><td colspan="7" class="text-center text-body-secondary py-4">Sem registos.</td></tr>
+                        </tbody>
                     {% endfor %}
-                    </tbody>
                 </table>
             </div>
         </div>
     </div>
 {% endblock %}
+
+{% block ai_extras %}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Pesquisa rápida e contagem (cada dia concedido mostra/esconde-se com os seus passaportes)
+            const normalizar = valor => (valor || '').toLocaleLowerCase('pt').normalize('NFD').replace(/[̀-ͯ]/g, '');
+            const tabela = document.getElementById('lista_area_individual_dias_merito_dispensa');
+            const campo = document.getElementById(tabela.dataset.pesquisa);
+            const contagem = document.querySelector(`[data-contagem="${tabela.id}"]`);
+            const filtrar = () => {
+                const termo = normalizar(campo.value);
+                let visiveis = 0;
+                tabela.querySelectorAll('tbody.md-grupo').forEach(grupo => {
+                    const mostrar = !termo || normalizar(grupo.textContent).includes(termo);
+                    grupo.hidden = !mostrar;
+                    visiveis += mostrar ? 1 : 0;
+                });
+                if (contagem) contagem.textContent = visiveis;
+            };
+            campo?.addEventListener('input', filtrar);
+            filtrar();
+        });
+    </script>
+{% endblock ai_extras %}

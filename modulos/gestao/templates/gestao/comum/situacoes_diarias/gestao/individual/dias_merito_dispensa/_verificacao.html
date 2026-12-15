@@ -78,7 +78,7 @@
                                 <th scope="col">Início</th>
                                 <th scope="col">Apresentação</th>
                                 <th scope="col" class="text-center">N.º de dias</th>
-                                {% if form %}<th scope="col"><span class="visually-hidden">Ações</span></th>{% endif %}
+                                {% if form or passaporte_rota %}<th scope="col"><span class="visually-hidden">Ações</span></th>{% endif %}
                             </tr>
                         </thead>
                         <tbody>
@@ -99,6 +99,16 @@
                                         <td class="text-nowrap">{{ licenca.data_hora_inicio|date:'d/m/Y H:i' }}</td>
                                         <td class="text-nowrap">{{ licenca.data_hora_fim|date:'d/m/Y H:i' }}</td>
                                         <td class="text-center">{{ periodo.dias|default_if_none:"—" }}</td>
+                                        {% if passaporte_rota and not form %}
+                                            <td class="text-end text-nowrap">
+                                                {% if licenca.anulado %}
+                                                    <span class="badge badge-soft-danger" title="{{ licenca.anulado_motivo|default:'Licença anulada' }}">Anulada</span>
+                                                {% else %}
+                                                    <a href="{% url passaporte_rota licenca.id %}" target="_blank" rel="noopener" class="btn btn-info btn-icon btn-sm"
+                                                       title="Imprimir passaporte" aria-label="Imprimir passaporte n.º {{ licenca.id }}"><i class="ti ti-printer" aria-hidden="true"></i></a>
+                                                {% endif %}
+                                            </td>
+                                        {% endif %}
                                         {% if form %}
                                             <td class="text-end text-nowrap">
                                                 <a data-situacao-modal="autorizar_verificar" data-situacao-modal-largo href="{{ licenca.id }}/autorizar_verificar/" class="btn btn-soft-info btn-icon btn-sm"
@@ -114,7 +124,7 @@
                                     </tr>
                                 {% endwith %}
                             {% empty %}
-                                <tr><td colspan="{% if form %}6{% else %}5{% endif %}" class="text-center text-body-secondary py-3">Sem períodos associados.</td></tr>
+                                <tr><td colspan="{% if form or passaporte_rota %}6{% else %}5{% endif %}" class="text-center text-body-secondary py-3">Sem períodos associados.</td></tr>
                             {% endfor %}
                         </tbody>
                     </table>

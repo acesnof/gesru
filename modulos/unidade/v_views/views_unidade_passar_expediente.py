@@ -1,5 +1,7 @@
+from datetime import date, datetime
+
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.db.models import Prefetch
+from django.db.models import Max, Min, Prefetch
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
@@ -81,6 +83,64 @@ def _passars_queryset():
     )
 
 
+def anos_filtro_passar(request):
+    """
+    Anos disponíveis no filtro «Ver todos» do Expediente (mais recente primeiro)
+    e o ano escolhido em ?ano= (por defeito, o ano atual).
+    """
+
+    ano_atual = timezone.localdate().year
+    limites = PASSARExpediente.objects.aggregate(
+        primeiro=Min('data_hora_inicio'),
+        ultimo=Max('data_hora_fim'),
+    )
+    ano_min = timezone.localtime(limites['primeiro']).year if limites['primeiro'] else ano_atual
+    ano_max = timezone.localtime(limites['ultimo']).year if limites['ultimo'] else ano_atual
+    anos = list(range(max(ano_max, ano_atual), min(ano_min, ano_atual) - 1, -1))
+
+    try:
+        ano_escolhido = int(request.GET.get('ano') or ano_atual)
+    except (TypeError, ValueError):
+        ano_escolhido = ano_atual
+
+    return anos, ano_escolhido
+
+
+def filtrar_passar_por_ano(queryset, ano):
+    """Itens cujo período (início → fim) toca o ano indicado."""
+
+    return queryset.filter(
+        data_hora_inicio__date__lte=date(ano, 12, 31),
+        data_hora_fim__date__gte=date(ano, 1, 1),
+    )
+
+
+def data_hora_em_vigor_passar(request):
+    """
+    Data/hora escolhida no filtro «Em vigor em» (?em_vigor=dd/mm/aaaa hh:mm).
+    Por defeito (vazio ou inválido) usa a data/hora atual, ao minuto.
+    Devolve (datetime com fuso, texto).
+    """
+
+    texto = (request.GET.get('em_vigor') or '').strip()
+
+    for formato in ('%d/%m/%Y %H:%M', '%d/%m/%Y'):
+        try:
+            valor = datetime.strptime(texto, formato)
+        except ValueError:
+            continue
+        return timezone.make_aware(valor), texto
+
+    agora = timezone.localtime().replace(second=0, microsecond=0)
+    return agora, agora.strftime('%d/%m/%Y %H:%M')
+
+
+def filtrar_passar_em_vigor(queryset, data_hora):
+    """Itens em vigor na data/hora indicada (início ≤ data/hora ≤ fim)."""
+
+    return queryset.filter(data_hora_inicio__lte=data_hora, data_hora_fim__gte=data_hora)
+
+
 def _contexto_passar(request):
     """
     Contexto das PASSAR.
@@ -106,7 +166,12 @@ def _contexto_passar(request):
     total_todas = PASSARExpediente.objects.count()
     total_ativas = PASSARExpediente.objects.filter(data_hora_fim__gte=agora).count()
 
+    anos, ano_escolhido = anos_filtro_passar(request)
+    em_vigor, em_vigor_texto = data_hora_em_vigor_passar(request)
+
     if mostrar_todas:
+        passars_base = filtrar_passar_por_ano(passars_base, ano_escolhido)
+
         passars_ativas = (
             passars_base
             .filter(data_hora_fim__gte=agora)
@@ -135,9 +200,11 @@ def _contexto_passar(request):
         total_visiveis = len(passars)
 
     else:
+        # Filtro «Em vigor em» (por defeito, a data/hora atual).
+        passars_filtradas = filtrar_passar_em_vigor(passars_base, em_vigor)
+
         passars = (
-            passars_base
-            .filter(data_hora_fim__gte=agora)
+            passars_filtradas
             .order_by(
                 'data_hora_fim',
                 'data_hora_inicio',
@@ -170,6 +237,9 @@ def _contexto_passar(request):
         'seccoes_grupos': seccoes_grupos,
         'escalas': escalas,
         'agora': agora,
+        'anos': anos,
+        'ano_escolhido': ano_escolhido,
+        'em_vigor_texto': em_vigor_texto,
         'pode_gerir_passar': _utilizador_pode_gerir_passar(request.user),
     }
 

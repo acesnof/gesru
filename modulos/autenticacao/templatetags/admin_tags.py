@@ -70,8 +70,9 @@ def pedidos_autorizacao_pendentes(user):
 @register.simple_tag
 def alertas_guias_de_marcha_secretaria():
     """Secretaria de Comando: pedidos de Guia de Marcha por gerar e pedidos de anulação por decidir (sino do cabeçalho)."""
-    contagens = GuiaDeMarchaPedido.objects.filter(estado=GuiaDeMarchaPedido.ESTADO_ENVIADO).aggregate(
-        anulacao=Count('pk', filter=Q(anulacao_pedida_em__isnull=False, anulacao_recusada_em__isnull=True)),
+    contagens = GuiaDeMarchaPedido.objects.filter(
+        Q(estado=GuiaDeMarchaPedido.ESTADO_ENVIADO) | GuiaDeMarchaPedido.filtro_anulacao_pendente()).aggregate(
+        anulacao=Count('pk', filter=GuiaDeMarchaPedido.filtro_anulacao_pendente()),
         todos=Count('pk'),
     )
     contagens['novos'] = contagens['todos'] - contagens['anulacao']

@@ -211,6 +211,7 @@ urlpatterns = [
     path('em/secpes/pessoal/gestao_efetivos/cursos_formacoes/oferecimentos/lista/', views_em_secpes.em_secpes_pessoal_controlo_cursos_formacoes_oferecimentos_lista, name='em_secpes_pessoal_controlo_cursos_formacoes_oferecimentos_lista'),
     path('em/secpes/pessoal/gestao_efetivos/estatuto/', views_em_secpes.em_secpes_pessoal_gestao_efetivos_formacao_academica_estatuto, name='em_secpes_pessoal_gestao_efetivos_formacao_academica_estatuto'),
     path('em/secpes/pessoal/gestao_efetivos/formacao_academica/', views_em_secpes.em_secpes_pessoal_gestao_efetivos_formacao_academica, name='em_secpes_pessoal_gestao_efetivos_formacao_academica'),
+    path('em/secpes/pessoal/gestao_efetivos/formacao_academica/mencao_honrosa/', views_em_secpes.em_secpes_pessoal_gestao_efetivos_formacao_academica_mencao_honrosa, name='em_secpes_pessoal_gestao_efetivos_formacao_academica_mencao_honrosa'),
     path('em/secpes/pessoal/gestao_efetivos/gestao_contratual/', views_em_secpes_gestao_contratual.em_secpes_gestao_contratual, name='em_secpes_gestao_contratual'),
     path('em/secpes/pessoal/gestao_efetivos/gestao_contratual/individual/', views_em_secpes_gestao_contratual.em_secpes_gestao_contratual_individual, name='em_secpes_gestao_contratual_individual'),
     path('em/secpes/pessoal/gestao_efetivos/gestao_contratual/ultimo_contrato/', views_em_secpes_gestao_contratual.em_secpes_gestao_contratual_ultimo_contrato, name='em_secpes_gestao_contratual_ultimo_contrato'),

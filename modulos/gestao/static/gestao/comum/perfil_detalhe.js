@@ -151,7 +151,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Painel de apoio a abrir logo que o formulário carregue (ex.: ?apoio=antiguidade vindo da Verificação Geral)
     let apoioPendente = null;
     const textoCancelar = cancelar.querySelector('span');
-    const cabecalhos = {'X-Perfil-Modal': '1', 'X-Requested-With': 'XMLHttpRequest'};
+    const cabecalhos = {'X-Perfil-Modal': '1', 'X-Perfil-Mensagens': '1', 'X-Requested-With': 'XMLHttpRequest'};
     let origem;
     let blocoId;
     let tituloOriginal;
@@ -362,7 +362,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const apagou = modal.classList.contains('pa-confirm-modal');
             limparEditor();
             await atualizarDetalhe();
-            mostrarSucesso(apagou ? 'Registo apagado com sucesso.' : 'Dados guardados com sucesso.');
+            const mensagem = resposta.headers.get('X-Perfil-Mensagem');
+            mostrarSucesso(mensagem ? decodeURIComponent(mensagem)
+                : (apagou ? 'Registo apagado com sucesso.' : 'Dados guardados com sucesso.'));
             aGuardar = false;
             if (listaUrl) carregar(listaUrl);
             else dialogo.hide();

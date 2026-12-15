@@ -7,6 +7,17 @@ from datetime import date
 
 VERSOES = [
     {
+        'versao': '7.3.1',
+        'data': date(2026, 12, 15),
+        'titulo': 'Nova marcação de férias no calendário',
+        'itens': [
+            'Marcação de férias no calendário, em substituição dos formulários manuais.',
+            'Período e dias úteis mostrados ao passar o rato.',
+            'Aviso da ordem de marcação e de períodos do mesmo tipo juntos.',
+            'Ações do talão (editar, apagar, imprimir) ao clicar num período marcado.',
+        ],
+    },
+    {
         'versao': '7.3',
         'data': date(2026, 12, 15),
         'titulo': 'Novo sistema de Guias de Marcha',

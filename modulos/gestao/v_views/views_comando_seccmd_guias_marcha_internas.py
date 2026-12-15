@@ -543,7 +543,11 @@ def comando_secr_cmd_gestao_guias_marcha_internas_relacao(request):
     anos_disponiveis = anos_aplicacao()
 
     # Pegar o ano para filtrar (caso não haja ano selecionado, filtra o ano atual por padrão)
-    ano_selecionado = request.GET.get('ano', str(ano_atual))
+    # (inteiro, para a dropdown marcar o ano certo; sem isto aparecia o primeiro da lista, 2019)
+    try:
+        ano_selecionado = int(request.GET.get('ano') or ano_atual)
+    except ValueError:
+        ano_selecionado = ano_atual
 
     # Filtrar as relações com base no ano selecionado
     relacoes = SecretariaComandoRelacaoGuiasMarcha.objects.filter(ano=ano_selecionado).order_by('-ano', '-numero')

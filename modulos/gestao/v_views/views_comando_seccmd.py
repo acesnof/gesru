@@ -39,7 +39,7 @@ def comando_secr_cmd_dashboard(request):
     # 🔹 GUIAS INTERNAS (NOVO) SEM PUBLICAÇÃO DO REGRESSO EM O.S.
     from modulos.pessoas.vinculadas.models import GuiaDeMarcha
     gm_novas_atrasadas = list(
-        GuiaDeMarcha.objects.filter(data_hora_fim__lt=hoje)
+        GuiaDeMarcha.objects.filter(data_hora_fim__lt=hoje).exclude(pedido__estado=GuiaDeMarchaPedido.ESTADO_ANULADO)
         .filter(Q(publicacao_regresso='') | Q(publicacao_regresso__isnull=True) | Q(data_publicacao_regresso__isnull=True))
         .select_related('titular', 'destino').order_by('-ano', '-numero')
     )
@@ -85,8 +85,8 @@ def comando_secr_cmd_dashboard(request):
 
     # 🔹 GUIAS DE MARCHA (NOVO SISTEMA): pedidos acabados de chegar e pedidos de anulação por decidir
     gm_pedidos = list(
-        GuiaDeMarchaPedido.objects.filter(estado=GuiaDeMarchaPedido.ESTADO_ENVIADO)
-        .select_related('titular', 'destino', 'criado_por__pessoa_vinculada').order_by('-criado_em')
+        GuiaDeMarchaPedido.objects.filter(Q(estado=GuiaDeMarchaPedido.ESTADO_ENVIADO) | GuiaDeMarchaPedido.filtro_anulacao_pendente())
+        .select_related('titular', 'destino', 'criado_por__pessoa_vinculada', 'guia').order_by('-criado_em')
     )
     gm_pedidos_anulacao = [p for p in gm_pedidos if p.anulacao_pendente]
     gm_pedidos_novos = [p for p in gm_pedidos if not p.anulacao_pendente]

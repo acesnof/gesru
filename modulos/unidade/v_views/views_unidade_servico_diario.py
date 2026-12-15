@@ -1,20 +1,27 @@
+from datetime import date
 from io import BytesIO
 
 import openpyxl
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from django.contrib.auth.decorators import login_required
-from django.db.models import Prefetch, Q
+from django.db.models import Max, Min, Prefetch, Q
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 from modulos.administracao.models import EscalasServico, SeccaoGrupo
 from modulos.pessoas.vinculadas.models import PessoaVinculada, PessoaVinculadaPedidosAutorizacao
 from modulos.unidade.models import PASSARExpediente, ListaTelefonica
+from modulos.unidade.v_views.views_unidade_passar_expediente import (
+    anos_filtro_passar,
+    data_hora_em_vigor_passar,
+    filtrar_passar_em_vigor,
+    filtrar_passar_por_ano,
+)
 from modulos.infoboard.v_views.visualizacao_views import get_infoboard_escalas_servico_context
 
 
-def _autorizacoes_saida_queryset(modo, agora):
+def _autorizacoes_saida_queryset(modo, agora, ano=None):
     autorizacoes = PessoaVinculadaPedidosAutorizacao.objects.filter(
         estado=PessoaVinculadaPedidosAutorizacao.ESTADO_APROVADO,
         tipo__controlo_saida_unidade=True,
@@ -26,7 +33,36 @@ def _autorizacoes_saida_queryset(modo, agora):
         autorizacoes = autorizacoes.filter(data_hora_inicio__lte=agora, data_hora_fim__gte=agora)
     elif modo == 'futuras':
         autorizacoes = autorizacoes.filter(data_hora_inicio__gt=agora)
+    elif modo == 'todas' and ano:
+        # Autorizações cujo período (início → fim) toca o ano escolhido.
+        autorizacoes = autorizacoes.filter(
+            data_hora_inicio__date__lte=date(ano, 12, 31),
+            data_hora_fim__date__gte=date(ano, 1, 1),
+        )
     return autorizacoes.order_by('data_hora_inicio')
+
+
+def _anos_filtro_autorizacoes(request):
+    """
+    Anos do filtro «Todas» das Autorizações Saída (mais recente primeiro)
+    e o ano escolhido em ?ano_autorizacoes= (por defeito, o ano atual).
+    """
+
+    ano_atual = timezone.localdate().year
+    limites = PessoaVinculadaPedidosAutorizacao.objects.filter(
+        estado=PessoaVinculadaPedidosAutorizacao.ESTADO_APROVADO,
+        tipo__controlo_saida_unidade=True,
+    ).aggregate(primeiro=Min('data_hora_inicio'), ultimo=Max('data_hora_fim'))
+    ano_min = timezone.localtime(limites['primeiro']).year if limites['primeiro'] else ano_atual
+    ano_max = timezone.localtime(limites['ultimo']).year if limites['ultimo'] else ano_atual
+    anos = list(range(max(ano_max, ano_atual), min(ano_min, ano_atual) - 1, -1))
+
+    try:
+        ano_escolhido = int(request.GET.get('ano_autorizacoes') or ano_atual)
+    except (TypeError, ValueError):
+        ano_escolhido = ano_atual
+
+    return anos, ano_escolhido
 
 
 def _pessoa_vinculada_do_request(request):
@@ -98,7 +134,12 @@ def _contexto_passar(request):
     total_todas = PASSARExpediente.objects.count()
     total_ativas = PASSARExpediente.objects.filter(data_hora_fim__gte=agora).count()
 
+    anos, ano_escolhido = anos_filtro_passar(request)
+    em_vigor, em_vigor_texto = data_hora_em_vigor_passar(request)
+
     if mostrar_todas:
+        passars_base = filtrar_passar_por_ano(passars_base, ano_escolhido)
+
         passars_ativas = (
             passars_base
             .filter(data_hora_fim__gte=agora)
@@ -127,9 +168,11 @@ def _contexto_passar(request):
         total_visiveis = len(passars)
 
     else:
+        # Filtro «Em vigor em» (por defeito, a data/hora atual).
+        passars_filtradas = filtrar_passar_em_vigor(passars_base, em_vigor)
+
         passars = (
-            passars_base
-            .filter(data_hora_fim__gte=agora)
+            passars_filtradas
             .order_by(
                 'data_hora_fim',
                 'data_hora_inicio',
@@ -162,6 +205,9 @@ def _contexto_passar(request):
         'seccoes_grupos': seccoes_grupos,
         'escalas': escalas,
         'agora': agora,
+        'anos': anos,
+        'ano_escolhido': ano_escolhido,
+        'em_vigor_texto': em_vigor_texto,
     }
 
 
@@ -178,10 +224,13 @@ def _contexto_dashboard_servico_diario(request):
     modo_autorizacoes = request.GET.get('autorizacoes', 'em_vigor')
     if modo_autorizacoes not in ('em_vigor', 'futuras', 'todas'):
         modo_autorizacoes = 'em_vigor'
-    autorizacoes = _autorizacoes_saida_queryset(modo_autorizacoes, agora)
+    anos_autorizacoes, ano_autorizacoes = _anos_filtro_autorizacoes(request)
+    autorizacoes = _autorizacoes_saida_queryset(modo_autorizacoes, agora, ano_autorizacoes)
     context.update({
         'autorizacoes_saida': autorizacoes,
         'modo_autorizacoes': modo_autorizacoes,
+        'anos_autorizacoes': anos_autorizacoes,
+        'ano_autorizacoes': ano_autorizacoes,
         'total_autorizacoes_em_vigor': PessoaVinculadaPedidosAutorizacao.objects.filter(
             estado=PessoaVinculadaPedidosAutorizacao.ESTADO_APROVADO,
             tipo__controlo_saida_unidade=True,
@@ -206,7 +255,8 @@ def unidade_servico_diario_autorizacoes_saida_excel(request):
     if modo not in ('em_vigor', 'futuras', 'todas'):
         modo = 'em_vigor'
 
-    autorizacoes = _autorizacoes_saida_queryset(modo, agora)
+    _, ano = _anos_filtro_autorizacoes(request)
+    autorizacoes = _autorizacoes_saida_queryset(modo, agora, ano)
     ids = [valor for valor in (request.GET.get('ids') or '').split(',') if valor.isdigit()]
     pesquisa = (request.GET.get('pesquisa') or '').strip()
     if 'ids' in request.GET:

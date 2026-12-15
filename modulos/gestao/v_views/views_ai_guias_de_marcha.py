@@ -63,7 +63,7 @@ def area_individual_gestao_guias_de_marcha(request):
         .annotate(total_pessoas=Count('pessoas', distinct=True))
         .order_by('-criado_em')
     )
-    guias = list(todas_guias.filter(ano=ano).select_related('destino', 'titular', 'pedido_vp').order_by('-numero'))
+    guias = list(todas_guias.filter(ano=ano).select_related('destino', 'titular', 'pedido_vp', 'pedido').order_by('-numero'))
     for guia in guias:
         guia.pode_criar_vp = guia.titular.user_id == request.user.id  # o pedido de VP é do titular
     avisos = list(GuiaDeMarchaAviso.objects.filter(user=request.user, lido_em__isnull=True).select_related('guia'))
@@ -196,12 +196,14 @@ def area_individual_gestao_guias_de_marcha_pedido_anulacao(request, pk):
     form = AnulacaoForm(request.POST or None, rotulo='Motivo do pedido de anulação')
     if request.method == 'POST' and form.is_valid():
         atualizados = GuiaDeMarchaPedido.objects.filter(
-            pk=pedido.pk, estado=GuiaDeMarchaPedido.ESTADO_ENVIADO, anulacao_pedida_em__isnull=True,
+            pk=pedido.pk, estado__in=GuiaDeMarchaPedido.ESTADOS_ANULAVEIS, anulacao_pedida_em__isnull=True,
         ).update(anulacao_pedida_em=timezone.now(), anulacao_motivo=form.cleaned_data['texto'])
         return JsonResponse({'success': bool(atualizados)})
     html = render_to_string(MODAL_CONFIRMAR, {
         'titulo': 'Pedir a anulação do pedido de Guia de Marcha',
-        'pergunta': 'O pedido de anulação segue para a Secretaria de Comando, que decide se o pedido é anulado.',
+        'pergunta': 'O pedido de anulação segue para a Secretaria de Comando, que decide se o pedido{} é anulado.'.format(
+            ' e a Guia de Marcha n.º {} já gerada'.format(pedido.guia.numero_ano)
+            if pedido.estado == GuiaDeMarchaPedido.ESTADO_GERADO and getattr(pedido, 'guia', None) else ''),
         'pedido': pedido,
         'form': form,
         'action_url': reverse('area_individual_gestao_guias_de_marcha_pedido_anulacao', kwargs={'pk': pk}),

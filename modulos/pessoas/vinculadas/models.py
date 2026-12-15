@@ -2255,6 +2255,8 @@ class PessoaVinculadaSituacaoDiariaIndividual(models.Model):
 
     @property
     def ferias_militares_comeca_contar(self):
+        if not self.artigo:
+            return None
         feriados = FeriadosGlobal.objects.values_list('data', flat=True)
         dt = self.data_hora_inicio.date()
 
@@ -5836,14 +5838,21 @@ class GuiaDeMarchaPedido(models.Model):
     def pode_ser_alterado(self):
         return self.estado == self.ESTADO_RASCUNHO
 
+    # A anulação pode ser pedida depois de efetivado o pedido, mesmo que a Guia de Marcha já tenha sido gerada
+    ESTADOS_ANULAVEIS = (ESTADO_ENVIADO, ESTADO_GERADO)
+
+    @classmethod
+    def filtro_anulacao_pendente(cls):
+        return models.Q(estado__in=cls.ESTADOS_ANULAVEIS, anulacao_pedida_em__isnull=False, anulacao_recusada_em__isnull=True)
+
     @property
     def anulacao_pendente(self):
         """Quem pediu solicitou a anulação e a Secretaria de Comando ainda não decidiu."""
-        return self.estado == self.ESTADO_ENVIADO and self.anulacao_pedida_em is not None and self.anulacao_recusada_em is None
+        return self.estado in self.ESTADOS_ANULAVEIS and self.anulacao_pedida_em is not None and self.anulacao_recusada_em is None
 
     @property
     def pode_pedir_anulacao(self):
-        return self.estado == self.ESTADO_ENVIADO and self.anulacao_pedida_em is None
+        return self.estado in self.ESTADOS_ANULAVEIS and self.anulacao_pedida_em is None
 
     def __str__(self):
         return 'Pedido de GM n.º {} - {}'.format(self.numero_ano or self.pk, self.titular)
@@ -6029,6 +6038,15 @@ class GuiaDeMarcha(models.Model):
     @property
     def numero_ano(self):
         return '{}/{}'.format(self.numero, self.ano)
+
+    @property
+    def anulada(self):
+        """O pedido de origem foi anulado pela Secretaria de Comando depois de a guia ter sido gerada."""
+        return bool(self.pedido_id) and self.pedido.estado == GuiaDeMarchaPedido.ESTADO_ANULADO
+
+    @property
+    def anulacao_pendente(self):
+        return bool(self.pedido_id) and self.pedido.anulacao_pendente
 
     def pessoas_adicionais(self):
         return self.pessoas.filter(tipo=GuiaDeMarchaPessoa.TIPO_ADICIONAL)

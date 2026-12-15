@@ -66,23 +66,25 @@
                                     <td class="text-center">{{ pedido.total_pessoas }}</td>
                                     <td>
                                         {% if pedido.estado == 'gerado' %}<span class="badge badge-soft-success">GM {{ pedido.guia.numero_ano|default:'gerada' }}</span>
-                                        {% elif pedido.estado == 'anulado' %}<span class="badge badge-soft-danger" title="{{ pedido.anulacao_observacoes|default:'' }}">Anulado</span>
-                                        {% elif pedido.anulacao_pendente %}<span class="badge text-bg-warning" title="{{ pedido.anulacao_motivo }}">Anulação pedida</span>
-                                        {% else %}<span class="badge badge-soft-warning">Por gerar</span>{% endif %}
+                                        {% elif pedido.estado == 'anulado' %}<span class="badge badge-soft-danger" title="{{ pedido.anulacao_observacoes|default:'' }}">Anulado</span>{% if pedido.guia %} <span class="badge badge-soft-secondary" title="Guia de Marcha gerada antes da anulação">GM {{ pedido.guia.numero_ano }}</span>{% endif %}
+                                        {% elif not pedido.anulacao_pendente %}<span class="badge badge-soft-warning">Por gerar</span>{% endif %}
+                                        {% if pedido.anulacao_pendente %}<span class="badge text-bg-warning" title="{{ pedido.anulacao_motivo }}">Anulação pedida</span>{% endif %}
                                     </td>
                                     <td class="unidade-col-acoes">
                                         <button type="button" class="btn btn-info btn-icon btn-sm js-gm-modal" title="Ver pedido"
                                                 data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_pedidos_ver' pedido.pk %}"><i class="ti ti-eye" aria-hidden="true"></i></button>
-                                        {% if pedido.estado == 'enviado' %}
-                                            {% if pedido.anulacao_pendente %}
-                                                <button type="button" class="btn btn-warning btn-icon btn-sm js-gm-modal" title="Recusar a anulação (o pedido mantém-se)"
-                                                        data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_pedidos_recusar_anulacao' pedido.pk %}"><i class="ti ti-arrow-back-up" aria-hidden="true"></i></button>
-                                            {% endif %}
-                                            <button type="button" class="btn btn-danger btn-icon btn-sm js-gm-modal" title="Anular pedido"
+                                        {% if pedido.anulacao_pendente %}
+                                            <button type="button" class="btn btn-warning btn-icon btn-sm js-gm-modal" title="Recusar a anulação (o pedido mantém-se)"
+                                                    data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_pedidos_recusar_anulacao' pedido.pk %}"><i class="ti ti-arrow-back-up" aria-hidden="true"></i></button>
+                                        {% endif %}
+                                        {% if pedido.estado == 'enviado' or pedido.anulacao_pendente %}
+                                            <button type="button" class="btn btn-danger btn-icon btn-sm js-gm-modal" title="Anular pedido{% if pedido.estado == 'gerado' %} e a Guia de Marcha{% endif %}"
                                                     data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_pedidos_anular' pedido.pk %}"><i class="ti ti-ban" aria-hidden="true"></i></button>
+                                        {% endif %}
+                                        {% if pedido.estado == 'enviado' %}
                                             <a class="btn btn-success btn-sm" title="Gerar a Guia de Marcha a partir deste pedido"
                                                href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_pedidos_gerar' pedido.pk %}"><i class="ti ti-file-plus me-1" aria-hidden="true"></i>Gerar GM</a>
-                                        {% elif pedido.estado == 'gerado' and pedido.guia %}
+                                        {% elif pedido.guia %}
                                             <a class="btn btn-primary btn-icon btn-sm" title="Abrir a Guia de Marcha" href="{% url 'comando_secr_cmd_gestao_guias_de_marcha_editar' pedido.guia.pk %}"><i class="ti ti-file-text" aria-hidden="true"></i></a>
                                         {% endif %}
                                     </td>

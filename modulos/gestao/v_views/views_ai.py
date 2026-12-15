@@ -1,5 +1,5 @@
 from django.core.exceptions import ValidationError
-from modulos.gestao.verificacao_licencas import dados_verificacao_licenca
+from modulos.gestao.verificacao_licencas import anexar_periodos, dados_verificacao_licenca
 
 from django.contrib import messages
 from django.http import HttpResponseRedirect, JsonResponse
@@ -168,35 +168,18 @@ def _sum_dias(qs):
     return total
 
 
+FERIAS_CODIGOS_APAGAVEIS = {
+    True: ("FAAM", "FACM", "FTSM", "FRVM", "ACTM"),   # militares
+    False: ("FAAC", "FACC", "FTSC"),                   # civis
+}
+
+
 def _ferias_urls(licenca, is_militar: bool):
+    """URLs de apagar (None se o tipo não puder ser apagado na Área Individual) e de imprimir o passaporte."""
     codigo = getattr(getattr(licenca, "artigo", None), "codigo_artigo", "")
-    print_url = f"/gestao/area_individual/gestao/ferias/passaporte/{licenca.id}/imprimir/"
-
-    if is_militar:
-        if codigo == "FAAM":
-            base = f"/gestao/area_individual/gestao/ferias/ano_anterior/{licenca.id}/"
-            return base + "editar/", f"/gestao/area_individual/gestao/ferias/{licenca.id}/apagar/", print_url
-        if codigo == "FACM":
-            base = f"/gestao/area_individual/gestao/ferias/ano_corrente/{licenca.id}/"
-            return base + "editar/", f"/gestao/area_individual/gestao/ferias/{licenca.id}/apagar/", print_url
-        if codigo == "FTSM":
-            base = f"/gestao/area_individual/gestao/ferias/tempo_servico/{licenca.id}/"
-            return base + "editar/", f"/gestao/area_individual/gestao/ferias/{licenca.id}/apagar/", print_url
-        if codigo in ("FRVM", "ACTM"):
-            base = f"/gestao/area_individual/gestao/ferias/outros/{licenca.id}/"
-            return base + "editar/", f"/gestao/area_individual/gestao/ferias/{licenca.id}/apagar/", print_url
-    else:
-        if codigo == "FAAC":
-            base = f"/gestao/area_individual/gestao/ferias/ano_anterior/civis/{licenca.id}/"
-            return base + "editar/", f"/gestao/area_individual/gestao/ferias/{licenca.id}/apagar/", print_url
-        if codigo == "FACC":
-            base = f"/gestao/area_individual/gestao/ferias/ano_corrente/civis/{licenca.id}/"
-            return base + "editar/", f"/gestao/area_individual/gestao/ferias/{licenca.id}/apagar/", print_url
-        if codigo == "FTSC":
-            base = f"/gestao/area_individual/gestao/ferias/tempo_servico/civis/{licenca.id}/"
-            return base + "editar/", f"/gestao/area_individual/gestao/ferias/{licenca.id}/apagar/", print_url
-
-    return None, None, print_url
+    print_url = reverse("area_individual_licenca_ferias_passaporte", args=[licenca.id])
+    delete_url = reverse("area_individual_gestao_ferias_apagar", args=[licenca.id]) if codigo in FERIAS_CODIGOS_APAGAVEIS[is_militar] else None
+    return delete_url, print_url
 
 
 def _iter_dias_marcados_ferias(licenca):
@@ -376,8 +359,7 @@ def _ferias_contexto(request):
     # URLs em cada licença
     licencas_ferias_list = list(licencas_ferias)
     for l in licencas_ferias_list:
-        edit_url, delete_url, print_url = _ferias_urls(l, is_militar=is_militar)
-        l.edit_url = edit_url
+        delete_url, print_url = _ferias_urls(l, is_militar=is_militar)
         l.delete_url = delete_url
         l.print_url = print_url
 
@@ -481,812 +463,6 @@ def _ferias_contexto(request):
     return context
 
 
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias(request):
-    return render(request, "gestao/ai/gestao/ferias/index.html", _ferias_contexto(request))
-
-
-# ============================================================
-# MILITARES
-# ============================================================
-
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_ano_anterior_adicionar(request):
-    ano_atual = timezone.now().year
-
-    feriados_anuais = FeriadosGlobal.objects.all()
-    feriados_anuais_ano_atual = FeriadosGlobal.objects.filter(data__year=ano_atual)
-    situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
-    user = request.user.id
-
-    user_ccs = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="CCS")
-    user_compge = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="CompGE")
-    user_btm_ccs = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CCS")
-    user_btm_ctm = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CTm")
-    user_btm_ctmap = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CTmAp")
-
-    indicacoes_ccs = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="CCS", data_inicio__year=ano_atual)
-    indicacoes_compge = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="CompGE", data_inicio__year=ano_atual)
-    indicacoes_btm_ccs = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CCS", data_inicio__year=ano_atual)
-    indicacoes_btm_ctm = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CTm", data_inicio__year=ano_atual)
-    indicacoes_btm_ctmap = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CTmAp", data_inicio__year=ano_atual)
-
-    nr_indicacoes_ccs = indicacoes_ccs.count()
-    nr_indicacoes_compge = indicacoes_compge.count()
-    nr_indicacoes_btm_ccs = indicacoes_btm_ccs.count()
-    nr_indicacoes_btm_ctm = indicacoes_btm_ctm.count()
-    nr_indicacoes_btm_ctmap = indicacoes_btm_ctmap.count()
-
-    form = SituacaoDiariaLicencaParaFeriasAnoAnteriorForm(
-        request.POST or None,
-        request.FILES or None,
-        initial={"user": user}
-    )
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, "Licença Para Férias adicionada com sucesso!")
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-
-    calendario_ano = _calendario_com_licencas(user_id=user, ano=ano_atual, feriados_qs=feriados_anuais_ano_atual)
-
-    context = {
-        "user": user,
-        "user_ccs": user_ccs,
-        "user_compge": user_compge,
-        "user_btm_ccs": user_btm_ccs,
-        "user_btm_ctm": user_btm_ctm,
-        "user_btm_ctmap": user_btm_ctmap,
-
-        "indicacoes_ccs": indicacoes_ccs,
-        "indicacoes_compge": indicacoes_compge,
-        "indicacoes_btm_ccs": indicacoes_btm_ccs,
-        "indicacoes_btm_ctm": indicacoes_btm_ctm,
-        "indicacoes_btm_ctmap": indicacoes_btm_ctmap,
-
-        "nr_indicacoes_ccs": nr_indicacoes_ccs,
-        "nr_indicacoes_compge": nr_indicacoes_compge,
-        "nr_indicacoes_btm_ccs": nr_indicacoes_btm_ccs,
-        "nr_indicacoes_btm_ctm": nr_indicacoes_btm_ctm,
-        "nr_indicacoes_btm_ctmap": nr_indicacoes_btm_ctmap,
-
-        "form": form,
-        "situacao": situacao,
-        "feriados_anuais": feriados_anuais,
-        "feriados_anuais_ano_atual": feriados_anuais_ano_atual,
-
-        "calendario_ano": calendario_ano,
-    }
-
-    return render(request, "gestao/ai/gestao/ferias/militares/ano_anterior/adicionar.html", context)
-
-
-# Área Individual - Gestão - Férias - Ano Anterior - Editar
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_ano_anterior_editar(request, pk=None):
-    ano_atual = timezone.now().year
-
-    feriados_anuais = FeriadosGlobal.objects.all()
-    feriados_anuais_ano_atual = FeriadosGlobal.objects.filter(data__year=ano_atual)
-    user = request.user.id
-
-    user_ccs = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="CCS")
-    user_compge = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="CompGE")
-    user_btm_ccs = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CCS")
-    user_btm_ctm = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CTm")
-    user_btm_ctmap = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CTmAp")
-
-    indicacoes_ccs = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="CCS", data_inicio__year=ano_atual)
-    indicacoes_compge = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="CompGE", data_inicio__year=ano_atual)
-    indicacoes_btm_ccs = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CCS", data_inicio__year=ano_atual)
-    indicacoes_btm_ctm = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CTm", data_inicio__year=ano_atual)
-    indicacoes_btm_ctmap = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CTmAp", data_inicio__year=ano_atual)
-
-    nr_indicacoes_ccs = indicacoes_ccs.count()
-    nr_indicacoes_compge = indicacoes_compge.count()
-    nr_indicacoes_btm_ccs = indicacoes_btm_ccs.count()
-    nr_indicacoes_btm_ctm = indicacoes_btm_ctm.count()
-    nr_indicacoes_btm_ctmap = indicacoes_btm_ctmap.count()
-
-    situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pk)
-    form = SituacaoDiariaLicencaParaFeriasAnoAnteriorForm(
-        request.POST or None,
-        request.FILES or None,
-        instance=situacao
-    )
-
-    if request.user.id == situacao.user_id and form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, "Licença Para Férias editada com sucesso!")
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-
-    calendario_ano = _calendario_com_licencas(user_id=user, ano=ano_atual, feriados_qs=feriados_anuais_ano_atual)
-
-    context = {
-        "user": user,
-        "user_ccs": user_ccs,
-        "user_compge": user_compge,
-        "user_btm_ccs": user_btm_ccs,
-        "user_btm_ctm": user_btm_ctm,
-        "user_btm_ctmap": user_btm_ctmap,
-
-        "indicacoes_ccs": indicacoes_ccs,
-        "indicacoes_compge": indicacoes_compge,
-        "indicacoes_btm_ccs": indicacoes_btm_ccs,
-        "indicacoes_btm_ctm": indicacoes_btm_ctm,
-        "indicacoes_btm_ctmap": indicacoes_btm_ctmap,
-
-        "nr_indicacoes_ccs": nr_indicacoes_ccs,
-        "nr_indicacoes_compge": nr_indicacoes_compge,
-        "nr_indicacoes_btm_ccs": nr_indicacoes_btm_ccs,
-        "nr_indicacoes_btm_ctm": nr_indicacoes_btm_ctm,
-        "nr_indicacoes_btm_ctmap": nr_indicacoes_btm_ctmap,
-
-        "form": form,
-        "situacao": situacao,
-        "feriados_anuais": feriados_anuais,
-        "feriados_anuais_ano_atual": feriados_anuais_ano_atual,
-
-        "calendario_ano": calendario_ano,
-    }
-
-    return render(request, "gestao/ai/gestao/ferias/militares/ano_anterior/editar.html", context)
-
-
-# Área Individual - Gestão - Férias - Ano Corrente - Adicionar
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_ano_corrente_adicionar(request):
-    ano_atual = timezone.now().year
-
-    feriados_anuais = FeriadosGlobal.objects.all()
-    feriados_anuais_ano_atual = FeriadosGlobal.objects.filter(data__year=ano_atual)
-    situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
-    user = request.user.id
-
-    user_ccs = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="CCS")
-    user_compge = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="CompGE")
-    user_btm_ccs = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CCS")
-    user_btm_ctm = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CTm")
-    user_btm_ctmap = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CTmAp")
-
-    indicacoes_ccs = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="CCS", data_inicio__year=ano_atual)
-    indicacoes_compge = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="CompGE", data_inicio__year=ano_atual)
-    indicacoes_btm_ccs = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CCS", data_inicio__year=ano_atual)
-    indicacoes_btm_ctm = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CTm", data_inicio__year=ano_atual)
-    indicacoes_btm_ctmap = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CTmAp", data_inicio__year=ano_atual)
-
-    nr_indicacoes_ccs = indicacoes_ccs.count()
-    nr_indicacoes_compge = indicacoes_compge.count()
-    nr_indicacoes_btm_ccs = indicacoes_btm_ccs.count()
-    nr_indicacoes_btm_ctm = indicacoes_btm_ctm.count()
-    nr_indicacoes_btm_ctmap = indicacoes_btm_ctmap.count()
-
-    form = SituacaoDiariaLicencaParaFeriasAnoCorrenteForm(
-        request.POST or None,
-        request.FILES or None,
-        initial={"user": user}
-    )
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, "Licença Para Férias adicionada com sucesso!")
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-
-    calendario_ano = _calendario_com_licencas(user_id=user, ano=ano_atual, feriados_qs=feriados_anuais_ano_atual)
-
-    context = {
-        "user": user,
-        "user_ccs": user_ccs,
-        "user_compge": user_compge,
-        "user_btm_ccs": user_btm_ccs,
-        "user_btm_ctm": user_btm_ctm,
-        "user_btm_ctmap": user_btm_ctmap,
-
-        "indicacoes_ccs": indicacoes_ccs,
-        "indicacoes_compge": indicacoes_compge,
-        "indicacoes_btm_ccs": indicacoes_btm_ccs,
-        "indicacoes_btm_ctm": indicacoes_btm_ctm,
-        "indicacoes_btm_ctmap": indicacoes_btm_ctmap,
-
-        "nr_indicacoes_ccs": nr_indicacoes_ccs,
-        "nr_indicacoes_compge": nr_indicacoes_compge,
-        "nr_indicacoes_btm_ccs": nr_indicacoes_btm_ccs,
-        "nr_indicacoes_btm_ctm": nr_indicacoes_btm_ctm,
-        "nr_indicacoes_btm_ctmap": nr_indicacoes_btm_ctmap,
-
-        "form": form,
-        "situacao": situacao,
-        "feriados_anuais": feriados_anuais,
-        "feriados_anuais_ano_atual": feriados_anuais_ano_atual,
-
-        "calendario_ano": calendario_ano,
-    }
-
-    return render(request, "gestao/ai/gestao/ferias/militares/ano_corrente/adicionar.html", context)
-
-
-# Área Individual - Gestão - Férias - Ano Corrente - Editar
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_ano_corrente_editar(request, pk=None):
-    ano_atual = timezone.now().year
-
-    feriados_anuais = FeriadosGlobal.objects.all()
-    feriados_anuais_ano_atual = FeriadosGlobal.objects.filter(data__year=ano_atual)
-    user = request.user.id
-
-    user_ccs = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="CCS")
-    user_compge = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="CompGE")
-    user_btm_ccs = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CCS")
-    user_btm_ctm = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CTm")
-    user_btm_ctmap = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CTmAp")
-
-    indicacoes_ccs = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="CCS", data_inicio__year=ano_atual)
-    indicacoes_compge = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="CompGE", data_inicio__year=ano_atual)
-    indicacoes_btm_ccs = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CCS", data_inicio__year=ano_atual)
-    indicacoes_btm_ctm = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CTm", data_inicio__year=ano_atual)
-    indicacoes_btm_ctmap = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CTmAp", data_inicio__year=ano_atual)
-
-    nr_indicacoes_ccs = indicacoes_ccs.count()
-    nr_indicacoes_compge = indicacoes_compge.count()
-    nr_indicacoes_btm_ccs = indicacoes_btm_ccs.count()
-    nr_indicacoes_btm_ctm = indicacoes_btm_ctm.count()
-    nr_indicacoes_btm_ctmap = indicacoes_btm_ctmap.count()
-
-    situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pk)
-    form = SituacaoDiariaLicencaParaFeriasAnoCorrenteForm(
-        request.POST or None,
-        request.FILES or None,
-        instance=situacao
-    )
-
-    if request.user.id == situacao.user_id and form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, "Licença Para Férias editada com sucesso!")
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-
-    calendario_ano = _calendario_com_licencas(user_id=user, ano=ano_atual, feriados_qs=feriados_anuais_ano_atual)
-
-    context = {
-        "user": user,
-        "user_ccs": user_ccs,
-        "user_compge": user_compge,
-        "user_btm_ccs": user_btm_ccs,
-        "user_btm_ctm": user_btm_ctm,
-        "user_btm_ctmap": user_btm_ctmap,
-
-        "indicacoes_ccs": indicacoes_ccs,
-        "indicacoes_compge": indicacoes_compge,
-        "indicacoes_btm_ccs": indicacoes_btm_ccs,
-        "indicacoes_btm_ctm": indicacoes_btm_ctm,
-        "indicacoes_btm_ctmap": indicacoes_btm_ctmap,
-
-        "nr_indicacoes_ccs": nr_indicacoes_ccs,
-        "nr_indicacoes_compge": nr_indicacoes_compge,
-        "nr_indicacoes_btm_ccs": nr_indicacoes_btm_ccs,
-        "nr_indicacoes_btm_ctm": nr_indicacoes_btm_ctm,
-        "nr_indicacoes_btm_ctmap": nr_indicacoes_btm_ctmap,
-
-        "form": form,
-        "situacao": situacao,
-        "feriados_anuais": feriados_anuais,
-        "feriados_anuais_ano_atual": feriados_anuais_ano_atual,
-
-        "calendario_ano": calendario_ano,
-    }
-
-    return render(request, "gestao/ai/gestao/ferias/militares/ano_corrente/editar.html", context)
-
-
-# Área Individual - Gestão - Férias - Tempo Serviço - Adicionar
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_tempo_servico_adicionar(request):
-    ano_atual = timezone.now().year
-
-    feriados_anuais = FeriadosGlobal.objects.all()
-    feriados_anuais_ano_atual = FeriadosGlobal.objects.filter(data__year=ano_atual)
-    situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
-    user = request.user.id
-
-    user_ccs = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="CCS")
-    user_compge = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="CompGE")
-    user_btm_ccs = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CCS")
-    user_btm_ctm = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CTm")
-    user_btm_ctmap = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CTmAp")
-
-    indicacoes_ccs = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="CCS", data_inicio__year=ano_atual)
-    indicacoes_compge = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="CompGE", data_inicio__year=ano_atual)
-    indicacoes_btm_ccs = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CCS", data_inicio__year=ano_atual)
-    indicacoes_btm_ctm = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CTm", data_inicio__year=ano_atual)
-    indicacoes_btm_ctmap = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CTmAp", data_inicio__year=ano_atual)
-
-    nr_indicacoes_ccs = indicacoes_ccs.count()
-    nr_indicacoes_compge = indicacoes_compge.count()
-    nr_indicacoes_btm_ccs = indicacoes_btm_ccs.count()
-    nr_indicacoes_btm_ctm = indicacoes_btm_ctm.count()
-    nr_indicacoes_btm_ctmap = indicacoes_btm_ctmap.count()
-
-    form = SituacaoDiariaLicencaParaFeriasTempoDeServicoForm(
-        request.POST or None,
-        request.FILES or None,
-        initial={"user": user}
-    )
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, "Licença Para Férias adicionada com sucesso!")
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-
-    calendario_ano = _calendario_com_licencas(user_id=user, ano=ano_atual, feriados_qs=feriados_anuais_ano_atual)
-
-    context = {
-        "user": user,
-        "user_ccs": user_ccs,
-        "user_compge": user_compge,
-        "user_btm_ccs": user_btm_ccs,
-        "user_btm_ctm": user_btm_ctm,
-        "user_btm_ctmap": user_btm_ctmap,
-
-        "indicacoes_ccs": indicacoes_ccs,
-        "indicacoes_compge": indicacoes_compge,
-        "indicacoes_btm_ccs": indicacoes_btm_ccs,
-        "indicacoes_btm_ctm": indicacoes_btm_ctm,
-        "indicacoes_btm_ctmap": indicacoes_btm_ctmap,
-
-        "nr_indicacoes_ccs": nr_indicacoes_ccs,
-        "nr_indicacoes_compge": nr_indicacoes_compge,
-        "nr_indicacoes_btm_ccs": nr_indicacoes_btm_ccs,
-        "nr_indicacoes_btm_ctm": nr_indicacoes_btm_ctm,
-        "nr_indicacoes_btm_ctmap": nr_indicacoes_btm_ctmap,
-
-        "form": form,
-        "situacao": situacao,
-        "feriados_anuais": feriados_anuais,
-        "feriados_anuais_ano_atual": feriados_anuais_ano_atual,
-
-        "calendario_ano": calendario_ano,
-    }
-
-    return render(request, "gestao/ai/gestao/ferias/militares/tempo_servico/adicionar.html", context)
-
-
-# Área Individual - Gestão - Férias - Tempo Serviço - Editar
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_tempo_servico_editar(request, pk=None):
-    ano_atual = timezone.now().year
-
-    feriados_anuais = FeriadosGlobal.objects.all()
-    feriados_anuais_ano_atual = FeriadosGlobal.objects.filter(data__year=ano_atual)
-    user = request.user.id
-
-    user_ccs = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="CCS")
-    user_compge = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="CompGE")
-    user_btm_ccs = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CCS")
-    user_btm_ctm = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CTm")
-    user_btm_ctmap = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CTmAp")
-
-    indicacoes_ccs = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="CCS", data_inicio__year=ano_atual)
-    indicacoes_compge = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="CompGE", data_inicio__year=ano_atual)
-    indicacoes_btm_ccs = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CCS", data_inicio__year=ano_atual)
-    indicacoes_btm_ctm = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CTm", data_inicio__year=ano_atual)
-    indicacoes_btm_ctmap = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CTmAp", data_inicio__year=ano_atual)
-
-    nr_indicacoes_ccs = indicacoes_ccs.count()
-    nr_indicacoes_compge = indicacoes_compge.count()
-    nr_indicacoes_btm_ccs = indicacoes_btm_ccs.count()
-    nr_indicacoes_btm_ctm = indicacoes_btm_ctm.count()
-    nr_indicacoes_btm_ctmap = indicacoes_btm_ctmap.count()
-
-    situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pk)
-    form = SituacaoDiariaLicencaParaFeriasTempoDeServicoForm(
-        request.POST or None,
-        request.FILES or None,
-        instance=situacao
-    )
-
-    if request.user.id == situacao.user_id and form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, "Licença Para Férias editada com sucesso!")
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-
-    calendario_ano = _calendario_com_licencas(user_id=user, ano=ano_atual, feriados_qs=feriados_anuais_ano_atual)
-
-    context = {
-        "user": user,
-        "user_ccs": user_ccs,
-        "user_compge": user_compge,
-        "user_btm_ccs": user_btm_ccs,
-        "user_btm_ctm": user_btm_ctm,
-        "user_btm_ctmap": user_btm_ctmap,
-
-        "indicacoes_ccs": indicacoes_ccs,
-        "indicacoes_compge": indicacoes_compge,
-        "indicacoes_btm_ccs": indicacoes_btm_ccs,
-        "indicacoes_btm_ctm": indicacoes_btm_ctm,
-        "indicacoes_btm_ctmap": indicacoes_btm_ctmap,
-
-        "nr_indicacoes_ccs": nr_indicacoes_ccs,
-        "nr_indicacoes_compge": nr_indicacoes_compge,
-        "nr_indicacoes_btm_ccs": nr_indicacoes_btm_ccs,
-        "nr_indicacoes_btm_ctm": nr_indicacoes_btm_ctm,
-        "nr_indicacoes_btm_ctmap": nr_indicacoes_btm_ctmap,
-
-        "form": form,
-        "situacao": situacao,
-        "feriados_anuais": feriados_anuais,
-        "feriados_anuais_ano_atual": feriados_anuais_ano_atual,
-
-        "calendario_ano": calendario_ano,
-    }
-
-    return render(request, "gestao/ai/gestao/ferias/militares/tempo_servico/editar.html", context)
-
-
-# Área Individual - Gestão - Férias - Outros - Adicionar
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_outros_adicionar(request):
-    ano_atual = timezone.now().year
-
-    feriados_anuais = FeriadosGlobal.objects.all()
-    feriados_anuais_ano_atual = FeriadosGlobal.objects.filter(data__year=ano_atual)
-    situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
-    user = request.user.id
-
-    user_ccs = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="CCS")
-    user_compge = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="CompGE")
-    user_btm_ccs = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CCS")
-    user_btm_ctm = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CTm")
-    user_btm_ctmap = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CTmAp")
-
-    indicacoes_ccs = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="CCS", data_inicio__year=ano_atual)
-    indicacoes_compge = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="CompGE", data_inicio__year=ano_atual)
-    indicacoes_btm_ccs = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CCS", data_inicio__year=ano_atual)
-    indicacoes_btm_ctm = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CTm", data_inicio__year=ano_atual)
-    indicacoes_btm_ctmap = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CTmAp", data_inicio__year=ano_atual)
-
-    nr_indicacoes_ccs = indicacoes_ccs.count()
-    nr_indicacoes_compge = indicacoes_compge.count()
-    nr_indicacoes_btm_ccs = indicacoes_btm_ccs.count()
-    nr_indicacoes_btm_ctm = indicacoes_btm_ctm.count()
-    nr_indicacoes_btm_ctmap = indicacoes_btm_ctmap.count()
-
-    form = SituacaoDiariaLicencaParaFeriasOutrosForm(
-        request.POST or None,
-        request.FILES or None,
-        initial={"user": user}
-    )
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, "Licença Para Férias adicionada com sucesso!")
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-
-    calendario_ano = _calendario_com_licencas(user_id=user, ano=ano_atual, feriados_qs=feriados_anuais_ano_atual)
-
-    context = {
-        "user": user,
-        "user_ccs": user_ccs,
-        "user_compge": user_compge,
-        "user_btm_ccs": user_btm_ccs,
-        "user_btm_ctm": user_btm_ctm,
-        "user_btm_ctmap": user_btm_ctmap,
-
-        "indicacoes_ccs": indicacoes_ccs,
-        "indicacoes_compge": indicacoes_compge,
-        "indicacoes_btm_ccs": indicacoes_btm_ccs,
-        "indicacoes_btm_ctm": indicacoes_btm_ctm,
-        "indicacoes_btm_ctmap": indicacoes_btm_ctmap,
-
-        "nr_indicacoes_ccs": nr_indicacoes_ccs,
-        "nr_indicacoes_compge": nr_indicacoes_compge,
-        "nr_indicacoes_btm_ccs": nr_indicacoes_btm_ccs,
-        "nr_indicacoes_btm_ctm": nr_indicacoes_btm_ctm,
-        "nr_indicacoes_btm_ctmap": nr_indicacoes_btm_ctmap,
-
-        "form": form,
-        "situacao": situacao,
-        "feriados_anuais": feriados_anuais,
-        "feriados_anuais_ano_atual": feriados_anuais_ano_atual,
-
-        "calendario_ano": calendario_ano,
-    }
-
-    return render(request, "gestao/ai/gestao/ferias/militares/outros/adicionar.html", context)
-
-
-# Área Individual - Gestão - Férias - Outros - Editar
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_outros_editar(request, pk=None):
-    ano_atual = timezone.now().year
-
-    feriados_anuais = FeriadosGlobal.objects.all()
-    feriados_anuais_ano_atual = FeriadosGlobal.objects.filter(data__year=ano_atual)
-    user = request.user.id
-
-    user_ccs = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="CCS")
-    user_compge = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="CompGE")
-    user_btm_ccs = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CCS")
-    user_btm_ctm = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CTm")
-    user_btm_ctmap = PessoaVinculadaColocacaoGeral.objects.filter(user_id=user, subunidade__abreviatura="BTm/CTmAp")
-
-    indicacoes_ccs = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="CCS", data_inicio__year=ano_atual)
-    indicacoes_compge = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="CompGE", data_inicio__year=ano_atual)
-    indicacoes_btm_ccs = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CCS", data_inicio__year=ano_atual)
-    indicacoes_btm_ctm = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CTm", data_inicio__year=ano_atual)
-    indicacoes_btm_ctmap = IndicacoesParaMarcarFerias.objects.filter(subunidade__abreviatura="BTm/CTmAp", data_inicio__year=ano_atual)
-
-    nr_indicacoes_ccs = indicacoes_ccs.count()
-    nr_indicacoes_compge = indicacoes_compge.count()
-    nr_indicacoes_btm_ccs = indicacoes_btm_ccs.count()
-    nr_indicacoes_btm_ctm = indicacoes_btm_ctm.count()
-    nr_indicacoes_btm_ctmap = indicacoes_btm_ctmap.count()
-
-    situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pk)
-    form = SituacaoDiariaLicencaParaFeriasOutrosForm(
-        request.POST or None,
-        request.FILES or None,
-        instance=situacao
-    )
-
-    if request.user.id == situacao.user_id and form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, "Licença Para Férias editada com sucesso!")
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-
-    calendario_ano = _calendario_com_licencas(user_id=user, ano=ano_atual, feriados_qs=feriados_anuais_ano_atual)
-
-    context = {
-        "user": user,
-        "user_ccs": user_ccs,
-        "user_compge": user_compge,
-        "user_btm_ccs": user_btm_ccs,
-        "user_btm_ctm": user_btm_ctm,
-        "user_btm_ctmap": user_btm_ctmap,
-
-        "indicacoes_ccs": indicacoes_ccs,
-        "indicacoes_compge": indicacoes_compge,
-        "indicacoes_btm_ccs": indicacoes_btm_ccs,
-        "indicacoes_btm_ctm": indicacoes_btm_ctm,
-        "indicacoes_btm_ctmap": indicacoes_btm_ctmap,
-
-        "nr_indicacoes_ccs": nr_indicacoes_ccs,
-        "nr_indicacoes_compge": nr_indicacoes_compge,
-        "nr_indicacoes_btm_ccs": nr_indicacoes_btm_ccs,
-        "nr_indicacoes_btm_ctm": nr_indicacoes_btm_ctm,
-        "nr_indicacoes_btm_ctmap": nr_indicacoes_btm_ctmap,
-
-        "form": form,
-        "situacao": situacao,
-        "feriados_anuais": feriados_anuais,
-        "feriados_anuais_ano_atual": feriados_anuais_ano_atual,
-
-        "calendario_ano": calendario_ano,
-    }
-
-    return render(request, "gestao/ai/gestao/ferias/militares/outros/editar.html", context)
-
-
-# ============================================================
-# CIVIS
-# ============================================================
-
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_ano_anterior_civis_adicionar(request):
-    ano_atual = timezone.now().year
-
-    feriados_anuais = FeriadosGlobal.objects.all()
-    feriados_anuais_ano_atual = FeriadosGlobal.objects.filter(data__year=ano_atual)
-    situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
-    user = request.user.id
-
-    form = SituacaoDiariaLicencaParaFeriasAnoAnteriorCivisForm(
-        request.POST or None,
-        request.FILES or None,
-        initial={"user": user}
-    )
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, "Licença Para Férias adicionada com sucesso!")
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-
-    calendario_ano = _calendario_com_licencas(user_id=user, ano=ano_atual, feriados_qs=feriados_anuais_ano_atual)
-
-    context = {
-        "user": user,
-        "form": form,
-        "situacao": situacao,
-        "feriados_anuais": feriados_anuais,
-        "feriados_anuais_ano_atual": feriados_anuais_ano_atual,
-        "calendario_ano": calendario_ano,
-    }
-
-    return render(request, "gestao/ai/gestao/ferias/civis/ano_anterior/adicionar.html", context)
-
-
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_ano_anterior_civis_editar(request, pk=None):
-    ano_atual = timezone.now().year
-
-    feriados_anuais = FeriadosGlobal.objects.all()
-    feriados_anuais_ano_atual = FeriadosGlobal.objects.filter(data__year=ano_atual)
-    user = request.user.id
-
-    situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pk)
-    form = SituacaoDiariaLicencaParaFeriasAnoAnteriorCivisForm(
-        request.POST or None,
-        request.FILES or None,
-        instance=situacao
-    )
-
-    if request.user.id == situacao.user_id and form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, "Licença Para Férias editada com sucesso!")
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-
-    calendario_ano = _calendario_com_licencas(user_id=user, ano=ano_atual, feriados_qs=feriados_anuais_ano_atual)
-
-    context = {
-        "user": user,
-        "form": form,
-        "situacao": situacao,
-        "feriados_anuais": feriados_anuais,
-        "feriados_anuais_ano_atual": feriados_anuais_ano_atual,
-        "calendario_ano": calendario_ano,
-    }
-
-    return render(request, "gestao/ai/gestao/ferias/civis/ano_anterior/editar.html", context)
-
-
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_ano_corrente_civis_adicionar(request):
-    ano_atual = timezone.now().year
-
-    feriados_anuais = FeriadosGlobal.objects.all()
-    feriados_anuais_ano_atual = FeriadosGlobal.objects.filter(data__year=ano_atual)
-    situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
-    user = request.user.id
-
-    form = SituacaoDiariaLicencaParaFeriasAnoCorrenteCivisForm(
-        request.POST or None,
-        request.FILES or None,
-        initial={"user": user}
-    )
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, "Licença Para Férias adicionada com sucesso!")
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-
-    calendario_ano = _calendario_com_licencas(user_id=user, ano=ano_atual, feriados_qs=feriados_anuais_ano_atual)
-
-    context = {
-        "user": user,
-        "form": form,
-        "situacao": situacao,
-        "feriados_anuais": feriados_anuais,
-        "feriados_anuais_ano_atual": feriados_anuais_ano_atual,
-        "calendario_ano": calendario_ano,
-    }
-
-    return render(request, "gestao/ai/gestao/ferias/civis/ano_corrente/adicionar.html", context)
-
-
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_ano_corrente_civis_editar(request, pk=None):
-    ano_atual = timezone.now().year
-
-    feriados_anuais = FeriadosGlobal.objects.all()
-    feriados_anuais_ano_atual = FeriadosGlobal.objects.filter(data__year=ano_atual)
-    user = request.user.id
-
-    situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pk)
-    form = SituacaoDiariaLicencaParaFeriasAnoCorrenteCivisForm(
-        request.POST or None,
-        request.FILES or None,
-        instance=situacao
-    )
-
-    if request.user.id == situacao.user_id and form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, "Licença Para Férias editada com sucesso!")
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-
-    calendario_ano = _calendario_com_licencas(user_id=user, ano=ano_atual, feriados_qs=feriados_anuais_ano_atual)
-
-    context = {
-        "user": user,
-        "form": form,
-        "situacao": situacao,
-        "feriados_anuais": feriados_anuais,
-        "feriados_anuais_ano_atual": feriados_anuais_ano_atual,
-        "calendario_ano": calendario_ano,
-    }
-
-    return render(request, "gestao/ai/gestao/ferias/civis/ano_corrente/editar.html", context)
-
-
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_tempo_servico_civis_adicionar(request):
-    ano_atual = timezone.now().year
-
-    feriados_anuais = FeriadosGlobal.objects.all()
-    feriados_anuais_ano_atual = FeriadosGlobal.objects.filter(data__year=ano_atual)
-    situacao = PessoaVinculadaSituacaoDiariaIndividual.objects.all()
-    user = request.user.id
-
-    form = SituacaoDiariaLicencaParaFeriasTempoDeServicoCivisForm(
-        request.POST or None,
-        request.FILES or None,
-        initial={"user": user}
-    )
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, "Licença Para Férias adicionada com sucesso!")
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-
-    calendario_ano = _calendario_com_licencas(user_id=user, ano=ano_atual, feriados_qs=feriados_anuais_ano_atual)
-
-    context = {
-        "user": user,
-        "form": form,
-        "situacao": situacao,
-        "feriados_anuais": feriados_anuais,
-        "feriados_anuais_ano_atual": feriados_anuais_ano_atual,
-        "calendario_ano": calendario_ano,
-    }
-
-    return render(request, "gestao/ai/gestao/ferias/civis/tempo_servico/adicionar.html", context)
-
-
-@login_required(login_url="/login/")
-def area_individual_gestao_ferias_tempo_servico_civis_editar(request, pk=None):
-    ano_atual = timezone.now().year
-
-    feriados_anuais = FeriadosGlobal.objects.all()
-    feriados_anuais_ano_atual = FeriadosGlobal.objects.filter(data__year=ano_atual)
-    user = request.user.id
-
-    situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pk)
-    form = SituacaoDiariaLicencaParaFeriasTempoDeServicoCivisForm(
-        request.POST or None,
-        request.FILES or None,
-        instance=situacao
-    )
-
-    if request.user.id == situacao.user_id and form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, "Licença Para Férias editada com sucesso!")
-        return HttpResponseRedirect(reverse("area_individual_gestao_ferias"))
-
-    calendario_ano = _calendario_com_licencas(user_id=user, ano=ano_atual, feriados_qs=feriados_anuais_ano_atual)
-
-    context = {
-        "user": user,
-        "form": form,
-        "situacao": situacao,
-        "feriados_anuais": feriados_anuais,
-        "feriados_anuais_ano_atual": feriados_anuais_ano_atual,
-        "calendario_ano": calendario_ano,
-    }
-
-    return render(request, "gestao/ai/gestao/ferias/civis/tempo_servico/editar.html", context)
-
-
 # Área Individual - Gestão - Mérito/Dispensa - Lista
 @login_required(login_url="/login/")
 def area_individual_gestao_merito_dispensa_individual(request):
@@ -1304,6 +480,7 @@ def area_individual_gestao_merito_dispensa_individual(request):
         'user': user,
         'dias_merito_dispensa': dias_merito_dispensa,
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
+        'registos': anexar_periodos(pessoas_vinculadas_filter.qs, pk),
         'situacao_diaria_dias_merito_dispensa': situacao_diaria_dias_merito_dispensa,
     }
 
@@ -1328,6 +505,7 @@ def area_individual_gestao_merito_dispensa_individual_global(request):
         'user': user,
         'dias_merito_dispensa': dias_merito_dispensa,
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
+        'registos': anexar_periodos(pessoas_vinculadas_filter.qs, pk),
         'situacao_diaria_dias_merito_dispensa': situacao_diaria_dias_merito_dispensa,
     }
 
@@ -1714,22 +892,19 @@ def area_individual_gestao_ferias_apagar(request, pk=None):
 # FÉRIAS 2 (teste): marcação de férias de militares no calendário
 # ============================================================
 # Tipos de férias de militares, pela ordem de apresentação: (chave das stats, código do artigo, nome)
-FERIAS2_TIPOS = (
+FERIAS_TIPOS = (
     ("faam", "FAAM", "Férias do ano anterior"),
     ("ftsm", "FTSM", "Férias do tempo de serviço"),
     ("facm", "FACM", "Férias do ano corrente"),
     ("fout", "ACTM", "Férias tipo outras"),
 )
-FERIAS2_UTILIZADORES = ("01508298", "00000000")  # em teste: só visível para estes utilizadores
-
-
 def _f2_acesso(user):
-    return user.is_authenticated and user.username in FERIAS2_UTILIZADORES
+    return user.is_authenticated
 
 
-FERIAS2_ARTIGO_ID = {"FAAM": 3, "FTSM": 2, "FACM": 1, "ACTM": 5}
+FERIAS_ARTIGO_ID = {"FAAM": 3, "FTSM": 2, "FACM": 1, "ACTM": 5}
 # civis: mesmos tipos (sem «tipo outras"), artigos próprios
-FERIAS2_ARTIGO_ID_CIVIS = {"faam": 9, "ftsm": 10, "facm": 8}
+FERIAS_ARTIGO_ID_CIVIS = {"faam": 9, "ftsm": 10, "facm": 8}
 
 
 def _f2_civil(user):
@@ -1742,16 +917,17 @@ def _f2_militar(user):
     return getattr(getattr(ident, "situacao_geral", None), "situacao_geral", None) == "Militar"
 
 
-FERIAS2_ORDEM = [t[0] for t in FERIAS2_TIPOS]
-FERIAS2_NOMES = {t[0]: t[2] for t in FERIAS2_TIPOS}
+FERIAS_ORDEM = [t[0] for t in FERIAS_TIPOS]
+FERIAS_NOMES = {t[0]: t[2] for t in FERIAS_TIPOS}
+FERIAS_NOMES_CURTOS = {"faam": "ano anterior", "ftsm": "tempo de serviço", "facm": "ano corrente", "fout": "outras"}
 
 
 def _f2_bloqueio_ordem(tipo, stats):
     """Um tipo só pode ser planeado quando os tipos anteriores (pela ordem obrigatória) estão totalmente planeados."""
-    for anterior in FERIAS2_ORDEM[:FERIAS2_ORDEM.index(tipo)]:
+    for anterior in FERIAS_ORDEM[:FERIAS_ORDEM.index(tipo)]:
         st = stats.get(anterior, {})
         if st.get("total", 0) > 0 and st.get("por_planear", 0) > 0:
-            return f"Primeiro tem de planear as {FERIAS2_NOMES[anterior]} (faltam {st['por_planear']} dia(s))."
+            return f"Primeiro tem de planear as {FERIAS_NOMES[anterior]} (faltam {st['por_planear']} dia(s))."
     return ""
 
 
@@ -1761,6 +937,39 @@ def _f2_feriados():
 
 def _f2_util(d, feriados):
     return d.isoweekday() not in (6, 7) and d not in feriados
+
+
+def _f2_periodo_junto(outras, tipo, d1, d2, feriados):
+    """Licença do mesmo tipo encostada ao período d1..d2 (o seu último dia útil é o dia útil anterior a d1,
+    ou o seu primeiro dia útil é o dia útil seguinte a d2). Devolve a licença ou None."""
+    from datetime import time as _t, timedelta as _td
+    antes = d1 - _td(days=1)
+    while not _f2_util(antes, feriados):
+        antes -= _td(days=1)
+    depois = d2 + _td(days=1)
+    while not _f2_util(depois, feriados):
+        depois += _td(days=1)
+    for l in outras.filter(artigo__isnull=False, data_hora_inicio__lte=timezone.make_aware(_dt_combine(depois, _t(23, 59))),
+                           data_hora_fim__gte=timezone.make_aware(_dt_combine(antes, _t(0, 0)))).select_related("artigo"):
+        if _f2_chave(l) != tipo:
+            continue
+        ini, fim = timezone.localtime(l.data_hora_inicio), timezone.localtime(l.data_hora_fim)
+        # 1.º dia útil: o próprio dia se começa até às 08h30; senão (toque de ordem) o dia útil seguinte
+        primeiro = ini.date() if ini.time() <= _t(8, 30) else ini.date() + _td(days=1)
+        while not _f2_util(primeiro, feriados):
+            primeiro += _td(days=1)
+        # último dia útil: o dia útil anterior à apresentação (08h30)
+        ultimo = fim.date() if fim.time() > _t(8, 30) else fim.date() - _td(days=1)
+        while not _f2_util(ultimo, feriados):
+            ultimo -= _td(days=1)
+        if ultimo == antes or primeiro == depois:
+            return l
+    return None
+
+
+def _dt_combine(d, t):
+    from datetime import datetime as _dt
+    return _dt.combine(d, t)
 
 
 def _f2_calcular(user, tipo, d1, d2, stats, feriados, excluir=None):
@@ -1815,7 +1024,7 @@ def _f2_calcular(user, tipo, d1, d2, stats, feriados, excluir=None):
     if bloqueio:
         erros.append(bloqueio)
     # ... também no tempo: depois das férias dos tipos anteriores e antes das dos tipos seguintes
-    indice = FERIAS2_ORDEM.index(tipo)
+    indice = FERIAS_ORDEM.index(tipo)
     ano_ref = d1.year
     inicio_ano = timezone.make_aware(_dt(ano_ref, 1, 1), tz)
     fim_ano = timezone.make_aware(_dt(ano_ref, 12, 31, 23, 59), tz)
@@ -1823,10 +1032,19 @@ def _f2_calcular(user, tipo, d1, d2, stats, feriados, excluir=None):
         chave_l = _f2_chave(l)
         if not chave_l or chave_l == tipo:
             continue
-        if FERIAS2_ORDEM.index(chave_l) < indice and l.data_hora_fim > inicio:
-            erros.append(f"As {FERIAS2_NOMES[tipo]} têm de ser depois das {FERIAS2_NOMES[chave_l]} (talão n.º {l.id}, até {timezone.localtime(l.data_hora_fim):%d/%m/%Y %H:%M}).")
-        elif FERIAS2_ORDEM.index(chave_l) > indice and l.data_hora_inicio < fim:
-            erros.append(f"As {FERIAS2_NOMES[tipo]} têm de ser antes das {FERIAS2_NOMES[chave_l]} (talão n.º {l.id}, a partir de {timezone.localtime(l.data_hora_inicio):%d/%m/%Y %H:%M}).")
+        # só o aviso da ordem (sem talões nem datas), uma vez por tipo
+        if FERIAS_ORDEM.index(chave_l) < indice and l.data_hora_fim > inicio:
+            aviso = f"As {FERIAS_NOMES[tipo]} têm de ser marcadas depois das {FERIAS_NOMES[chave_l]}."
+        elif FERIAS_ORDEM.index(chave_l) > indice and l.data_hora_inicio < fim:
+            aviso = f"As {FERIAS_NOMES[tipo]} têm de ser marcadas antes das {FERIAS_NOMES[chave_l]}."
+        else:
+            continue
+        if aviso not in erros:
+            erros.append(aviso)
+    # períodos do mesmo tipo juntos (sem dia útil entre eles): não marca, pede para editar o período existente
+    junto = _f2_periodo_junto(outras, tipo, d1, d2, feriados)
+    if junto is not None:
+        erros.append(f"Este período fica junto às {FERIAS_NOMES[tipo]} do talão n.º {junto.id}: edite esse período em vez de marcar um novo.")
     saldo = stats.get(tipo, {}).get("por_planear", 0)
     if excluir is not None:
         saldo += _dias_efetivos_licenca(excluir)  # ao editar, os dias da própria licença voltam ao saldo
@@ -1877,7 +1095,7 @@ def _f2_pedido(request, contexto):
     tipo = _f2_chave(excluir) if excluir else (request.POST.get("tipo") or request.GET.get("tipo"))
     if tipo == "fout" and _f2_civil(request.user):
         return None, "As «Férias tipo outras» não se aplicam a civis."
-    if tipo not in dict((t[0], t) for t in FERIAS2_TIPOS):
+    if tipo not in dict((t[0], t) for t in FERIAS_TIPOS):
         return None, "Escolha o tipo de férias."
     try:
         d1 = _date.fromisoformat(request.POST.get("inicio") or request.GET.get("inicio"))
@@ -1899,14 +1117,14 @@ def _f2_resposta(calc):
 
 @login_required(login_url="/login/")
 @user_passes_test(_f2_acesso, login_url='/acesso_negado/')
-def area_individual_gestao_ferias2(request):
+def area_individual_gestao_ferias(request):
     contexto = _ferias_contexto(request)
     user = contexto["user"]
     ident = getattr(user, "pessoa_vinculada_identificacao", None)
-    contexto["ferias2_civil"] = _f2_civil(user)
-    contexto["ferias2_militar"] = _f2_militar(user) or contexto["ferias2_civil"]  # pode marcar no calendário
-    contexto["ferias2_tipos"] = [
-        {"chave": c, "nome": n, "stats": contexto["stats"][c]} for c, _codigo, n in FERIAS2_TIPOS if contexto["stats"][c]["total"] > 0
+    contexto["ferias_cal_civil"] = _f2_civil(user)
+    contexto["ferias_cal_militar"] = _f2_militar(user) or contexto["ferias_cal_civil"]  # pode marcar no calendário
+    contexto["ferias_cal_tipos"] = [
+        {"chave": c, "nome": n, "curto": FERIAS_NOMES_CURTOS[c], "stats": contexto["stats"][c]} for c, _codigo, n in FERIAS_TIPOS if contexto["stats"][c]["total"] > 0
     ]
     # dias já ocupados por qualquer situação (não só férias): não se podem escolher
     from datetime import datetime as _dt, time as _t, timedelta as _td
@@ -1922,17 +1140,17 @@ def area_individual_gestao_ferias2(request):
             if o.data_hora_inicio < meio < o.data_hora_fim:
                 ocupados.setdefault(d.isoformat(), {"s": str(o.situacao_diaria or "Situação"), "id": o.pk})
             d += _td(days=1)
-    contexto["ferias2_ocupados"] = ocupados
-    contexto["ferias2_bloqueios"] = {c: _f2_bloqueio_ordem(c, contexto["stats"]) for c in FERIAS2_ORDEM}
+    contexto["ferias_cal_ocupados"] = ocupados
+    contexto["ferias_cal_bloqueios"] = {c: _f2_bloqueio_ordem(c, contexto["stats"]) for c in FERIAS_ORDEM}
     for l in contexto["licencas_ferias"]:
         l.f2_chave = _f2_chave(l)
         l.f2_editavel = bool(l.f2_chave) and not (l.anulado or l.autorizacao or l.verificacao) and contexto["prazo_aberto"]
-    return render(request, "gestao/ai/gestao/ferias2/index.html", contexto)
+    return render(request, "gestao/ai/gestao/ferias/index.html", contexto)
 
 
 @login_required(login_url="/login/")
 @user_passes_test(_f2_acesso, login_url='/acesso_negado/')
-def area_individual_gestao_ferias2_simular(request):
+def area_individual_gestao_ferias_simular(request):
     contexto = _ferias_contexto(request)
     calc, erro = _f2_pedido(request, contexto)
     if erro:
@@ -1942,7 +1160,7 @@ def area_individual_gestao_ferias2_simular(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(_f2_acesso, login_url='/acesso_negado/')
-def area_individual_gestao_ferias2_marcar(request):
+def area_individual_gestao_ferias_marcar(request):
     if request.method != "POST":
         return JsonResponse({"erros": ["Pedido inválido."]}, status=405)
     contexto = _ferias_contexto(request)
@@ -1957,10 +1175,10 @@ def area_individual_gestao_ferias2_marcar(request):
         return JsonResponse({"erros": [erro]})
     if calc["erros"]:
         return JsonResponse(_f2_resposta(calc))
-    codigo = dict((t[0], t[1]) for t in FERIAS2_TIPOS)[request.POST["tipo"]]
+    codigo = dict((t[0], t[1]) for t in FERIAS_TIPOS)[request.POST["tipo"]]
     licenca = PessoaVinculadaSituacaoDiariaIndividual(
         user=user, situacao_diaria_id=1,
-        artigo_id=FERIAS2_ARTIGO_ID_CIVIS[request.POST["tipo"]] if _f2_civil(user) else FERIAS2_ARTIGO_ID[codigo],
+        artigo_id=FERIAS_ARTIGO_ID_CIVIS[request.POST["tipo"]] if _f2_civil(user) else FERIAS_ARTIGO_ID[codigo],
         data_hora_inicio=calc["inicio"], data_hora_fim=calc["fim"], continuacao_licenca=calc["continuacao"],
     )
     try:
@@ -1975,7 +1193,7 @@ def area_individual_gestao_ferias2_marcar(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(_f2_acesso, login_url='/acesso_negado/')
-def area_individual_gestao_ferias2_editar(request, pk=None):
+def area_individual_gestao_ferias_editar(request, pk=None):
     if request.method != "POST":
         return JsonResponse({"erros": ["Pedido inválido."]}, status=405)
     contexto = _ferias_contexto(request)

@@ -2612,6 +2612,7 @@ def btm_ctmap_situacoes_diarias_proximas_licencas_lista(request):
 
     context = {
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
+        'estado_marcacao_ferias': ControloMarcacaoFerias.objects.filter(id=1).first(),
     }
 
     return render_secretaria(request,
@@ -2658,7 +2659,7 @@ def btm_ctmap_situacoes_diarias_proximas_licencas_autorizar_verificar(request, p
         return HttpResponseRedirect(reverse("btm_ctmap_situacoes_diarias_proximas_licencas_lista"))
 
     context = {
-        "user": user,
+        "user": situacao.user,
         "situacao": situacao,
         "form": form,
 
@@ -2667,9 +2668,8 @@ def btm_ctmap_situacoes_diarias_proximas_licencas_autorizar_verificar(request, p
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render(request,
-                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/licenca/autorizar_verificar_btm_ctmap.html',
-                  context)
+    return render_situacao_acao(request, "autorizar_verificar.html", context, area="btm_ctmap", titulo="Autorizar ou verificar licença",
+                                voltar_url=reverse("btm_ctmap_situacoes_diarias_proximas_licencas_lista"))
 
 
 # LANÇAMENTOS EM ORDEM DE SERVIÇO
@@ -2703,6 +2703,7 @@ def btm_ctmap_situacoes_diarias_lancamento_os_inicio_lista(request):
 
     context = {
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
+        'estado_marcacao_ferias': ControloMarcacaoFerias.objects.filter(id=1).first(),
     }
 
     return render_secretaria(request,
@@ -2749,7 +2750,7 @@ def btm_ctmap_situacoes_diarias_lancamento_os_inicio_autorizar_verificar(request
         return HttpResponseRedirect(reverse("btm_ctmap_situacoes_diarias_lancamento_os_inicio_lista"))
 
     context = {
-        "user": user,
+        "user": situacao.user,
         "situacao": situacao,
         "form": form,
 
@@ -2758,9 +2759,8 @@ def btm_ctmap_situacoes_diarias_lancamento_os_inicio_autorizar_verificar(request
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render_secretaria(request,
-                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/inicio/autorizar_verificar.html',
-                  context, area="btm_ctmap")
+    return render_situacao_acao(request, "autorizar_verificar.html", context, area="btm_ctmap", titulo="Lançamento em OS - Início",
+                                voltar_url=reverse("btm_ctmap_situacoes_diarias_lancamento_os_inicio_lista"))
 
 
 # Lançamento em OS - Apresentação
@@ -2790,6 +2790,7 @@ def btm_ctmap_situacoes_diarias_lancamento_os_apresentacao_lista(request):
 
     context = {
         'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
+        'estado_marcacao_ferias': ControloMarcacaoFerias.objects.filter(id=1).first(),
     }
 
     return render_secretaria(request,
@@ -2836,7 +2837,7 @@ def btm_ctmap_situacoes_diarias_lancamento_os_apresentacao_autorizar_verificar(r
         return HttpResponseRedirect(reverse("btm_ctmap_situacoes_diarias_lancamento_os_apresentacao_lista"))
 
     context = {
-        "user": user,
+        "user": situacao.user,
         "situacao": situacao,
         "form": form,
 
@@ -2845,9 +2846,8 @@ def btm_ctmap_situacoes_diarias_lancamento_os_apresentacao_autorizar_verificar(r
         'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
     }
 
-    return render_secretaria(request,
-                  'gestao/comum/situacoes_diarias/gestao/coletivo/situacao/lancamentos_ordem_servico/apresentacao/autorizar_verificar.html',
-                  context, area="btm_ctmap")
+    return render_situacao_acao(request, "autorizar_verificar.html", context, area="btm_ctmap", titulo="Lançamento em OS - Apresentação",
+                                voltar_url=reverse("btm_ctmap_situacoes_diarias_lancamento_os_apresentacao_lista"))
 
 
 # INDIVIDUAL - GESTÃO DE LICENÇA PARA FÉRIAS
