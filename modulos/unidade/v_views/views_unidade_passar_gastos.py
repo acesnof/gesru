@@ -25,6 +25,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
+from modulos.administracao.models import FeriadosGlobal
 from modulos.unidade.decorators import gastos_pode_consumos, gastos_pode_impressoes, gastos_pode_validar
 from modulos.unidade.forms import (
     GastosContadorForm, GastosContagemSecLogForm, GastosGasDepositoForm, GastosGasMovimentoSecLogForm,
@@ -377,10 +378,18 @@ def _grafico_gas(inicio, fim):
     return _resumo('gas', diario, rotulos, series, extra=extra, secundaria=1)
 
 
+def _dias_nao_uteis(inicio, fim):
+    """Rótulos (dd/mm) dos fins de semana e feriados do período, para os destacar no gráfico diário."""
+    feriados = set(FeriadosGlobal.objects.filter(data__range=(inicio, fim)).values_list('data', flat=True))
+    dias = (inicio + timedelta(days=i) for i in range((fim - inicio).days + 1))
+    return [d.strftime('%d/%m') for d in dias if d.weekday() >= 5 or d in feriados]
+
+
 def _graficos(inicio, fim):
     return {
         'periodo': {'inicio': inicio.isoformat(), 'fim': fim.isoformat(),
-                    'texto': f'{inicio.strftime("%d/%m/%Y")} a {fim.strftime("%d/%m/%Y")}'},
+                    'texto': f'{inicio.strftime("%d/%m/%Y")} a {fim.strftime("%d/%m/%Y")}',
+                    'nao_uteis': _dias_nao_uteis(inicio, fim) if (fim - inicio).days < LIMITE_DIARIO else []},
         'areas': {
             'impressoes': _grafico_impressoes(inicio, fim),
             'agua': _grafico_contadores('agua', inicio, fim),

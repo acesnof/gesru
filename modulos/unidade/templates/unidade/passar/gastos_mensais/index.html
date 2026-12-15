@@ -219,6 +219,7 @@
                 const corTexto = css('--ins-secondary-color') || '#7a8792';
                 const corGrelha = css('--ins-border-color') || '#e7eaec';
                 const series = item.series.filter(s => !s.oculta).map(s => ({name: s.name, data: s.data, color: s.cor || coresArea[chave]}));
+                const naoUteis = new Set(dados.periodo.nao_uteis || []);
                 const tituloImpressao = `${item.titulo} — ${item.principal} (${item.unidade})`;
 
                 grafico = Highcharts.chart('graficoGastosMensais', {
@@ -246,7 +247,12 @@
                     exporting: {enabled: true, filename: `gastos-${chave}-${dados.periodo.inicio}-${dados.periodo.fim}`, printMaxWidth: 1050,
                         buttons: {contextButton: {menuItems: ['printChart', 'separator', 'downloadPNG', 'downloadPDF', 'downloadSVG', 'separator', 'downloadXLS', 'downloadCSV']}}},
                     legend: {enabled: series.length > 1, itemStyle: {color: corTexto}},
-                    xAxis: {categories: item.categorias, lineColor: corGrelha, tickColor: corGrelha, labels: {style: {color: corTexto}}, crosshair: true},
+                    xAxis: {categories: item.categorias, lineColor: corGrelha, tickColor: corGrelha, crosshair: true,
+                        // fins de semana e feriados com fundo vermelho (só no gráfico diário)
+                        labels: {style: {color: corTexto}, useHTML: true, formatter() {
+                            if (!item.diario || !naoUteis.has(this.value)) return this.value;
+                            return `<span style="background:#dc3545;color:#fff;border-radius:3px;padding:1px 4px;font-weight:600">${this.value}</span>`;
+                        }}},
                     yAxis: {min: 0, title: {text: item.unidade, style: {color: corTexto}}, labels: {style: {color: corTexto}}, gridLineColor: corGrelha,
                         stackLabels: {enabled: empilhado, style: {color: corTexto, textOutline: 'none', fontWeight: '600'}, formatter() { return fmt(this.total); }}},
                     tooltip: {shared: true, pointFormatter() {
