@@ -22,8 +22,13 @@ from django.http import JsonResponse, FileResponse, Http404
 from django.utils.html import escape
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from modulos.infoboard.v_views.visualizacao_views import get_infoboard_escalas_servico_context
-from modulos.unidade.models import ListaTelefonica
+from modulos.unidade.models import ListaTelefonica, LinkAcesso
 
+
+
+def _links_uteis(links, chaves):
+    """Linhas do modal «Links Úteis»: [{chave, nome, url}]."""
+    return [{"chave": c, "nome": LinkAcesso.PREDEFINIDOS[c][0], "url": links[c]} for c in chaves]
 
 
 def _inicio_lista_telefonica_context():
@@ -32,8 +37,12 @@ def _inicio_lista_telefonica_context():
     É usada em todas as vistas que renderizam o template inicio.html,
     para o modal estar sempre disponível.
     """
+    links = LinkAcesso.links()
     return {
-        "lista_telefonica": ListaTelefonica.objects.order_by("-data", "-id").first()
+        "lista_telefonica": ListaTelefonica.objects.order_by("-data", "-id").first(),
+        "links_acessos": links,
+        "links_uteis_intranet": _links_uteis(links, ("gesdoc", "area_colaborativa")),
+        "links_uteis_partilhas": _links_uteis(links, ("partilha_1", "partilha_2", "partilha_secr_cmd")),
     }
 
 # Início
@@ -796,6 +805,33 @@ def autenticacao_lista_telefonica_atualizar(request):
 
     messages.success(request, "Lista telefónica atualizada com sucesso.")
     return HttpResponseRedirect(reverse(destino))
+
+
+@login_required(login_url="/login/")
+@user_passes_test(_inicio_user_admin_administradores, login_url='/acesso_negado/')
+@require_POST
+def autenticacao_link_acesso_guardar(request):
+    """Altera um link da secção «Acessos» (botões e modal «Links Úteis»)."""
+    from django.core.exceptions import ValidationError
+    from django.core.validators import URLValidator
+
+    chave = (request.POST.get("chave") or "").strip()
+    url = (request.POST.get("url") or "").strip()
+
+    if chave not in LinkAcesso.PREDEFINIDOS:
+        return JsonResponse({"success": False, "error": "Link desconhecido."}, status=400)
+    if not url:
+        return JsonResponse({"success": False, "error": "Indique o link."})
+    if LinkAcesso.PREDEFINIDOS[chave][2]:
+        try:
+            URLValidator()(url)
+        except ValidationError:
+            return JsonResponse({"success": False, "error": "O link não é válido (deve começar por http:// ou https://)."})
+    if len(url) > 500:
+        return JsonResponse({"success": False, "error": "O link não pode ter mais de 500 caracteres."})
+
+    LinkAcesso.objects.update_or_create(chave=chave, defaults={"url": url})
+    return JsonResponse({"success": True, "chave": chave, "url": url})
 
 
 # =========================================================

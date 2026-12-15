@@ -2910,6 +2910,48 @@ class ListaTelefonica(models.Model):
 auditlog.register(ListaTelefonica)
 
 
+class LinkAcesso(models.Model):
+    """Link editável de um botão da secção «Acessos» da página inicial."""
+
+    # chave: (nome, link predefinido, é URL?) — as partilhas são caminhos de rede, não URL.
+    PREDEFINIDOS = {
+        'ordem_servico': (
+            'Ordem Serviço',
+            'https://intranet.exercito.local/Exercito/CFT/RTm/Colaboracao/Ordens%20de%20Servio/OSDIARIA.pdf',
+            True,
+        ),
+        'marcacao_refeicoes': ('Marcação Refeições', 'https://apps01.exercito.local/REF_DCSI/', True),
+        'gesdoc': ('Gestão Documental', 'https://webapps.exercito.local/gesdoc', True),
+        'area_colaborativa': (
+            'Área Colaborativa do RTm',
+            'https://intranet.exercito.local/Exercito/CFT/RTm/Colaboracao/Paginas/default.aspx',
+            True,
+        ),
+        'partilha_1': ('Partilha 1', '\\\\rtm-fs\\rtm\\', False),
+        'partilha_2': ('Partilha 2', '\\\\rt-server02\\partilha_unidade\\', False),
+        'partilha_secr_cmd': ('Partilha Secr Cmd', '\\\\rt-server02\\09_partilha_secrcomando\\', False),
+    }
+
+    chave = models.CharField(max_length=40, primary_key=True)
+    url = models.CharField(max_length=500, verbose_name='Link')
+
+    class Meta:
+        verbose_name = 'Link de acesso'
+        verbose_name_plural = 'Links de acesso'
+
+    def __str__(self):
+        return self.PREDEFINIDOS.get(self.chave, (self.chave,))[0]
+
+    @classmethod
+    def links(cls):
+        """Devolve {chave: url}, usando o link predefinido quando não há registo."""
+        guardados = dict(cls.objects.values_list('chave', 'url'))
+        return {chave: guardados.get(chave) or url for chave, (_, url, _) in cls.PREDEFINIDOS.items()}
+
+
+auditlog.register(LinkAcesso)
+
+
 # =========================================================
 # Serviço Diário - Plataforma de Apoio ao Serviço, Situação, Atividades e Registos
 # =========================================================

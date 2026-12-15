@@ -1651,6 +1651,19 @@
             box-shadow: 0 4px 10px rgba(28, 132, 198, .25);
         }
 
+        /* LINKS ÚTEIS - edição em linha */
+        .link-util-editar {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 18px; height: 18px; margin-left: 6px; padding: 0;
+            border: 1px solid #166da3; border-radius: 3px;
+            background: #1c84c6; color: #fff; font-size: 11px; line-height: 1;
+            vertical-align: middle; cursor: pointer;
+        }
+        .link-util-editar:hover, .link-util-editar:focus { background: #166da3; outline: none; }
+        .link-util-form { display: flex; align-items: center; gap: 4px; }
+        .link-util-form.d-none { display: none !important; }
+        .link-util-form input { min-width: 0; flex: 1 1 auto; }
+
         #lista_telefonica_atualizar .inicio-lista-upload-footer {
             display: flex !important;
             align-items: center !important;
@@ -1818,17 +1831,30 @@
                                     </div>
                                 {% endif %}
 
-                                <button type="button"
-                                        title="Ordem Serviço"
-                                        onclick="window.open('https://intranet.exercito.local/Exercito/CFT/RTm/Colaboracao/Ordens%20de%20Servio/OSDIARIA.pdf', '_blank');"
-                                        class="inicio-menu-btn inicio-menu-btn-blue inicio-menu-btn-main">
-                                            <span class="inicio-menu-icon">
-                                                <i class="ti ti-file-invoice"></i>
-                                            </span>
-                                    <span>
-                                                <span class="inicio-menu-title">Ordem Serviço</span>
-                                            </span>
-                                </button>
+                                <div class="inicio-menu-line">
+                                    <button type="button"
+                                            title="Ordem Serviço"
+                                            data-link-acesso="ordem_servico"
+                                            data-url="{{ links_acessos.ordem_servico }}"
+                                            onclick="window.open(this.dataset.url, '_blank', 'noopener');"
+                                            class="inicio-menu-btn inicio-menu-btn-blue inicio-menu-btn-main">
+                                        <span class="inicio-menu-icon">
+                                            <i class="ti ti-file-invoice"></i>
+                                        </span>
+                                        <span>
+                                            <span class="inicio-menu-title">Ordem Serviço</span>
+                                        </span>
+                                    </button>
+
+                                    {% if request.user|has_group:'ADMIN Administradores' %}
+                                        <div class="inicio-menu-lista-acoes">
+                                            <button type="button" class="inicio-menu-update-btn"
+                                                    data-bs-toggle="modal" data-bs-target="#link_acesso_gerir"
+                                                    data-chave="ordem_servico" data-titulo="Ordem Serviço"
+                                                    title="Alterar o link de Ordem Serviço">Gerir Link</button>
+                                        </div>
+                                    {% endif %}
+                                </div>
 
                                 <button type="button"
                                         title="Escalas Serviço"
@@ -1842,6 +1868,31 @@
                                         <span class="inicio-menu-title">Escalas Serviço</span>
                                     </span>
                                 </button>
+
+                                <div class="inicio-menu-line">
+                                    <button type="button"
+                                            title="Marcação Refeições"
+                                            data-link-acesso="marcacao_refeicoes"
+                                            data-url="{{ links_acessos.marcacao_refeicoes }}"
+                                            onclick="window.open(this.dataset.url, '_blank', 'noopener');"
+                                            class="inicio-menu-btn inicio-menu-btn-blue inicio-menu-btn-main">
+                                        <span class="inicio-menu-icon">
+                                            <i class="ti ti-tools-kitchen"></i>
+                                        </span>
+                                        <span>
+                                            <span class="inicio-menu-title">Marcação Refeições</span>
+                                        </span>
+                                    </button>
+
+                                    {% if request.user|has_group:'ADMIN Administradores' %}
+                                        <div class="inicio-menu-lista-acoes">
+                                            <button type="button" class="inicio-menu-update-btn"
+                                                    data-bs-toggle="modal" data-bs-target="#link_acesso_gerir"
+                                                    data-chave="marcacao_refeicoes" data-titulo="Marcação Refeições"
+                                                    title="Alterar o link de Marcação Refeições">Gerir Link</button>
+                                        </div>
+                                    {% endif %}
+                                </div>
 
                                 <button type="button"
                                         title="Links Úteis"
@@ -2457,6 +2508,126 @@
             </div>
         </div>
 
+        <!-- MODAL GERIR LINK (ACESSOS) -->
+        {% if request.user|has_group:'ADMIN Administradores' %}
+        <div class="modal fade" id="link_acesso_gerir" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <form class="modal-content" id="link_acesso_form" action="{% url 'autenticacao_link_acesso_guardar' %}" method="post" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" name="chave" id="link_acesso_chave">
+                    <div class="modal-header">
+                        <div class="inicio-modal-title-wrap">
+                            <div class="inicio-modal-title-icon">
+                                <i class="ti ti-link"></i>
+                            </div>
+                            <div>
+                                <h4 class="modal-title">Gerir Link</h4>
+                                <small class="fw-bold" id="link_acesso_titulo"></small>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body inicio-modal-body">
+                        <label class="form-label" for="link_acesso_url">Link</label>
+                        <input type="url" class="form-control" name="url" id="link_acesso_url" maxlength="500" required autocomplete="off" placeholder="https://">
+                        <div class="text-danger small mt-2 d-none" id="link_acesso_erro"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="ti ti-x me-1"></i>Cancelar</button>
+                        <button type="submit" class="btn btn-success"><i class="ti ti-device-floppy me-1"></i>Gravar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const modal = document.getElementById('link_acesso_gerir');
+                const form = document.getElementById('link_acesso_form');
+                const erro = document.getElementById('link_acesso_erro');
+                const campoUrl = document.getElementById('link_acesso_url');
+                const campoChave = document.getElementById('link_acesso_chave');
+                const mostrarErro = function (texto) {
+                    erro.textContent = texto || '';
+                    erro.classList.toggle('d-none', !texto);
+                };
+
+                modal.addEventListener('show.bs.modal', function (event) {
+                    const origem = event.relatedTarget;
+                    if (!origem) return;
+                    const chave = origem.dataset.chave;
+                    const botao = document.querySelector('[data-link-acesso="' + chave + '"]');
+                    campoChave.value = chave;
+                    campoUrl.value = botao ? botao.dataset.url : '';
+                    document.getElementById('link_acesso_titulo').textContent = origem.dataset.titulo;
+                    mostrarErro('');
+                });
+                modal.addEventListener('shown.bs.modal', function () { campoUrl.focus(); });
+
+                // Links Úteis: edição em linha
+                const csrf = form.querySelector('[name=csrfmiddlewaretoken]').value;
+                document.querySelectorAll('#links_uteis .link-util-editar').forEach(function (lapis) {
+                    const celula = lapis.closest('td');
+                    const ver = celula.querySelector('.link-util-ver');
+                    const edicao = celula.querySelector('.link-util-form');
+                    const campo = edicao.querySelector('input');
+                    const erroLinha = celula.querySelector('.link-util-erro');
+                    const alvo = ver.querySelector('[data-link-acesso]');
+                    const fechar = function () {
+                        edicao.classList.add('d-none'); ver.classList.remove('d-none');
+                        erroLinha.classList.add('d-none');
+                    };
+                    const gravar = function () {
+                        const dados = new FormData();
+                        dados.append('csrfmiddlewaretoken', csrf);
+                        dados.append('chave', lapis.dataset.chave);
+                        dados.append('url', campo.value.trim());
+                        fetch(form.action, {method: 'POST', body: dados, headers: {'X-Requested-With': 'XMLHttpRequest'}})
+                            .then(function (r) { return r.json(); })
+                            .then(function (r) {
+                                if (!r.success) {
+                                    erroLinha.textContent = r.error || 'Não foi possível gravar.';
+                                    erroLinha.classList.remove('d-none');
+                                    return;
+                                }
+                                alvo.dataset.url = r.url;
+                                if (alvo.hasAttribute('data-link-texto')) alvo.textContent = r.url;
+                                fechar();
+                            })
+                            .catch(function () { alert('Não foi possível gravar. Tente novamente.'); });
+                    };
+                    lapis.addEventListener('click', function () {
+                        campo.value = alvo.dataset.url;
+                        ver.classList.add('d-none'); edicao.classList.remove('d-none');
+                        campo.focus(); campo.select();
+                    });
+                    edicao.querySelector('.link-util-gravar').addEventListener('click', gravar);
+                    edicao.querySelector('.link-util-cancelar').addEventListener('click', fechar);
+                    campo.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter') { e.preventDefault(); gravar(); }
+                        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); }
+                    });
+                });
+                document.getElementById('links_uteis').addEventListener('hidden.bs.modal', function () {
+                    document.querySelectorAll('#links_uteis .link-util-cancelar').forEach(function (b) { b.click(); });
+                });
+
+                form.addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    mostrarErro('');
+                    fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'X-Requested-With': 'XMLHttpRequest'}})
+                        .then(function (resposta) { return resposta.json(); })
+                        .then(function (dados) {
+                            if (!dados.success) { mostrarErro(dados.error || 'Não foi possível gravar o link.'); return; }
+                            const botao = document.querySelector('[data-link-acesso="' + dados.chave + '"]');
+                            if (botao) botao.dataset.url = dados.url;
+                            bootstrap.Modal.getInstance(modal).hide();
+                        })
+                        .catch(function () { alert('Não foi possível gravar o link. Tente novamente.'); });
+                });
+            });
+        </script>
+        {% endif %}
+
         <!-- MODAL EMENTA SEMANAL -->
         <div class="modal fade" id="ementa_semanal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-lg modal-dialog-scrollable">
@@ -2583,6 +2754,7 @@
         </div>
 
         <!-- MODAL LINKS ÚTEIS -->
+        {% with pode_gerir_links=request.user|has_group:'ADMIN Administradores' %}
         <div class="modal fade" id="links_uteis" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog">
                 <div class="modal-content">
@@ -2608,22 +2780,20 @@
                                     </div>
                                     <div class="card-body inicio-card-body">
                                         <table class="inicio-table">
+                                            {% for link in links_uteis_intranet %}
                                             <tr>
                                                 <td>
-                                                    <a type="button"
-                                                       onclick="window.open('https://webapps.exercito.local/gesdoc','_blank');">
-                                                        <u class="text-success">Gestão Documental</u>
-                                                    </a>
+                                                    <span class="link-util-ver">
+                                                        <a type="button" data-link-acesso="{{ link.chave }}" data-url="{{ link.url }}"
+                                                           onclick="window.open(this.dataset.url, '_blank', 'noopener');">
+                                                            <u class="text-success">{{ link.nome }}</u>
+                                                        </a>
+                                                        {% if pode_gerir_links %}<button type="button" class="link-util-editar" data-chave="{{ link.chave }}" title="Editar link"><i class="ti ti-pencil"></i></button>{% endif %}
+                                                    </span>
+                                                    {% if pode_gerir_links %}{% include 'autenticacao/partials/_link_util_edicao.html' %}{% endif %}
                                                 </td>
                                             </tr>
-                                            <tr>
-                                                <td>
-                                                    <a type="button"
-                                                       onclick="window.open('https://intranet.exercito.local/Exercito/CFT/RTm/Colaboracao/Paginas/default.aspx','_blank');">
-                                                        <u class="text-success">Área Colaborativa do RTm</u>
-                                                    </a>
-                                                </td>
-                                            </tr>
+                                            {% endfor %}
                                         </table>
                                     </div>
                                 </div>
@@ -2636,18 +2806,18 @@
                                     </div>
                                     <div class="card-body inicio-card-body">
                                         <table class="inicio-table">
+                                            {% for link in links_uteis_partilhas %}
                                             <tr>
-                                                <td>Partilha 1:</td>
-                                                <td><b class="text-success">\\rtm-fs\rtm\</b></td>
+                                                <td>{{ link.nome }}:</td>
+                                                <td>
+                                                    <span class="link-util-ver">
+                                                        <b class="text-success" data-link-acesso="{{ link.chave }}" data-url="{{ link.url }}" data-link-texto>{{ link.url }}</b>
+                                                        {% if pode_gerir_links %}<button type="button" class="link-util-editar" data-chave="{{ link.chave }}" title="Editar caminho"><i class="ti ti-pencil"></i></button>{% endif %}
+                                                    </span>
+                                                    {% if pode_gerir_links %}{% include 'autenticacao/partials/_link_util_edicao.html' %}{% endif %}
+                                                </td>
                                             </tr>
-                                            <tr>
-                                                <td>Partilha 2:</td>
-                                                <td><b class="text-success">\\rt-server02\partilha_unidade\</b></td>
-                                            </tr>
-                                            <tr>
-                                                <td>Partilha Secr Cmd:</td>
-                                                <td><b class="text-success">\\rt-server02\09_partilha_secrcomando\</b></td>
-                                            </tr>
+                                            {% endfor %}
                                         </table>
                                     </div>
                                 </div>
@@ -2663,6 +2833,7 @@
                 </div>
             </div>
         </div>
+        {% endwith %}
 
         <!-- MODAL MEDIDAS -->
         <div class="modal fade" id="estado_alerta_medidas" tabindex="-1" aria-hidden="true">

@@ -7,6 +7,21 @@ from datetime import date
 
 VERSOES = [
     {
+        'versao': '7.3',
+        'data': date(2026, 12, 15),
+        'titulo': 'Novo sistema de Guias de Marcha',
+        'itens': [
+            'Pedidos de Guia de Marcha na Área Individual, enviados à Secretaria de Comando e acompanhados até à emissão da guia.',
+            'Emissão das guias pela Secretaria de Comando a partir dos pedidos, com o pessoal, as indicações e os assinantes.',
+            'Pedidos de anulação, aceites ou recusados pela Secretaria de Comando.',
+            'Avisos no cabeçalho quando a guia é emitida, o pedido é anulado ou a anulação é recusada.',
+            'Pedido de autorização para utilização de Viatura Própria (VP), com indicação do pessoal transportado.',
+            'Requisições de Transporte e Relações de Guias de Marcha integradas no novo sistema.',
+            'Gestão de destinos, distâncias, assinantes e opções das guias.',
+            'Consulta das guias pelas secretarias das subunidades; as guias antigas ficam disponíveis apenas para consulta.',
+        ],
+    },
+    {
         'versao': '7.2',
         'data': date(2026, 12, 13),
         'titulo': 'Parque Informático: nova interface, manutenção, tickets e dashboard da SCSI',

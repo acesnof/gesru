@@ -25,6 +25,7 @@ urlpatterns = [
     path('inicio/gestao_ausencias/lista/', views.autenticacao_inicio_gestao_ausencias_lista, name='autenticacao_inicio_gestao_ausencias_lista'),
     path('inicio/gestao_ausencias/lista_global/', views.autenticacao_inicio_gestao_ausencias_lista_global, name='autenticacao_inicio_gestao_ausencias_lista_global'),
     path('inicio/pameex/<int:pk>/editar/', views.autenticacao_inicio_pameex_editar, name='autenticacao_inicio_pameex_editar'),
+    path('inicio/links_acessos/guardar/', views.autenticacao_link_acesso_guardar, name='autenticacao_link_acesso_guardar'),
     path('lista_telefonica/', views.lista_telefonica, name='lista_telefonica'),
     path('lista_telefonica/atualizar/', views.autenticacao_lista_telefonica_atualizar, name='autenticacao_lista_telefonica_atualizar'),
     path('lista_telefonica/pdf/', views.autenticacao_lista_telefonica_pdf, name='autenticacao_lista_telefonica_pdf'),
