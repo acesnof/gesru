@@ -178,8 +178,12 @@ def exportar_word(anuario):
     documento = Document()
     seccao = documento.sections[0]
     seccao.page_width, seccao.page_height = Cm(21), Cm(29.7)
-    for margem in ('left_margin', 'right_margin', 'top_margin', 'bottom_margin'):
-        setattr(seccao, margem, Cm(3))
+    # Margens, cabeçalho e rodapé iguais aos do anuário da Secção de Pessoal
+    seccao.left_margin, seccao.right_margin = Cm(2), Cm(1.8)
+    seccao.top_margin, seccao.bottom_margin = Cm(2.6), Cm(2.0)
+    seccao.header_distance, seccao.footer_distance = Cm(0.6), Cm(0.6)
+    from .anuario_secpes import _cabecalho_rodape_word
+    _cabecalho_rodape_word(seccao, 17.0)
     normal = documento.styles['Normal']
     normal.font.name, normal.font.size = 'Arial', Pt(11)
     normal.element.rPr.rFonts.set(qn('w:eastAsia'), 'Arial')

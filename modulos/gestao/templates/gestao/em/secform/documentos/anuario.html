@@ -14,37 +14,75 @@
     <link rel="stylesheet" href="{% static 'css/impressao-acoes.css' %}?v=4">
 
     <style>
-        /* Folha A4 com as margens (3 cm) e a letra (Arial 11) do anuário */
-        .anuario { width: 210mm; min-height: 297mm; padding: 30mm; box-sizing: border-box; color: #000;
-                   font: 11pt/1.15 Arial, sans-serif; text-align: left; }
-        /* No ecrã a folha é mais larga, para ler melhor; na impressão volta ao A4 com margens de 3 cm */
-        @media screen { .anuario { width: min(270mm, calc(100vw - 32px)); padding: 20mm 25mm; margin: 0 auto 45px; } }
-        .anuario p { margin: 0; }
-        .anuario .seccao { font-weight: bold; margin: 0 0 8pt; }
-        .anuario .seccao + .seccao, .anuario .seccao-manual { margin-top: 18pt; }
-        .anuario .subseccao { font-weight: bold; margin: 8pt 0 6pt 7.5mm; }
-        .anuario table { width: 100%; border-collapse: collapse; margin: 0 auto; page-break-inside: auto; }
-        .anuario thead { display: table-header-group; }
-        .anuario tr { page-break-inside: avoid; break-inside: avoid; }
-        .anuario th, .anuario td { border: 1px solid #000; padding: 2pt 4pt; height: 6mm; vertical-align: middle;
-                                   font-size: 11pt; text-align: center; }
-        .anuario th { font-weight: bold; white-space: nowrap; }
-        .anuario td.esq { text-align: left; }
-        .anuario .turma { break-inside: avoid-page; }
-        .anuario .turma-periodo { font-weight: bold; text-align: center; margin-top: 14pt; }
-        .anuario .turma-titulo { font-weight: bold; text-align: center; margin-bottom: 6pt; }
-        .anuario .descricao-titulo { font-weight: bold; margin-top: 6pt; }
-        .anuario .descricao { text-align: justify; }
-        .anuario .recuo { margin-left: 7.5mm; }
+        /* Folhas A4 com cabeçalho e rodapé do modelo (NÃO CLASSIFICADO, brasão, linhas azuis e nº de página).
+           O conteúdo é distribuído pelas folhas no browser (ver script no fim). */
+        :root { --azul-linha: #1f3fd6; --vermelho-classificacao: #e00000; }
+        .folhas { display: flex; flex-direction: column; align-items: center; gap: 12mm; padding-bottom: 45px; }
+        .folha { width: 210mm; height: 297mm; padding: 6mm 18mm 5mm 20mm; box-sizing: border-box; background: #fff;
+                 display: flex; flex-direction: column; overflow: hidden; color: #000; font: 11pt/1.15 Arial, sans-serif;
+                 text-align: left; }
+        .folha-cabecalho { flex: 0 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end;
+                           height: 15mm; padding-bottom: 1mm; border-bottom: 1px solid var(--azul-linha); }
+        .folha-cabecalho .classificacao { grid-column: 2; align-self: center; }
+        .folha-cabecalho .brasao { grid-column: 3; justify-self: end; height: 13mm; width: auto; }
+        .classificacao { color: var(--vermelho-classificacao); font-weight: bold; font-size: 11pt; text-align: center; }
+        .folha-corpo { flex: 1 1 auto; min-height: 0; overflow: hidden; padding-top: 5mm; }
+        .folha-rodape { flex: 0 0 auto; height: 10mm; border-top: 1px solid var(--azul-linha); position: relative; }
+        .folha-rodape .folha-numero { position: absolute; right: 0; top: 0.5mm; font: 10pt 'Times New Roman', serif; }
+        .folha-rodape .classificacao { margin-top: 4mm; }
+
+        .anuario-fonte { display: none; }
+        .folha p { margin: 0; }
+        .folha .titulo-1 { font-weight: bold; font-size: 12pt; margin: 14pt 0 8pt; }
+        .folha .folha-corpo > .titulo-1:first-child { margin-top: 0; }
+        .folha .titulo-2 { font-size: 12pt; margin: 10pt 0 5pt 10mm; }
+        .folha .titulo-3 { font-size: 12pt; margin: 8pt 0 5pt 20mm; }
+        .folha .titulo-centro { font-weight: bold; text-align: center; margin: 14pt 0 4pt; }
+        .folha .folha-corpo > :first-child { margin-top: 0; }
+        .folha .texto { text-align: justify; margin: 3pt 0; }
+        /* Espaço entre tabelas e o texto que se lhes segue (e entre esse texto e a tabela seguinte) */
+        .folha table + .texto { margin-top: 12pt; }
+        .folha .texto + table { margin-top: 4pt; }
+        .folha table { width: 100%; border-collapse: collapse; margin: 0 auto; table-layout: fixed; }
+        .folha table.espaco-antes { margin-top: 12pt; }
+        .folha th, .folha td { border: 1px solid #000; padding: 1pt 4pt; height: 6mm; vertical-align: middle;
+                               font-size: 10pt; text-align: center; font-weight: normal;
+                               overflow-wrap: anywhere; }
+        .folha .negrito { font-weight: bold; }
+        .folha .al-l { text-align: left; }
+        .folha .al-r { text-align: right; }
+        .folha .al-j { text-align: justify; }
+        .folha td.sem-borda { border: 0; }
+        .folha td, .folha th, .folha .falta { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         /* Informação em falta no GesRUD */
-        .anuario .falta { background-color: #ffff00 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .anuario td.falta { font-style: italic; }
+        .folha .falta { background-color: #ffff00 !important; }
+        .folha td.falta { font-style: italic; }
         .anuario-faltas-resumo { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 4px;
                                  background: #ffff00; color: #000; font-size: 12px; }
-        @page { size: A4 portrait; margin: 30mm; }
+        .anuario-a-paginar { text-align: center; color: #555; padding: 30px; }
+
+        @media screen { .folha { box-shadow: 0 4px 18px #1c2c3740; border-radius: 6px; } }
+        /* No ecrã a folha aparece ampliada, sem mudar a paginação:
+           o zoom amplia a folha A4 inteira, por isso cada folha continua igual à impressa */
+        @media screen and (min-width: 1100px) { .folhas { zoom: 1.28; } }
+        @page { size: A4 portrait; margin: 0; }
         @media print {
-            .anuario { width: auto; min-height: 0; padding: 0; box-shadow: none !important; }
+            html, body { background: #fff !important; }
+            .folhas { display: block; padding: 0; }
+            .folha { height: 296.5mm; box-shadow: none; border-radius: 0; break-after: page; page-break-after: always; }
+            .folha:last-child { break-after: auto; page-break-after: auto; }
         }
+        /* Secção de Formação */
+        .folha .titulo-1 { margin-top: 18pt; }
+        .folha .titulo-2 { font-weight: bold; font-size: 11pt; margin: 8pt 0 6pt 7.5mm; }
+        .folha th { font-weight: bold; }
+        .folha th, .folha td { font-size: 11pt; }
+        .folha td.al-l { text-align: left; }
+        .folha .turma-periodo { font-weight: bold; text-align: center; margin-top: 14pt; }
+        .folha .turma-titulo { font-weight: bold; text-align: center; margin-bottom: 6pt; }
+        .folha .descricao-titulo { font-weight: bold; margin-top: 6pt; }
+        .folha .descricao { text-align: justify; }
+        .folha .recuo { margin-left: 7.5mm; }
     </style>
 </head>
 
@@ -53,20 +91,37 @@
 {% include 'impressao/_barra.html' with titulo='Anuário' subtitulo='Secção de Formação' filtros_template='gestao/em/secform/impressao/_anuario_filtros.html' exportar_word_url=url_word data_convertida=None %}
 {% include 'impressao/_compat_barra.html' %}
 
-<main>
-<article class="page anuario">
+<template id="modelo-folha">
+    <section class="folha">
+        <header class="folha-cabecalho">
+            <span class="classificacao">NÃO CLASSIFICADO</span>
+            <img class="brasao" src="{% static 'img/logos/brasao_rt.png' %}" alt="Brasão do Regimento de Transmissões">
+        </header>
+        <div class="folha-corpo"></div>
+        <footer class="folha-rodape">
+            <span class="folha-numero"></span>
+            <p class="classificacao">NÃO CLASSIFICADO</p>
+        </footer>
+    </section>
+</template>
 
-    <p class="seccao">1. ACONTECIMENTOS DE RELEVO NO PERÍODO</p>
+<main>
+    <div class="folhas" id="folhas"><p class="anuario-a-paginar" id="a-paginar">A preparar as folhas…</p></div>
+
+    {# Conteúdo corrido; o script distribui-o pelas folhas #}
+    <div class="anuario-fonte" id="anuario-fonte">
+
+    <p class="titulo-1" data-titulo>1. ACONTECIMENTOS DE RELEVO NO PERÍODO</p>
 
     {% for grupo in anuario.grupos %}
-        <p class="subseccao">{{ grupo.letra }} {{ grupo.titulo }}</p>
+        <p class="titulo-2" data-titulo>{{ grupo.letra }} {{ grupo.titulo }}</p>
         <table>
             <colgroup><col style="width: 54%"><col style="width: 16%"><col style="width: 16%"><col style="width: 14%"></colgroup>
             <thead><tr><th>Curso</th><th>Data Início</th><th>Data Fim</th><th>Nº Instr.</th></tr></thead>
             <tbody>
             {% for curso in grupo.cursos %}
                 <tr>
-                    <td class="esq">{% if curso.numero %}{{ curso.numero }}{% else %}<span class="falta">(sem número)</span>{% endif %} {{ curso.designacao }}</td>
+                    <td class="al-l">{% if curso.numero %}{{ curso.numero }}{% else %}<span class="falta">(sem número)</span>{% endif %} {{ curso.designacao }}</td>
                     <td{% if not curso.inicio %} class="falta"{% endif %}>{{ curso.inicio|default:'Sem datas' }}</td>
                     <td{% if not curso.fim %} class="falta"{% endif %}>{{ curso.fim|default:'Sem datas' }}</td>
                     <td{% if not curso.total_formandos %} class="falta"{% endif %}>{{ curso.total_formandos }}</td>
@@ -78,45 +133,140 @@
         </table>
     {% endfor %}
 
-    <p class="subseccao" style="margin-top: 12pt;">{{ anuario.letra_turmas }} Constituição das turmas dos Cursos</p>
+    <p class="titulo-2" data-titulo style="margin-top: 12pt;">{{ anuario.letra_turmas }} Constituição das turmas dos Cursos</p>
     {% for curso in anuario.cursos %}
-        <section class="turma">
-            <p class="turma-periodo">{% if curso.periodo %}{{ curso.periodo }}{% else %}<span class="falta">Sem datas</span>{% endif %}</p>
-            <p class="turma-titulo">{% if curso.numero %}{{ curso.numero }}{% else %}<span class="falta">(sem número)</span>{% endif %} {{ curso.designacao }}</p>
-            <table>
-                <colgroup><col style="width: 16%"><col style="width: 16%"><col style="width: 46%"><col style="width: 22%"></colgroup>
-                <thead><tr><th>NIM</th><th>Posto</th><th>Nome</th><th>Unidade</th></tr></thead>
-                <tbody>
-                {% for formando in curso.formandos %}
-                    <tr>
-                        <td{% if 'nim' in formando.faltas %} class="falta"{% endif %}>{{ formando.nim|default:'Sem NIM' }}</td>
-                        <td{% if 'posto' in formando.faltas %} class="falta"{% endif %}>{{ formando.posto|default:'Sem posto' }}</td>
-                        <td class="esq{% if 'nome' in formando.faltas %} falta{% endif %}">{{ formando.nome|default:'Sem nome' }}</td>
-                        <td{% if 'unidade' in formando.faltas %} class="falta"{% endif %}>{{ formando.unidade|default:'Sem unidade' }}</td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="4" class="falta">{% if curso.em_curso %}Sem formandos registados no GesRUD.{% else %}Curso do PFA sem registo em Formação em Curso: sem formandos no GesRUD.{% endif %}</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
-            <p class="descricao-titulo">Descrição sumária do curso:</p>
-            {% for paragrafo in curso.descricao %}
-                <p class="descricao">{{ paragrafo }}</p>
+        <p class="turma-periodo" data-titulo>{% if curso.periodo %}{{ curso.periodo }}{% else %}<span class="falta">Sem datas</span>{% endif %}</p>
+        <p class="turma-titulo" data-titulo>{% if curso.numero %}{{ curso.numero }}{% else %}<span class="falta">(sem número)</span>{% endif %} {{ curso.designacao }}</p>
+        <table>
+            <colgroup><col style="width: 16%"><col style="width: 16%"><col style="width: 46%"><col style="width: 22%"></colgroup>
+            <thead><tr><th>NIM</th><th>Posto</th><th>Nome</th><th>Unidade</th></tr></thead>
+            <tbody>
+            {% for formando in curso.formandos %}
+                <tr>
+                    <td{% if 'nim' in formando.faltas %} class="falta"{% endif %}>{{ formando.nim|default:'Sem NIM' }}</td>
+                    <td{% if 'posto' in formando.faltas %} class="falta"{% endif %}>{{ formando.posto|default:'Sem posto' }}</td>
+                    <td class="al-l{% if 'nome' in formando.faltas %} falta{% endif %}">{{ formando.nome|default:'Sem nome' }}</td>
+                    <td{% if 'unidade' in formando.faltas %} class="falta"{% endif %}>{{ formando.unidade|default:'Sem unidade' }}</td>
+                </tr>
             {% empty %}
-                <p class="descricao"><span class="falta">Sem descrição na Oferta Formativa do GesRUD.</span></p>
+                <tr><td colspan="4" class="falta">{% if curso.em_curso %}Sem formandos registados no GesRUD.{% else %}Curso do PFA sem registo em Formação em Curso: sem formandos no GesRUD.{% endif %}</td></tr>
             {% endfor %}
-        </section>
+            </tbody>
+        </table>
+        <p class="descricao-titulo" data-titulo>Descrição sumária do curso:</p>
+        {% for paragrafo in curso.descricao %}
+            <p class="descricao">{{ paragrafo }}</p>
+        {% empty %}
+            <p class="descricao"><span class="falta">Sem descrição na Oferta Formativa do GesRUD.</span></p>
+        {% endfor %}
     {% empty %}
-        <p class="recuo"><span class="falta">Sem cursos registados no GesRUD neste ano. Confirmar.</span></p>
+        <p class="texto recuo"><span class="falta">Sem cursos registados no GesRUD neste ano. Confirmar.</span></p>
     {% endfor %}
 
     {% for seccao in anuario.seccoes_manuais %}
-        <p class="seccao seccao-manual">{{ seccao.numero }} {{ seccao.titulo }}</p>
-        <p class="recuo descricao"><span class="falta">Informação não registada no GesRUD. Preencher manualmente.</span></p>
+        <p class="titulo-1" data-titulo>{{ seccao.numero }} {{ seccao.titulo }}</p>
+        <p class="texto recuo"><span class="falta">Informação não registada no GesRUD. Preencher manualmente.</span></p>
     {% endfor %}
 
-</article>
+    </div>
 </main>
+
+<script>
+    /* Distribui o anuário por folhas A4: blocos inteiros; tabelas partidas por linhas, repetindo o cabeçalho
+       (exceto as .inteira, com células unidas); títulos ficam sempre com o que se lhes segue. */
+    (function () {
+        const fonte = document.getElementById('anuario-fonte');
+        const destino = document.getElementById('folhas');
+        const modelo = document.getElementById('modelo-folha');
+        let corpo = null;
+        let numero = 0;
+
+        function novaFolha() {
+            const folha = modelo.content.firstElementChild.cloneNode(true);
+            numero += 1;
+            folha.querySelector('.folha-numero').textContent = numero;
+            destino.appendChild(folha);
+            corpo = folha.querySelector('.folha-corpo');
+        }
+
+        function cabe() {
+            return corpo.scrollHeight <= corpo.clientHeight + 1;
+        }
+
+        /* Nova folha levando os títulos que ficaram no fim da anterior */
+        function novaFolhaComTitulos() {
+            const anterior = corpo;
+            const titulos = [];
+            while (anterior.lastElementChild && anterior.lastElementChild.hasAttribute('data-titulo')
+                   && anterior.children.length > 1) {
+                titulos.unshift(anterior.lastElementChild);
+                anterior.lastElementChild.remove();
+            }
+            novaFolha();
+            titulos.forEach(function (t) { corpo.appendChild(t); });
+        }
+
+        function colocarBloco(elemento) {
+            corpo.appendChild(elemento);
+            if (!cabe() && corpo.children.length > 1) {
+                elemento.remove();
+                novaFolhaComTitulos();
+                corpo.appendChild(elemento);
+            }
+        }
+
+        function colocarTabela(tabela) {
+            const linhas = Array.from(tabela.tBodies[0].rows);
+            const colunas = tabela.querySelector('colgroup');
+            const cabecalho = tabela.tHead;
+
+            function novaParte() {
+                const parte = tabela.cloneNode(false);
+                if (colunas) parte.appendChild(colunas.cloneNode(true));
+                if (cabecalho) parte.appendChild(cabecalho.cloneNode(true));
+                const tbody = document.createElement('tbody');
+                parte.appendChild(tbody);
+                corpo.appendChild(parte);
+                return tbody;
+            }
+
+            let tbody = novaParte();
+            let continuacao = false;
+            linhas.forEach(function (linha) {
+                tbody.appendChild(linha);
+                if (cabe()) return;
+                linha.remove();
+                const parte = tbody.parentNode;
+                if (!tbody.rows.length) {
+                    // Nem uma linha cabe: a tabela (com os títulos que a precedem) passa para a folha seguinte
+                    parte.remove();
+                    if (continuacao) novaFolha(); else novaFolhaComTitulos();
+                } else {
+                    novaFolha();
+                    continuacao = true;
+                }
+                tbody = novaParte();
+                tbody.appendChild(linha);
+            });
+        }
+
+        function paginar() {
+            document.getElementById('a-paginar').remove();
+            novaFolha();
+            Array.from(fonte.children).forEach(function (elemento) {
+                if (elemento.tagName === 'TABLE' && !elemento.classList.contains('inteira') && elemento.tBodies.length) {
+                    colocarTabela(elemento);
+                } else {
+                    colocarBloco(elemento);
+                }
+            });
+            fonte.remove();
+        }
+
+        const pronto = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+        window.addEventListener('load', function () { pronto.then(paginar); });
+    })();
+</script>
 
 </body>
 </html>

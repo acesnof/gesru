@@ -75,7 +75,8 @@ class AnuarioSecFormTests(SimpleTestCase):
         self.assertEqual([c.text for c in tabela.rows[0].cells], ['Curso', 'Data Início', 'Data Fim', 'Nº Instr.'])
         self.assertEqual([c.text for c in tabela.rows[1].cells], ['01 Curso IT-Essentials', '04Jan24', '31Jan24', '1'])
         self.assertIn('w:fill="FFFF00"', documento.tables[1]._tbl.xml)  # formação inicial sem cursos
-        self.assertAlmostEqual(documento.sections[0].left_margin.cm, 3, places=1)
+        self.assertAlmostEqual(documento.sections[0].left_margin.cm, 2, places=1)
+        self.assertIn('NÃO CLASSIFICADO', documento.sections[0].header.tables[0].cell(0, 1).text)
 
     def test_url(self):
         self.assertEqual(reverse('em_secform_anuarios'), '/gestao/em/secform/anuarios/')

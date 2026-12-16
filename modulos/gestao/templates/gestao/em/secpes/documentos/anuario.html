@@ -1,0 +1,226 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+    {% include "favicon.html" %}
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anuário {{ ano }} - Secção de Pessoal</title>
+
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/plugins/bootstrap/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/vendors.min.css' %}">
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/app.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/impressao-acoes.css' %}?v=4">
+
+    <style>
+        /* Folhas A4 com cabeçalho e rodapé do modelo (NÃO CLASSIFICADO, brasão, linhas azuis e nº de página).
+           O conteúdo é distribuído pelas folhas no browser (ver script no fim). */
+        :root { --azul-linha: #1f3fd6; --vermelho-classificacao: #e00000; }
+        .folhas { display: flex; flex-direction: column; align-items: center; gap: 12mm; padding-bottom: 45px; }
+        .folha { width: 210mm; height: 297mm; padding: 6mm 18mm 5mm 20mm; box-sizing: border-box; background: #fff;
+                 display: flex; flex-direction: column; overflow: hidden; color: #000; font: 11pt/1.15 Arial, sans-serif;
+                 text-align: left; }
+        .folha-cabecalho { flex: 0 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end;
+                           height: 15mm; padding-bottom: 1mm; border-bottom: 1px solid var(--azul-linha); }
+        .folha-cabecalho .classificacao { grid-column: 2; align-self: center; }
+        .folha-cabecalho .brasao { grid-column: 3; justify-self: end; height: 13mm; width: auto; }
+        .classificacao { color: var(--vermelho-classificacao); font-weight: bold; font-size: 11pt; text-align: center; }
+        .folha-corpo { flex: 1 1 auto; min-height: 0; overflow: hidden; padding-top: 5mm; }
+        .folha-rodape { flex: 0 0 auto; height: 10mm; border-top: 1px solid var(--azul-linha); position: relative; }
+        .folha-rodape .folha-numero { position: absolute; right: 0; top: 0.5mm; font: 10pt 'Times New Roman', serif; }
+        .folha-rodape .classificacao { margin-top: 4mm; }
+
+        .anuario-fonte { display: none; }
+        .folha p { margin: 0; }
+        .folha .titulo-1 { font-weight: bold; font-size: 12pt; margin: 14pt 0 8pt; }
+        .folha .folha-corpo > .titulo-1:first-child { margin-top: 0; }
+        .folha .titulo-2 { font-size: 12pt; margin: 10pt 0 5pt 10mm; }
+        .folha .titulo-3 { font-size: 12pt; margin: 8pt 0 5pt 20mm; }
+        .folha .titulo-centro { font-weight: bold; text-align: center; margin: 14pt 0 4pt; }
+        .folha .folha-corpo > :first-child { margin-top: 0; }
+        .folha .texto { text-align: justify; margin: 3pt 0; }
+        /* Espaço entre tabelas e o texto que se lhes segue (e entre esse texto e a tabela seguinte) */
+        .folha table + .texto { margin-top: 12pt; }
+        .folha .texto + table { margin-top: 4pt; }
+        .folha table { width: 100%; border-collapse: collapse; margin: 0 auto; table-layout: fixed; }
+        .folha table.espaco-antes { margin-top: 12pt; }
+        .folha th, .folha td { border: 1px solid #000; padding: 1pt 4pt; height: 6mm; vertical-align: middle;
+                               font-size: 10pt; text-align: center; font-weight: normal;
+                               overflow-wrap: anywhere; }
+        .folha .negrito { font-weight: bold; }
+        .folha .al-l { text-align: left; }
+        .folha .al-r { text-align: right; }
+        .folha .al-j { text-align: justify; }
+        .folha td.sem-borda { border: 0; }
+        .folha td, .folha th, .folha .falta { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        /* Informação em falta no GesRUD */
+        .folha .falta { background-color: #ffff00 !important; }
+        .folha td.falta { font-style: italic; }
+        .anuario-faltas-resumo { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 4px;
+                                 background: #ffff00; color: #000; font-size: 12px; }
+        .anuario-a-paginar { text-align: center; color: #555; padding: 30px; }
+
+        @media screen { .folha { box-shadow: 0 4px 18px #1c2c3740; border-radius: 6px; } }
+        /* No ecrã a folha aparece ampliada (como na Secção de Formação, ~270 mm), sem mudar a paginação:
+           o zoom amplia a folha A4 inteira, por isso cada folha continua igual à impressa */
+        @media screen and (min-width: 1100px) { .folhas { zoom: 1.28; } }
+        @page { size: A4 portrait; margin: 0; }
+        @media print {
+            html, body { background: #fff !important; }
+            .folhas { display: block; padding: 0; }
+            .folha { height: 296.5mm; box-shadow: none; border-radius: 0; break-after: page; page-break-after: always; }
+            .folha:last-child { break-after: auto; page-break-after: auto; }
+        }
+    </style>
+</head>
+
+<body>
+
+{% include 'impressao/_barra.html' with titulo='Anuário' subtitulo='Secção de Pessoal' filtros_template='gestao/em/secform/impressao/_anuario_filtros.html' exportar_word_url=url_word data_convertida=None %}
+{% include 'impressao/_compat_barra.html' %}
+
+<template id="modelo-folha">
+    <section class="folha">
+        <header class="folha-cabecalho">
+            <span class="classificacao">NÃO CLASSIFICADO</span>
+            <img class="brasao" src="{% static 'img/logos/brasao_rt.png' %}" alt="Brasão do Regimento de Transmissões">
+        </header>
+        <div class="folha-corpo"></div>
+        <footer class="folha-rodape">
+            <span class="folha-numero"></span>
+            <p class="classificacao">NÃO CLASSIFICADO</p>
+        </footer>
+    </section>
+</template>
+
+<main>
+    <div class="folhas" id="folhas"><p class="anuario-a-paginar" id="a-paginar">A preparar as folhas…</p></div>
+
+    {# Conteúdo corrido; o script distribui-o pelas folhas #}
+    <div class="anuario-fonte" id="anuario-fonte">
+    {% for bloco in anuario.blocos %}
+        {% if bloco.tipo == 'titulo' %}
+            <p class="titulo-{{ bloco.nivel }}" data-titulo>{{ bloco.texto }}</p>
+        {% elif bloco.tipo == 'texto' %}
+            <p class="texto" style="margin-left: {% widthratio bloco.recuo 1 10 %}mm;">{% if bloco.falta %}<span class="falta">{{ bloco.texto }}</span>{% else %}{{ bloco.texto }}{% endif %}</p>
+        {% else %}
+            <table class="{% if bloco.espaco_antes %}espaco-antes{% endif %}{% if bloco.inteira %} inteira{% endif %}">
+                <colgroup>{% for largura in bloco.larguras %}<col style="width: {{ largura }}%">{% endfor %}</colgroup>
+                {% if bloco.cabecalho %}
+                    <thead>
+                    {% for linha in bloco.cabecalho %}
+                        <tr>{% for c in linha %}<th{% if c.cs > 1 %} colspan="{{ c.cs }}"{% endif %}{% if c.rs > 1 %} rowspan="{{ c.rs }}"{% endif %} class="al-{{ c.a }}{% if c.negrito %} negrito{% endif %}{% if c.falta %} falta{% endif %}"{% if c.cor and not c.falta %} style="background-color: {{ c.cor }};"{% endif %}>{{ c.t }}</th>{% endfor %}</tr>
+                    {% endfor %}
+                    </thead>
+                {% endif %}
+                <tbody>
+                {% for linha in bloco.linhas %}
+                    <tr>{% for c in linha %}<td{% if c.cs > 1 %} colspan="{{ c.cs }}"{% endif %}{% if c.rs > 1 %} rowspan="{{ c.rs }}"{% endif %} class="al-{{ c.a }}{% if c.negrito %} negrito{% endif %}{% if c.falta %} falta{% endif %}{% if c.sem_borda %} sem-borda{% endif %}"{% if c.cor and not c.falta %} style="background-color: {{ c.cor }};"{% endif %}>{{ c.t }}</td>{% endfor %}</tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    {% endfor %}
+    </div>
+</main>
+
+<script>
+    /* Distribui o anuário por folhas A4: blocos inteiros; tabelas partidas por linhas, repetindo o cabeçalho
+       (exceto as .inteira, com células unidas); títulos ficam sempre com o que se lhes segue. */
+    (function () {
+        const fonte = document.getElementById('anuario-fonte');
+        const destino = document.getElementById('folhas');
+        const modelo = document.getElementById('modelo-folha');
+        let corpo = null;
+        let numero = 0;
+
+        function novaFolha() {
+            const folha = modelo.content.firstElementChild.cloneNode(true);
+            numero += 1;
+            folha.querySelector('.folha-numero').textContent = numero;
+            destino.appendChild(folha);
+            corpo = folha.querySelector('.folha-corpo');
+        }
+
+        function cabe() {
+            return corpo.scrollHeight <= corpo.clientHeight + 1;
+        }
+
+        /* Nova folha levando os títulos que ficaram no fim da anterior */
+        function novaFolhaComTitulos() {
+            const anterior = corpo;
+            const titulos = [];
+            while (anterior.lastElementChild && anterior.lastElementChild.hasAttribute('data-titulo')
+                   && anterior.children.length > 1) {
+                titulos.unshift(anterior.lastElementChild);
+                anterior.lastElementChild.remove();
+            }
+            novaFolha();
+            titulos.forEach(function (t) { corpo.appendChild(t); });
+        }
+
+        function colocarBloco(elemento) {
+            corpo.appendChild(elemento);
+            if (!cabe() && corpo.children.length > 1) {
+                elemento.remove();
+                novaFolhaComTitulos();
+                corpo.appendChild(elemento);
+            }
+        }
+
+        function colocarTabela(tabela) {
+            const linhas = Array.from(tabela.tBodies[0].rows);
+            const colunas = tabela.querySelector('colgroup');
+            const cabecalho = tabela.tHead;
+
+            function novaParte() {
+                const parte = tabela.cloneNode(false);
+                if (colunas) parte.appendChild(colunas.cloneNode(true));
+                if (cabecalho) parte.appendChild(cabecalho.cloneNode(true));
+                const tbody = document.createElement('tbody');
+                parte.appendChild(tbody);
+                corpo.appendChild(parte);
+                return tbody;
+            }
+
+            let tbody = novaParte();
+            let continuacao = false;
+            linhas.forEach(function (linha) {
+                tbody.appendChild(linha);
+                if (cabe()) return;
+                linha.remove();
+                const parte = tbody.parentNode;
+                if (!tbody.rows.length) {
+                    // Nem uma linha cabe: a tabela (com os títulos que a precedem) passa para a folha seguinte
+                    parte.remove();
+                    if (continuacao) novaFolha(); else novaFolhaComTitulos();
+                } else {
+                    novaFolha();
+                    continuacao = true;
+                }
+                tbody = novaParte();
+                tbody.appendChild(linha);
+            });
+        }
+
+        function paginar() {
+            document.getElementById('a-paginar').remove();
+            novaFolha();
+            Array.from(fonte.children).forEach(function (elemento) {
+                if (elemento.tagName === 'TABLE' && !elemento.classList.contains('inteira') && elemento.tBodies.length) {
+                    colocarTabela(elemento);
+                } else {
+                    colocarBloco(elemento);
+                }
+            });
+            fonte.remove();
+        }
+
+        const pronto = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+        window.addEventListener('load', function () { pronto.then(paginar); });
+    })();
+</script>
+
+</body>
+</html>

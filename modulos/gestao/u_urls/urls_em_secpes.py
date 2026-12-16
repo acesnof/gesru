@@ -2,7 +2,7 @@ from django.urls import path
 from modulos.gestao.detalhe_pessoa import perfil_em_modal
 from modulos.gestao.v_views import views_em_secpes_catalogos, views_em_secpes_verificacao_geral
 from modulos.gestao.v_views.views_em_secpes_ficha import em_secpes_pessoal_ficha_individual
-from modulos.gestao.v_views import views_em_secpes, views_em_secpes_gestao_ferias, views_em_secpes_dashboard, views_em_secpes_gestao_dias_merito_dispensa, views_em_secpes_gestao_paf, views_em_secpes_gestao_contratual, views_em_secpes_mdu, views_em_secpes_mapa_diario, views_em_secpes_gestao_efetivos, views_em_secpes_controlo, views_em_secpes_matricula, views_em_secpes_alteracoes_individuais
+from modulos.gestao.v_views import views_em_secpes, views_em_secpes_gestao_ferias, views_em_secpes_dashboard, views_em_secpes_gestao_dias_merito_dispensa, views_em_secpes_gestao_paf, views_em_secpes_gestao_contratual, views_em_secpes_mdu, views_em_secpes_mapa_diario, views_em_secpes_gestao_efetivos, views_em_secpes_controlo, views_em_secpes_matricula, views_em_secpes_alteracoes_individuais, views_em_secpes_anuario
 
 urlpatterns = [
 
@@ -28,6 +28,7 @@ urlpatterns = [
     path('ajax/nomeacao_pessoal/tipos/criar/', views_em_secpes.ajax_nomeacao_tipo_create, name='ajax_nomeacao_tipo_create'),
     path('em/secpes/matricula/louvores_condecoracoes/analise_louvor/', views_em_secpes_matricula.em_secpes_matricula_analise_louvor, name='em_secpes_matricula_analise_louvor'),
     path('em/secpes/pessoal/', views_em_secpes_dashboard.em_secpes_pessoal_dashboard, name='em_secpes_pessoal_dashboard'),
+    path('em/secpes/pessoal/anuarios/', views_em_secpes_anuario.em_secpes_pessoal_anuarios, name='em_secpes_pessoal_anuarios'),
     path('em/secpes/pessoal/controlo/admissoes/', views_em_secpes.em_secpes_controlo_admissoes, name='em_secpes_controlo_admissoes'),
     path('em/secpes/pessoal/controlo/admissoes/lote/', views_em_secpes.em_secpes_controlo_admissoes_lote, name='em_secpes_controlo_admissoes_lote'),
     path('em/secpes/pessoal/controlo/admissoes/<int:pk>/', views_em_secpes.em_secpes_controlo_admissoes_editar, name='em_secpes_controlo_admissoes_editar'),
