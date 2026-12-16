@@ -1,0 +1,122 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+    {% include "favicon.html" %}
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anuário {{ ano }} - Secção de Formação</title>
+
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/plugins/bootstrap/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/vendors.min.css' %}">
+    <link rel="stylesheet" href="{% static 'templates/inspinia_410/assets/css/app.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/impressao-acoes.css' %}?v=4">
+
+    <style>
+        /* Folha A4 com as margens (3 cm) e a letra (Arial 11) do anuário */
+        .anuario { width: 210mm; min-height: 297mm; padding: 30mm; box-sizing: border-box; color: #000;
+                   font: 11pt/1.15 Arial, sans-serif; text-align: left; }
+        /* No ecrã a folha é mais larga, para ler melhor; na impressão volta ao A4 com margens de 3 cm */
+        @media screen { .anuario { width: min(270mm, calc(100vw - 32px)); padding: 20mm 25mm; margin: 0 auto 45px; } }
+        .anuario p { margin: 0; }
+        .anuario .seccao { font-weight: bold; margin: 0 0 8pt; }
+        .anuario .seccao + .seccao, .anuario .seccao-manual { margin-top: 18pt; }
+        .anuario .subseccao { font-weight: bold; margin: 8pt 0 6pt 7.5mm; }
+        .anuario table { width: 100%; border-collapse: collapse; margin: 0 auto; page-break-inside: auto; }
+        .anuario thead { display: table-header-group; }
+        .anuario tr { page-break-inside: avoid; break-inside: avoid; }
+        .anuario th, .anuario td { border: 1px solid #000; padding: 2pt 4pt; height: 6mm; vertical-align: middle;
+                                   font-size: 11pt; text-align: center; }
+        .anuario th { font-weight: bold; white-space: nowrap; }
+        .anuario td.esq { text-align: left; }
+        .anuario .turma { break-inside: avoid-page; }
+        .anuario .turma-periodo { font-weight: bold; text-align: center; margin-top: 14pt; }
+        .anuario .turma-titulo { font-weight: bold; text-align: center; margin-bottom: 6pt; }
+        .anuario .descricao-titulo { font-weight: bold; margin-top: 6pt; }
+        .anuario .descricao { text-align: justify; }
+        .anuario .recuo { margin-left: 7.5mm; }
+        /* Informação em falta no GesRUD */
+        .anuario .falta { background-color: #ffff00 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .anuario td.falta { font-style: italic; }
+        .anuario-faltas-resumo { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 4px;
+                                 background: #ffff00; color: #000; font-size: 12px; }
+        @page { size: A4 portrait; margin: 30mm; }
+        @media print {
+            .anuario { width: auto; min-height: 0; padding: 0; box-shadow: none !important; }
+        }
+    </style>
+</head>
+
+<body>
+
+{% include 'impressao/_barra.html' with titulo='Anuário' subtitulo='Secção de Formação' filtros_template='gestao/em/secform/impressao/_anuario_filtros.html' exportar_word_url=url_word data_convertida=None %}
+{% include 'impressao/_compat_barra.html' %}
+
+<main>
+<article class="page anuario">
+
+    <p class="seccao">1. ACONTECIMENTOS DE RELEVO NO PERÍODO</p>
+
+    {% for grupo in anuario.grupos %}
+        <p class="subseccao">{{ grupo.letra }} {{ grupo.titulo }}</p>
+        <table>
+            <colgroup><col style="width: 54%"><col style="width: 16%"><col style="width: 16%"><col style="width: 14%"></colgroup>
+            <thead><tr><th>Curso</th><th>Data Início</th><th>Data Fim</th><th>Nº Instr.</th></tr></thead>
+            <tbody>
+            {% for curso in grupo.cursos %}
+                <tr>
+                    <td class="esq">{% if curso.numero %}{{ curso.numero }}{% else %}<span class="falta">(sem número)</span>{% endif %} {{ curso.designacao }}</td>
+                    <td{% if not curso.inicio %} class="falta"{% endif %}>{{ curso.inicio|default:'Sem datas' }}</td>
+                    <td{% if not curso.fim %} class="falta"{% endif %}>{{ curso.fim|default:'Sem datas' }}</td>
+                    <td{% if not curso.total_formandos %} class="falta"{% endif %}>{{ curso.total_formandos }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="4" class="falta">Sem cursos registados no GesRUD neste ano. Confirmar.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% endfor %}
+
+    <p class="subseccao" style="margin-top: 12pt;">{{ anuario.letra_turmas }} Constituição das turmas dos Cursos</p>
+    {% for curso in anuario.cursos %}
+        <section class="turma">
+            <p class="turma-periodo">{% if curso.periodo %}{{ curso.periodo }}{% else %}<span class="falta">Sem datas</span>{% endif %}</p>
+            <p class="turma-titulo">{% if curso.numero %}{{ curso.numero }}{% else %}<span class="falta">(sem número)</span>{% endif %} {{ curso.designacao }}</p>
+            <table>
+                <colgroup><col style="width: 16%"><col style="width: 16%"><col style="width: 46%"><col style="width: 22%"></colgroup>
+                <thead><tr><th>NIM</th><th>Posto</th><th>Nome</th><th>Unidade</th></tr></thead>
+                <tbody>
+                {% for formando in curso.formandos %}
+                    <tr>
+                        <td{% if 'nim' in formando.faltas %} class="falta"{% endif %}>{{ formando.nim|default:'Sem NIM' }}</td>
+                        <td{% if 'posto' in formando.faltas %} class="falta"{% endif %}>{{ formando.posto|default:'Sem posto' }}</td>
+                        <td class="esq{% if 'nome' in formando.faltas %} falta{% endif %}">{{ formando.nome|default:'Sem nome' }}</td>
+                        <td{% if 'unidade' in formando.faltas %} class="falta"{% endif %}>{{ formando.unidade|default:'Sem unidade' }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4" class="falta">{% if curso.em_curso %}Sem formandos registados no GesRUD.{% else %}Curso do PFA sem registo em Formação em Curso: sem formandos no GesRUD.{% endif %}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            <p class="descricao-titulo">Descrição sumária do curso:</p>
+            {% for paragrafo in curso.descricao %}
+                <p class="descricao">{{ paragrafo }}</p>
+            {% empty %}
+                <p class="descricao"><span class="falta">Sem descrição na Oferta Formativa do GesRUD.</span></p>
+            {% endfor %}
+        </section>
+    {% empty %}
+        <p class="recuo"><span class="falta">Sem cursos registados no GesRUD neste ano. Confirmar.</span></p>
+    {% endfor %}
+
+    {% for seccao in anuario.seccoes_manuais %}
+        <p class="seccao seccao-manual">{{ seccao.numero }} {{ seccao.titulo }}</p>
+        <p class="recuo descricao"><span class="falta">Informação não registada no GesRUD. Preencher manualmente.</span></p>
+    {% endfor %}
+
+</article>
+</main>
+
+</body>
+</html>

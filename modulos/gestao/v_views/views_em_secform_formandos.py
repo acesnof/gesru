@@ -310,7 +310,9 @@ def em_secform_formandos_curso_formacao(request):
                                       {'curso': curso}, request=request)
         return JsonResponse({'ok': True, 'html': html, 'total': len(linhas), 'titulo': _titulo_curso(curso),
                              'documentos': documentos})
-    cursos = FormacaoEmCurso.objects.select_related('pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa').order_by(F('pfa__data_inicio').desc(nulls_last=True), '-pk')
+    # Só cursos de PFA ativo e não anulados (estado «Cancelado» no PFA), do início mais recente para o mais antigo.
+    cursos = FormacaoEmCurso.objects.filter(pfa__pfa__ativo=True).exclude(pfa__estado='Cancelado').select_related(
+        'pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa').order_by(F('pfa__data_inicio').desc(nulls_last=True), '-pk')
     return render(request, 'gestao/em/secform/formandos/curso_formacao/index.html', {
         'cursos': [{'id': c.pk, 'titulo': _titulo_curso(c)} for c in cursos], 'campos': InscricaoCursoForm(),
     })

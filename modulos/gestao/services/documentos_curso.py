@@ -9,7 +9,12 @@ def titulo_curso(curso):
         return f'{curso.codigo_curso or ""} · {getattr(curso.oferta_formativa, "designacao", "") or "Formação"}'
     oferta = pfa.oferta_formativa
     inicio = pfa.data_inicio.strftime('%d/%m/%Y') if pfa.data_inicio else 'Sem data'
-    return f'{inicio} · {curso.codigo_curso or pfa.numero or ""} · {getattr(oferta, "designacao", "") or "Curso"} · PFA {pfa.pfa.ano}'
+    # Edição do curso no PFA (ex.: «04 Curso de Promoção a Cabo»), como na lista de cursos do PFA
+    edicao = (pfa.numero or '').strip()
+    edicao = edicao.zfill(2) if edicao.isdigit() else edicao
+    designacao = getattr(oferta, "designacao", "") or "Curso"
+    designacao = f'{edicao} {designacao}' if edicao else designacao
+    return f'{inicio} · {curso.codigo_curso or pfa.numero or ""} · {designacao} · PFA {pfa.pfa.ano}'
 
 
 class RelatorioFinalForm(forms.Form):

@@ -5428,6 +5428,7 @@ class OfertaFormativaForm(forms.ModelForm):
 
     tipo = forms.ModelChoiceField(required=True, queryset=OfertaFormativaTipo.objects.all(), widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Tipo")
     gabinete = forms.ModelChoiceField(required=True, queryset=SecFormGabinete.objects.all(), widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Gabinete")
+    enquadramentos = forms.ModelMultipleChoiceField(required=False, queryset=OfertaFormativaEnquadramento.objects.all(), widget=forms.SelectMultiple(attrs={'autocomplete': 'off', 'multiple': 'multiple'}), label="Enquadramento")
     designacao = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Designação")
     designacao_abreviada = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Designação abreviada")
     finalidade = forms.CharField(required=False, widget=forms.Textarea(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Finalidade")
@@ -5444,6 +5445,7 @@ class OfertaFormativaForm(forms.ModelForm):
         fields = [
             'tipo',
             'gabinete',
+            'enquadramentos',
             'designacao',
             'designacao_abreviada',
             'finalidade',
@@ -5457,6 +5459,16 @@ class OfertaFormativaForm(forms.ModelForm):
             'com_certificado_melhor_classificado',
             'dividido',
         ]
+
+
+class OfertaFormativaEnquadramentoForm(forms.ModelForm):
+    class Meta:
+        model = OfertaFormativaEnquadramento
+        fields = ['nome', 'ordem']
+        widgets = {
+            'nome': forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control form-control-sm'}),
+            'ordem': forms.NumberInput(attrs={'class': 'form-control form-control-sm', 'min': 0}),
+        }
 
 
 class OfertaFormativaModulosForm(forms.ModelForm):

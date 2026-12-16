@@ -4,6 +4,7 @@ from modulos.gestao.v_views import views_em_secform, views_em_secform_formandos
 urlpatterns = [
 
     path('em/secform/', views_em_secform.em_secform, name='em_secform'),
+    path('em/secform/anuarios/', views_em_secform.em_secform_anuarios, name='em_secform_anuarios'),
     path('em/secform/ferias_escolares/', views_em_secform.em_secform_ferias_escolares, name='em_secform_ferias_escolares'),
     path('em/secform/ferias_escolares/<int:pk>/apagar/', views_em_secform.em_secform_ferias_escolares_apagar, name='em_secform_ferias_escolares_apagar'),
     path('em/secform/ferias_escolares/<int:pk>/editar/', views_em_secform.em_secform_ferias_escolares_editar, name='em_secform_ferias_escolares_editar'),
@@ -30,6 +31,7 @@ urlpatterns = [
     path('em/secform/formacao/oferta_formativa/<int:pk>/editar/', views_em_secform.em_secform_formacao_oferta_formativa_editar, name='em_secform_formacao_oferta_formativa_editar'),
     path('em/secform/formacao/oferta_formativa/<int:pk>/modulos/', views_em_secform.em_secform_formacao_oferta_formativa_modulos, name='em_secform_formacao_oferta_formativa_modulos'),
     path('em/secform/formacao/oferta_formativa/<int:pk>/modulos/<int:pkk>/apagar/', views_em_secform.em_secform_formacao_oferta_formativa_modulos_apagar, name='em_secform_formacao_oferta_formativa_modulos_apagar'),
+    path('em/secform/formacao/oferta_formativa/enquadramentos/', views_em_secform.em_secform_formacao_oferta_formativa_enquadramentos, name='em_secform_formacao_oferta_formativa_enquadramentos'),
     path('em/secform/formacao/oferta_formativa/adicionar/', views_em_secform.em_secform_formacao_oferta_formativa_adicionar, name='em_secform_formacao_oferta_formativa_adicionar'),
     path('em/secform/formacao/oferta_formativa_global/', views_em_secform.em_secform_formacao_oferta_formativa_global, name='em_secform_formacao_oferta_formativa_global'),
     path('em/secform/formacao/pfa/', views_em_secform.em_secform_formacao_pfa, name='em_secform_formacao_pfa'),

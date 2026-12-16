@@ -1129,6 +1129,23 @@ class OfertaFormativaPublicoAlvo(models.Model):
 auditlog.register(OfertaFormativaPublicoAlvo)
 
 
+class OfertaFormativaEnquadramento(models.Model):
+    """Enquadramento da oferta formativa no Anuário (ex.: Cursos de Formação Contínua)."""
+    class Meta:
+        ordering = ['ordem', 'id']
+        verbose_name = 'Secção de Formação - Formação - Oferta Formativa - Enquadramento'
+        verbose_name_plural = 'Secção de Formação - Formação - Oferta Formativa - Enquadramentos'
+
+    nome = models.CharField(max_length=255, unique=True, verbose_name='Enquadramento')
+    ordem = models.PositiveIntegerField(default=0, verbose_name='Ordem')
+
+    def __str__(self):
+        return '{}'.format(self.nome)
+
+
+auditlog.register(OfertaFormativaEnquadramento)
+
+
 class FormadoresInternos(models.Model):
     class Meta:
         ordering = ['formador__user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa']
@@ -1277,6 +1294,7 @@ class OfertaFormativa(models.Model):
 
     tipo = models.ForeignKey(OfertaFormativaTipo, null=True, blank=True, related_name='oferta_formativa_tipo', verbose_name='Tipo', on_delete=models.CASCADE)
     gabinete = models.ForeignKey(SecFormGabinete, null=True, blank=True, related_name='oferta_formativa_gabinete', verbose_name='Gabinete', on_delete=models.PROTECT)
+    enquadramentos = models.ManyToManyField(OfertaFormativaEnquadramento, blank=True, related_name='ofertas_formativas', verbose_name='Enquadramento')
     designacao = models.CharField(max_length=255, null=True, blank=True, verbose_name='Designação')
     designacao_abreviada = models.CharField(max_length=255, null=True, blank=True, verbose_name='Designação abreviada')
     finalidade = models.CharField(max_length=1000, null=True, blank=True, verbose_name='Descrição')

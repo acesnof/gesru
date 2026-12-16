@@ -236,6 +236,28 @@ def em_secform_relatorio_semanal(request):
     return render(request, 'gestao/em/secform/documentos/relatorio_semanal.html', context)
 
 
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secform, login_url='/acesso_negado/')
+def em_secform_anuarios(request):
+    from modulos.gestao.services.anuario_secform import anos_disponiveis, dados_anuario, exportar_word
+
+    anos = anos_disponiveis()
+    ano = request.GET.get('ano', '')
+    ano = int(ano) if ano.isdigit() and int(ano) in anos else timezone.localdate().year
+    anuario = dados_anuario(ano)
+
+    if request.GET.get('export') == 'docx':
+        return exportar_word(anuario)
+
+    context = {
+        'anuario': anuario,
+        'anos': anos,
+        'ano': ano,
+        'url_word': f'?ano={ano}&export=docx',
+    }
+    return render(request, 'gestao/em/secform/documentos/anuario.html', context)
+
+
 # FORMAÇÃO
 
 @login_required(login_url="/login/")
@@ -251,7 +273,7 @@ def em_secform_formacao(request):
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_oferta_formativa(request):
     oferta_formativa_ativa = 1
-    ofertas_formativas = OfertaFormativa.objects.filter(Q(ativa=True))
+    ofertas_formativas = OfertaFormativa.objects.filter(Q(ativa=True)).prefetch_related('enquadramentos')
     modulos = Modulos.objects.all()
 
     context = {
@@ -267,7 +289,7 @@ def em_secform_formacao_oferta_formativa(request):
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 def em_secform_formacao_oferta_formativa_global(request):
     oferta_formativa_global = 1
-    ofertas_formativas = OfertaFormativa.objects.all()
+    ofertas_formativas = OfertaFormativa.objects.prefetch_related('enquadramentos')
     modulos = Modulos.objects.all()
 
     context = {
@@ -296,6 +318,38 @@ def em_secform_formacao_oferta_formativa_adicionar(request):
     }
 
     return render(request, 'gestao/em/secform/formacao/oferta_formativa/adicionar.html', context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
+def em_secform_formacao_oferta_formativa_enquadramentos(request):
+    """Modal de gestão dos enquadramentos (Anuário): adicionar, editar e apagar."""
+    def novo_form():
+        return OfertaFormativaEnquadramentoForm(initial={'ordem': OfertaFormativaEnquadramento.objects.count() + 1})
+
+    editar, form = None, novo_form()
+    if request.method == 'POST':
+        acao = request.POST.get('acao')
+        alvo = OfertaFormativaEnquadramento.objects.filter(pk=request.POST.get('pk') or 0).first()
+        if acao == 'apagar' and alvo:
+            alvo.delete()  # é retirado das ofertas que o usam
+        elif acao == 'editar' and alvo:
+            editar, form = alvo, OfertaFormativaEnquadramentoForm(instance=alvo)
+        elif acao == 'gravar':
+            form = OfertaFormativaEnquadramentoForm(request.POST, instance=alvo)
+            if form.is_valid():
+                form.save()
+                form = novo_form()
+            else:
+                editar = alvo
+    # Com annotate o Django não aplica o Meta.ordering: ordenar explicitamente.
+    enquadramentos = OfertaFormativaEnquadramento.objects.annotate(
+        total_ofertas=Count('ofertas_formativas')).order_by('ordem', 'id')
+    html = render_to_string('gestao/em/secform/formacao/oferta_formativa/modals/_enquadramentos.html', {
+        'enquadramentos': enquadramentos, 'form': form, 'editar': editar,
+    }, request=request)
+    return JsonResponse({'success': True, 'html': html,
+                         'opcoes': [{'id': e.pk, 'nome': e.nome} for e in enquadramentos]})
 
 
 @login_required(login_url="/login/")

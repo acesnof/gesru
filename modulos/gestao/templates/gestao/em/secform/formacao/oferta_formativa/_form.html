@@ -23,9 +23,19 @@
     {# ---------- Identificação ---------- #}
     <p class="of-seccao-titulo">Identificação</p>
     <div class="row g-3">
-        {% include 'gestao/em/sois/_campo.html' with campo=form.tipo tipo='select' classe='col-md-4 js-of-pesquisa' %}
-        {% include 'gestao/em/sois/_campo.html' with campo=form.gabinete tipo='select' classe='col-md-5 js-of-pesquisa' %}
-        <div class="col-md-3 d-flex align-items-end">
+        {% include 'gestao/em/sois/_campo.html' with campo=form.tipo tipo='select' classe='col-md-3 js-of-pesquisa' %}
+        {% include 'gestao/em/sois/_campo.html' with campo=form.gabinete tipo='select' classe='col-md-3 js-of-pesquisa' %}
+        <div class="col-md-4">
+            <label class="form-label" for="{{ form.enquadramentos.id_for_label }}">{{ form.enquadramentos.label }}</label>
+            <div class="d-flex align-items-center gap-2">
+                <div class="flex-grow-1 js-of-pesquisa" style="min-width: 0;">{{ form.enquadramentos|add_class:"form-select" }}</div>
+                <button type="button" class="btn btn-success btn-icon btn-sm" id="of-enquadramentos-gerir" title="Gerir os enquadramentos"
+                        data-url="{% url 'em_secform_formacao_oferta_formativa_enquadramentos' %}"><i class="ti ti-edit"></i></button>
+            </div>
+            <div class="form-text">Tabelas do Anuário onde o curso aparece (pode escolher várias). Sem enquadramento, o curso não entra no Anuário.</div>
+            {% for e in form.enquadramentos.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
             <div class="form-check form-switch mb-2">
                 {{ form.ativa|attr:"class:form-check-input"|attr:"role:switch" }}
                 <label class="form-check-label fw-semibold" for="{{ form.ativa.id_for_label }}">Formação ativa</label>
@@ -91,12 +101,56 @@
         <button class="btn btn-primary btn-sm" type="submit" onclick="this.disabled=true,this.form.submit();"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Guardar</button>
     </div>
 </form>
+<div class="modal fade" id="of-modal-enquadramentos" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content"></div></div>
+</div>
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        if (window.jQuery && jQuery.fn.select2) {
+        const temSelect2 = !!(window.jQuery && jQuery.fn.select2);
+        if (temSelect2) {
             jQuery('.of-form .js-of-pesquisa select').each(function () {
                 jQuery(this).select2({width: '100%', placeholder: 'Escolher…', allowClear: !this.multiple && !this.required});
             });
         }
+
+        // Enquadramentos (Anuário): gerir no modal e atualizar a lista sem perder o escolhido
+        const modal = document.getElementById('of-modal-enquadramentos');
+        const conteudo = modal.querySelector('.modal-content');
+        const instancia = bootstrap.Modal.getOrCreateInstance(modal);
+        const campo = document.getElementById('{{ form.enquadramentos.id_for_label }}');
+        const csrf = document.querySelector('.of-form [name=csrfmiddlewaretoken]').value;
+        function atualizarLista(opcoes) {
+            const escolhidos = new Set(Array.from(campo.selectedOptions, o => o.value));
+            campo.innerHTML = '';
+            opcoes.forEach(o => campo.append(new Option(o.nome, o.id, false, escolhidos.has(String(o.id)))));
+            if (temSelect2) jQuery(campo).trigger('change.select2');
+        }
+        document.getElementById('of-enquadramentos-gerir').addEventListener('click', async function () {
+            try {
+                const resposta = await fetch(this.dataset.url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                if (!resposta.ok) throw new Error();
+                conteudo.innerHTML = (await resposta.json()).html;
+                instancia.show();
+            } catch (erro) {
+                alert('Não foi possível abrir os enquadramentos.');
+            }
+        });
+        modal.addEventListener('submit', async evento => {
+            if (evento.defaultPrevented) return;  // «Apagar» cancelado na confirmação
+            const form = evento.target;
+            evento.preventDefault();
+            const dados = new FormData(form);
+            if (evento.submitter?.name) dados.append(evento.submitter.name, evento.submitter.value);
+            dados.append('csrfmiddlewaretoken', csrf);
+            try {
+                const resposta = await fetch(form.action, {method: 'POST', body: dados, headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                if (!resposta.ok) throw new Error();
+                const json = await resposta.json();
+                conteudo.innerHTML = json.html;
+                atualizarLista(json.opcoes);
+            } catch (erro) {
+                alert('Não foi possível concluir a operação.');
+            }
+        });
     });
 </script>
