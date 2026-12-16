@@ -166,3 +166,7 @@ urlpatterns = [
     path('btm/secretaria/situacoes_diarias/passaporte_licenca_manual/', views_btm.btm_situacoes_diarias_passaporte_licenca_manual, name='btm_situacoes_diarias_passaporte_licenca_manual'),
 
 ]
+
+# Impressão de Louvores (rascunhos próprios da secretaria)
+from modulos.gestao.v_views.views_impressao_louvores import padroes_url as _padroes_impressao_louvores  # noqa: E402
+urlpatterns += _padroes_impressao_louvores('btm')

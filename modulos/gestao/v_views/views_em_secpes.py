@@ -160,25 +160,8 @@ def em_secpes_controlo_admissoes_lote(request):
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 @require_http_methods(['GET', 'POST'])
 def em_secpes_impressao_louvores(request, pk=None):
-    rascunhos = LouvorImpressao.objects.all()
-    louvor = get_object_or_404(rascunhos, pk=pk) if pk else LouvorImpressao(criado_por=request.user)
-    pode_apagar = bool(louvor.pk and louvor.criado_por_id == request.user.pk)
-    if request.method == 'POST' and request.POST.get('acao') == 'apagar':
-        if not pode_apagar:
-            from django.core.exceptions import PermissionDenied
-            raise PermissionDenied
-        louvor.delete()
-        return redirect('em_secpes_impressao_louvores')
-    form = LouvorImpressaoForm(request.POST if request.method == 'POST' else None, instance=louvor)
-    if request.method == 'POST' and form.is_valid():
-        louvor = form.save()
-        return redirect('em_secpes_impressao_louvor_editar', pk=louvor.pk)
-    return render(request, 'gestao/em/secpes/impressao_louvores.html', {
-        'form': form,
-        'louvor': louvor,
-        'rascunhos': rascunhos,
-        'pode_apagar': pode_apagar,
-    })
+    from modulos.gestao.v_views.views_impressao_louvores import impressao_louvores
+    return impressao_louvores(request, 'secpes', 'em_secpes_impressao_louvores', 'em_secpes_impressao_louvor_editar', pk)
 
 
 @login_required(login_url="/login/")

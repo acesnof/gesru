@@ -183,3 +183,7 @@ urlpatterns = [
 # Guias de Marcha (novo sistema) e pedidos de VP da subunidade
 from modulos.gestao.v_views.views_subunidades_guias_de_marcha import padroes_url as _padroes_guias_de_marcha  # noqa: E402
 urlpatterns += _padroes_guias_de_marcha('btm_ctm')
+
+# Impressão de Louvores (rascunhos próprios da secretaria)
+from modulos.gestao.v_views.views_impressao_louvores import padroes_url as _padroes_impressao_louvores  # noqa: E402
+urlpatterns += _padroes_impressao_louvores('btm_ctm')

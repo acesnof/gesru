@@ -10,6 +10,8 @@ from modulos.pessoas.vinculadas.models import *
 
 class LouvorImpressao(models.Model):
     criado_por = models.ForeignKey(User, on_delete=models.CASCADE, related_name='louvores_impressao')
+    # Secretaria dona do rascunho (ver views_impressao_louvores.AREAS): cada uma só vê os seus
+    area = models.CharField('Área', max_length=20, default='secpes', db_index=True)
     titulo = models.CharField('Título do rascunho', max_length=150, blank=True)
     cabecalho_instituicao = models.CharField('Instituição', max_length=100, blank=True, default='Exército Português')
     cabecalho_unidade = models.CharField('Unidade', max_length=100, blank=True, default='Regimento de Transmissões')
