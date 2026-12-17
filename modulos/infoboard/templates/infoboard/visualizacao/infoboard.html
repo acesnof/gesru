@@ -288,6 +288,22 @@
             box-shadow: 0 .6vh 1.4vh rgba(16, 56, 104, .16);
         }
 
+        /* ------------------------------------------------------------ pessoal de serviço (fixo, por cima das escalas) */
+        .direita { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1.1vw; min-height: 0; }
+        .servico-periodo { font-size: 1.3vh; font-weight: 700; color: var(--ib-suave); white-space: nowrap; }
+        .servico-periodo b { color: var(--ib-tinta, #0d2a4a); }
+        .servico-tabela { width: calc(100% - 2vw); margin: 0 1vw .8vh; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 1.18vh; }
+        .servico-tabela td { padding: .22vh .4vw; border-top: 1px solid rgba(77, 106, 138, .12); vertical-align: middle; white-space: nowrap; overflow: hidden; }
+        .servico-tabela tr:first-child td { border-top: 0; }
+        .servico-tabela .funcao { width: 40%; font-size: .8em; font-weight: 700; letter-spacing: 0; color: var(--ib-suave); text-transform: uppercase; text-overflow: ellipsis; }
+        .servico-tabela .col-tel { width: 24%; text-align: right; }
+        .servico-tabela .nomes { font-weight: 800; color: #0d3768; }
+        .servico-tabela .pessoa { line-height: 1.18; overflow: hidden; text-overflow: ellipsis; }
+        .servico-tabela .troca { display: inline-block; padding: 0 .3em; border-radius: .4em; font-size: .75em; font-weight: 800; line-height: 1.35; color: #fff; background: #e08a2c; vertical-align: .08em; }
+        .servico-tabela .troca.INOP { background: #6c5dd3; }
+        .servico-tabela .tel { display: inline-flex; align-items: center; gap: .3vw; padding: .05vh .5vw; border-radius: 1vh; font-size: .85em; font-weight: 800; color: #fff; background: linear-gradient(90deg, #1f6fd1, #4fa3f7); font-variant-numeric: tabular-nums; letter-spacing: .03em; }
+        .servico-vazio { padding: 1vh 1.3vw 1.6vh; color: var(--ib-suave); font-weight: 600; font-size: 1.5vh; }
+
         /* ------------------------------------------------------------ escalas (duas a duas, a subir) */
         .escalas-janela { flex: 1; min-height: 0; overflow: hidden; position: relative; }
         .escalas-pista { height: 100%; display: flex; flex-direction: column; transition: transform 1.4s cubic-bezier(.65, 0, .25, 1); }
@@ -297,8 +313,8 @@
         .escala { display: flex; flex-direction: column; min-height: 0; border-radius: 1.3vh; overflow: hidden; background: var(--ib-vidro-forte); border: 1px solid #fff; }
         .escala-nome {
             --cor: var(--ib-acento);
-            padding: .9vh .9vw;
-            font-size: 1.75vh;
+            padding: .55vh .9vw;
+            font-size: 1.45vh;
             font-weight: 800;
             letter-spacing: .04em;
             text-transform: uppercase;
@@ -314,12 +330,9 @@
 
         .escala-corpo { flex: 1; min-height: 0; overflow: hidden; }
         .escala table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; font-size: 1.32vh; }
-        .escala th { font-size: 1.05vh; letter-spacing: .1em; color: var(--ib-suave); text-align: left; padding: .45vh .5vw; font-weight: 700; }
-        .escala td { padding: .15vh .5vw; border-top: 1px solid rgba(77, 106, 138, .12); white-space: nowrap; overflow: hidden; }
+        .escala th { font-size: 1.05vh; letter-spacing: .1em; color: var(--ib-suave); text-align: left; padding: .25vh .5vw; font-weight: 700; }
+        .escala td { padding: .1vh .5vw; border-top: 1px solid rgba(77, 106, 138, .12); white-space: nowrap; overflow: hidden; }
         .escala .col-data { width: 20%; }
-        .escalas-pagina.medir { align-content: start; }
-        .escalas-pagina.medir table { height: auto; }
-        .escalas-pagina.medir .escala-corpo { flex: 0 0 auto; }
         .escala td.col-data { font-weight: 700; font-variant-numeric: tabular-nums; }
         .escala td.col-data small { font-weight: 600; color: var(--ib-suave); margin-left: .25vw; }
         .escala tr.ar td { background: rgba(214, 69, 85, .08); color: #b3263d; }
@@ -517,6 +530,32 @@
         {% endif %}
     </div>
 
+    <div class="direita">
+    {# ---------- pessoal de serviço: entra e sai às 09h30 #}
+    <section class="painel vidro servico">
+        <div class="painel-cabecalho">
+            <div class="painel-titulo"><i class="fa-duotone fa-solid fa-user-shield"></i> Pessoal de Serviço</div>
+            <div class="servico-periodo"><b>{{ dia_servico|data_militar }}</b> 09h30 <i class="fa-solid fa-arrow-right-long"></i> <b>{{ dia_saida_servico|data_militar }}</b> 09h30</div>
+        </div>
+        {% if pessoal_servico %}
+            <table class="servico-tabela">
+                <tbody>
+                {% for funcao in pessoal_servico %}
+                    <tr>
+                        <td class="funcao">{{ funcao.nome }}</td>
+                        <td class="nomes">
+                            {% for pessoa in funcao.pessoas %}<div class="pessoa">{{ pessoa.nome }}{% if pessoa.troca %} <span class="troca {{ pessoa.troca }}">{{ pessoa.troca }}</span>{% endif %}</div>{% endfor %}
+                        </td>
+                        <td class="col-tel">{% if funcao.telefone %}<span class="tel"><i class="fa-solid fa-mobile-screen-button"></i> {{ funcao.telefone }}</span>{% endif %}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="servico-vazio">Sem registo de escala para este dia.</div>
+        {% endif %}
+    </section>
+
     {# ---------- escalas: duas a duas, a subir #}
     <section class="painel vidro">
         <div class="painel-cabecalho">
@@ -566,6 +605,7 @@
         {% endif %}
         <div class="progresso"><span id="escalas-progresso"></span></div>
     </section>
+    </div>
 </main>
 
 {# ================================================================ INFORMAÇÃO IMPORTANTE #}
@@ -738,58 +778,70 @@
         // ------------------------------------------------------------ escalas: duas a duas, a subir
         const pista = document.getElementById('escalas-pista');
         if (pista) {
-            // nomes sempre visíveis: em cada escala, a letra diminui até tudo caber (altura e largura)
             // nomes sempre visíveis: em cada página, o maior tamanho de letra com que as escalas cabem por inteiro
             // (altura e largura); o espaço que sobra é repartido pelas escalas
-            function ajustarEscalas() {
-                const base = window.innerHeight * 0.0132;
-                pista.querySelectorAll('.escalas-pagina').forEach(pagina => {
-                    const tabelas = Array.from(pagina.querySelectorAll('table'));
-                    const celulas = Array.from(pagina.querySelectorAll('td'));
-                    const definir = tamanho => tabelas.forEach(t => { t.style.fontSize = `${tamanho}px`; });
-                    const cabe = () => pagina.scrollHeight <= pagina.clientHeight + 1 && celulas.every(td => td.scrollWidth <= td.clientWidth + 1);
-                    pagina.classList.add('medir');
-                    let minimo = 7, maximo = base * 1.25;
-                    for (let i = 0; i < 12; i++) {
-                        const meio = (minimo + maximo) / 2;
-                        definir(meio);
-                        if (cabe()) minimo = meio; else maximo = meio;
-                    }
-                    definir(minimo);
-                    pagina.classList.remove('medir');
-                });
+            const base = () => window.innerHeight * 0.0132;
+            function ajustarPagina(pagina) {
+                const tabelas = Array.from(pagina.querySelectorAll('table'));
+                const corpos = Array.from(pagina.querySelectorAll('.escala-corpo'));
+                const celulas = Array.from(pagina.querySelectorAll('td'));
+                const definir = tamanho => tabelas.forEach(t => { t.style.fontSize = `${tamanho}px`; });
+                const cabe = () => pagina.scrollHeight <= pagina.clientHeight + 1
+                    && corpos.every(c => c.scrollHeight <= c.clientHeight + 1)
+                    && celulas.every(td => td.scrollWidth <= td.clientWidth + 1);
+                let minimo = 6, maximo = base() * 1.25;
+                for (let i = 0; i < 12; i++) {
+                    const meio = (minimo + maximo) / 2;
+                    definir(meio);
+                    if (cabe()) minimo = meio; else maximo = meio;
+                }
+                definir(minimo);
+                return minimo;
             }
-            ajustarEscalas();
-            const paginas = pista.children.length;
-            const marcasEscalas = pontos(document.getElementById('escalas-pontos'), paginas);
-            const TEMPO_ESCALAS = 15;
-            let pagina = 0;
-            const pedida = /^#escalas=\d+$/.exec(location.hash);  // teste: #escalas=N abre na página N
-            if (pedida) {
-                pagina = (Number(location.hash.slice(9)) - 1) % paginas;
-                pista.classList.add('sem-transicao');
-                pista.style.transform = `translateY(-${pagina * 100}%)`;
-            }
-            const marcar = () => marcasEscalas.forEach((m, i) => m.classList.toggle('ativo', i === pagina % paginas));
-            marcar();
-            progresso(document.getElementById('escalas-progresso'), TEMPO_ESCALAS);
-            if (paginas > 1) {
-                pista.appendChild(pista.children[0].cloneNode(true));  // cópia da 1.ª página: o ciclo continua sempre a subir
-                setInterval(() => {
-                    pagina += 1;
-                    pista.classList.remove('sem-transicao');
+            const ajustarTodas = () => pista.querySelectorAll('.escalas-pagina').forEach(ajustarPagina);
+
+            function iniciarEscalas() {
+                // sempre duas escalas por página: a letra ajusta-se para caberem as duas
+                ajustarTodas();
+
+                const paginas = pista.children.length;
+                const marcasEscalas = pontos(document.getElementById('escalas-pontos'), paginas);
+                const TEMPO_ESCALAS = 15;
+                let pagina = 0;
+                const pedida = /^#escalas=\d+$/.exec(location.hash);  // teste: #escalas=N abre na página N
+                if (pedida) {
+                    pagina = (Number(location.hash.slice(9)) - 1) % paginas;
+                    pista.classList.add('sem-transicao');
                     pista.style.transform = `translateY(-${pagina * 100}%)`;
-                    marcar();
-                    progresso(document.getElementById('escalas-progresso'), TEMPO_ESCALAS);
-                    if (pagina === paginas) {
-                        setTimeout(() => {
-                            pista.classList.add('sem-transicao');
-                            pagina = 0;
-                            pista.style.transform = 'translateY(0)';
-                        }, 1500);
-                    }
-                }, TEMPO_ESCALAS * 1000);
+                }
+                const marcar = () => marcasEscalas.forEach((m, i) => m.classList.toggle('ativo', i === pagina % paginas));
+                marcar();
+                progresso(document.getElementById('escalas-progresso'), TEMPO_ESCALAS);
+                if (paginas > 1) {
+                    pista.appendChild(pista.children[0].cloneNode(true));  // cópia da 1.ª página: o ciclo continua sempre a subir
+                    setInterval(() => {
+                        pagina += 1;
+                        pista.classList.remove('sem-transicao');
+                        pista.style.transform = `translateY(-${pagina * 100}%)`;
+                        marcar();
+                        progresso(document.getElementById('escalas-progresso'), TEMPO_ESCALAS);
+                        if (pagina === paginas) {
+                            setTimeout(() => {
+                                pista.classList.add('sem-transicao');
+                                pagina = 0;
+                                pista.style.transform = 'translateY(0)';
+                            }, 1500);
+                        }
+                    }, TEMPO_ESCALAS * 1000);
+                }
+                window.addEventListener('resize', ajustarTodas);
             }
+            // o cartão do pessoal de serviço só tem a altura final depois de as fontes carregarem
+            let iniciado = false;
+            const arrancar = () => { if (!iniciado) { iniciado = true; iniciarEscalas(); } };
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(arrancar);
+            setTimeout(arrancar, 1500);
+            window.addEventListener('load', () => { if (iniciado) ajustarTodas(); });
         }
 
         // ------------------------------------------------------------ fotos: roll-up contínuo
@@ -838,6 +890,13 @@
 
         // ------------------------------------------------------------ recarregar a cada 10 minutos (dados novos)
         setTimeout(() => location.reload(), 600000);
+        // troca do pessoal de serviço às 09h30: recarrega logo a seguir
+        (() => {
+            const agora = new Date(), troca = new Date(agora);
+            troca.setHours(9, 30, 5, 0);
+            if (troca <= agora) troca.setDate(troca.getDate() + 1);
+            if (troca - agora < 600000) setTimeout(() => location.reload(), troca - agora);
+        })();
     })();
 </script>
 

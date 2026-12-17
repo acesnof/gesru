@@ -287,6 +287,74 @@ def _identificacao_escala(valor):
     return linhas
 
 
+HORA_TROCA_SERVICO = _dt.time(9, 30)
+
+
+def _dia_servico_atual(agora=None):
+    """O serviço entra e sai às 09h30: antes dessa hora ainda está de serviço o pessoal do dia anterior."""
+    agora = timezone.localtime(agora or timezone.now())
+    dia = agora.date()
+    return dia - _dt.timedelta(days=1) if agora.time() < HORA_TROCA_SERVICO else dia
+
+
+def _telefones_servico_diario():
+    """Telemóveis de serviço lidos da Lista Telefónica da Unidade (grupo «Serviço Diário»)."""
+    try:
+        from modulos.unidade.models import ListaTelefonicaEditavel
+        lista = ListaTelefonicaEditavel.objects.filter(chave="unidade").first()
+        grupos = (lista.conteudo or {}).get("grupos", []) if lista else []
+    except Exception:
+        return {}
+    contactos = []
+    for grupo in grupos:
+        if "servi" in str(grupo.get("nome", "")).lower() and "di" in str(grupo.get("nome", "")).lower():
+            contactos += grupo.get("contactos", [])
+            for sub in grupo.get("subgrupos", []):
+                contactos += sub.get("contactos", [])
+    telefones = {}
+    for contacto in contactos:
+        nome = " ".join(str(contacto.get("nome", "")).lower().split())
+        numero = str(contacto.get("movel") or "").strip() or str(contacto.get("militar") or "").strip()
+        if not numero:
+            continue
+        if "oficial dia" in nome or "oficial de dia" in nome or "graduado" in nome:
+            telefones.setdefault("graduado", numero)
+        elif "comandante da guarda" in nome:
+            telefones.setdefault("guarda", numero)
+    return telefones
+
+
+def _pessoal_servico(dia):
+    """Pessoal de serviço do registo de escala do dia (Comando › Secr. Comando › Escalas Serviço)."""
+    from modulos.administracao.models import EscalasServicoRegistoEscala
+    registo = EscalasServicoRegistoEscala.objects.filter(dia=dia).first()
+    if not registo:
+        return []
+    telefones = _telefones_servico_diario()
+    funcoes = []
+    for item in registo.itens.select_related("escala_servico").order_by("escala_servico__ordem", "indice"):
+        efetivo = " ".join(_NIM_ESCALA.sub(" ", item.efetivo or "").split())
+        if not efetivo:
+            continue
+        pessoas = [{"nome": efetivo, "troca": item.pt_pd or ""}]
+        if item.pt_pd and item.efetivo_pt_pd:
+            pessoas.append({"nome": " ".join(_NIM_ESCALA.sub(" ", item.efetivo_pt_pd).split()), "troca": ""})
+        if item.efetivo_inopinado:
+            pessoas.append({"nome": " ".join(_NIM_ESCALA.sub(" ", item.efetivo_inopinado).split()), "troca": "INOP"})
+        escala = item.escala_servico
+        if funcoes and funcoes[-1]["id"] == escala.id:
+            funcoes[-1]["pessoas"] += pessoas
+            continue
+        nome = escala.nome.lower()
+        telefone = telefones.get("graduado") if "graduado" in nome or "oficial dia" in nome else (
+            telefones.get("guarda") if "comandante da guarda" in nome else "")
+        digitos = re.sub(r"\D", "", telefone or "")
+        if len(digitos) == 9:
+            telefone = f"{digitos[:3]} {digitos[3:6]} {digitos[6:]}"
+        funcoes.append({"id": escala.id, "nome": escala.nome, "pessoas": pessoas, "telefone": telefone or ""})
+    return funcoes
+
+
 def _graficos_gastos_infoboard():
     """Gráficos das Impressões (últimos 6 meses) e da Água (últimos 30 dias), iguais aos dos Gastos Mensais da Unidade
     (só registos verificados pela SecLog). Se algo falhar, o Infoboard continua sem os gráficos."""
@@ -347,17 +415,25 @@ def infoboard_visualizacao(request):
     ementa_hoje = Ementa.objects.filter(data=timezone.localdate()).first()
 
     # escalas de 2 em 2 (cada página do lado direito mostra duas escalas)
-    escalas_lista = escalas_context["infoboard_escalas_servico"]
-    for escala in escalas_lista:
+    # a escala a rolar só mostra a previsão dos dias seguintes ao serviço em curso
+    dia_servico = _dia_servico_atual()
+    escalas_lista = []
+    for escala in escalas_context["infoboard_escalas_servico"]:
+        escala["linhas"] = [linha for linha in escala["linhas"] if linha["data"] > dia_servico]
         for linha in escala["linhas"]:
             linha["efetivo_id"] = _identificacao_escala(linha["efetivo"])
             linha["reserva_id"] = _identificacao_escala(linha["reserva"])
+        if escala["linhas"]:
+            escalas_lista.append(escala)
     escalas_paginas = [escalas_lista[i:i + 2] for i in range(0, len(escalas_lista), 2)]
 
     context = {
         **escalas_context,
 
         "escalas_paginas": escalas_paginas,
+        "dia_servico": dia_servico,
+        "dia_saida_servico": dia_servico + _dt.timedelta(days=1),
+        "pessoal_servico": _pessoal_servico(dia_servico),
         "graficos_gastos": _graficos_gastos_infoboard(),
         "pameex_grau": PAMEEX_GRAUS.get(pameex.grau_prontidao),
         "ementa_hoje": ementa_hoje,
