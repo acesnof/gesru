@@ -1,0 +1,61 @@
+<style>
+    .jd-modal-jd-dialog:has(.jd-importar-fm) { --ins-modal-width: min(40rem, calc(100vw - 2rem)); }
+    .jd-fm-zona {
+        position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem;
+        padding: 1.75rem 1rem; margin: 0; text-align: center; cursor: pointer;
+        border: 2px dashed var(--ins-border-color); border-radius: var(--ins-border-radius);
+        background: var(--ins-secondary-bg); transition: border-color .15s, background .15s;
+    }
+    .jd-fm-zona:hover, .jd-fm-zona.jd-fm-arrastar { border-color: var(--ins-primary); background: var(--ins-primary-bg-subtle); }
+    .jd-fm-zona > i { font-size: 2.25rem; color: var(--ins-danger); }
+    .jd-fm-zona-nome { font-size: .8125rem; color: var(--ins-secondary-color); }
+    .jd-fm-zona input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .jd-importar-fm .modal-footer button[type="submit"]:disabled .ti { animation: jd-fm-pulsar 1s infinite; }
+    @keyframes jd-fm-pulsar { 50% { opacity: .3; } }
+</style>
+
+<form method="post"
+      enctype="multipart/form-data"
+      action="{{ url_importar_fm }}"
+      id="formImportarFM"
+      class="jd-importar-fm">
+
+    {% csrf_token %}
+
+    <div class="modal-header">
+        <h4 class="modal-title">Importar Louvores da Folha de Matrícula</h4>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+    </div>
+
+    <div class="modal-body">
+        {% if erro %}
+            <div class="alert alert-danger py-2" role="alert">{{ erro }}</div>
+        {% endif %}
+
+        <label class="jd-fm-zona" for="id_folha_matricula">
+            <i class="ti ti-file-type-pdf" aria-hidden="true"></i>
+            <strong>Escolha ou arraste para aqui o PDF da Folha de Matrícula ou da Ficha Pessoal</strong>
+            <span class="jd-fm-zona-nome" data-fm-nome>Nenhum ficheiro escolhido</span>
+            <input type="file"
+                   name="folha_matricula"
+                   id="id_folha_matricula"
+                   accept="application/pdf,.pdf"
+                   required>
+        </label>
+
+        <p class="text-muted small mb-0 mt-2">
+            Aceita a Folha de Matrícula do Portal Pessoal e a Ficha Pessoal do SIG; é lida a secção dos
+            louvores e os dados em falta ficam em branco. O NIM do documento tem de ser o de
+            <b>{{ user.username }}</b>. Nada é gravado sem confirmar louvor a louvor, e o PDF não fica guardado.
+        </p>
+    </div>
+
+    <div class="modal-footer">
+        <button class="btn btn-light btn-sm" type="button" data-bs-dismiss="modal">
+            <i class="ti ti-x me-1" aria-hidden="true"></i>Cancelar
+        </button>
+        <button class="btn btn-primary btn-sm" type="submit">
+            <i class="ti ti-file-search me-1" aria-hidden="true"></i>Analisar
+        </button>
+    </div>
+</form>

@@ -14,12 +14,21 @@
 
     <div class="card jd-painel mb-0">
         <h2 class="jd-painel-titulo">Louvores
-            <button title="Adicionar Louvor"
-                    class="btn btn-sm btn-soft-danger jd-acao"
-                    type="button"
-                    onclick="abrirModalJusticaDisciplina('{% url 'em_secpes_carreira_jd_louvores_adicionar' user.id %}')">
-                <i class="fa fa-plus"></i>
-            </button>
+            <span class="d-inline-flex gap-1">
+                <button title="Importar louvores da Folha de Matrícula ou Ficha Pessoal"
+                        aria-label="Importar louvores da Folha de Matrícula ou Ficha Pessoal"
+                        class="btn btn-sm btn-soft-primary jd-acao jd-acao-texto"
+                        type="button"
+                        onclick="abrirModalJusticaDisciplina('{% url 'em_secpes_carreira_jd_louvores_importar_fm' user.id %}')">
+                    <i class="ti ti-file-import"></i><span>Importar da FM/FP</span>
+                </button>
+                <button title="Adicionar Louvor"
+                        class="btn btn-sm btn-soft-danger jd-acao"
+                        type="button"
+                        onclick="abrirModalJusticaDisciplina('{% url 'em_secpes_carreira_jd_louvores_adicionar' user.id %}')">
+                    <i class="fa fa-plus"></i>
+                </button>
+            </span>
         </h2>
         <div class="jd-resumo">
         <span>Total <b>{{ nr_carreira_jd_louvores }}</b></span>
@@ -510,6 +519,7 @@
             color: #ffffff;
         }
 
+        .jd-painel-titulo .jd-acao.jd-acao-texto { display: inline-flex; align-items: center; gap: .3rem; width: auto; padding-inline: .5rem; font-size: .75rem; font-weight: 500; white-space: nowrap; }
         .jd-modal-consulta { white-space: normal; text-align: left; }
         .jd-consulta-dialog,
         .jd-modal-jd-dialog:has(.jd-form-louvor) {
@@ -632,6 +642,7 @@
                     inicializarSelect2ModalJD();
                     inicializarDatepickerModalJD();
                     inicializarAnaliseLouvorEmModalJD();
+                    inicializarImportacaoFM();
                 })
                 .catch(function () {
                     alert("Erro ao abrir o formulário.");
@@ -1123,5 +1134,261 @@
                 .replace(/</g, "")
                 .replace(/>/g, "");
         }
+    </script>
+
+    <script>
+        /* Importação de louvores da Folha de Matrícula (PDF). */
+        let jdImportacaoFMGravados = 0;
+
+        function inicializarImportacaoFM() {
+            const form = document.getElementById("formImportarFM");
+            if (form) {
+                inicializarCarregamentoFM(form);
+            }
+            const resultado = document.getElementById("jdImportarFMResultado");
+            if (resultado) {
+                inicializarResultadoFM(resultado);
+            }
+        }
+
+        function inicializarCarregamentoFM(form) {
+            const input = form.querySelector("input[type='file']");
+            const zona = form.querySelector(".jd-fm-zona");
+            const nome = form.querySelector("[data-fm-nome]");
+
+            input.addEventListener("change", function () {
+                nome.textContent = input.files.length ? input.files[0].name : "Nenhum ficheiro escolhido";
+            });
+            ["dragenter", "dragover"].forEach(function (evento) {
+                zona.addEventListener(evento, function () { zona.classList.add("jd-fm-arrastar"); });
+            });
+            ["dragleave", "drop"].forEach(function (evento) {
+                zona.addEventListener(evento, function () { zona.classList.remove("jd-fm-arrastar"); });
+            });
+
+            form.addEventListener("submit", function (e) {
+                e.preventDefault();
+                const botao = form.querySelector("button[type='submit']");
+                botao.disabled = true;
+                botao.lastChild.textContent = "A analisar...";
+
+                fetch(form.getAttribute("action"), {
+                    method: "POST",
+                    body: new FormData(form),
+                    headers: {"X-Requested-With": "XMLHttpRequest", "X-CSRFToken": getCookieJD("csrftoken")}
+                })
+                    .then(function (response) { return response.json(); })
+                    .then(function (data) {
+                        if (!data.html) {
+                            throw new Error("sem html");
+                        }
+                        document.getElementById("modalJusticaDisciplinaContent").innerHTML = data.html;
+                        inicializarImportacaoFM();
+                    })
+                    .catch(function () {
+                        alert("Erro ao analisar a Folha de Matrícula.");
+                        botao.disabled = false;
+                        botao.lastChild.textContent = "Analisar";
+                    });
+            });
+        }
+
+        function inicializarResultadoFM(resultado) {
+            const urlGravar = resultado.getAttribute("data-url-gravar");
+            const urlAnalise = resultado.getAttribute("data-url-analise");
+
+            resultado.querySelectorAll(".jd-fm-data").forEach(function (input) {
+                if (typeof iniciarCalendarioComando === "function") {
+                    iniciarCalendarioComando($(input), {formato: "d/m/Y"});
+                }
+            });
+
+            resultado.querySelectorAll("tr.jd-fm-linha").forEach(function (linha) {
+                const numero = linha.getAttribute("data-louvor");
+                const textarea = linha.querySelector("textarea[name='texto']");
+                let temporizador = null;
+
+                prepararTextareaComHighlightsJD(textarea);
+                let rangesIniciais = [];
+                try { rangesIniciais = JSON.parse(textarea.getAttribute("data-ranges") || "[]"); } catch (erro) {}
+                atualizarHighlightsTextareaJD(textarea, textarea.value, rangesIniciais);
+
+                textarea.addEventListener("input", function () {
+                    atualizarHighlightsTextareaJD(textarea, textarea.value, []);
+                    clearTimeout(temporizador);
+                    temporizador = setTimeout(function () {
+                        reanalisarLouvorFM(resultado, linha, numero, textarea.value, urlAnalise);
+                    }, 400);
+                });
+
+                linha.addEventListener("mouseenter", function () { realcarLouvorFM(resultado, numero, true); });
+                linha.addEventListener("mouseleave", function () { realcarLouvorFM(resultado, numero, false); });
+
+                const ignorar = linha.querySelector("[data-fm-ignorar]");
+                if (ignorar) {
+                    ignorar.addEventListener("click", function () {
+                        retirarLouvorFM(resultado, numero);
+                    });
+                }
+
+                const gravar = linha.querySelector("[data-fm-gravar]");
+                if (gravar) {
+                    gravar.addEventListener("click", function () {
+                        gravarLouvorFM(resultado, linha, numero, urlGravar);
+                    });
+                }
+            });
+
+            resultado.querySelectorAll("th.jd-fm-matriz-col").forEach(function (th) {
+                const numero = th.getAttribute("data-louvor");
+                th.addEventListener("mouseenter", function () { realcarLouvorFM(resultado, numero, true); });
+                th.addEventListener("mouseleave", function () { realcarLouvorFM(resultado, numero, false); });
+                th.addEventListener("click", function () {
+                    const linha = resultado.querySelector("tr.jd-fm-linha[data-louvor='" + numero + "']");
+                    if (linha) {
+                        linha.scrollIntoView({behavior: "smooth", block: "center"});
+                    }
+                });
+            });
+        }
+
+        function realcarLouvorFM(resultado, numero, ativo) {
+            resultado.querySelectorAll("[data-louvor='" + numero + "']").forEach(function (elemento) {
+                if (elemento.matches("tr.jd-fm-linha, .jd-fm-matriz-col")) {
+                    elemento.classList.toggle("jd-fm-realce", ativo);
+                }
+            });
+        }
+
+        function reanalisarLouvorFM(resultado, linha, numero, texto, urlAnalise) {
+            const estado = resultado.querySelector("[data-fm-estado-analise]");
+            estado.textContent = "A analisar L" + numero + "...";
+            const formData = new FormData();
+            formData.append("texto", texto);
+
+            fetch(urlAnalise, {
+                method: "POST",
+                body: formData,
+                headers: {"X-Requested-With": "XMLHttpRequest", "X-CSRFToken": getCookieJD("csrftoken")}
+            })
+                .then(function (response) { return response.json(); })
+                .then(function (data) {
+                    if (!data.success) {
+                        throw new Error("análise");
+                    }
+                    const analise = data.analise || {};
+                    const textarea = linha.querySelector("textarea[name='texto']");
+                    if (textarea.value === texto) {
+                        atualizarHighlightsTextareaJD(textarea, texto, data.ranges || []);
+                    }
+                    resultado.querySelectorAll("td.jd-fm-matriz-col[data-louvor='" + numero + "']").forEach(function (celula) {
+                        const criterio = analise[celula.getAttribute("data-criterio")];
+                        const presente = !!(criterio && criterio.encontrado);
+                        const icone = celula.querySelector("i");
+                        icone.classList.toggle("jd-criterio-presente", presente);
+                        icone.classList.toggle("jd-criterio-ausente", !presente);
+                        icone.setAttribute("aria-label", presente ? "presente" : "ausente");
+                    });
+                    const siglas = {msd: "MSD", mmm: "MMM", mcsj: "MCSJ", mah: "MDAH"};
+                    const elegiveis = (analise.medalhas_elegiveis || []).map(function (m) { return siglas[m] || m.toUpperCase(); });
+                    linha.querySelector("[data-fm-elegiveis]").innerHTML = elegiveis.length
+                        ? "Análise: elegível para <b>" + escaparHtmlJD(elegiveis.join(", ")) + "</b>"
+                        : "Análise: sem elegibilidade";
+                    atualizarContagemFM(resultado);
+                })
+                .catch(function () {
+                    estado.textContent = "Erro na análise de L" + numero;
+                });
+        }
+
+        function gravarLouvorFM(resultado, linha, numero, urlGravar) {
+            const formData = new FormData();
+            linha.querySelectorAll("[name]").forEach(function (campo) {
+                if (campo.type === "checkbox") {
+                    if (campo.checked) {
+                        formData.append(campo.name, "on");
+                    }
+                } else {
+                    formData.append(campo.name, campo.value);
+                }
+            });
+
+            const erros = linha.querySelector("[data-fm-erros]");
+            linha.querySelectorAll(".is-invalid").forEach(function (campo) { campo.classList.remove("is-invalid"); });
+            erros.hidden = true;
+            linha.classList.add("jd-fm-gravando");
+
+            fetch(urlGravar, {
+                method: "POST",
+                body: formData,
+                headers: {"X-Requested-With": "XMLHttpRequest", "X-CSRFToken": getCookieJD("csrftoken")}
+            })
+                .then(function (response) { return response.json(); })
+                .then(function (data) {
+                    linha.classList.remove("jd-fm-gravando");
+                    if (!data.success) {
+                        const mensagens = [];
+                        Object.entries(data.erros || {}).forEach(function ([campo, lista]) {
+                            const elemento = linha.querySelector("[name='" + campo + "']");
+                            const rotulo = elemento && elemento.closest("label") ? elemento.closest("label").querySelector("span").textContent.replace("*", "") : campo;
+                            if (elemento) {
+                                elemento.classList.add("is-invalid");
+                            }
+                            mensagens.push(rotulo + ": " + lista.join(" "));
+                        });
+                        erros.textContent = mensagens.join(" · ") || "Não foi possível gravar.";
+                        erros.hidden = false;
+                        return;
+                    }
+
+                    jdImportacaoFMGravados += 1;
+                    retirarLouvorFM(resultado, numero);
+                })
+                .catch(function () {
+                    linha.classList.remove("jd-fm-gravando");
+                    alert("Erro ao gravar o louvor.");
+                });
+        }
+
+        function retirarLouvorFM(resultado, numero) {
+            resultado.querySelectorAll("[data-louvor='" + numero + "']").forEach(function (elemento) {
+                elemento.remove();
+            });
+            atualizarContagemFM(resultado);
+        }
+
+        function atualizarContagemFM(resultado) {
+            const restantes = resultado.querySelectorAll("tr.jd-fm-linha").length;
+            const porTratar = resultado.querySelector("[data-fm-por-tratar]");
+            if (porTratar) {
+                porTratar.textContent = restantes;
+            }
+            const estado = resultado.querySelector("[data-fm-estado-analise]");
+            if (estado) {
+                estado.textContent = restantes + (restantes === 1 ? " louvor" : " louvores");
+            }
+            if (!restantes) {
+                const grelha = resultado.querySelector(".jd-fm-grelha");
+                if (grelha) {
+                    grelha.hidden = true;
+                }
+                resultado.querySelector("[data-fm-concluido]").hidden = false;
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const modal = document.getElementById("modalJusticaDisciplina");
+            if (!modal) {
+                return;
+            }
+            modal.addEventListener("hidden.bs.modal", function () {
+                if (jdImportacaoFMGravados > 0) {
+                    const total = jdImportacaoFMGravados;
+                    jdImportacaoFMGravados = 0;
+                    try { sessionStorage.setItem("perfilMensagemSucesso", total === 1 ? "1 louvor importado da Folha de Matrícula." : total + " louvores importados da Folha de Matrícula."); } catch (erro) {}
+                    location.reload();
+                }
+            });
+        });
     </script>
 {% endblock %}

@@ -2409,6 +2409,139 @@ def em_secpes_carreira_jd_louvores_analisar_ajax(request, pk=None):
     })
 
 
+# Importação de louvores da Folha de Matrícula
+
+_MEDALHAS_IMPORTACAO_FM = (
+    ("msd", "MSD", "highlight_msd", "img/secpes/msd.png"),
+    ("mmm", "MMM", "highlight_mmm", "img/secpes/mmm.png"),
+    ("mcsj", "MCSJ", "highlight_mcsj", "img/secpes/mcsj.png"),
+    ("mah", "MDAH", "highlight_mah", "img/secpes/mah.png"),
+)
+_ELEGIVEL_POR_MEDALHA_FM = {"msd": "MSD", "mmm": "MMM", "mcsj": "MCSJ", "mah": "MDAH"}
+_TAMANHO_MAXIMO_FM = 20 * 1024 * 1024
+
+
+def _vocabulario_louvores_gravados():
+    """Palavras dos louvores já gravados (ajudam a reconstituir palavras partidas pelo SIG)."""
+    from django.core.cache import cache
+    from modulos.gestao.services.folha_matricula import vocabulario_de_textos
+
+    vocabulario = cache.get("jd_vocabulario_louvores_fm")
+    if vocabulario is None:
+        vocabulario = vocabulario_de_textos(
+            PessoaVinculadaCarreiraJDLouvores.objects.exclude(texto__isnull=True).values_list("texto", flat=True).iterator()
+        )
+        cache.set("jd_vocabulario_louvores_fm", vocabulario, 60 * 60)
+    return vocabulario
+
+
+def _criterios_analise_fm():
+    """Critérios da análise agrupados por medalha, pela ordem do modal Adicionar Louvor."""
+    grupos = []
+    for chave_medalha, sigla, classe, imagem in _MEDALHAS_IMPORTACAO_FM:
+        criterios = [
+            {"chave": chave, "texto": config["texto"]}
+            for chave, config in FRASES_ANALISE_JD.items()
+            if config["medalha"] == chave_medalha
+        ]
+        grupos.append({"medalha": chave_medalha, "sigla": sigla, "classe": classe, "imagem": imagem, "criterios": criterios})
+    return grupos
+
+
+def _render_importacao_fm(request, user, template, context):
+    context.update({
+        "user": user,
+        "url_importar_fm": reverse("em_secpes_carreira_jd_louvores_importar_fm", kwargs={"pk": user.id}),
+    })
+    return JsonResponse({"success": True, "html": render_to_string(template, context, request=request)})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
+@require_http_methods(["GET", "POST"])
+def em_secpes_carreira_jd_louvores_importar_fm(request, pk=None):
+    """Lê a Folha de Matrícula (PDF) e mostra os louvores para análise e gravação um a um."""
+    import json
+    from modulos.gestao.services import folha_matricula as fm
+
+    user = get_object_or_404(User, id=pk)
+    pasta = "gestao/comum/pessoas_vinculadas/carreira/justica_disciplina/"
+    if request.method == "GET":
+        return _render_importacao_fm(request, user, pasta + "modal_importar_fm.html", {})
+
+    ficheiro = request.FILES.get("folha_matricula")
+    erro = None
+    if not ficheiro:
+        erro = "Escolha o ficheiro PDF da Folha de Matrícula ou da Ficha Pessoal."
+    elif ficheiro.size > _TAMANHO_MAXIMO_FM:
+        erro = "O ficheiro tem mais de 20 MB."
+    if erro:
+        return _render_importacao_fm(request, user, pasta + "modal_importar_fm.html", {"erro": erro})
+
+    try:
+        linhas = fm.ler_linhas_pdf(ficheiro.read())
+    except fm.FolhaMatriculaErro as excecao:
+        return _render_importacao_fm(request, user, pasta + "modal_importar_fm.html", {"erro": str(excecao)})
+
+    nim_pdf = fm.nim_da_folha(linhas)
+    if not nim_pdf:
+        erro = "Não foi encontrado o NIM no PDF. Confirme que escolheu uma Folha de Matrícula ou uma Ficha Pessoal."
+    elif not fm.nims_iguais(nim_pdf, user.username):
+        erro = "Este documento é do NIM {} e o militar aberto tem o NIM {}.".format(nim_pdf, user.username)
+    if erro:
+        return _render_importacao_fm(request, user, pasta + "modal_importar_fm.html", {"erro": erro})
+
+    louvores = fm.extrair_louvores(linhas, _vocabulario_louvores_gravados())
+    entidades = list(EntidadesLouvores.objects.all())
+    existentes = list(PessoaVinculadaCarreiraJDLouvores.objects.filter(user=user).select_related("entidade"))
+
+    for louvor in louvores:
+        louvor["entidade"], louvor["entidade_exata"] = fm.corresponder_entidade(louvor["entidade_fm"], entidades)
+        louvor["duplicado"] = fm.avaliar_duplicado(louvor, existentes)
+        analise = analisar_texto_louvor_jd(louvor["texto"])
+        louvor["analise"] = {chave: bool(analise.get(chave, {}).get("encontrado")) for chave in FRASES_ANALISE_JD}
+        louvor["ranges_json"] = json.dumps(analise.get("_ranges", []))
+        louvor["elegiveis"] = [_ELEGIVEL_POR_MEDALHA_FM[m] for m in analise.get("medalhas_elegiveis", []) if m in _ELEGIVEL_POR_MEDALHA_FM]
+
+    grupos = _criterios_analise_fm()
+    for grupo in grupos:
+        for criterio in grupo["criterios"]:
+            criterio["louvores"] = [louvor["analise"][criterio["chave"]] for louvor in louvores]
+
+    context = {
+        "louvores": louvores,
+        "grupos_analise": grupos,
+        "entidades": entidades,
+        "elegivel_para": PessoaVinculadaCarreiraJDLouvoresForm.ELEGIVEL_PARA,
+        "nome_ficheiro": ficheiro.name,
+        "nome_modelo": fm.NOMES_MODELO[fm.modelo_documento(linhas)],
+        "nim_pdf": nim_pdf,
+        "total_existentes": sum(1 for louvor in louvores if louvor["duplicado"]["estado"] == "existe"),
+        "url_gravar": reverse("em_secpes_carreira_jd_louvores_importar_fm_gravar", kwargs={"pk": user.id}),
+        "url_analise_louvor": reverse("em_secpes_carreira_jd_louvores_analisar_ajax", kwargs={"pk": user.id}),
+    }
+    return _render_importacao_fm(request, user, pasta + "modal_importar_fm_resultado.html", context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
+@require_http_methods(["POST"])
+def em_secpes_carreira_jd_louvores_importar_fm_gravar(request, pk=None):
+    """Grava um louvor da importação, com as mesmas validações do formulário Adicionar Louvor."""
+    user = get_object_or_404(User, id=pk)
+    dados = request.POST.copy()
+    dados["user"] = user.id
+    form = PessoaVinculadaCarreiraJDLouvoresForm(dados)
+    if not form.is_valid():
+        erros = {campo: [str(erro) for erro in lista] for campo, lista in form.errors.items()}
+        return JsonResponse({"success": False, "erros": erros}, status=400)
+
+    louvor = form.save(commit=False)
+    louvor.user = user
+    louvor.save()
+    return JsonResponse({"success": True, "message": "Louvor gravado.", "id": louvor.id})
+
+
 # Formação Académica
 
 @login_required(login_url="/login/")

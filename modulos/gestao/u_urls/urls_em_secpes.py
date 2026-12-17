@@ -251,6 +251,8 @@ urlpatterns = [
     path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/louvores/<int:pkk>/editar/', views_em_secpes.em_secpes_carreira_jd_louvores_editar, name='em_secpes_carreira_jd_louvores_editar'),
     path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/louvores/adicionar/', views_em_secpes.em_secpes_carreira_jd_louvores_adicionar, name='em_secpes_carreira_jd_louvores_adicionar'),
     path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/louvores/analisar_ajax/', views_em_secpes.em_secpes_carreira_jd_louvores_analisar_ajax, name='em_secpes_carreira_jd_louvores_analisar_ajax'),
+    path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/louvores/importar_fm/', views_em_secpes.em_secpes_carreira_jd_louvores_importar_fm, name='em_secpes_carreira_jd_louvores_importar_fm'),
+    path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/louvores/importar_fm/gravar/', views_em_secpes.em_secpes_carreira_jd_louvores_importar_fm_gravar, name='em_secpes_carreira_jd_louvores_importar_fm_gravar'),
     path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/detalhe/', views_em_secpes.em_secpes_pessoas_vinculadas_detalhe, name='em_secpes_pessoas_vinculadas_detalhe'),
     path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/edicao/carreira/certificacoes/', perfil_em_modal(views_em_secpes.em_secpes_carreira_certificacoes, area='em_secpes'), name='em_secpes_carreira_certificacoes'),
     path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/edicao/carreira/certificacoes/<int:pkk>/apagar/', perfil_em_modal(views_em_secpes.em_secpes_carreira_certificacoes_apagar, area='em_secpes'), name='em_secpes_carreira_certificacoes_apagar'),
