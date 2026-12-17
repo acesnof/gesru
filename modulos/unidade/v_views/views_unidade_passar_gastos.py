@@ -29,9 +29,11 @@ from modulos.administracao.models import FeriadosGlobal
 from modulos.unidade.decorators import gastos_pode_consumos, gastos_pode_impressoes, gastos_pode_validar
 from modulos.unidade.forms import (
     GastosContadorForm, GastosContagemSecLogForm, GastosGasDepositoForm, GastosGasMovimentoSecLogForm,
-    GastosImpressaoForm, GastosImpressaoSecLogForm,
+    GastosImpressaoForm, GastosImpressaoSecLogForm, GastosLimitesImpressaoForm,
 )
-from modulos.unidade.models import GastosContador, GastosContagem, GastosGasDeposito, GastosGasMovimento, GastosMensaisImpressao
+from modulos.unidade.models import (
+    GastosContador, GastosContagem, GastosGasDeposito, GastosGasMovimento, GastosLimitesImpressao, GastosMensaisImpressao,
+)
 
 TEMPLATES = 'unidade/passar/gastos_mensais/'
 
@@ -341,7 +343,14 @@ def _grafico_impressoes(inicio, fim):
         {'name': 'Preto/Branco', 'data': _serie(pb, chaves), 'cor': '#5d6d7e'},
         {'name': 'Cores', 'data': _serie(cores, chaves), 'cor': '#2eb395'},
     ]
-    return _resumo('impressoes', diario, rotulos, series, empilhado=True)
+    limites = GastosLimitesImpressao.atual()
+    linhas = [{'nome': f'Limite {nome}', 'valor': valor, 'cor': cor}
+              for nome, valor, cor in (('P/B', limites.limite_pb, '#5d6d7e'), ('Cores', limites.limite_cores, '#2eb395'))
+              if valor is not None]
+    # com limites, as barras ficam lado a lado (empilhadas não se comparavam com a linha de cada tipo)
+    resumo = _resumo('impressoes', diario, rotulos, series, empilhado=not linhas)
+    resumo['limites'] = linhas
+    return resumo
 
 
 def _grafico_contadores(area, inicio, fim):
@@ -357,7 +366,17 @@ def _grafico_contadores(area, inicio, fim):
             consumo[_chave(dia, diario)] += leitura - anterior[contador_id]
         anterior[contador_id] = leitura
     series = [{'name': 'Consumo', 'data': _serie(consumo, chaves)}]
-    return _resumo(area, diario, rotulos, series)
+    resumo = _resumo(area, diario, rotulos, series)
+    if area == 'agua' and diario:
+        # limites 24h (soma dos contadores ativos): uma linha para os dias normais e outra para os de atividade reduzida
+        limites = GastosContador.objects.filter(tipo=GastosContador.AGUA, ativo=True).values_list('limite_normal', 'limite_reduzido')
+        linhas = []
+        for nome, indice, cor in (('Limite 24h normal', 0, '#ed5565'), ('Limite 24h reduzida', 1, '#f8ac59')):
+            valores = [l[indice] for l in limites if l[indice] is not None]
+            if valores:
+                linhas.append({'nome': nome, 'valor': _numero(sum(valores)), 'cor': cor})
+        resumo['limites'] = linhas
+    return resumo
 
 
 def _grafico_gas(inicio, fim):
@@ -385,13 +404,30 @@ def _dias_nao_uteis(inicio, fim):
     return [d.strftime('%d/%m') for d in dias if d.weekday() >= 5 or d in feriados]
 
 
-def _graficos(inicio, fim):
+MESES_IMPRESSOES = 6  # impressões: por defeito, os últimos 6 meses (registo mensal; o mês atual sozinho diz pouco)
+
+
+def _periodo_impressoes(inicio, fim, por_defeito):
+    """Período do gráfico das impressões: o escolhido ou, por defeito, os últimos MESES_IMPRESSOES meses (incluindo o atual)."""
+    if not por_defeito:
+        return inicio, fim
+    ano, mes = fim.year, fim.month - (MESES_IMPRESSOES - 1)
+    while mes < 1:
+        ano, mes = ano - 1, mes + 12
+    return date(ano, mes, 1), fim
+
+
+def _graficos(inicio, fim, por_defeito=False):
+    inicio_imp, fim_imp = _periodo_impressoes(inicio, fim, por_defeito)
+    impressoes = _grafico_impressoes(inicio_imp, fim_imp)
+    if por_defeito:
+        impressoes['periodo_texto'] = f'{inicio_imp.strftime("%d/%m/%Y")} a {fim_imp.strftime("%d/%m/%Y")}'
     return {
         'periodo': {'inicio': inicio.isoformat(), 'fim': fim.isoformat(),
                     'texto': f'{inicio.strftime("%d/%m/%Y")} a {fim.strftime("%d/%m/%Y")}',
                     'nao_uteis': _dias_nao_uteis(inicio, fim) if (fim - inicio).days < LIMITE_DIARIO else []},
         'areas': {
-            'impressoes': _grafico_impressoes(inicio, fim),
+            'impressoes': impressoes,
             'agua': _grafico_contadores('agua', inicio, fim),
             'gas': _grafico_gas(inicio, fim),
             'luz': _grafico_contadores('luz', inicio, fim),
@@ -403,7 +439,7 @@ def _graficos(inicio, fim):
 def unidade_passar_gastos(request):
     """Visualização dos gastos (só registos verificados pela SecLog) e acessos ao registo, conforme as permissões.
     Por defeito o gráfico mostra o mês atual; o período escolhido é pedido a unidade_passar_gastos_dados."""
-    graficos = _graficos(*_periodo())
+    graficos = _graficos(*_periodo(), por_defeito=True)
     pode_validar = gastos_pode_validar(request.user)
     return render(request, TEMPLATES + 'index.html', {
         'graficos': graficos,
@@ -418,7 +454,8 @@ def unidade_passar_gastos(request):
 @login_required(login_url='/login/')
 def unidade_passar_gastos_dados(request):
     """Dados dos gráficos para o período escolhido (?inicio=AAAA-MM-DD&fim=AAAA-MM-DD)."""
-    return JsonResponse(_graficos(*_periodo(_ler_data(request.GET.get('inicio')), _ler_data(request.GET.get('fim')))))
+    inicio, fim = _ler_data(request.GET.get('inicio')), _ler_data(request.GET.get('fim'))
+    return JsonResponse(_graficos(*_periodo(inicio, fim), por_defeito=not (inicio and fim)))
 
 
 # ---------------------------------------------------------------- registo: impressões (CCS SCSI)
@@ -834,6 +871,10 @@ def unidade_gastos_validacao(request):
         'registos': registos,
         'rotulo_noite': rotulo_noite,
     }
+    if area == 'impressoes':
+        limites = GastosLimitesImpressao.atual()
+        limites.nome_alterado_por = quem(limites.alterado_por) if limites.alterado_por_id else ''
+        contexto['limites_impressoes'] = limites
     if area in ('agua', 'luz'):
         contadores = GastosContador.objects.filter(tipo=AREAS[area]['tipo']).annotate(n=Count('contagens')).order_by('-ativo', 'ordem', 'nome')
         contexto['itens_admin'] = contadores
@@ -985,6 +1026,21 @@ def _area_admin(objeto):
 
 def _voltar_validacao(area):
     return HttpResponseRedirect(reverse('unidade_gastos_validacao') + f'?area={area}')
+
+
+@_requer(gastos_pode_validar)
+def unidade_gastos_admin_limites_impressoes(request):
+    """Limites mensais de impressões (P/B e cores), mostrados como linha no gráfico dos Gastos Mensais."""
+    if not _ajax(request):
+        return _voltar_validacao('impressoes')
+    form = GastosLimitesImpressaoForm(request.POST or None, instance=GastosLimitesImpressao.atual())
+    if request.method == 'POST' and form.is_valid():
+        limites = form.save(commit=False)
+        limites.alterado_por, limites.alterado_em = request.user, timezone.now()
+        limites.save()
+        return JsonResponse({'success': True})
+    return _modal(request, 'form.html', {'form': form, 'titulo': 'Limites mensais de impressões',
+                                         'action': reverse('unidade_gastos_admin_limites_impressoes')})
 
 
 @_requer(gastos_pode_validar)

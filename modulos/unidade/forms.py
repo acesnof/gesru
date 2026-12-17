@@ -1521,7 +1521,7 @@ from decimal import Decimal as _DecimalGastos
 
 from django.core.exceptions import ValidationError
 
-from modulos.unidade.models import GastosContador, GastosContagem, GastosGasDeposito, GastosGasMovimento, GastosMensaisImpressao
+from modulos.unidade.models import GastosContador, GastosContagem, GastosGasDeposito, GastosGasMovimento, GastosLimitesImpressao, GastosMensaisImpressao
 
 _GASTOS_HORA = _re_gastos.compile(r'^([01]\d|2[0-3]):[0-5]\d$')
 
@@ -1636,6 +1636,16 @@ class GastosContadorForm(forms.ModelForm):
             if dados.get(campo) is not None and dados[campo] < 0:
                 self.add_error(campo, 'O limite não pode ser negativo.')
         return dados
+
+
+class GastosLimitesImpressaoForm(forms.ModelForm):
+    class Meta:
+        model = GastosLimitesImpressao
+        fields = ['limite_pb', 'limite_cores']
+        widgets = {
+            'limite_pb': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'placeholder': 'impressões/mês'}),
+            'limite_cores': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'placeholder': 'impressões/mês'}),
+        }
 
 
 class GastosGasDepositoForm(forms.ModelForm):

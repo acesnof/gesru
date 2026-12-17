@@ -166,15 +166,15 @@
                 document.querySelectorAll('.gm-tile').forEach(tile => {
                     const item = dados.areas[tile.dataset.gasto];
                     tile.querySelector('[data-gm-tile-valor]').textContent = item.sem_dados ? '—' : fmt(item.total);
-                    let info = `${item.principal} (${item.unidade}) · ${dados.periodo.texto}`;
-                    if (item.secundaria) info = `${item.principal}: ${fmt(item.total)} · ${item.secundaria.nome}: ${fmt(item.secundaria.total)} ${item.unidade} · ${dados.periodo.texto}`;
+                    let info = `${item.principal} (${item.unidade}) · ${item.periodo_texto || dados.periodo.texto}`;
+                    if (item.secundaria) info = `${item.principal}: ${fmt(item.total)} · ${item.secundaria.nome}: ${fmt(item.secundaria.total)} ${item.unidade} · ${item.periodo_texto || dados.periodo.texto}`;
                     tile.querySelector('[data-gm-tile-info]').textContent = item.sem_dados ? 'Sem registos verificados no período' : info;
                 });
             }
 
             function atualizarResumo(item) {
                 const unidadeTempo = item.diario ? 'dia' : 'mês';
-                definir('resumoSubtitulo', `${item.principal} · ${dados.periodo.texto}`);
+                definir('resumoSubtitulo', `${item.principal} · ${item.periodo_texto || dados.periodo.texto}`);
                 definir('resumoTotal', fmt(item.total));
                 definir('resumoTotalTexto', `${item.unidade} no período.`);
                 definir('resumoMediaRotulo', item.diario ? 'Média diária' : 'Média mensal');
@@ -208,7 +208,7 @@
                 const chave = areaAtual;
                 const item = dados.areas[chave];
                 definir('tituloGrafico', item.titulo);
-                definir('subtituloGrafico', `${item.principal} (${item.unidade}) · ${dados.periodo.texto} · só registos verificados pela SecLog.`);
+                definir('subtituloGrafico', `${item.principal} (${item.unidade}) · ${item.periodo_texto || dados.periodo.texto} · só registos verificados pela SecLog.`);
                 definir('gm-escala', item.diario ? 'Evolução dia a dia' : 'Evolução mês a mês');
                 atualizarResumo(item);
                 document.getElementById('graficoVazio').classList.toggle('d-none', !item.sem_dados);
@@ -219,19 +219,42 @@
                 const corTexto = css('--ins-secondary-color') || '#7a8792';
                 const corGrelha = css('--ins-border-color') || '#e7eaec';
                 const series = item.series.filter(s => !s.oculta).map(s => ({name: s.name, data: s.data, color: s.cor || coresArea[chave]}));
+                // limites como linhas horizontais contínuas e ténues (impressões: P/B e cores; água: 24h normal e reduzida)
+                const limites = item.limites || [];
+                const plotLines = limites.map(l => ({value: l.valor, color: l.cor, width: 1.5, dashStyle: 'Solid', zIndex: 5,
+                    label: {text: `${l.nome}: ${fmt(l.valor)}`, align: 'right', x: -4, y: -4, style: {color: l.cor, fontSize: '10px', opacity: .8}}}))
+                    .map(l => ({...l, color: Highcharts.color(l.color).setOpacity(.45).get()}));
+                const maxLimite = limites.length ? Math.max(...limites.map(l => l.valor)) : undefined;
                 const naoUteis = new Set(dados.periodo.nao_uteis || []);
+                // água (dia a dia, barras): dias de atividade reduzida com zebrado diagonal ténue
+                const zebrado = barras && chave === 'agua' && item.diario;
+                const corZebra = 'url(#gm-zebra-agua)';
+                if (zebrado) {
+                    series.forEach(s => { s.data = s.data.map((y, i) => (y !== null && naoUteis.has(item.categorias[i]) ? {y, color: corZebra} : y)); });
+                    series.push({name: 'Atividade reduzida', data: [], color: corZebra, enableMouseTracking: false,
+                        events: {legendItemClick: () => false}});
+                }
                 const tituloImpressao = `${item.titulo} — ${item.principal} (${item.unidade})`;
 
                 grafico = Highcharts.chart('graficoGastosMensais', {
                     chart: {
                         type: tipoGrafico, backgroundColor: 'transparent', style: {fontFamily: 'inherit'},
                         events: {
+                            // padrão SVG do zebrado (cor da água com riscas diagonais claras e ténues)
+                            load() {
+                                if (!zebrado) return;
+                                const r = this.renderer;
+                                const padrao = r.createElement('pattern').attr({id: 'gm-zebra-agua', patternUnits: 'userSpaceOnUse', width: 7, height: 7,
+                                    patternTransform: 'rotate(45)'}).add(r.defs);
+                                r.rect(0, 0, 7, 7).attr({fill: coresArea.agua}).add(padrao);
+                                r.rect(0, 0, 2.5, 7).attr({fill: '#ffffff', 'fill-opacity': .35}).add(padrao);
+                            },
                             // impressão: o gráfico tal como está, com título e período, em folha horizontal
                             beforePrint() {
                                 this.gmImpressao = document.createElement('style');
                                 this.gmImpressao.textContent = '@page { size: A4 landscape; margin: 10mm; }';
                                 document.head.appendChild(this.gmImpressao);
-                                this.update({chart: {backgroundColor: '#ffffff'}, title: {text: tituloImpressao}, subtitle: {text: `Gastos Mensais · ${dados.periodo.texto} · registos verificados pela Secção Logística`}}, false);
+                                this.update({chart: {backgroundColor: '#ffffff'}, title: {text: tituloImpressao}, subtitle: {text: `Gastos Mensais · ${item.periodo_texto || dados.periodo.texto} · registos verificados pela Secção Logística`}}, false);
                                 this.setSize(1050, 620, false);
                             },
                             afterPrint() {
@@ -253,7 +276,7 @@
                             if (!item.diario || !naoUteis.has(this.value)) return this.value;
                             return `<span style="background:#dc3545;color:#fff;border-radius:3px;padding:1px 4px;font-weight:600">${this.value}</span>`;
                         }}},
-                    yAxis: {min: 0, title: {text: item.unidade, style: {color: corTexto}}, labels: {style: {color: corTexto}}, gridLineColor: corGrelha,
+                    yAxis: {min: 0, softMax: maxLimite, plotLines, title: {text: item.unidade, style: {color: corTexto}}, labels: {style: {color: corTexto}}, gridLineColor: corGrelha,
                         stackLabels: {enabled: empilhado, style: {color: corTexto, textOutline: 'none', fontWeight: '600'}, formatter() { return fmt(this.total); }}},
                     tooltip: {shared: true, pointFormatter() {
                         return `<span style="color:${this.color}">●</span> ${this.series.name}: <b>${fmt(this.y)} ${item.unidade}</b><br/>`;

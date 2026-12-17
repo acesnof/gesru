@@ -165,6 +165,7 @@ urlpatterns = [
     path('passar/gastos_mensais/contagens_registos/<str:area>/<int:pk>/apagar/', views_unidade_passar_gastos.unidade_gastos_validacao_apagar, name='unidade_gastos_validacao_apagar'),
     path('passar/gastos_mensais/contagens_registos/<str:area>/<int:pk>/anular/', views_unidade_passar_gastos.unidade_gastos_validacao_anular, name='unidade_gastos_validacao_anular'),
     path('passar/gastos_mensais/contagens_registos/<str:area>/<int:pk>/editar/', views_unidade_passar_gastos.unidade_gastos_validacao_editar, name='unidade_gastos_validacao_editar'),
+    path('passar/gastos_mensais/contagens_registos/admin/limites_impressoes/', views_unidade_passar_gastos.unidade_gastos_admin_limites_impressoes, name='unidade_gastos_admin_limites_impressoes'),
     path('passar/gastos_mensais/contagens_registos/admin/<str:tipo>/adicionar/', views_unidade_passar_gastos.unidade_gastos_admin_adicionar, name='unidade_gastos_admin_adicionar'),
     path('passar/gastos_mensais/contagens_registos/admin/<str:tipo>/<int:pk>/editar/', views_unidade_passar_gastos.unidade_gastos_admin_editar, name='unidade_gastos_admin_editar'),
     path('passar/gastos_mensais/contagens_registos/admin/<str:tipo>/<int:pk>/apagar/', views_unidade_passar_gastos.unidade_gastos_admin_apagar, name='unidade_gastos_admin_apagar'),

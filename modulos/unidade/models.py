@@ -75,6 +75,30 @@ class GastosMensaisImpressao(GastosRegistoVerificavel):
 auditlog.register(GastosMensaisImpressao)
 
 
+class GastosLimitesImpressao(models.Model):
+    """Limites mensais de impressões (registo único, gerido pela Secção Logística). Mostrados como linha no gráfico."""
+    limite_pb = models.PositiveIntegerField(null=True, blank=True, verbose_name='Limite mensal — preto/branco',
+                                            help_text='N.º de impressões por mês. Vazio: sem linha no gráfico.')
+    limite_cores = models.PositiveIntegerField(null=True, blank=True, verbose_name='Limite mensal — cores',
+                                               help_text='N.º de impressões por mês. Vazio: sem linha no gráfico.')
+    alterado_por = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    alterado_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'Gastos Mensais - Limites de impressões'
+        verbose_name_plural = 'Gastos Mensais - Limites de impressões'
+
+    @classmethod
+    def atual(cls):
+        return cls.objects.order_by('pk').first() or cls(pk=1)
+
+    def __str__(self):
+        return f'P/B {self.limite_pb or "—"} · Cores {self.limite_cores or "—"}'
+
+
+auditlog.register(GastosLimitesImpressao)
+
+
 # Água e Eletricidade: contadores (geridos pela Secção Logística) e contagens diárias
 
 
