@@ -1,4 +1,5 @@
 import os
+import re
 import datetime
 
 from django.conf import settings
@@ -256,6 +257,52 @@ def get_infoboard_escalas_servico_context():
     return context
 
 
+PAMEEX_GRAUS = {
+    "Verde": {"cor": "#1ab394", "risco": "Risco Baixo", "aprontamento": "em 72 horas"},
+    "Azul": {"cor": "#1c84c6", "risco": "Risco Moderado", "aprontamento": "em 24 horas"},
+    "Amarelo": {"cor": "#d4c800", "risco": "Risco Alto", "aprontamento": "em 12 horas"},
+    "Laranja": {"cor": "#f38e43", "risco": "Risco Elevado", "aprontamento": "em 6 horas"},
+    "Vermelho": {"cor": "#ed5565", "risco": "Risco Extremo", "aprontamento": "de imediato"},
+}
+
+
+_PESSOA_ESCALA = re.compile(r"\(\d+\)")  # (1), (2): pessoas de serviço no mesmo dia
+_NIM_ESCALA = re.compile(r"\b\d{6,9}\b")
+_TROCA_ESCALA = re.compile(r"\s+(PT|PD)\s+")
+
+
+def _identificacao_escala(valor):
+    """Célula do Excel → linhas a mostrar: cada pessoa ((1), (2), …) numa linha, sem NIM.
+    Numa troca («A PT B» / «A PD B»), «A» fica com a indicação PT/PD e «B» na linha de baixo."""
+    texto = " ".join(_NIM_ESCALA.sub(" ", str(valor or "")).split())
+    linhas = []
+    for pessoa in _PESSOA_ESCALA.split(texto):
+        partes = _TROCA_ESCALA.split(" " + pessoa.strip() + " ")
+        # partes = [A, "PT", B, "PD", C, …]
+        for indice in range(0, len(partes), 2):
+            nome = partes[indice].strip()
+            troca = partes[indice + 1] if indice + 1 < len(partes) else ""
+            if nome:
+                linhas.append({"nome": nome, "troca": troca})
+    return linhas
+
+
+def _graficos_gastos_infoboard():
+    """Gráficos das Impressões (últimos 6 meses) e da Água (últimos 30 dias), iguais aos dos Gastos Mensais da Unidade
+    (só registos verificados pela SecLog). Se algo falhar, o Infoboard continua sem os gráficos."""
+    try:
+        from modulos.unidade.v_views.views_unidade_passar_gastos import _graficos
+
+        hoje = timezone.localdate()
+        dados = _graficos(hoje - _dt.timedelta(days=29), hoje, por_defeito=True)
+        return {
+            "periodo": dados["periodo"],
+            "areas": {chave: dados["areas"][chave] for chave in ("impressoes", "agua")},
+        }
+    except Exception:
+        return None
+
+
 def infoboard_visualizacao(request):
     escalas_context = get_infoboard_escalas_servico_context()
 
@@ -297,10 +344,23 @@ def infoboard_visualizacao(request):
         "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa"
     )
 
-    ementa = Ementa.objects.all()
+    ementa_hoje = Ementa.objects.filter(data=timezone.localdate()).first()
+
+    # escalas de 2 em 2 (cada página do lado direito mostra duas escalas)
+    escalas_lista = escalas_context["infoboard_escalas_servico"]
+    for escala in escalas_lista:
+        for linha in escala["linhas"]:
+            linha["efetivo_id"] = _identificacao_escala(linha["efetivo"])
+            linha["reserva_id"] = _identificacao_escala(linha["reserva"])
+    escalas_paginas = [escalas_lista[i:i + 2] for i in range(0, len(escalas_lista), 2)]
 
     context = {
         **escalas_context,
+
+        "escalas_paginas": escalas_paginas,
+        "graficos_gastos": _graficos_gastos_infoboard(),
+        "pameex_grau": PAMEEX_GRAUS.get(pameex.grau_prontidao),
+        "ementa_hoje": ementa_hoje,
 
         "servicos": servicos,
         "em_visualizacao": em_visualizacao,
@@ -309,7 +369,6 @@ def infoboard_visualizacao(request):
         "estado_alerta": estado_alerta,
         "pameex": pameex,
         "aniversarios": aniversarios,
-        "ementa": ementa,
         "informacao_ativa": informacao_ativa,
     }
 
