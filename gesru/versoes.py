@@ -7,6 +7,16 @@ from datetime import date
 
 VERSOES = [
     {
+        'versao': '7.3.2',
+        'data': date(2026, 12, 17),
+        'titulo': 'Anuários',
+        'itens': [
+            'Anuários da Secção de Formação e da Secção de Pessoal, para qualquer ano.',
+            'Informação em falta assinalada a amarelo.',
+            'Impressão e exportação para Word.',
+        ],
+    },
+    {
         'versao': '7.3.1',
         'data': date(2026, 12, 15),
         'titulo': 'Nova marcação de férias no calendário',
