@@ -171,6 +171,13 @@
                         {{ form.data_hora_regresso }}
                         {% for erro in form.data_hora_regresso.errors %}<div class="invalid-feedback d-block">{{ erro }}</div>{% endfor %}
                     </div>
+                    <div class="col-md-6 col-xl-3 d-flex align-items-end">
+                        <div class="form-check mb-2">
+                            {{ form.so_ida }}
+                            <label class="form-check-label" for="gm-so-ida">Só ida</label>
+                            <div class="form-text mt-0">Assinalado, não é preciso indicar o regresso.</div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -407,6 +414,20 @@
             if (window.flatpickr) {
                 flatpickr('.gm-data-hora', {dateFormat: 'd/m/Y H:i', enableTime: true, time_24hr: true, allowInput: true, minuteIncrement: 15});
             }
+
+            // Só ida: sem data de regresso
+            const soIda = document.getElementById('gm-so-ida');
+            const regresso = document.getElementById('{{ form.data_hora_regresso.id_for_label }}');
+            function sincronizarSoIda() {
+                if (!soIda || !regresso) return;
+                if (soIda.checked) {
+                    if (regresso._flatpickr) regresso._flatpickr.clear(); else regresso.value = '';
+                }
+                regresso.disabled = soIda.checked;
+                regresso.placeholder = soIda.checked ? 'Só ida (sem regresso)' : 'dd/mm/aaaa hh:mm';
+            }
+            if (soIda) soIda.addEventListener('change', sincronizarSoIda);
+            sincronizarSoIda();
 
             // Outras indicações a), b), c)...
             const listaIndicacoes = document.getElementById('gm-indicacoes');

@@ -5796,7 +5796,8 @@ class GuiaDeMarchaPedido(models.Model):
                                 on_delete=models.PROTECT, verbose_name='Destino')
     destino_texto = models.CharField(max_length=255, null=True, blank=True, verbose_name='Destino (manual)')
     data_hora_inicio = models.DateTimeField(verbose_name='Data/Hora início')
-    data_hora_regresso = models.DateTimeField(verbose_name='Data/Hora regresso (previsão)')
+    so_ida = models.BooleanField(default=False, verbose_name='Só ida')
+    data_hora_regresso = models.DateTimeField(null=True, blank=True, verbose_name='Data/Hora regresso (previsão)')
     a_fim_de = models.CharField(max_length=500, verbose_name='A fim de')
     via = models.CharField(max_length=2, choices=VIAS, verbose_name='Via a seguir')
     via_observacoes = models.CharField(max_length=255, null=True, blank=True, verbose_name='Observações da via')
@@ -5828,6 +5829,8 @@ class GuiaDeMarchaPedido(models.Model):
             raise ValidationError('Escolha um destino da lista ou escreva-o manualmente, não as duas coisas.')
         if not tem_destino and not tem_texto:
             raise ValidationError('Indique o destino.')
+        if not self.so_ida and not self.data_hora_regresso:
+            raise ValidationError({'data_hora_regresso': 'Indique a data/hora de regresso ou assinale «Só ida».'})
         if self.data_hora_inicio and self.data_hora_regresso and self.data_hora_regresso <= self.data_hora_inicio:
             raise ValidationError('A data/hora de regresso tem de ser posterior à data/hora de início.')
         if self.via == self.VIA_VM:

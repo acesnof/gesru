@@ -79,13 +79,13 @@ class GuiaDeMarchaPedidoForm(forms.ModelForm):
         label='Data/Hora início', input_formats=[FORMATO_DATA_HORA],
         widget=forms.DateTimeInput(format=FORMATO_DATA_HORA, attrs={'class': 'form-control gm-data-hora', 'autocomplete': 'off', 'placeholder': 'dd/mm/aaaa hh:mm'}))
     data_hora_regresso = forms.DateTimeField(
-        label='Data/Hora regresso (previsão)', input_formats=[FORMATO_DATA_HORA],
+        label='Data/Hora regresso (previsão)', input_formats=[FORMATO_DATA_HORA], required=False,
         widget=forms.DateTimeInput(format=FORMATO_DATA_HORA, attrs={'class': 'form-control gm-data-hora', 'autocomplete': 'off', 'placeholder': 'dd/mm/aaaa hh:mm'}))
 
     class Meta:
         model = GuiaDeMarchaPedido
         fields = [
-            'titular', 'referencias', 'destino', 'destino_texto', 'data_hora_inicio', 'data_hora_regresso', 'a_fim_de',
+            'titular', 'referencias', 'destino', 'destino_texto', 'data_hora_inicio', 'so_ida', 'data_hora_regresso', 'a_fim_de',
             'via', 'via_observacoes', 'condutor_opcao', 'condutor', 'custo_primeiro_dia', 'custo_dias_intermedios', 'custo_ultimo_dia',
         ]
         widgets = {
@@ -95,6 +95,7 @@ class GuiaDeMarchaPedidoForm(forms.ModelForm):
             'destino_texto': forms.TextInput(attrs={'class': 'form-control', 'id': 'gm-destino-texto',
                                                     'placeholder': 'Ou escreva o destino manualmente'}),
             'a_fim_de': forms.Textarea(attrs={'class': 'form-control', 'rows': 2, 'maxlength': 500}),
+            'so_ida': forms.CheckboxInput(attrs={'class': 'form-check-input', 'id': 'gm-so-ida'}),
             'via': forms.RadioSelect(attrs={'class': 'form-check-input'}),
             'via_observacoes': forms.TextInput(attrs={'class': 'form-control',
                                                       'placeholder': 'Informação adicional sobre o meio a seguir (ex.: matrícula)'}),
@@ -158,6 +159,10 @@ class GuiaDeMarchaPedidoForm(forms.ModelForm):
             dados['condutor'] = None
 
         self.indicacoes = [t.strip()[:500] for t in self.data.getlist('indicacoes') if t.strip()]
+
+        if dados.get('so_ida'):
+            dados['data_hora_regresso'] = None  # só ida: não há regresso
+            self.errors.pop('data_hora_regresso', None)
 
         custos = [dados.get(c) for c in ('custo_primeiro_dia', 'custo_dias_intermedios', 'custo_ultimo_dia')]
         dados['custo_total'] = sum((c for c in custos if c is not None), Decimal('0')) if any(c is not None for c in custos) else None
