@@ -12,6 +12,8 @@ var pessoasSelecionadas = [];
         return document.getElementById(id);
     }).filter(Boolean);
     var selecionadas = new Set();
+    var filtrosGrupo = Array.from(document.querySelectorAll('.js-filtro-grupo'));
+    var ativo = (filtrosGrupo.find(function (b) { return b.getAttribute('aria-pressed') === 'true'; }) || {dataset: {}}).dataset.grupo || '';
     var ocupado = false, versao = 0, controlador, temporizador;
 
     function linhas() { return Array.from(tabela.querySelectorAll('tr[data-pessoa-id]')); }
@@ -64,7 +66,7 @@ var pessoasSelecionadas = [];
         ocupado = true; atualizar();
         tabela.setAttribute('aria-busy', 'true');
         contador.textContent = 'A carregar…';
-        var params = new URLSearchParams({q: pesquisa.value.trim(), page: page});
+        var params = new URLSearchParams({q: pesquisa.value.trim(), page: page, grupo: ativo});
         try {
             var response = await fetch(location.pathname + '?' + params, {
                 credentials: 'same-origin', signal: controlador.signal, headers: {'X-Requested-With': 'XMLHttpRequest'}
@@ -85,6 +87,17 @@ var pessoasSelecionadas = [];
             if (atual === versao) { tabela.setAttribute('aria-busy', 'false'); atualizar(); }
         }
     }
+    function marcar(grupo) {
+        filtrosGrupo.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.grupo === grupo ? 'true' : 'false'); });
+        return grupo;
+    }
+    filtrosGrupo.forEach(function (botao) {
+        botao.addEventListener('click', function () {
+            ativo = marcar(ativo === botao.dataset.grupo ? '' : botao.dataset.grupo);
+            selecionadas.clear();
+            carregar(1);
+        });
+    });
     function agendar() {
         clearTimeout(temporizador);
         if (controlador) controlador.abort();
@@ -94,7 +107,8 @@ var pessoasSelecionadas = [];
     pesquisa.addEventListener('input', agendar);
     pesquisa.addEventListener('search', agendar);
     document.getElementById('secpesLimparPesquisa').addEventListener('click', function () {
-        pesquisa.value = ''; carregar(1); pesquisa.focus();
+        pesquisa.value = ''; ativo = marcar('');
+        carregar(1); pesquisa.focus();
     });
     paginacao.addEventListener('click', function (event) {
         var link = event.target.closest('a');

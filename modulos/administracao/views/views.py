@@ -622,13 +622,20 @@ def admin_pessoas_vinculadas_adicionar(request):
     from django.db import transaction
     from django.http import JsonResponse
     from django.template.loader import render_to_string
-    from modulos.gestao.v_views.views_em_secpes import PASSWORD_INICIAL_UTILIZADOR
-    contexto = {'password_inicial': PASSWORD_INICIAL_UTILIZADOR, 'nim': '', 'erro': '', 'existente': None, 'confirmar': False}
+    from modulos.gestao.v_views.views_em_secpes import PASSWORD_INICIAL_UTILIZADOR, pode_introduzir_nsap, validar_nsap
+    pode_nsap = pode_introduzir_nsap(request.user)
+    contexto = {'password_inicial': PASSWORD_INICIAL_UTILIZADOR, 'nim': '', 'erro': '', 'existente': None, 'confirmar': False,
+                'pode_nsap': pode_nsap, 'nsap': '', 'erro_nsap': ''}
     if request.method == 'POST':
         nim = (request.POST.get('nim') or '').strip()
         contexto['nim'] = nim
+        nsap = None
+        if pode_nsap:
+            contexto['nsap'], contexto['erro_nsap'], nsap = validar_nsap(request.POST.get('nsap'))
         if not nim.isdigit() or len(nim) != 8:
             contexto['erro'] = 'O NIM tem de ter 8 dígitos.'
+        elif contexto['erro_nsap']:
+            pass
         else:
             existente = User.objects.filter(username=nim).first()
             if existente:
@@ -640,6 +647,8 @@ def admin_pessoas_vinculadas_adicionar(request):
                     utilizador = User(username=nim)
                     utilizador.set_password(PASSWORD_INICIAL_UTILIZADOR)
                     utilizador.save()  # os sinais criam os registos associados (pessoa vinculada, identificação, colocação...)
+                    if nsap:
+                        PessoaVinculada.objects.filter(user=utilizador).update(nsap=nsap)
                 return JsonResponse({'estado': 'criado', 'passos': [
                     {'titulo': 'Dados gerais', 'url': reverse('em_secpes_dados_biograficos_geral_editar', kwargs={'pk': utilizador.pk})},
                     {'titulo': 'Identificação', 'url': reverse('em_secpes_dados_biograficos_identificacao_editar', kwargs={'pk': utilizador.pk})},

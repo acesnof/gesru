@@ -168,7 +168,7 @@
                                 {% endfor %}
                             </div>
 
-                            {% if relatorio.acentos or relatorio.postos_desconhecidos or relatorio.fora_ordem or relatorio.sem_codigo or datas_diferentes %}
+                            {% if relatorio.acentos or relatorio.postos_desconhecidos or relatorio.fora_ordem or relatorio.sem_codigo or datas_diferentes or nsap_por_gravar or nsap_diferentes %}
                                 <div class="alert alert-light border py-2 small mb-3">
                                     {% if relatorio.acentos %}
                                         <div class="d-flex flex-wrap align-items-center gap-2" id="vgLinhaAcentos">
@@ -193,6 +193,30 @@
                                             </form>
                                         </div>
                                     {% endif %}
+                                    {% if nsap_por_gravar %}
+                                        <div class="d-flex flex-wrap align-items-center gap-2{% if relatorio.acentos or relatorio.fora_ordem or relatorio.sem_codigo or datas_diferentes %} mt-2 pt-2 border-top{% endif %}">
+                                            <span class="me-auto"><i class="ti ti-id-badge-2 me-1" aria-hidden="true"></i>{{ nsap_por_gravar }} pessoa{{ nsap_por_gravar|pluralize }} sem NSAP no GesRUD e com «Pernr» no ficheiro do SIG. Só são preenchidas as que não têm NSAP.</span>
+                                            <form method="post" action="{% url 'em_secpes_pessoal_administracao_verificacao_geral_gravar_nsap' %}" class="d-inline vg-sem-impressao" onsubmit="this.querySelector('[type=submit]').disabled = true;">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-soft-danger btn-sm py-0"><i class="ti ti-device-floppy me-1" aria-hidden="true"></i>Gravar {{ nsap_por_gravar }} NSAP</button>
+                                            </form>
+                                        </div>
+                                    {% endif %}
+                                    {% if nsap_diferentes %}
+                                        <div class="d-flex flex-wrap align-items-center gap-2{% if relatorio.acentos or relatorio.fora_ordem or relatorio.sem_codigo or datas_diferentes or nsap_por_gravar %} mt-2 pt-2 border-top{% endif %}">
+                                            <span class="me-auto text-danger"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>{{ nsap_diferentes }} pessoa{{ nsap_diferentes|pluralize }} com NSAP diferente do «Pernr» do SIG (assinalado{{ nsap_diferentes|pluralize }} a vermelho). O NSAP já gravado não é alterado sem confirmação.</span>
+                                            <div id="vgNsapPedir" class="vg-sem-impressao">
+                                                <button type="button" class="btn btn-soft-danger btn-sm py-0" onclick="document.getElementById('vgNsapPedir').hidden = true; document.getElementById('vgNsapConfirmar').hidden = false;"><i class="ti ti-replace me-1" aria-hidden="true"></i>Atualizar {{ nsap_diferentes }} NSAP SIG → GesRUD</button>
+                                            </div>
+                                            <form method="post" action="{% url 'em_secpes_pessoal_administracao_verificacao_geral_gravar_nsap' %}" id="vgNsapConfirmar" class="d-flex flex-wrap align-items-center gap-2 vg-sem-impressao" hidden onsubmit="this.querySelector('[type=submit]').disabled = true;">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="modo" value="diferentes">
+                                                <span class="small">Substituir o NSAP de <strong>{{ nsap_diferentes }}</strong> pessoa{{ nsap_diferentes|pluralize }} pelo do SIG. Confirma?</span>
+                                                <button type="button" class="btn btn-light btn-sm py-0" onclick="document.getElementById('vgNsapConfirmar').hidden = true; document.getElementById('vgNsapPedir').hidden = false;">Não</button>
+                                                <button type="submit" class="btn btn-danger btn-sm py-0"><i class="ti ti-check me-1" aria-hidden="true"></i>Sim, atualizar</button>
+                                            </form>
+                                        </div>
+                                    {% endif %}
                                     {% if relatorio.postos_desconhecidos %}<div class="text-danger"><i class="ti ti-alert-triangle me-1" aria-hidden="true"></i>Postos do SIG sem correspondência no GesRUD: {{ relatorio.postos_desconhecidos|join:", " }}.</div>{% endif %}
                                 </div>
                             {% endif %}
@@ -210,6 +234,7 @@
                                     <thead class="table-light">
                                     <tr>
                                         <th class="text-nowrap">Resultado</th>
+                                        <th class="text-nowrap" title="Pernr do SIG">NSAP</th>
                                         <th>NIM</th>
                                         <th class="text-nowrap">Posto SIG</th>
                                         <th class="text-nowrap">Posto GesRUD</th>

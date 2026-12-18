@@ -1,0 +1,49 @@
+{# Modal de NSAP (botões/ligações .js-editar-nsap com data-url) #}
+<div class="modal fade" id="modalNsap" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content" id="modalNsapConteudo"></div>
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEl = document.getElementById('modalNsap');
+        const conteudo = document.getElementById('modalNsapConteudo');
+        const csrf = () => (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || '';
+        function mostrar(html) {
+            conteudo.innerHTML = html;
+            modalEl.setAttribute('data-modelo-modal-formulario', '');
+            setTimeout(() => conteudo.querySelector('#nsapCampo')?.focus(), 200);
+        }
+        document.addEventListener('click', async evento => {
+            const botao = evento.target.closest('.js-editar-nsap');
+            if (!botao) return;
+            evento.preventDefault();
+            try {
+                const resposta = await fetch(botao.dataset.url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+                mostrar((await resposta.json()).html);
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            } catch (erro) {
+                alert('Não foi possível abrir o formulário.');
+            }
+        });
+        conteudo.addEventListener('submit', async evento => {
+            const form = evento.target.closest('#form-nsap');
+            if (!form) return;
+            evento.preventDefault();
+            const submeter = form.querySelector('button[type="submit"]');
+            if (submeter) submeter.disabled = true;
+            try {
+                const resposta = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'X-CSRFToken': csrf(), 'X-Requested-With': 'XMLHttpRequest'}});
+                const dados = await resposta.json();
+                if (dados.success) {
+                    window.location.reload();
+                } else {
+                    mostrar(dados.html);
+                }
+            } catch (erro) {
+                alert('Não foi possível guardar.');
+                if (submeter && submeter.isConnected) submeter.disabled = false;
+            }
+        });
+    });
+</script>

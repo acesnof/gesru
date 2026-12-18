@@ -270,36 +270,21 @@ def em_secpes_pessoal_pessoas_vinculadas_mod16(request, pk=None):
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
 def em_secpes_pessoal_administracao_utilizadores_lista(request):
-    nr_militares_civis_ativos = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__isnull=True))).count()
-
-    nr_militares_civis_adidos = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__isnull=True))).count()
-
-    nr_militares_civis_adidos_futuros = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__isnull=True))).count()
+    subunidades = ["CCS", "CompGE", "BTm/CCS", "BTm/CTm", "BTm/CTmAp"]
+    em_subunidade = Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=subunidades)
+    sem_subunidade = Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)
+    situacao = "user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual"
+    ativo = Q(**{situacao: "Ativo"}) | Q(**{situacao + "__isnull": True})
+    adido = Q(**{situacao + "__in": ["Adido", "Adido Permanente", "Soldado Recruta"]}) | Q(**{situacao + "__isnull": True})
+    filtros_grupo = {
+        "ativos": Q(conta_administrativa=False) & (em_subunidade | sem_subunidade) & ativo,
+        "adidos": Q(conta_administrativa=False) & em_subunidade & adido,
+        "futuros": Q(conta_administrativa=False) & sem_subunidade & adido,
+    }
+    nr_militares_civis_ativos = PessoaVinculada.objects.filter(filtros_grupo["ativos"]).count()
+    nr_militares_civis_adidos = PessoaVinculada.objects.filter(filtros_grupo["adidos"]).count()
+    nr_militares_civis_adidos_futuros = PessoaVinculada.objects.filter(filtros_grupo["futuros"]).count()
+    grupo = request.GET.get('grupo', '')
 
     pessoas_vinculadas = PessoaVinculada.objects.filter(
         Q(conta_administrativa=False) &
@@ -335,17 +320,23 @@ def em_secpes_pessoal_administracao_utilizadores_lista(request):
     )
 
     pesquisa = request.GET.get('q', '').strip()
+    if grupo in filtros_grupo:
+        pessoas_vinculadas = pessoas_vinculadas.filter(filtros_grupo[grupo])
+    else:
+        grupo = ''
     pessoas_vinculadas = ordenar_pessoas_por_situacao(pesquisar_utilizadores(pessoas_vinculadas, pesquisa))
 
     context = {
-        'pessoas_vinculadas': pessoas_vinculadas,
+        'pessoas_vinculadas': pessoas_vinculadas, 'grupo_ativo': grupo,
         'pesquisa_rapida': pesquisa, 'total_filtrado': pessoas_vinculadas.count(),
         'nr_militares_civis_ativos': nr_militares_civis_ativos,
         'nr_militares_civis_adidos': nr_militares_civis_adidos,
         'nr_militares_civis_adidos_futuros': nr_militares_civis_adidos_futuros,
     }
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        context['pode_nsap'] = pode_introduzir_nsap(request.user)
         return resposta_lista_ajax(request, context)
+    context['pode_nsap'] = pode_introduzir_nsap(request.user)
     return render(request, 'gestao/em/secpes/pessoal/administracao/utilizadores/lista.html', context)
 
 
@@ -625,11 +616,30 @@ def em_secpes_pessoal_administracao_utilizadores_lista_global(request):
         'pesquisa_nome': get_nome or None,
     }
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        context['pode_nsap'] = pode_introduzir_nsap(request.user)
         return resposta_lista_ajax(request, context)
+    context['pode_nsap'] = pode_introduzir_nsap(request.user)
     return render(request, 'gestao/em/secpes/pessoal/administracao/utilizadores/lista_global.html', context)
 
 
 PASSWORD_INICIAL_UTILIZADOR = "Porto123#"
+
+
+def pode_introduzir_nsap(user):
+    """O NSAP (N.º Pessoal do SIG) só é visível/editável para a Secção de Pessoal e Administradores."""
+    return admin_em_secpes_pessoal_sarg_pessoal(user).exists()
+
+
+def validar_nsap(valor):
+    """Devolve (texto, erro, valor_a_gravar). O NSAP é opcional, numérico e único."""
+    texto = (valor or "").strip()
+    if not texto:
+        return texto, "", None
+    if not texto.isdigit() or len(texto) > 10:
+        return texto, "O NSAP tem de ser numérico (até 10 dígitos).", None
+    if PessoaVinculada.objects.filter(nsap=texto).exists():
+        return texto, "Já existe uma pessoa com este NSAP.", None
+    return texto, "", texto
 
 
 @login_required(login_url="/login/")
@@ -637,12 +647,19 @@ PASSWORD_INICIAL_UTILIZADOR = "Porto123#"
 def em_secpes_pessoal_administracao_utilizadores_adicionar(request):
     """Adicionar pessoa (modal): só NIM; a palavra-passe inicial é fixa.
     Se o NIM já existir, avisa e dá a ligação para o perfil; senão cria o utilizador e abre o perfil."""
-    contexto = {"password_inicial": PASSWORD_INICIAL_UTILIZADOR, "nim": "", "erro": "", "existente": None}
+    pode_nsap = pode_introduzir_nsap(request.user)
+    contexto = {"password_inicial": PASSWORD_INICIAL_UTILIZADOR, "nim": "", "erro": "", "existente": None,
+                "pode_nsap": pode_nsap, "nsap": "", "erro_nsap": ""}
     if request.method == "POST":
         nim = (request.POST.get("nim") or "").strip()
         contexto["nim"] = nim
+        nsap = None
+        if pode_nsap:
+            contexto["nsap"], contexto["erro_nsap"], nsap = validar_nsap(request.POST.get("nsap"))
         if not nim.isdigit() or len(nim) != 8:
             contexto["erro"] = "O NIM tem de ter 8 dígitos."
+        elif contexto["erro_nsap"]:
+            pass
         else:
             existente = User.objects.filter(username=nim).first()
             if existente:
@@ -653,11 +670,34 @@ def em_secpes_pessoal_administracao_utilizadores_adicionar(request):
                     utilizador = User(username=nim)
                     utilizador.set_password(PASSWORD_INICIAL_UTILIZADOR)
                     utilizador.save()  # os sinais criam os registos associados (pessoa vinculada, identificação, ...)
+                    if nsap:
+                        PessoaVinculada.objects.filter(user=utilizador).update(nsap=nsap)
                 return JsonResponse({
                     "success": True,
                     "url": reverse("em_secpes_pessoas_vinculadas_detalhe", kwargs={"pk": utilizador.pk}),
                 })
     html = render_to_string("gestao/em/secpes/pessoal/administracao/utilizadores/modals/_adicionar.html", contexto, request=request)
+    return JsonResponse({"success": False, "html": html})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+def em_secpes_pessoal_administracao_utilizadores_nsap_editar(request, pk=None):
+    """Adicionar/alterar o NSAP de uma pessoa (modal), só para a Secção de Pessoal e Administradores."""
+    pessoa = get_object_or_404(PessoaVinculada, user_id=pk)
+    contexto = {"pessoa": pessoa, "nsap": pessoa.nsap or "", "erro_nsap": ""}
+    if request.method == "POST":
+        texto = (request.POST.get("nsap") or "").strip()
+        if not texto:
+            PessoaVinculada.objects.filter(pk=pessoa.pk).update(nsap=None)
+            return JsonResponse({"success": True, "nsap": ""})
+        if texto == pessoa.nsap:
+            return JsonResponse({"success": True, "nsap": texto})
+        contexto["nsap"], contexto["erro_nsap"], valor = validar_nsap(texto)
+        if valor:
+            PessoaVinculada.objects.filter(pk=pessoa.pk).update(nsap=valor)
+            return JsonResponse({"success": True, "nsap": valor})
+    html = render_to_string("gestao/em/secpes/pessoal/administracao/utilizadores/modals/_nsap.html", contexto, request=request)
     return JsonResponse({"success": False, "html": html})
 
 
@@ -5660,6 +5700,7 @@ def em_secpes_licencas_sig_separadores(request):
             separador = separador or SeparadorLicencasSIG()
             separador.nome = nome
             separador.indicacao = request.POST.get("indicacao", "").strip()
+            separador.codigo_sig = request.POST.get("codigo_sig", "").strip()[:20]
             separador.save()
             separador.artigos.set(artigos)
         return JsonResponse({"ok": True, "id": separador.pk})
@@ -5671,6 +5712,56 @@ def em_secpes_licencas_sig_separadores(request):
         request=request,
     )
     return JsonResponse({"ok": True, "html": html})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
+@require_POST
+def em_secpes_licencas_sig_exportar_excel(request):
+    """Exporta para Excel (tudo texto) as licenças que estão visíveis no separador: NSAP, início e fim SIG e Cód. SIG."""
+    import openpyxl
+    from django.http import HttpResponse
+
+    separador_id = request.POST.get("separador", "")
+    separador = get_object_or_404(SeparadorLicencasSIG, pk=int(separador_id) if separador_id.isdecimal() else 0)
+    ano = _get_ano_sig(request)
+    try:
+        ids = {int(valor) for valor in request.POST.get("licencas", "").split(",") if valor}
+    except ValueError:
+        ids = set()
+    licencas = (
+        _query_base_licencas_sig(ano, separador.artigos.values_list("id", flat=True))
+        .filter(pk__in=ids)
+        .order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa", "data_hora_inicio")
+    )
+    if request.POST.get("por_lancar") == "1":
+        licencas = licencas.filter(Q(lancado_sig=False) | Q(lancado_sig__isnull=True))
+
+    livro = openpyxl.Workbook()
+    folha = livro.active
+    folha.title = "Dados"
+    cabecalho = ["Nº Pessoal", "Data de início da ausência", "Data de fim da ausência", "Tipo de ausência", "Indicador de ausência de 1/2 dia"]
+    folha.append(cabecalho)
+    for licenca in licencas:
+        pessoa = getattr(licenca.user, "pessoa_vinculada", None)
+        folha.append([
+            (pessoa.nsap if pessoa and pessoa.nsap else ""),
+            _inicio_sig_texto_licenca(licenca),
+            _fim_sig_texto_licenca(licenca),
+            separador.codigo_sig or "",
+            "",
+        ])
+    for linha in folha.iter_rows():
+        for celula in linha:
+            celula.number_format = "@"
+            celula.data_type = "s"
+    for coluna, largura in zip("ABCDE", (14, 28, 26, 18, 34)):
+        folha.column_dimensions[coluna].width = largura
+
+    resposta = HttpResponse(content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    resposta["Content-Disposition"] = 'attachment; filename="licencas_sig_%s.xlsx"' % ano
+    livro.save(resposta)
+    return resposta
 
 
 def _is_ajax_sig(request):

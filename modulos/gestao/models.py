@@ -137,6 +137,7 @@ auditlog.register(GACEvento)
 class SeparadorLicencasSIG(models.Model):
     nome = models.CharField(max_length=50)
     indicacao = models.TextField(blank=True)
+    codigo_sig = models.CharField('Cód. SIG', max_length=20, blank=True)
     artigos = models.ManyToManyField(ArtigosPassaportes, related_name='separadores_sig')
 
     class Meta:

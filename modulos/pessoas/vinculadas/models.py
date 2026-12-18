@@ -60,6 +60,7 @@ class PessoaVinculada(models.Model):
     genero = models.ForeignKey(Generos, null=True, verbose_name='Género', on_delete=models.SET_NULL)
     acesso_a_aplicacao = models.BooleanField(default=True, verbose_name='Acesso à aplicação')
     conta_administrativa = models.BooleanField(default=False, verbose_name='Conta administrativa')
+    nsap = models.CharField(max_length=10, unique=True, null=True, blank=True, verbose_name='NSAP (N.º Pessoal do SIG)')
 
     def __str__(self):
         identificacao = self.user.pessoa_vinculada_identificacao

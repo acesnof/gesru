@@ -11,6 +11,10 @@
         .secpes-resumo { display: inline-flex; align-items: baseline; gap: .35rem; padding: .2rem .65rem; min-height: 32px; align-items: center;
             border: 1px solid var(--ins-border-color); border-radius: var(--ins-border-radius, .375rem); background: var(--ins-secondary-bg); font-size: .75rem; }
         .secpes-resumo strong { color: var(--ins-primary); font-size: .9rem; }
+        button.secpes-resumo { color: var(--ins-body-color); cursor: pointer; }
+        button.secpes-resumo:hover { border-color: var(--ins-primary); }
+        button.secpes-resumo[aria-pressed="true"] { background: var(--ins-primary); border-color: var(--ins-primary); color: #fff; }
+        button.secpes-resumo[aria-pressed="true"] strong { color: #fff !important; }
         .secpes-paginacao { display: flex; align-items: center; justify-content: center; gap: .75rem; margin-top: 1rem; font-size: .8rem; }
     </style>
 
@@ -57,9 +61,9 @@
                             <span id="secpesContador" class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" role="status"></span>
                             <span class="d-none" id="secpesTotal">{{ total_filtrado }}</span>
                             {% if not lista_global %}
-                                <span class="secpes-resumo"><strong>{{ nr_militares_civis_ativos }}</strong> ativos</span>
-                                <span class="secpes-resumo"><strong>{{ nr_militares_civis_adidos }}</strong> adidos</span>
-                                <span class="secpes-resumo"><strong>{{ nr_militares_civis_adidos_futuros }}</strong> adidos futuros</span>
+                                <button type="button" class="secpes-resumo js-filtro-grupo" data-grupo="ativos" aria-pressed="{% if grupo_ativo == 'ativos' %}true{% else %}false{% endif %}" title="Filtrar a tabela: ativos"><strong>{{ nr_militares_civis_ativos }}</strong> ativos</button>
+                                <button type="button" class="secpes-resumo js-filtro-grupo" data-grupo="adidos" aria-pressed="{% if grupo_ativo == 'adidos' %}true{% else %}false{% endif %}" title="Filtrar a tabela: adidos"><strong>{{ nr_militares_civis_adidos }}</strong> adidos</button>
+                                <button type="button" class="secpes-resumo js-filtro-grupo" data-grupo="futuros" aria-pressed="{% if grupo_ativo == 'futuros' %}true{% else %}false{% endif %}" title="Filtrar a tabela: adidos futuros"><strong>{{ nr_militares_civis_adidos_futuros }}</strong> adidos futuros</button>
                             {% endif %}
                             <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
                                 {% if request.user|has_group:'ADMIN Adicionar Utilizadores' %}
@@ -88,6 +92,7 @@
                                 <tr>
                                     <th style="width: 1%;"><input id="secpesSelecionarTodas" class="form-check-input" type="checkbox" aria-label="Selecionar todas as linhas visíveis"></th>
                                     <th class="text-nowrap">Antiguidade</th>
+                                    {% if pode_nsap %}<th>NSAP</th>{% endif %}
                                     <th>NIM</th>
                                     <th>Posto</th>
                                     <th class="text-nowrap">Arma/Serviço</th>
@@ -116,7 +121,8 @@
             <div class="modal-content" id="modal-edicao-em-massa-conteudo"></div>
         </div>
     </div>
-    <script src="{% static 'gestao/js/secpes-utilizadores-lista.js' %}?v=2"></script>
+    <script src="{% static 'gestao/js/secpes-utilizadores-lista.js' %}?v=3"></script>
     {% include 'gestao/em/secpes/pessoal/administracao/utilizadores/_lista_massa_scripts.html' %}
+    {% if pode_nsap %}{% include 'gestao/em/secpes/pessoal/administracao/utilizadores/_modal_nsap.html' %}{% endif %}
     {% if request.user|has_group:'ADMIN Adicionar Utilizadores' %}{% include 'gestao/em/secpes/pessoal/administracao/utilizadores/_modal_adicionar.html' %}{% endif %}
 {% endblock content %}

@@ -768,9 +768,26 @@
                             <button type="button" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1" onclick="limparFiltroSig()">
                                 <i class="ti ti-eraser" aria-hidden="true"></i>Limpar filtros
                             </button>
+                            <select id="sigFiltroOs" class="form-select form-select-sm" style="width: 8.5rem; flex: 0 0 auto;" aria-label="Filtrar por ordem de serviço">
+                                <option value="todas" selected>Todas</option>
+                                <option value="com">Só com OS</option>
+                                <option value="sem">Sem OS</option>
+                            </select>
                             <span class="badge bg-light text-body fs-sm fw-normal text-nowrap d-inline-flex align-items-center" id="sigContagemTabela" role="status">{{ licencas_sig|length }} registos</span>
+                            {% if separador_sig %}
+                                <button type="button" id="sigExportarExcel" class="btn btn-sm btn-soft-success ms-lg-auto" title="Exportar para Excel (formato SIG) as licenças visíveis"{% if not separador_sig.codigo_sig %} data-sem-codigo="1"{% endif %}>
+                                    <i class="ti ti-file-spreadsheet me-1" aria-hidden="true"></i>Exportar Excel SIG
+                                </button>
+                                <form method="post" id="sigFormExportar" action="{% url 'em_secpes_licencas_sig_exportar_excel' %}" hidden>
+                                    {% csrf_token %}
+                                    <input type="hidden" name="get_ano" value="{{ ano_escolhido }}">
+                                    <input type="hidden" name="separador" value="{{ separador_sig.pk }}">
+                                    <input type="hidden" name="por_lancar" value="{{ por_lancar }}">
+                                    <input type="hidden" name="licencas" id="sigExportarLicencas">
+                                </form>
+                            {% endif %}
                             {% if sig_pode_verificar and separador_sig %}
-                                <button type="button" id="sigEditarLote" class="btn btn-sm btn-primary ms-lg-auto" data-bs-toggle="modal" data-bs-target="#sigModalLote" disabled>
+                                <button type="button" id="sigEditarLote" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#sigModalLote" disabled>
                                     <i class="ti ti-edit me-1" aria-hidden="true"></i>Editar selecionadas (<span id="sigTotalSelecionadas">0</span>)
                                 </button>
                             {% endif %}
@@ -801,6 +818,7 @@
                                         <th class="text-center"><input type="checkbox" class="form-check-input" id="sigSelecionarTodas" aria-label="Selecionar todos os registos visíveis"></th>
                                     {% endif %}
                                     <th>Estado</th>
+                                    <th>NSAP</th>
                                     <th>NIM</th>
                                     <th>Identificação</th>
                                     <th>Tipo Licença</th>
@@ -820,7 +838,7 @@
                                     {% include 'gestao/em/secpes/pessoal/controlo/licencas/partials/_linha_sig.html' %}
                                     {% empty %}
                                     <tr id="sigEmptyRow">
-                                        <td colspan="{% if sig_pode_verificar and separador_sig %}13{% else %}12{% endif %}">
+                                        <td colspan="{% if sig_pode_verificar and separador_sig %}14{% else %}13{% endif %}">
                                             <div class="sig-empty">
                                                 <i class="fa fa-info-circle"></i>
                                                 Não existem licenças para os filtros selecionados.
@@ -1246,7 +1264,7 @@
                     if (linhasRestantes.length === 0) {
                         tbody.innerHTML = `
                             <tr id="sigEmptyRow">
-                                <td colspan="{% if sig_pode_verificar and separador_sig %}13{% else %}12{% endif %}">
+                                <td colspan="{% if sig_pode_verificar and separador_sig %}14{% else %}13{% endif %}">
                                     <div class="sig-empty">
                                         <i class="fa fa-info-circle"></i>
                                         Não existem licenças para os filtros selecionados.
@@ -1379,11 +1397,14 @@
                 document.getElementById("sigResumoLote").textContent = total + " licença(s) selecionada(s).";
             }
 
+            const filtroOs = document.getElementById("sigFiltroOs");
             window.filtrarTabelaSig = function () {
                 const termo = pesquisa.value.toLowerCase().trim();
                 let total = 0;
                 tabela.querySelectorAll(".sig-row").forEach(linha => {
-                    const visivel = linha.textContent.toLowerCase().includes(termo);
+                    const tem = linha.dataset.os === "1";
+                    const visivel = linha.textContent.toLowerCase().includes(termo)
+                        && (filtroOs.value === "todas" || (filtroOs.value === "com") === tem);
                     linha.style.display = visivel ? "" : "none";
                     if (visivel) total++;
                     else {
@@ -1397,11 +1418,13 @@
 
             window.limparFiltroSig = function () {
                 pesquisa.value = "";
+                filtroOs.value = "todas";
                 filtrarTabelaSig();
                 pesquisa.focus();
             };
 
             pesquisa.addEventListener("input", filtrarTabelaSig);
+            filtroOs.addEventListener("change", filtrarTabelaSig);
             if (selecionarTodas) {
                 selecionarTodas.addEventListener("change", () => {
                     selecoesVisiveis().forEach(input => { input.checked = selecionarTodas.checked; });
@@ -1416,6 +1439,18 @@
                     }
                     document.getElementById("sigLicencasLote").value = ids.join(",");
                     event.currentTarget.querySelector('button[type="submit"]').disabled = true;
+                });
+            }
+            const botaoExportar = document.getElementById("sigExportarExcel");
+            if (botaoExportar) {
+                botaoExportar.addEventListener("click", () => {
+                    const visiveis = Array.from(tabela.querySelectorAll(".sig-row")).filter(linha => linha.style.display !== "none");
+                    if (!visiveis.length) { alert("Não há licenças para exportar."); return; }
+                    if (botaoExportar.dataset.semCodigo && !confirm("Este separador não tem Cód. SIG (Configurar separadores). A coluna «Tipo de ausência» vai vazia. Continuar?")) return;
+                    const semNsap = visiveis.filter(linha => !linha.dataset.nsap).length;
+                    if (semNsap && !confirm(semNsap + " licença(s) são de pessoas sem NSAP e vão com «Nº Pessoal» vazio. Continuar?")) return;
+                    document.getElementById("sigExportarLicencas").value = visiveis.map(linha => linha.id.replace("sig-row-", "")).join(",");
+                    document.getElementById("sigFormExportar").submit();
                 });
             }
             filtrarTabelaSig();

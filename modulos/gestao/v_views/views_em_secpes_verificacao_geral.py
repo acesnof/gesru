@@ -68,6 +68,16 @@ def _chave_nim(valor):
     return texto.upper(), texto
 
 
+def _limpar_nsap(valor):
+    """NSAP (coluna «Pernr» do SIG): só dígitos, sem espaços; '' se vazio ou inválido."""
+    if valor is None:
+        return ''
+    if isinstance(valor, float) and valor.is_integer():
+        valor = int(valor)
+    texto = re.sub(r'\s+', '', str(valor))
+    return texto if texto.isdigit() and len(texto) <= 10 else ''
+
+
 def _comparar_nomes(nome_sig, nome_gesru):
     """'igual', 'acentos' (só difere em acentuação/maiúsculas) ou 'diferente'."""
     a, b = _normalizar(nome_sig), _normalizar(nome_gesru)
@@ -107,6 +117,7 @@ def _ler_excel(ficheiro):
                     'posto': cabecalhos.index('posto'),
                     'situacao': cabecalhos.index('subgrupo') if 'subgrupo' in cabecalhos else None,
                     'posicao': cabecalhos.index('posicao') if 'posicao' in cabecalhos else None,
+                    'nsap': cabecalhos.index('pernr') if 'pernr' in cabecalhos else None,
                     'data_posto': cabecalhos.index('data posto') if 'data posto' in cabecalhos else None,
                 }
                 break
@@ -134,6 +145,7 @@ def _ler_excel(ficheiro):
                 'nome': valor(linha, colunas['nome']),
                 'posto': valor(linha, colunas['posto']),
                 'situacao': valor(linha, colunas['situacao']),
+                'nsap': _limpar_nsap(linha[colunas['nsap']] if colunas['nsap'] is not None and colunas['nsap'] < len(linha) else None),
                 'posicao': valor(linha, colunas['posicao']),
                 'data_posto': valor(linha, colunas['data_posto']),
             })
@@ -162,6 +174,7 @@ def _dados_pessoa(pessoa):
         'user_id': pessoa.user_id,
         'nim': pessoa.user.username,
         'nome': pessoa.nome or '',
+        'nsap': pessoa.nsap or '',
         'posto': ident.posto_abreviatura if ident else '',
         'posto_id': ident.posto_categoria_civil_id if ident else None,
         'posto_ordem': int(ident.posto_categoria_civil.ordem) if ident and ident.posto_categoria_civil and ident.posto_categoria_civil.ordem is not None else 9999,
@@ -229,6 +242,26 @@ def _verificar_antiguidade(linhas):
     return sum(1 for l in comuns if l['antiguidade'] == 'fora_ordem'), sum(1 for l in comuns if l['antiguidade'] == 'sem_codigo')
 
 
+def _comparar_nsap(linha, pessoa, nsap_em_uso, nsap_vistos):
+    """Estado do NSAP («Pernr» do SIG) face ao GesRUD: igual, gravar (GesRUD sem NSAP), diferente ou conflito.
+    Não altera o estado geral da linha nem as contagens."""
+    sig = linha['sig_nsap']
+    if not sig:
+        return
+    repetido = sig in nsap_vistos
+    nsap_vistos.add(sig)
+    if pessoa['nsap'] == sig:
+        linha['nsap_estado'] = 'igual'
+    elif repetido or nsap_em_uso.get(sig, pessoa['user_id']) != pessoa['user_id']:
+        linha['nsap_estado'] = 'conflito'
+        linha['notas'].append(f'NSAP {sig} já está atribuído a outra pessoa (ou repetido no ficheiro).')
+    elif pessoa['nsap']:
+        linha['nsap_estado'] = 'diferente'
+        linha['notas'].append(f"NSAP diferente: SIG {sig}, GesRUD {pessoa['nsap']}.")
+    else:
+        linha['nsap_estado'] = 'gravar'
+
+
 def _comparar(registos_sig):
     postos = list(PostosCategoriasCivis.objects.all())
     postos_por_chave = {_chave_posto(p.abreviatura): p for p in postos if p.abreviatura}
@@ -262,10 +295,12 @@ def _comparar(registos_sig):
             fora_universo[chave] = _dados_pessoa(pessoa)
 
     linhas, vistos, postos_desconhecidos = [], {}, set()
+    nsap_em_uso = {n: u for n, u in PessoaVinculada.objects.filter(nsap__isnull=False).values_list('nsap', 'user_id')}
+    nsap_vistos = set()
     for r in registos_sig:
         linha = {
             'linha_excel': r['linha'], 'nim': r['nim'], 'sig_nome': r['nome'], 'sig_posto': r['posto'],
-            'sig_situacao': r['situacao'], 'sig_posicao': r['posicao'], 'sig_data_posto': r.get('data_posto', ''), 'gesru': None, 'notas': [],
+            'sig_situacao': r['situacao'], 'sig_nsap': r.get('nsap', ''), 'nsap_estado': '', 'sig_posicao': r['posicao'], 'sig_data_posto': r.get('data_posto', ''), 'gesru': None, 'notas': [],
             'dif_nome': '', 'dif_posto': False,
         }
         if not r['chave']:
@@ -319,6 +354,7 @@ def _comparar(registos_sig):
             linha['notas'].append(f"Posto: SIG {posto.abreviatura}, GesRUD {pessoa['posto'] or 'sem posto'}.")
         linha['sig_posto_gesru'] = posto.abreviatura if posto else ''
         linha['estado'] = 'divergente' if linha['dif_posto'] or linha['dif_nome'] == 'diferente' else 'ok'
+        _comparar_nsap(linha, pessoa, nsap_em_uso, nsap_vistos)
         linhas.append(linha)
 
     for chave, pessoa in gesru.items():
@@ -404,6 +440,8 @@ def em_secpes_pessoal_administracao_verificacao_geral(request):
     return render(request, 'gestao/em/secpes/pessoal/administracao/verificacao_geral.html', {
         'relatorio': relatorio,
         'estados': estados,
+        'nsap_por_gravar': sum(1 for l in relatorio['linhas'] if l.get('nsap_estado') == 'gravar') if relatorio else 0,
+        'nsap_diferentes': sum(1 for l in relatorio['linhas'] if l.get('nsap_estado') == 'diferente') if relatorio else 0,
         **(_listas_comparacao_antiguidade(relatorio) if relatorio else {}),
     })
 
@@ -690,6 +728,46 @@ def em_secpes_pessoal_administracao_verificacao_geral_copiar_datas(request):
     else:
         request.session.modified = True
     messages.success(request, f"{atualizadas} data{'s' if atualizadas != 1 else ''} de antiguidade atualizada{'s' if atualizadas != 1 else ''} a partir do SIG.")
+    return redirect('em_secpes_pessoal_administracao_verificacao_geral')
+
+
+@login_required(login_url='/login/')
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@require_POST
+def em_secpes_pessoal_administracao_verificacao_geral_gravar_nsap(request):
+    """Grava o NSAP («Pernr» do SIG).
+    modo «novos» (por omissão): só em quem ainda não tem NSAP, nunca substitui um existente.
+    modo «diferentes»: substitui o NSAP de quem já tem um diferente do SIG (o pedido de confirmação é feito no ecrã)."""
+    relatorio = request.session.get(CHAVE_SESSAO)
+    if not relatorio:
+        messages.error(request, 'O relatório expirou. Carregue de novo o ficheiro do SIG.')
+        return redirect('em_secpes_pessoal_administracao_verificacao_geral')
+    substituir = request.POST.get('modo') == 'diferentes'
+    estado = 'diferente' if substituir else 'gravar'
+    candidatos = {l['gesru']['user_id']: l['sig_nsap'] for l in relatorio['linhas'] if l.get('nsap_estado') == estado}
+    gravados, ignorados = 0, 0
+    with transaction.atomic():
+        pessoas = (PessoaVinculada.objects.select_for_update(of=('self',)).order_by().filter(user_id__in=candidatos)
+                   .filter(nsap__isnull=False) if substituir else
+                   PessoaVinculada.objects.select_for_update(of=('self',)).order_by().filter(user_id__in=candidatos, nsap__isnull=True))
+        for pessoa in pessoas:
+            nsap = candidatos[pessoa.user_id]
+            if pessoa.nsap == nsap or PessoaVinculada.objects.filter(nsap=nsap).exclude(pk=pessoa.pk).exists():
+                ignorados += 1
+                continue
+            pessoa.nsap = nsap
+            pessoa.save(update_fields=['nsap'])
+            gravados += 1
+    if relatorio.get('sig'):
+        novo = _comparar(relatorio['sig'])
+        novo.update(sig=relatorio['sig'], ficheiro=relatorio['ficheiro'], data=timezone.localtime().strftime('%d/%m/%Y %H:%M'))
+        request.session[CHAVE_SESSAO] = novo
+    verbo = 'atualizado' if substituir else 'gravado'
+    mensagem = f"{gravados} NSAP {verbo}{'s' if gravados != 1 else ''} a partir do SIG."
+    if ignorados:
+        messages.warning(request, mensagem + f' {ignorados} ignorado{"s" if ignorados != 1 else ""} por já existir noutra pessoa.')
+    else:
+        messages.success(request, mensagem)
     return redirect('em_secpes_pessoal_administracao_verificacao_geral')
 
 

@@ -2772,21 +2772,27 @@ guias_marcha = GuiasMarcha.objects.filter(ano=ano_atual).order_by('-ano', '-nume
 
 entidade_que_assina = NomeEntidadeGuiasMarcha.objects.all().order_by('id')
 
-MOTIVO = tuple((x, x) for x in motivo)
+# As listas das dropdowns são funções (o ChoiceField chama-as quando o formulário é usado) e não tuplas calculadas
+# ao importar o módulo: assim o import não consulta a base de dados (o `migrate` arranca com a BD desatualizada)
+# e as listas não ficam desatualizadas até ao próximo reinício do servidor.
+def MOTIVO():
+    return tuple((x, x) for x in motivo.all())
 
-INDIVIDUAL = tuple((x, x) for x in pessoas)
 
-# INDIVIDUAL = (("", ""),)
+def INDIVIDUAL():
+    return tuple((x, x) for x in pessoas.all())
 
-GUIAS_MARCHA = tuple((x, x) for x in guias_marcha)
 
-# GUIAS_MARCHA = (("", ""),)
+def GUIAS_MARCHA():
+    return tuple((x, x) for x in GuiasMarcha.objects.filter(ano=timezone.now().year).order_by('-ano', '-numero'))
 
-DESTINO = tuple((x, x) for x in destino_gm)
 
-# DESTINO = (("", ""),)
+def DESTINO():
+    return tuple((x, x) for x in destino_gm.all())
 
-ENTIDADE_QUE_ASSINA = tuple((x, x) for x in entidade_que_assina)
+
+def ENTIDADE_QUE_ASSINA():
+    return tuple((x, x) for x in entidade_que_assina.all())
 
 ESTADO_ATUAL_VAP = (
     ("", ""),
@@ -2927,12 +2933,12 @@ ATIVIDADE_PA = (
 
 # GUIA DE MARCHA
 
-class GuiasMarchaForm(forms.ModelForm):
-    ano_get = timezone.now().year
-    ano_atual = str(ano_get)
-    LINHA_TRANCADA = "-------------------------------------------------------------------------- TRANCADO --------------------------------------------------------------------------"
-    INDIVIDUAL = [("", ""), (LINHA_TRANCADA, "--------------- TRANCADO ---------------")]
-    INDIVIDUAL += [(x, x) for x in PessoaVinculada.objects.filter(
+LINHA_TRANCADA_GUIA_MARCHA = "-------------------------------------------------------------------------- TRANCADO --------------------------------------------------------------------------"
+
+
+def _escolhas_guia_marcha_individual():
+    """Dropdown «coletiva» das guias de marcha. Calculada quando o formulário é usado, não ao importar o módulo."""
+    return [("", ""), (LINHA_TRANCADA_GUIA_MARCHA, "--------------- TRANCADO ---------------")] + [(x, x) for x in PessoaVinculada.objects.filter(
         Q(user__pessoa_vinculada__conta_administrativa=False) &
         Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
         (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
@@ -2944,6 +2950,13 @@ class GuiasMarchaForm(forms.ModelForm):
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))
     ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')]
+
+
+class GuiasMarchaForm(forms.ModelForm):
+    ano_get = timezone.now().year
+    ano_atual = str(ano_get)
+    LINHA_TRANCADA = "-------------------------------------------------------------------------- TRANCADO --------------------------------------------------------------------------"
+    INDIVIDUAL = _escolhas_guia_marcha_individual
     tipo = forms.ChoiceField(choices=TIPO_GUIA_MARCHA, initial='Coletiva', required=True, widget=forms.Select(attrs={'autocomplete': 'off'}), label=False)
     numero = forms.CharField(required=True, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control', 'style': 'text-align: center'}), label=False)
     ano = forms.ChoiceField(choices=anos_aplicacao_choices, initial=ano_atual, required=True, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'escolha_ano_guia_marcha', 'style': 'font-weight: normal;'}), label=False)
@@ -3438,7 +3451,7 @@ class GuiasMarchaForm(forms.ModelForm):
 class GuiasMarchaEditarForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        escolhas = [(str(valor), rotulo) for valor, rotulo in GuiasMarchaForm.INDIVIDUAL]
+        escolhas = [(str(valor), rotulo) for valor, rotulo in GuiasMarchaForm.INDIVIDUAL()]
         valores = {valor for valor, _ in escolhas}
         for numero in range(1, 24):
             nome = f"coletiva_{numero}"
