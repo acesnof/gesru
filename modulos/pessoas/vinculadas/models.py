@@ -5822,6 +5822,12 @@ class GuiaDeMarchaPedido(models.Model):
     anulado_por = models.ForeignKey(User, null=True, blank=True, related_name='guias_de_marcha_pedidos_anulados',
                                     on_delete=models.PROTECT, verbose_name='Anulado por')
     anulacao_observacoes = models.CharField(max_length=500, null=True, blank=True, verbose_name='Observações da anulação')
+    # Controlo do pessoal nas Escalas de Serviço (Secretaria de Comando): o pedido só sai de «por gerar GM»
+    # quando a guia está gerada E as escalas verificadas
+    escalas_verificado = models.BooleanField(default=False, db_index=True, verbose_name='Verificado nas Escalas de Serviço')
+    escalas_verificado_em = models.DateTimeField(null=True, blank=True, verbose_name='Escalas verificadas em')
+    escalas_verificado_por = models.ForeignKey(User, null=True, blank=True, related_name='guias_de_marcha_pedidos_escalas_verificadas',
+                                               on_delete=models.PROTECT, verbose_name='Escalas verificadas por')
 
     def clean(self):
         super().clean()
@@ -5866,6 +5872,16 @@ class GuiaDeMarchaPedido(models.Model):
     @classmethod
     def filtro_anulacao_pendente(cls):
         return models.Q(estado__in=cls.ESTADOS_ANULAVEIS, anulacao_pedida_em__isnull=False, anulacao_recusada_em__isnull=True)
+
+    @classmethod
+    def filtro_por_tratar(cls):
+        """«Pedidos por gerar GM»: por gerar, ou gerados mas sem verificação das escalas, ou com anulação por decidir."""
+        return (models.Q(estado=cls.ESTADO_ENVIADO) | models.Q(estado=cls.ESTADO_GERADO, escalas_verificado=False)
+                | cls.filtro_anulacao_pendente())
+
+    @classmethod
+    def filtro_sem_verificacao_escalas(cls):
+        return models.Q(estado__in=cls.ESTADOS_ANULAVEIS, escalas_verificado=False)
 
     @property
     def anulacao_pendente(self):

@@ -47,8 +47,8 @@ def comando_secr_cmd_gestao_guias_de_marcha_pedidos(request):
     if vista == 'global':
         pedidos = pedidos.filter(ano=ano)
     else:
-        # Por gerar, e também os já gerados com pedido de anulação por decidir
-        pedidos = pedidos.filter(Q(estado=GuiaDeMarchaPedido.ESTADO_ENVIADO) | GuiaDeMarchaPedido.filtro_anulacao_pendente())
+        # Por gerar; e os já gerados enquanto as escalas não estiverem verificadas ou houver anulação por decidir
+        pedidos = pedidos.filter(GuiaDeMarchaPedido.filtro_por_tratar())
     pedidos = (pedidos.select_related('titular', 'destino', 'criado_por__pessoa_vinculada', 'guia')
                .annotate(total_pessoas=Count('pessoas', distinct=True))
                .order_by('-criado_em', '-pk'))
@@ -111,6 +111,25 @@ def comando_secr_cmd_gestao_guias_de_marcha_pedidos_recusar_anulacao(request, pk
     return JsonResponse({'success': False, 'html': html})
 
 
+@secretaria
+def comando_secr_cmd_gestao_guias_de_marcha_pedidos_escalas(request, pk):
+    """Verificação do pessoal do pedido nas Escalas de Serviço (modal com a checkbox «Verificado»)."""
+    pedido = get_object_or_404(_pedidos_recebidos().select_related('titular', 'destino', 'escalas_verificado_por__pessoa_vinculada'), pk=pk)
+    if request.method == 'POST':
+        verificado = request.POST.get('escalas_verificado') == 'on'
+        GuiaDeMarchaPedido.objects.filter(pk=pedido.pk).update(
+            escalas_verificado=verificado,
+            escalas_verificado_em=timezone.now() if verificado else None,
+            escalas_verificado_por=request.user if verificado else None)
+        return JsonResponse({'success': True})
+    html = render_to_string(PASTA + 'pedidos/modals/_escalas.html', {
+        'pedido': pedido,
+        'pessoas': pedido.pessoas.order_by('ordem'),
+        'action_url': reverse('comando_secr_cmd_gestao_guias_de_marcha_pedidos_escalas', kwargs={'pk': pk}),
+    }, request=request)
+    return JsonResponse({'success': False, 'html': html})
+
+
 # ------------------------------------------------------------------ Guias de Marcha
 
 def _guias_relacionadas_por_destino():
@@ -143,8 +162,7 @@ def comando_secr_cmd_gestao_guias_de_marcha(request):
     )
     context = {
         'guias': guias, 'anos': anos, 'ano': ano,
-        'pedidos_por_gerar': GuiaDeMarchaPedido.objects.filter(
-            Q(estado=GuiaDeMarchaPedido.ESTADO_ENVIADO) | GuiaDeMarchaPedido.filtro_anulacao_pendente()).count(),
+        'pedidos_por_gerar': GuiaDeMarchaPedido.objects.filter(GuiaDeMarchaPedido.filtro_por_tratar()).count(),
         'relacionadas': _guias_relacionadas_por_destino(),
     }
     return render(request, PASTA + 'index.html', context)

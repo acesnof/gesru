@@ -76,7 +76,11 @@ def alertas_guias_de_marcha_secretaria():
         todos=Count('pk'),
     )
     contagens['novos'] = contagens['todos'] - contagens['anulacao']
-    contagens['total'] = contagens['todos']
+    # Pedidos (por gerar ou já gerados) cujo pessoal ainda não foi verificado nas Escalas de Serviço
+    contagens['escalas'] = GuiaDeMarchaPedido.objects.filter(GuiaDeMarchaPedido.filtro_sem_verificacao_escalas()).count()
+    contagens['total'] = GuiaDeMarchaPedido.objects.filter(
+        Q(estado=GuiaDeMarchaPedido.ESTADO_ENVIADO) | GuiaDeMarchaPedido.filtro_anulacao_pendente()
+        | GuiaDeMarchaPedido.filtro_sem_verificacao_escalas()).count()
     return contagens
 
 

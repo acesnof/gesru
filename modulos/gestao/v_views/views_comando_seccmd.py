@@ -90,6 +90,10 @@ def comando_secr_cmd_dashboard(request):
     )
     gm_pedidos_anulacao = [p for p in gm_pedidos if p.anulacao_pendente]
     gm_pedidos_novos = [p for p in gm_pedidos if not p.anulacao_pendente]
+    gm_pedidos_escalas = list(
+        GuiaDeMarchaPedido.objects.filter(GuiaDeMarchaPedido.filtro_sem_verificacao_escalas())
+        .select_related('titular', 'destino', 'guia').order_by('data_hora_inicio')
+    )
 
     context = {
         'guias_atrasadas': guias_atrasadas,
@@ -103,7 +107,8 @@ def comando_secr_cmd_dashboard(request):
         'total_registros_inop': total_registros_inop,
         'gm_pedidos_novos': gm_pedidos_novos,
         'gm_pedidos_anulacao': gm_pedidos_anulacao,
-        'total_pedidos_gm': len(gm_pedidos_novos) + len(gm_pedidos_anulacao),
+        'gm_pedidos_escalas': gm_pedidos_escalas,
+        'total_pedidos_gm': len({p.pk for p in gm_pedidos} | {p.pk for p in gm_pedidos_escalas}),
     }
     return render(request, 'gestao/comando/secr_cmd/index.html', context)
 

@@ -47,6 +47,7 @@
                                 <th scope="col">Regresso</th>
                                 <th scope="col">Via</th>
                                 <th scope="col" class="text-center">Pessoal</th>
+                                <th scope="col" class="text-nowrap">Verificação Escalas</th>
                                 <th scope="col">Estado</th>
                                 <th scope="col" class="unidade-col-acoes">Ações</th>
                             </tr>
@@ -64,6 +65,17 @@
                                     <td class="text-nowrap">{% if pedido.so_ida %}<span class="badge badge-soft-secondary">Só ida</span>{% else %}{{ pedido.data_hora_regresso|gm_data_hora }}{% endif %}</td>
                                     <td><span title="{{ pedido.get_via_display }}">{{ pedido.via }}</span></td>
                                     <td class="text-center">{{ pedido.total_pessoas }}</td>
+                                    <td class="text-nowrap">
+                                        {% if pedido.estado == 'anulado' %}<span class="text-body-secondary">—</span>
+                                        {% elif pedido.escalas_verificado %}
+                                            <button type="button" class="btn btn-link btn-sm p-0 text-success fw-semibold text-decoration-none js-gm-modal"
+                                                    title="Verificado em {{ pedido.escalas_verificado_em|date:'d/m/Y H:i' }} (clique para alterar)"
+                                                    data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_pedidos_escalas' pedido.pk %}"><i class="ti ti-circle-check me-1" aria-hidden="true"></i>Verificado</button>
+                                        {% else %}
+                                            <button type="button" class="btn btn-warning btn-sm js-gm-modal" title="Verificar o pessoal nas Escalas de Serviço"
+                                                    data-url="{% url 'comando_secr_cmd_gestao_guias_de_marcha_pedidos_escalas' pedido.pk %}"><i class="ti ti-list-check me-1" aria-hidden="true"></i>Verificar</button>
+                                        {% endif %}
+                                    </td>
                                     <td>
                                         {% if pedido.estado == 'gerado' %}<span class="badge badge-soft-success">GM {{ pedido.guia.numero_ano|default:'gerada' }}</span>
                                         {% elif pedido.estado == 'anulado' %}<span class="badge badge-soft-danger" title="{{ pedido.anulacao_observacoes|default:'' }}">Anulado</span>{% if pedido.guia %} <span class="badge badge-soft-secondary" title="Guia de Marcha gerada antes da anulação">GM {{ pedido.guia.numero_ano }}</span>{% endif %}
@@ -90,7 +102,7 @@
                                     </td>
                                 </tr>
                             {% empty %}
-                                <tr class="gm-vazio"><td colspan="12" class="text-center text-body-secondary py-4">{% if vista == 'global' %}Não há pedidos de Guia de Marcha em {{ ano }}.{% else %}Não há pedidos por gerar.{% endif %}</td></tr>
+                                <tr class="gm-vazio"><td colspan="13" class="text-center text-body-secondary py-4">{% if vista == 'global' %}Não há pedidos de Guia de Marcha em {{ ano }}.{% else %}Não há pedidos por gerar.{% endif %}</td></tr>
                             {% endfor %}
                             </tbody>
                         </table>
