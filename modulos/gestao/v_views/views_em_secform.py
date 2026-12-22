@@ -1092,6 +1092,61 @@ def _filtro_formandos_documento(request, formandos):
     return filtro
 
 
+_MAPA_CI1_ARMAS = {
+    'nr_formandos_inf': 'INF',
+    'nr_formandos_art': 'ART',
+    'nr_formandos_cav': 'CAV',
+    'nr_formandos_eng': 'ENG',
+    'nr_formandos_tm': 'TM',
+    'nr_formandos_admmil': 'ADM MIL',
+    'nr_formandos_ssaude': 'S.SAÚDE',
+    'nr_formandos_smat': 'S.MAT',
+    'nr_formandos_sge': 'SGE',
+}
+
+
+def _quantitativos_mapa_ci1(get_formacao, data_convertida, excluir_aumentos=False):
+    """Quantitativos do bloco 11 do Mapa CI 1.
+
+    - Armas/Serviços (1.ª coluna): só Exército com forma de prestação de serviço QP.
+    - RC: restantes militares do Exército que não são QP.
+    - MAR + FA: soma do pessoal da Marinha e da Força Aérea.
+    """
+    base = FormandosFormacaoEmCurso.objects.filter(
+        Q(formacao_em_curso=get_formacao) &
+        Q(user_nao_vinculado__isnull=True) &
+        Q(formacao_em_curso__pfa__data_inicio__lte=data_convertida.date()) &
+        Q(formacao_em_curso__pfa__data_fim__gte=data_convertida.date()))
+    if excluir_aumentos:
+        base = base.filter(Q(aumento_abate="") | Q(aumento_abate__isnull=True) | Q(aumento_abate="Abate"))
+
+    exercito = base.filter(user__formando_perfil__ramo_fonte="Exército")
+    exercito_qp = exercito.filter(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura="QP")
+
+    valores = {
+        chave: exercito_qp.filter(user__formando_perfil__arma_servico=arma).count()
+        for chave, arma in _MAPA_CI1_ARMAS.items()
+    }
+    valores['nr_formandos_rc'] = exercito.exclude(
+        user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura="QP").count()
+    valores['nr_formandos_mar_fa'] = base.filter(
+        user__formando_perfil__ramo_fonte__in=["Marinha", "Força Aérea"]).count()
+
+    # OF/SAR/PR por ramo. Se a identificação não tiver a categoria preenchida
+    # (ex.: Al Tm), usa a categoria associada ao posto.
+    ramos = {'exercito': "Exército", 'mar': "Marinha", 'fa': "Força Aérea"}
+    categorias = {'oficiais': "Oficial", 'sargentos': "Sargento", 'pracas': "Praça"}
+    for sufixo, ramo in ramos.items():
+        do_ramo = base.filter(user__formando_perfil__ramo_fonte=ramo)
+        for prefixo, categoria in categorias.items():
+            valores[f'nr_formandos_{prefixo}_{sufixo}'] = do_ramo.filter(
+                Q(user__pessoa_vinculada_identificacao__categoria_militar__extenso=categoria) |
+                (Q(user__pessoa_vinculada_identificacao__categoria_militar__isnull=True) &
+                 Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__categoriasmilitares__extenso=categoria))
+            ).distinct().count()
+    return valores
+
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 @_documento_por_curso
@@ -2066,6 +2121,9 @@ def em_secform_formandos_formacao_mapa_ci1_inicial(request):
 
     }
 
+    if get_formacao != '' and get_formacao is not None:
+        context.update(_quantitativos_mapa_ci1(get_formacao, data_convertida, excluir_aumentos=True))
+
     return render(request, 'gestao/em/secform/formandos/mapa_ci_1.html', context)
 
 
@@ -2894,6 +2952,9 @@ def em_secform_formandos_formacao_mapa_ci1_final(request):
         'loop_linhas_extra_sem_ap_pag_5': loop_linhas_extra_sem_ap_pag_5,
         'loop_linhas_extra_sem_ap_pag_6': loop_linhas_extra_sem_ap_pag_6,
     }
+
+    if get_formacao != '' and get_formacao is not None:
+        context.update(_quantitativos_mapa_ci1(get_formacao, data_convertida, excluir_aumentos=False))
 
     return render(request, 'gestao/em/secform/formandos/mapa_ci_1.html', context)
 
@@ -3725,6 +3786,9 @@ def em_secform_formandos_formacao_mapa_ci1_conjunto(request):
         'loop_linhas_extra_sem_ap_pag_5': loop_linhas_extra_sem_ap_pag_5,
         'loop_linhas_extra_sem_ap_pag_6': loop_linhas_extra_sem_ap_pag_6,
     }
+
+    if get_formacao != '' and get_formacao is not None:
+        context.update(_quantitativos_mapa_ci1(get_formacao, data_convertida, excluir_aumentos=False))
 
     return render(request, 'gestao/em/secform/formandos/mapa_ci_1.html', context)
 
